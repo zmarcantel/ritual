@@ -4,6 +4,10 @@ node_modules/
 dist/
 release/
 
+# What end-to-end tests leave behind
+test-results/
+playwright-report/
+
 # The pinned Decaid API specs, downloaded and never committed
 .decaid/
 

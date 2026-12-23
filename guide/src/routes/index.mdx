@@ -23,8 +23,10 @@ Open [http://localhost:5173](http://localhost:5173). The page reloads as you edi
 | Command               | What it does                                                            |
 | --------------------- | ----------------------------------------------------------------------- |
 | `npm run dev`         | Serves the skin at port 5173, and updates it as you edit                |
-| `npm test`            | Runs every test once                                                    |
+| `npm test`            | Runs the component tests                                                |
 | `npm run test:watch`  | Runs the tests again as you edit                                        |
+| `npm run e2e`         | Tests the built skin in a real browser                                  |
+| `npm run e2e:watch`   | The same, in a window where you can watch and step through              |
 | `npm run check`       | Runs everything a commit has to pass: types, lint, formatting and tests |
 | `npm run lint`        | Looks for likely mistakes                                               |
 | `npm run format`      | Formats every file                                                      |
@@ -32,6 +34,9 @@ Open [http://localhost:5173](http://localhost:5173). The page reloads as you edi
 | `npm run build`       | Checks the types, builds the skin into `dist/`, and zips it             |
 | `npm run guide`       | Serves this guide at port 5174                                          |
 | `npm run guide:build` | Builds this guide into `guide/dist/client/`                             |
+
+The end-to-end tests need two browsers, which `npx playwright install chromium webkit` downloads. They take several
+hundred megabytes, kept outside the repository, and have to be downloaded again when Playwright is updated.
 
 This guide has its own dependencies. Install them once, with `npm install --prefix guide`.
 

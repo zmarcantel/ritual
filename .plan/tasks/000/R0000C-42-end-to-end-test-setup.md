@@ -2,10 +2,12 @@
 id: R0000C
 title: End-to-end test setup
 kind: task
-status: todo
+status: done
 parent: R00008
 labels: [infra, testing]
 requires: [R00009]
+started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R0000C: End-to-end test setup
