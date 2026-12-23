@@ -8,7 +8,7 @@ release/
 test-results/
 playwright-report/
 
-# The pinned Decaid API specs, downloaded and never committed
+# The pinned Decaid API specs and the types made from them, never committed
 .decaid/
 
 # Your own settings, such as DECAID_URL

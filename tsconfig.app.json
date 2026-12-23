@@ -20,5 +20,6 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.app.tsbuildinfo"
   },
-  "include": ["src"]
+  // The types generated from Decaid's API are listed so that they're checked even where nothing uses them yet.
+  "include": ["src", ".decaid/*.ts"]
 }

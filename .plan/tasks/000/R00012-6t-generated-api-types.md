@@ -2,10 +2,11 @@
 id: R00012
 title: Generated API types
 kind: task
-status: todo
+status: done
 parent: R0000F
 labels: [decaid]
 requires: [R00011]
+finished: 2026-12-23
 ---
 
 # R00012: Generated API types

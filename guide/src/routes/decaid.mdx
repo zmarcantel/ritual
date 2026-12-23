@@ -40,12 +40,47 @@ don't fix it by pasting in the new hash before you know why it changed.
 
 The code is in `scripts/decaid/sync.ts`.
 
+## The types
+
+The sync then turns the two files into TypeScript, also in `.decaid/`, so that using the API wrongly is a compile error.
+If a new release of Decaid renames a field we use, `npm run typecheck` shows every place that needs changing.
+
+| File                   | What it holds                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `rest.ts`              | Every request: its parameters, its body, and what comes back for each status              |
+| `websocket-schemas.ts` | Every live message, such as `MachineSnapshot`                                             |
+| `websocket.ts`         | `Channels`: for each channel's address, the messages we `receive` and those we can `send` |
+
+For example, this is everything the machine channel can send us:
+
+```ts
+type Message = Channels["ws/v1/machine/snapshot"]["receive"]; // MachineSnapshot
+```
+
+[orval](https://orval.dev) does the work. It only reads OpenAPI, the format of `rest_v1.yml`. The WebSocket file is
+AsyncAPI, which describes messages the same way, so `scripts/decaid/generate.ts` hands orval just that part, and writes
+`Channels` itself. The types are only made again when a spec, orval or our own code changes.
+
+`rest.ts` also has a function for making each request. Import only types from it (`import type`) for now: whether Ritual
+uses those functions is decided with the transport, R0001D in the plan.
+
+The types say what Decaid **documents**, which isn't always what it sends. Some machine states are missing from
+`websocket_v1.yml`, for example ([decaid#1434](https://github.com/decentespresso/decaid/issues/1434)). So code that
+reads live data has to cope with a value it doesn't know.
+
+### Corrections
+
+Decaid v0.9.5's `rest_v1.yml` has six small mistakes that make it invalid, and orval refuses it. We've
+[sent Decaid a fix](https://github.com/decentespresso/decaid/pull/1482). Until we pin a release that has it,
+`scripts/decaid/corrections.ts` makes the same changes in memory. The downloaded file isn't touched. When a correction
+is no longer needed, the sync fails and tells you to delete it.
+
 ## Move to another release
 
 1. Find the release's commit, and put it in `commit`. Update `tag`, and the version in `appImage.name`.
 2. Run `npm run decaid:sync`. If a file changed, it fails, and prints the new sha256.
 3. Compare the file with the old one, then put the new sha256 in `specs`.
 4. Copy the AppImage's sha256 from the release's `SHA256SUMS.txt`.
-5. Run `npm run check`.
+5. Run `npm run check`. If the API changed in a way that affects Ritual, the type check shows where.
 
 A nightly job will do this and open a pull request. The plan has it as R00013.
