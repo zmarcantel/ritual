@@ -1,0 +1,65 @@
+---
+title: Screens and sizes
+---
+
+# Screens and sizes
+
+**Ritual is built for a tablet held sideways.** That's the complete app, and the one everything has to work in.
+
+A phone, or a tablet held upright, is a **companion**. It can have entirely different screens and buttons, and it isn't
+expected to match the tablet or to do everything the tablet does. Companions come after version 1.
+
+None of the layout described here is built yet. This is the decision it will follow.
+
+## On a tablet: one design, scaled
+
+**Design for 1133 × 744**, an iPad mini held sideways. On an iPad mini it's shown at exactly that size. Every other
+tablet scales it up or down until it's 744 tall.
+
+The other tablets are a little wider in shape, so they have **extra width**: up to 1246 on the M50 Mini. Let something
+flexible use it, such as the chart, and don't put anything there that the iPad mini would miss.
+
+| Tablet                              | Comes with               | Screen      | Page by default       | Page when scaled |
+| ----------------------------------- | ------------------------ | ----------- | --------------------- | ---------------- |
+| iPad mini, 6th generation and later | Not supplied             | 2266 × 1488 | 1133 × 744            | **1133 × 744**   |
+| Samsung Galaxy Tab A9+              | Bengles                  | 1920 × 1200 | 1280 × 800, estimated | 1190 × 744       |
+| Samsung Galaxy Tab A11              | The newest DE1s          | 1340 × 800  | Not known yet         | About 1246 × 744 |
+| Teclast M50 Mini                    | DE1s before the A11      | 1340 × 800  | 1007 × 602            | 1246 × 744       |
+| Teclast P85 Pro                     | DE1s before the M50 Mini | 1280 × 800  | 1140 × 712            | 1190 × 744       |
+| Teclast P80X                        | Older DE1s               | 1280 × 800  | 962 × 602             | 1190 × 744       |
+
+The M50 Mini is the smallest tablet Ritual is designed for. The P80X should work, because it's scaled like the rest, but
+it isn't tested.
+
+### Screen pixels and page pixels
+
+An iPad mini's screen is 2266 × 1488, but a page on it is 1133 × 744. Each page pixel is drawn with 2 × 2 screen pixels,
+which makes text sharp without making it tiny. Sizes in CSS are always page pixels. Images need twice the size they're
+shown at to look sharp.
+
+Other tablets do the same with different numbers. The Teclast sizes are from Decaid's source, in
+`simulated_webview_device.dart`. The A9+ size assumes a scale of 1.5. Both Samsungs should be checked on real ones.
+
+Scaling doesn't make things too small. By calculation, text on an M50 Mini comes out within about 3% of its real size on
+an iPad mini, and on the older 8-inch tablets about 7% smaller. Those screens are less sharp, so avoid very small text.
+
+### How it will be done
+
+The `viewport` tag in `index.html` says how wide the page is. It says the device's own width now. On a tablet, a few
+lines of script will set it to 744 times the screen's width divided by its height, and the browser does the scaling.
+
+This has been tried in Playwright, but not yet in Decaid on a real tablet.
+
+### Why not one layout that adapts to every size
+
+It would have to be designed and checked at every size in between, and dials and charts are awkward to resize.
+Landscape tablets are nearly the same shape, so scaling costs almost nothing. It can't fix a very different shape
+though, which is why companions get screens of their own.
+
+## On a companion
+
+A companion keeps its own width. The tablet design shrunk onto a phone would be too small to read.
+
+**Components are the same everywhere, and screens aren't.** A button or a dial looks and behaves the same on a phone as
+on a tablet, so each is checked at phone size too. What differs is which of them are shown, and how they're arranged. So
+don't make a tablet screen adapt to a phone: give the phone its own screen, made from the same components.

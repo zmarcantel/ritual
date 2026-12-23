@@ -21,3 +21,7 @@ To be explored with @zach as v0.2.0 starts, with sketches.
 None yet.
 
 ## Outcome
+
+## Notes
+
+Sketch at 1133 × 744, the size of the tablet design. See the developer guide's page on screens and sizes.
