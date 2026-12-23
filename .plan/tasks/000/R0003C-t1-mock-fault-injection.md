@@ -21,9 +21,9 @@ is given the service it's attached to, which it can read and change. The names b
 class NullEveryThird implements Fault<ScaleMessage> {
   #sent = 0;
 
-  onSend(message: ScaleMessage): Outcome {
+  onSend(message: ScaleMessage): Outcome<ScaleMessage> {
     this.#sent++;
-    return value(this.#sent % 3 === 0 ? null : message);
+    return this.#sent % 3 === 0 ? tampered(null) : value(message);
   }
 }
 
@@ -55,7 +55,9 @@ mock.scale.use((scale) => new StuckWeight(scale));
 - **Values that the specs don't allow belong in `onSend`.** The mock validates each message just before the faults run,
   so its own mistakes are still caught.
 - **A service can have several faults. They all run, in the order they were added**, each given what the one before it
-  returned. A `Value` goes on to the next fault. Anything else ends the chain, as there's no message left to change.
+  returned. A `Value` goes on to the next fault. Anything else ends the chain, because there's no longer a message that
+  the next fault can rely on. A delay from earlier in the chain still applies, so a slow scale that also sends `null`
+  has the slow fault added first.
 - **Other ways to combine faults are faults themselves**, which wrap others: `inTurn(...)` takes them one after another,
   and `atRandom(seed, ...)` picks one. A random one prints its seed when a test fails, so the failure can be repeated.
 - **A fault covers its whole service.** Each message says which endpoint it's for, so a fault can act on only one.
@@ -74,12 +76,19 @@ mock.scale.use((scale) => new StuckWeight(scale));
 
 ```ts
 /** What a hook asks the mock to do. */
-type Outcome = Value | Oops;
+type Outcome<Message> = Value<Message> | Oops;
 
-/** Send this, perhaps late, or more than once. `message` is unknown because a fault may break the spec on purpose. */
-interface Value { readonly type: "value"; readonly message: unknown; readonly delay?: Millis; readonly copies?: number }
+/** Send this, perhaps late, or more than once. */
+interface Value<Message> {
+  readonly type: "value";
+  readonly message: Message;
+  readonly delay?: Millis;
+  readonly copies?: number;
+}
 
-type Oops = Disconnect | Silence | Status | Raw;
+type Oops = Tampered | Disconnect | Silence | Status | Raw;
+/** A message we've messed with. It might still be valid, but nothing promises that it is. */
+interface Tampered { readonly type: "tampered"; readonly message: unknown }
 interface Disconnect { readonly type: "disconnect" }
 interface Silence { readonly type: "silence" }
 /** An error from the service. */
@@ -88,14 +97,17 @@ interface Status { readonly type: "status"; readonly status: HttpStatus; readonl
 interface Raw { readonly type: "raw"; readonly text: string }
 
 interface Fault<Message> {
-  onTick?(now: Millis): Outcome | undefined;
-  onSend?(message: Message): Outcome;
+  onTick?(now: Millis): Outcome<Message> | undefined;
+  onSend?(message: Message): Outcome<Message>;
 }
 ```
 
 - **Each case is a type of its own.** TypeScript removes types before the code runs, so `type` is the tag that a Rust
   enum would keep for us. It's checked by the compiler: a misspelled one doesn't compile.
-- Faults use typed helpers, such as `value(message)`, `disconnect()` and `status(503, body)`, instead of writing the tag.
+- **`Value` or `Tampered`:** a fault can change a message and still return a `Value`, as long as it has the right type.
+  `Tampered` is for anything else, so the compiler stops a fault from sending the wrong shape by accident.
+- Faults use typed helpers, such as `value(message)`, `tampered(null)`, `disconnect()` and `status(503, body)`,
+  instead of writing the tag.
 - Code that handles an `Outcome` or an `Oops` covers every case, and ends with a `never` check, so that adding a case
   doesn't compile until it's handled everywhere.
 - Times and weights have types of their own, so that seconds can't be passed as milliseconds.
