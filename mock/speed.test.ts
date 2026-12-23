@@ -3,7 +3,7 @@
 import { once } from "node:events";
 import { expect, test } from "vitest";
 import { WebSocket } from "ws";
-import { value } from "./outcome.ts";
+import { send } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
 import type { Service } from "./service.ts";
 import { millis, seconds } from "./units.ts";
@@ -30,10 +30,7 @@ async function shot(pass: (mock: MockDecaid) => Promise<void>) {
     },
   };
   mock.add(machine, {
-    onSend: (message) =>
-      message.type === "push" && message.channel === "ws/v1/scale/snapshot"
-        ? value(message, { delay: millis(150) })
-        : value(message),
+    onPush: (push) => send(push, push.channel === "ws/v1/scale/snapshot" ? { delay: millis(150) } : {}),
   });
 
   const listen = async (channel: Channels) => {

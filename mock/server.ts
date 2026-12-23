@@ -3,8 +3,8 @@ import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
 import { VirtualClock } from "./clock.ts";
-import { unreachable, value, type Oops, type Outcome, type Value } from "./outcome.ts";
-import type { Channel, Hooks, Message, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
+import { answer, send, unreachable, type Broken, type PushOutcome, type Send } from "./outcome.ts";
+import type { Channel, Hooks, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
 import { Spec } from "./spec.ts";
 import { millis, type Millis } from "./units.ts";
 
@@ -74,7 +74,7 @@ export class MockDecaid {
     return `${address}:${port}`;
   }
 
-  add<R extends Route, C extends Channel>(service: Service<R, C>, hooks: Hooks<Message<R, C>> = {}): void {
+  add<R extends Route, C extends Channel>(service: Service<R, C>, hooks: Hooks<R, C> = {}): void {
     for (const name of [...Object.keys(service.routes), ...Object.keys(service.channels)]) {
       if (this.#attached.some((other) => name in other.service.routes || name in other.service.channels)) {
         throw new Error(`Two services both cover ${name}.`);
@@ -154,16 +154,16 @@ export class MockDecaid {
     const reply = handle({ params: match.params, query, body } as Request<Route>, this.#publisher(attached));
     this.#spec.checkReply(route, reply.status, reply.body);
 
-    this.#respond(response, attached.hooks, { type: "reply", route, ...reply } as Reply);
+    this.#respond(response, attached.hooks, { route, ...reply } as Reply);
   }
 
   #respond(response: ServerResponse, hooks: Hooks, reply: Reply): void {
-    const outcome = applyOnSend(hooks, reply);
+    const outcome = hooks.onReply?.(structuredClone(reply)) ?? answer(reply);
     switch (outcome.type) {
-      case "value": {
-        const { message, delay, copies = 1 } = outcome;
-        if (message.type !== "reply" || message.route !== reply.route || copies !== 1) {
-          throw new Error(`A request gets exactly one answer, and this one was to ${reply.route}.`);
+      case "answer": {
+        const { message, delay } = outcome;
+        if (message.route !== reply.route) {
+          throw new Error(`A hook answered ${message.route}, but the request was ${reply.route}.`);
         }
         this.#spec.checkReply(message.route, message.status, message.body);
         return this.#later(delay, writer(response, message.status, toJson(message.body)));
@@ -231,44 +231,41 @@ export class MockDecaid {
     return (channel, body, ...[params]) => this.#push(attached, toPush(channel, body, params));
   }
 
-  /** The hook runs even when nobody is listening, so that what a fault does never depends on who connected when. */
+  /** The hook gets a copy, so that it can't change the service's state by accident. It runs even when nobody is listening, so that what a fault does never depends on who connected when. */
   #push(attached: Attached, push: Push, only?: Listener): void {
     this.#spec.checkPush(push.channel, push.body);
-    const outcome = applyOnSend(attached.hooks, push);
-    if (outcome.type === "value") this.#sendPush(attached, outcome, only);
-    else this.#sendOops(outcome, only ? [only] : listenersTo(attached, push));
+    const outcome = attached.hooks.onPush?.(structuredClone(push)) ?? send(push);
+    if (outcome.type === "send") this.#send(attached, outcome, only);
+    else this.#break(outcome, only ? [only] : listenersTo(attached, push));
   }
 
   /** Does what `onTick` asked for, to everyone who's listening to the service. */
-  #interrupt(attached: Attached, outcome: Outcome<Message>): void {
-    if (outcome.type === "value") this.#sendPush(attached, outcome);
-    else this.#sendOops(outcome, [...attached.listeners]);
+  #interrupt(attached: Attached, outcome: PushOutcome<Push>): void {
+    if (outcome.type === "send") this.#send(attached, outcome);
+    else this.#break(outcome, [...attached.listeners]);
   }
 
-  /** Sends a hook's message to whoever it's for. A `value` promises to be valid, so it's checked like any other. */
-  #sendPush(attached: Attached, { message, delay, copies = 1 }: Value<Message>, only?: Listener): void {
-    if (message.type !== "push") throw new Error("A channel can't carry the answer to a request.");
+  /** Sends a hook's message to whoever it's for. A `send` promises to be valid, so it's checked like any other. */
+  #send(attached: Attached, { message, delay, copies = 1 }: Send<Push>, only?: Listener): void {
     this.#spec.checkPush(message.channel, message.body);
     const text = toJson(message.body);
     const listeners = only ? [only] : listenersTo(attached, message);
     this.#later(delay, () => {
-      for (let copy = 0; copy < copies; copy++) send(listeners, text);
+      for (let copy = 0; copy < copies; copy++) sendText(listeners, text);
     });
   }
 
-  #sendOops(outcome: Oops, listeners: Listener[]): void {
+  #break(outcome: Broken, listeners: Listener[]): void {
     switch (outcome.type) {
       case "tampered":
-        return send(listeners, toJson(outcome.body));
+        return sendText(listeners, toJson(outcome.body));
       case "raw":
-        return send(listeners, outcome.text);
+        return sendText(listeners, outcome.text);
       case "disconnect":
         for (const { socket } of listeners) socket.terminate();
         return;
       case "silence":
         return;
-      case "status":
-        throw new Error("A status only makes sense as the answer to a request.");
       default:
         return unreachable(outcome);
     }
@@ -282,7 +279,7 @@ export class MockDecaid {
 
 /** The channel, its message and its names belong together, which the compiler can't see once they're apart. */
 function toPush(channel: Channel, body: unknown, params?: unknown): Push {
-  return { type: "push", channel, body, ...(params ? { params } : {}) } as Push;
+  return { channel, body, ...(params ? { params } : {}) } as Push;
 }
 
 function listenersTo({ listeners }: Attached, push: Push): Listener[] {
@@ -292,13 +289,8 @@ function listenersTo({ listeners }: Attached, push: Push): Listener[] {
   );
 }
 
-function send(listeners: Listener[], text: string): void {
+function sendText(listeners: Listener[], text: string): void {
   for (const { socket } of listeners) if (socket.readyState === socket.OPEN) socket.send(text);
-}
-
-/** The hook gets a copy, so that it can't change the service's state by accident. */
-function applyOnSend(hooks: Hooks, message: Message): Outcome<Message> {
-  return hooks.onSend ? hooks.onSend(structuredClone(message)) : value(message);
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {

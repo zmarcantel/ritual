@@ -140,21 +140,26 @@ A test that expects this can read `mock.failures`, and empty it with `splice(0)`
 
 ## Hooks, for faults
 
-`mock.add(service, hooks)` can take two hooks, which can get in the way of what a service does:
+`mock.add(service, hooks)` can take three hooks, which can get in the way of what a service does:
 
-- `onTick(now)` runs on every tick, and can drop the connection or change the service's `state`.
-- `onSend(message)` runs for everything the service is about to send, and returns what to do instead.
+- `onTick(now)` runs on every tick, and can drop the connection, send something extra, or change the service's `state`.
+- `onReply(reply)` runs for each answer to a request, and returns what to do instead.
+- `onPush(push)` runs for each message on a channel, and returns what to do instead.
 
 They return one of these, from `outcome.ts`:
 
-| Outcome                               | What happens                                                               |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| `value(message, { delay?, copies? })` | It's checked and sent, perhaps late or more than once                      |
-| `tampered(body)`                      | This is sent instead, and isn't checked, so it can be something impossible |
-| `raw(text)`                           | This text is sent, which needn't even be JSON                              |
-| `status(code, body)`                  | A request is answered with this error                                      |
-| `silence()`                           | Nothing is sent, and whoever asked is left waiting                         |
-| `disconnect()`                        | The connection drops                                                       |
+| Outcome                           | From               | What happens                                                               |
+| --------------------------------- | ------------------ | -------------------------------------------------------------------------- |
+| `answer(reply, { delay? })`       | `onReply`          | It's checked, and given as the answer, perhaps late                        |
+| `status(code, body)`              | `onReply`          | The request is answered with this error                                    |
+| `send(push, { delay?, copies? })` | `onPush`, `onTick` | It's checked and sent, perhaps late or more than once                      |
+| `tampered(body)`                  | Any                | This is sent instead, and isn't checked, so it can be something impossible |
+| `raw(text)`                       | Any                | This text is sent, which needn't even be JSON                              |
+| `silence()`                       | Any                | Nothing is sent, and whoever asked is left waiting                         |
+| `disconnect()`                    | Any                | The connection drops                                                       |
+
+Requests and channels have an outcome type each, `ReplyOutcome` and `PushOutcome`, because some of these only make sense
+for one of them. A channel has no status codes, so returning `status(503, …)` from `onPush` doesn't compile.
 
 A message for a channel with a name in its path also says who it's for, such as `params: { id: "basket" }`.
 

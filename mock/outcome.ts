@@ -2,17 +2,27 @@ import type { Millis } from "./units.ts";
 
 // What a hook asks the mock to do. Each case is a type of its own, told apart by `type`.
 
-export type Outcome<Message> = Value<Message> | Oops;
+/** What can become of the answer to a request. */
+export type ReplyOutcome<Reply> = Answer<Reply> | Broken | Status;
+/** What can become of a message on a channel. */
+export type PushOutcome<Push> = Send<Push> | Broken;
 
+/** Answer with this, perhaps late. */
+export interface Answer<Reply> {
+  readonly type: "answer";
+  readonly message: Reply;
+  readonly delay?: Millis | undefined;
+}
 /** Send this, perhaps late, or more than once. */
-export interface Value<Message> {
-  readonly type: "value";
-  readonly message: Message;
+export interface Send<Push> {
+  readonly type: "send";
+  readonly message: Push;
   readonly delay?: Millis | undefined;
   readonly copies?: number | undefined;
 }
 
-export type Oops = Tampered | Disconnect | Silence | Status | Raw;
+/** What can go wrong with either. */
+export type Broken = Tampered | Raw | Disconnect | Silence;
 
 /** A message body we've messed with. It might still be valid, but nothing promises that it is. */
 export interface Tampered {
@@ -39,8 +49,16 @@ export interface Raw {
   readonly text: string;
 }
 
-export const value = <Message>(message: Message, options: Pick<Value<Message>, "delay" | "copies"> = {}) =>
-  ({ type: "value", message, ...options }) satisfies Value<Message>;
+export const answer = <Reply>(message: Reply, options: Pick<Answer<Reply>, "delay"> = {}): Answer<Reply> => ({
+  type: "answer",
+  message,
+  ...options,
+});
+export const send = <Push>(message: Push, options: Pick<Send<Push>, "delay" | "copies"> = {}): Send<Push> => ({
+  type: "send",
+  message,
+  ...options,
+});
 export const tampered = (body: unknown): Tampered => ({ type: "tampered", body });
 export const disconnect = (): Disconnect => ({ type: "disconnect" });
 export const silence = (): Silence => ({ type: "silence" });

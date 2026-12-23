@@ -4,14 +4,14 @@ import { once } from "node:events";
 import { connect, type Socket } from "node:net";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
-import { disconnect, raw, silence, status, tampered, value } from "./outcome.ts";
+import { answer, disconnect, raw, send, silence, status, tampered } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
-import type { Hooks, Message, Service } from "./service.ts";
+import type { Hooks, Service } from "./service.ts";
 import { millis, seconds } from "./units.ts";
 
 type TestRoute = "GET /api/v1/machine/state" | "PUT /api/v1/display/brightness";
 type TestChannel = "ws/v1/machine/snapshot" | "ws/v1/display" | "ws/v1/sensors/{id}/snapshot";
-type TestHooks = Hooks<Message<TestRoute, TestChannel>>;
+type TestHooks = Hooks<TestRoute, TestChannel>;
 
 /** A machine whose pressure goes up by 1 on each tick. */
 class TestMachine implements Service<TestRoute, TestChannel> {
@@ -105,7 +105,7 @@ test("only greets the listener that's new", async () => {
 });
 
 test("only the listener that's new gets what a hook makes of its greeting", async () => {
-  mock.add(machine, { onSend: () => tampered(null) });
+  mock.add(machine, { onReply: () => tampered(null), onPush: () => tampered(null) });
   const first = await listen("ws/v1/display");
   await listen("ws/v1/display");
   expect(await first.settle()).toEqual(["null"]);
@@ -215,9 +215,9 @@ test("a hook on a tick is in time for what's sent on it", async () => {
 
 test("a hook can't change the service through the message it's given", async () => {
   mock.add(machine, {
-    onSend: (message) => {
-      if (message.type === "reply" && message.route === "GET /api/v1/machine/state") message.body.pressure = 99;
-      return value(message);
+    onReply: (reply) => {
+      if (reply.route === "GET /api/v1/machine/state") reply.body.pressure = 99;
+      return answer(reply);
     },
   });
   expect((await get(STATE)).body).toBe(`{"pressure":99}`);
@@ -226,7 +226,7 @@ test("a hook can't change the service through the message it's given", async () 
 
 test("an error in a hook fails the test, and isn't sent", async () => {
   mock.add(machine, {
-    onSend: () => {
+    onReply: () => {
       throw new Error("a bug in a fault");
     },
   });
@@ -235,23 +235,23 @@ test("an error in a hook fails the test, and isn't sent", async () => {
   mock = await MockDecaid.start();
 });
 
-test.for<[string, TestHooks["onSend"], { status: number; body: string }]>([
+test.for<[string, TestHooks["onReply"], { status: number; body: string }]>([
   ["tampered", () => tampered(null), { status: 200, body: "null" }],
   ["status", () => status(503, { error: "busy" }), { status: 503, body: `{"error":"busy"}` }],
   ["raw", () => raw("{oops"), { status: 200, body: "{oops" }],
-])("answers a request with what the hook asks for: %s", async ([, onSend, expected]) => {
-  mock.add(machine, { onSend });
+])("answers a request with what the hook asks for: %s", async ([, onReply, expected]) => {
+  mock.add(machine, { onReply });
   expect(await get(STATE)).toEqual(expected);
 });
 
 test("can drop a request's connection, leave it waiting, or answer late", async () => {
-  let outcome: ReturnType<NonNullable<TestHooks["onSend"]>> = disconnect();
+  let outcome: ReturnType<NonNullable<TestHooks["onReply"]>> = disconnect();
   let late = false;
   let asked = 0;
   mock.add(machine, {
-    onSend: (message) => {
+    onReply: (reply) => {
       asked++;
-      return late ? value(message, { delay: seconds(2) }) : outcome;
+      return late ? answer(reply, { delay: seconds(2) }) : outcome;
     },
   });
 
@@ -262,29 +262,29 @@ test("can drop a request's connection, leave it waiting, or answer late", async 
 
   late = true;
   let answered = false;
-  const answer = get(STATE).finally(() => (answered = true));
+  const response = get(STATE).finally(() => (answered = true));
   await vi.waitFor(() => expect(asked).toBe(3));
   mock.advance(seconds(1.9));
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(answered).toBe(false);
   mock.advance(seconds(0.1));
-  expect(await answer).toEqual({ status: 200, body: `{"pressure":0}` });
+  expect(await response).toEqual({ status: 200, body: `{"pressure":0}` });
 });
 
 test("does what a hook asks for on a channel", async () => {
-  const outcomes: TestHooks["onSend"][] = [
-    (message) => value(message, { copies: 2 }),
+  const outcomes: TestHooks["onPush"][] = [
+    (push) => send(push, { copies: 2 }),
     () => silence(),
     () => tampered({ pressure: null }),
     () => raw("{oops"),
-    (message) => value(message, { delay: millis(150) }),
-    (message) => value(message),
+    (push) => send(push, { delay: millis(150) }),
+    (push) => send(push),
     () => disconnect(),
   ];
   mock.add(machine, {
-    onSend: (message) => {
-      const outcome = message.type === "push" && message.channel === "ws/v1/machine/snapshot" && outcomes.shift();
-      return outcome ? outcome(message) : value(message);
+    onPush: (push) => {
+      const outcome = push.channel === "ws/v1/machine/snapshot" && outcomes.shift();
+      return outcome ? outcome(push) : send(push);
     },
   });
   const { socket, received, settle } = await listen("ws/v1/machine/snapshot");
@@ -302,13 +302,24 @@ test("does what a hook asks for on a channel", async () => {
   await once(socket, "close");
 });
 
+test("a hook can't give a channel what only a request can have, or the other way round", () => {
+  // These only have to not compile: `npm run typecheck` fails if one of them does.
+  const hooks: TestHooks[] = [
+    // @ts-expect-error -- a channel has no status codes
+    { onPush: () => status(503, { error: "busy" }) },
+    // @ts-expect-error -- and nothing asked, so there's nothing to answer
+    { onTick: () => answer({ route: "GET /api/v1/machine/state", status: 200, body: {} }) },
+    // @ts-expect-error -- a request gets one answer
+    { onReply: (reply) => send(reply, { copies: 2 }) },
+  ];
+  expect(hooks).toHaveLength(3);
+});
+
 test("a hook that says its message is fine, when it isn't, fails the test", async () => {
   const pressure = NaN;
   mock.add(machine, {
-    onSend: (message) =>
-      message.type === "push"
-        ? value({ type: "push", channel: "ws/v1/machine/snapshot", body: { pressure } })
-        : value({ type: "reply", route: "GET /api/v1/machine/state", status: 200, body: { pressure } }),
+    onPush: () => send({ channel: "ws/v1/machine/snapshot", body: { pressure } }),
+    onReply: () => answer({ route: "GET /api/v1/machine/state", status: 200, body: { pressure } }),
   });
   expect(() => mock.advance(millis(100))).toThrow("ws/v1/machine/snapshot doesn't match the spec");
   await expect(get(STATE)).rejects.toThrow("fetch failed");
@@ -318,21 +329,20 @@ test("a hook that says its message is fine, when it isn't, fails the test", asyn
 
 test("a hook can't hide a mistake in the service", async () => {
   machine.state.report.pressure = NaN;
-  mock.add(machine, { onSend: () => tampered(null) });
+  mock.add(machine, { onReply: () => tampered(null), onPush: () => tampered(null) });
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("doesn't match the spec");
   mock = await MockDecaid.start();
-  mock.add(machine, { onSend: () => tampered(null) });
+  mock.add(machine, { onReply: () => tampered(null), onPush: () => tampered(null) });
   expect(() => mock.advance(millis(100))).toThrow("doesn't match the spec");
 });
 
 test("a hook can't answer a different request", async () => {
   mock.add(machine, {
-    onSend: () =>
-      value({ type: "reply", route: "PUT /api/v1/display/brightness", status: 200, body: { brightness: 1 } }),
+    onReply: () => answer({ route: "PUT /api/v1/display/brightness", status: 200, body: { brightness: 1 } }),
   });
   await expect(get(STATE)).rejects.toThrow("fetch failed");
-  await expect(mock.close()).rejects.toThrow("this one was to GET /api/v1/machine/state");
+  await expect(mock.close()).rejects.toThrow("the request was GET /api/v1/machine/state");
   mock = await MockDecaid.start();
 });
 
@@ -352,8 +362,7 @@ test("a wrong name in a path fails the test", async () => {
 test("a hook's message only goes to whoever it's for", async () => {
   mock.add(machine, {
     onTick: () =>
-      value({
-        type: "push",
+      send({
         channel: "ws/v1/sensors/{id}/snapshot",
         params: { id: "other" },
         body: { id: "other", values: {} },
@@ -368,7 +377,7 @@ test("a hook's message only goes to whoever it's for", async () => {
 
 test("a wrong message from a hook on a tick is a bug, and isn't sent", () => {
   mock.add(machine, {
-    onTick: () => value({ type: "push", channel: "ws/v1/machine/snapshot", body: { pressure: NaN } }),
+    onTick: () => send({ channel: "ws/v1/machine/snapshot", body: { pressure: NaN } }),
   });
   expect(() => mock.advance(millis(100))).toThrow("ws/v1/machine/snapshot doesn't match the spec");
 });
