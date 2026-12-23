@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
 import { VirtualClock } from "./clock.ts";
-import { unreachable, value, type Outcome } from "./outcome.ts";
+import { unreachable, value, type Oops, type Outcome, type Value } from "./outcome.ts";
 import type { Channel, Hooks, Message, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
 import { Spec } from "./spec.ts";
 import { millis, type Millis } from "./units.ts";
@@ -24,12 +24,13 @@ interface Listener {
  * A Decaid with no machine, for tests and for working without one.
  *
  * It starts empty: `add` gives it services, such as a machine. It checks everything it sends and receives against the
- * pinned specs. If something is wrong, whether in the mock or in a request, it closes the connection rather than
- * answer, because an answer would look like Decaid's. `advance` or `close` then throws the error, which fails the test.
+ * pinned specs. If a request is wrong, or the answer to it, it closes the connection rather than answer, because an
+ * answer would look like Decaid's. The next `advance` or `close` then throws the error, which fails the test. What goes
+ * wrong while `advance` moves the clock is thrown there and then.
  */
 export class MockDecaid {
   readonly clock = new VirtualClock((now) => this.#tick(now));
-  /** What has gone wrong since the last `close`, outside `advance`. */
+  /** What has gone wrong outside `advance`, and hasn't been thrown yet. */
   readonly failures: unknown[] = [];
   readonly #spec: Spec;
   readonly #server: Server;
@@ -51,6 +52,13 @@ export class MockDecaid {
     this.#server = createServer((request, response) => {
       this.#answer(request, response).catch((error: unknown) => this.#fail(error, response));
     });
+    // Not even HTTP. Someone hanging up isn't a mistake, though.
+    this.#server.on("clientError", (error: NodeJS.ErrnoException, socket) => {
+      if (error.code === "ECONNRESET") socket.destroy();
+      else this.#fail(error, socket);
+    });
+    // Without this, ws would answer a bad request to connect by itself.
+    this.#sockets.on("wsClientError", (error, socket) => this.#fail(error, socket));
     this.#server.on("upgrade", (request, socket, head) => {
       try {
         this.#connect(request, socket, head);
@@ -80,8 +88,9 @@ export class MockDecaid {
     });
   }
 
-  /** Moves time forward. Throws if anything goes wrong on the way. */
+  /** Moves time forward. Throws if anything goes wrong on the way, or already had. */
   advance(duration: Millis): void {
+    this.#throwFailures();
     this.clock.advance(duration);
   }
 
@@ -99,7 +108,10 @@ export class MockDecaid {
     const closed = new Promise((resolve) => this.#server.close(resolve));
     this.#server.closeAllConnections();
     await closed;
+    this.#throwFailures();
+  }
 
+  #throwFailures(): void {
     const failures = this.failures.splice(0);
     if (failures.length === 1) throw failures[0];
     if (failures.length > 1) throw new AggregateError(failures, `${failures.length} things went wrong in the mock.`);
@@ -130,17 +142,16 @@ export class MockDecaid {
     if (!attached) throw new Error(`Nothing in this mock answers ${route}.`);
 
     const body = await readJson(request);
+    this.#spec.checkParams(route, match.params);
+    const query = this.#spec.readQuery(route, url.searchParams);
     this.#spec.checkRequest(route, body);
 
-    // The spec found the route and checked the body, so they belong together, which the compiler can't see.
+    // The spec found the route and checked the rest, so they belong together, which the compiler can't see.
     const handle = attached.service.routes[route] as (
       request: Request<Route>,
       publish: Publish<Channel>,
     ) => { status: number; body?: unknown };
-    const reply = handle(
-      { params: match.params, query: url.searchParams, body } as Request<Route>,
-      this.#publisher(attached),
-    );
+    const reply = handle({ params: match.params, query, body } as Request<Route>, this.#publisher(attached));
     this.#spec.checkReply(route, reply.status, reply.body);
 
     this.#respond(response, attached.hooks, { type: "reply", route, ...reply } as Reply);
@@ -151,7 +162,10 @@ export class MockDecaid {
     switch (outcome.type) {
       case "value": {
         const { message, delay, copies = 1 } = outcome;
-        if (message.type !== "reply" || copies !== 1) throw new Error("A request gets exactly one answer.");
+        if (message.type !== "reply" || message.route !== reply.route || copies !== 1) {
+          throw new Error(`A request gets exactly one answer, and this one was to ${reply.route}.`);
+        }
+        this.#spec.checkReply(message.route, message.status, message.body);
         return this.#later(delay, writer(response, message.status, toJson(message.body)));
       }
       case "tampered":
@@ -183,11 +197,14 @@ export class MockDecaid {
       const listener: Listener = { socket, channel: match.name, params: match.params };
       attached.listeners.add(listener);
       socket.on("close", () => attached.listeners.delete(listener));
+      socket.on("error", (error) => this.#fail(error, { destroy: () => socket.terminate() }));
       socket.on("message", (data) => this.#guard(socket, () => this.#receive(attached, listener, String(data))));
       this.#guard(socket, () => {
         const { greet } = attached.service.channels[match.name] as { greet?: (params: object) => unknown };
         const greeting = greet?.(match.params);
-        if (greeting !== undefined) this.#push(attached, match.name, greeting, [listener]);
+        if (greeting !== undefined) {
+          this.#push(attached, toPush(match.name, greeting, match.params), listener);
+        }
       });
     });
   }
@@ -211,51 +228,40 @@ export class MockDecaid {
   }
 
   #publisher(attached: Attached): Publish<Channel> {
-    return (channel, body, ...[params]) => {
-      const wanted = Object.entries((params ?? {}) as Record<string, string>);
-      const listeners = [...attached.listeners].filter(
-        (listener) => listener.channel === channel && wanted.every(([key, text]) => listener.params[key] === text),
-      );
-      this.#push(attached, channel, body, listeners);
-    };
+    return (channel, body, ...[params]) => this.#push(attached, toPush(channel, body, params));
   }
 
   /** The hook runs even when nobody is listening, so that what a fault does never depends on who connected when. */
-  #push(attached: Attached, channel: Channel, body: unknown, listeners: Listener[]): void {
-    this.#spec.checkPush(channel, body);
-    const outcome = applyOnSend(attached.hooks, { type: "push", channel, body } as Push);
-    this.#send(outcome, listeners);
+  #push(attached: Attached, push: Push, only?: Listener): void {
+    this.#spec.checkPush(push.channel, push.body);
+    const outcome = applyOnSend(attached.hooks, push);
+    if (outcome.type === "value") this.#sendPush(attached, outcome, only);
+    else this.#sendOops(outcome, only ? [only] : listenersTo(attached, push));
   }
 
   /** Does what `onTick` asked for, to everyone who's listening to the service. */
-  #interrupt({ listeners }: Attached, outcome: Outcome<Message>): void {
-    if (outcome.type !== "value") return this.#send(outcome, [...listeners]);
-    const { message } = outcome;
-    if (message.type !== "push") throw new Error("There's no request to answer on a tick.");
-    this.#spec.checkPush(message.channel, message.body);
-    this.#send(
-      outcome,
-      [...listeners].filter((listener) => listener.channel === message.channel),
-    );
+  #interrupt(attached: Attached, outcome: Outcome<Message>): void {
+    if (outcome.type === "value") this.#sendPush(attached, outcome);
+    else this.#sendOops(outcome, [...attached.listeners]);
   }
 
-  #send(outcome: Outcome<Message>, listeners: Listener[]): void {
-    const send = (text: string) => {
-      for (const { socket } of listeners) if (socket.readyState === socket.OPEN) socket.send(text);
-    };
+  /** Sends a hook's message to whoever it's for. A `value` promises to be valid, so it's checked like any other. */
+  #sendPush(attached: Attached, { message, delay, copies = 1 }: Value<Message>, only?: Listener): void {
+    if (message.type !== "push") throw new Error("A channel can't carry the answer to a request.");
+    this.#spec.checkPush(message.channel, message.body);
+    const text = toJson(message.body);
+    const listeners = only ? [only] : listenersTo(attached, message);
+    this.#later(delay, () => {
+      for (let copy = 0; copy < copies; copy++) send(listeners, text);
+    });
+  }
+
+  #sendOops(outcome: Oops, listeners: Listener[]): void {
     switch (outcome.type) {
-      case "value": {
-        const { message, delay, copies = 1 } = outcome;
-        if (message.type !== "push") throw new Error("A channel can't carry the answer to a request.");
-        const text = toJson(message.body);
-        return this.#later(delay, () => {
-          for (let copy = 0; copy < copies; copy++) send(text);
-        });
-      }
       case "tampered":
-        return send(toJson(outcome.body));
+        return send(listeners, toJson(outcome.body));
       case "raw":
-        return send(outcome.text);
+        return send(listeners, outcome.text);
       case "disconnect":
         for (const { socket } of listeners) socket.terminate();
         return;
@@ -272,6 +278,22 @@ export class MockDecaid {
     if (delay > 0) this.clock.after(delay, run);
     else run();
   }
+}
+
+/** The channel, its message and its names belong together, which the compiler can't see once they're apart. */
+function toPush(channel: Channel, body: unknown, params?: unknown): Push {
+  return { type: "push", channel, body, ...(params ? { params } : {}) } as Push;
+}
+
+function listenersTo({ listeners }: Attached, push: Push): Listener[] {
+  const wanted: [string, string][] = "params" in push ? Object.entries(push.params) : [];
+  return [...listeners].filter(
+    ({ channel, params }) => channel === push.channel && wanted.every(([name, text]) => params[name] === text),
+  );
+}
+
+function send(listeners: Listener[], text: string): void {
+  for (const { socket } of listeners) if (socket.readyState === socket.OPEN) socket.send(text);
 }
 
 /** The hook gets a copy, so that it can't change the service's state by accident. */

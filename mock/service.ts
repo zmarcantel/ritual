@@ -13,12 +13,15 @@ export type Params<Path extends string> = Path extends `${string}{${infer Name}}
 
 export interface Request<R extends Route> {
   readonly params: Params<R>;
-  readonly query: URLSearchParams;
-  /** Already checked against the spec. */
+  // Both already checked against the spec, and the query turned from text into the types it gives.
+  readonly query: Routes[R]["query"];
   readonly body: Routes[R]["body"];
 }
 
-/** Sends a message to everyone who's listening to a channel. A channel with names in its path needs those too. */
+/**
+ * Sends a message to everyone who's listening to a channel. A channel with names in its path needs those too: for the
+ * others, `Params` is `unknown`, and there's no third argument.
+ */
 export type Publish<C extends Channel> = <K extends C>(
   channel: K,
   message: Channels[K]["receive"],
@@ -55,8 +58,10 @@ export type Reply<R extends Route = Route> = {
   [K in R]: { readonly type: "reply"; readonly route: K } & Readonly<Routes[K]["reply"]>;
 }[R];
 export type Push<C extends Channel = Channel> = {
-  [K in C]: { readonly type: "push"; readonly channel: K; readonly body: Channels[K]["receive"] };
+  [K in C]: { readonly type: "push"; readonly channel: K; readonly body: Channels[K]["receive"] } & PushParams<K>;
 }[C];
+/** Who a message is for, on a channel with names in its path, such as which sensor's listeners. */
+type PushParams<K extends Channel> = unknown extends Params<K> ? unknown : { readonly params: Params<K> };
 
 /** Where faults go in. A service has at most one of each. */
 export interface Hooks<M = Message> {

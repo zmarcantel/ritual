@@ -37,6 +37,7 @@ export class VirtualClock {
 
   /** Calls `run` once, after `delay`. */
   after(delay: Millis, run: () => void): void {
+    if (!(delay >= 0)) throw new RangeError(`A timer can't be due in ${delay} ms.`);
     this.#timers.push({ at: millis(this.#now + delay), run });
   }
 

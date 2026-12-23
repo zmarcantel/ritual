@@ -41,6 +41,23 @@ test("runs timers and ticks in the order they're due", () => {
   ]);
 });
 
+test("doesn't lose a tick to rounding", () => {
+  const ticks: number[] = [];
+  const clock = new VirtualClock((now) => ticks.push(now));
+  // 8.03 * 1000 is 8029.999999999999.
+  clock.advance(seconds(8.03));
+  clock.advance(millis(70));
+  expect(ticks.at(-1)).toBe(8_100);
+});
+
+test("never goes back", () => {
+  const clock = new VirtualClock(() => {});
+  for (const wrong of [millis(-1), millis(NaN)]) {
+    expect(() => clock.after(wrong, () => {})).toThrow(RangeError);
+    expect(() => clock.advance(wrong)).toThrow(RangeError);
+  }
+});
+
 test("gives the same timestamps every time", () => {
   const clock = new VirtualClock(() => {});
   clock.advance(seconds(1.5));

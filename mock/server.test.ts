@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { once } from "node:events";
+import { connect, type Socket } from "node:net";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
 import { disconnect, raw, silence, status, tampered, value } from "./outcome.ts";
@@ -96,6 +97,20 @@ test("greets a new listener, and handles what it sends", async () => {
   expect(await settle()).toEqual([`{"brightness":50}`, `{"brightness":20}`]);
 });
 
+test("only greets the listener that's new", async () => {
+  mock.add(machine);
+  const first = await listen("ws/v1/display");
+  await listen("ws/v1/display");
+  expect(await first.settle()).toHaveLength(1);
+});
+
+test("only the listener that's new gets what a hook makes of its greeting", async () => {
+  mock.add(machine, { onSend: () => tampered(null) });
+  const first = await listen("ws/v1/display");
+  await listen("ws/v1/display");
+  expect(await first.settle()).toEqual(["null"]);
+});
+
 test("a command Decaid wouldn't understand fails the test", async () => {
   mock.add(machine);
   const { socket } = await listen("ws/v1/display");
@@ -143,6 +158,42 @@ test("a request Decaid wouldn't understand fails the test", async () => {
     expect.stringContaining("Nothing in this mock answers PUT /api/v1/scale/tare"),
     expect.stringContaining("The body sent to PUT /api/v1/display/brightness doesn't match the spec"),
   ]);
+});
+
+test("a request's mistake also fails the test when the clock is next moved", async () => {
+  mock.add(machine);
+  await expect(get(`${STATE}?nonsense=1`)).rejects.toThrow("fetch failed");
+  expect(() => mock.advance(millis(100))).toThrow("has nonsense, which isn't in the spec");
+});
+
+test("something that isn't HTTP, or isn't a WebSocket, fails the test instead of being answered", async () => {
+  mock.add(machine);
+  const { port } = new URL(`http://${mock.host}`);
+  const send = async (text: string) => {
+    const socket = connect(Number(port), "127.0.0.1");
+    let answer = "";
+    socket.on("data", (data) => (answer += String(data)));
+    socket.end(text);
+    await once(socket, "close");
+    return answer;
+  };
+  expect(await send("nonsense\r\n\r\n")).toBe("");
+  const upgrade = "GET /ws/v1/display HTTP/1.1\r\nHost: mock\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n";
+  expect(await send(upgrade)).toBe("");
+  expect(mock.failures.splice(0).map(String)).toEqual([
+    expect.stringContaining("Parse Error"),
+    expect.stringContaining("Sec-WebSocket-Key"),
+  ]);
+});
+
+test("a broken WebSocket message fails the test", async () => {
+  mock.add(machine);
+  const { socket } = await listen("ws/v1/display");
+  // Straight to the connection beneath, past what would have made it valid.
+  (socket as unknown as { _socket: Socket })._socket.write(Buffer.from([0xff, 0xff, 0xff]));
+  await once(socket, "close");
+  await expect(mock.close()).rejects.toThrow("Invalid WebSocket frame");
+  mock = await MockDecaid.start();
 });
 
 test("two services can't cover the same thing", () => {
@@ -196,7 +247,13 @@ test.for<[string, TestHooks["onSend"], { status: number; body: string }]>([
 test("can drop a request's connection, leave it waiting, or answer late", async () => {
   let outcome: ReturnType<NonNullable<TestHooks["onSend"]>> = disconnect();
   let late = false;
-  mock.add(machine, { onSend: (message) => (late ? value(message, { delay: seconds(2) }) : outcome) });
+  let asked = 0;
+  mock.add(machine, {
+    onSend: (message) => {
+      asked++;
+      return late ? value(message, { delay: seconds(2) }) : outcome;
+    },
+  });
 
   await expect(get(STATE)).rejects.toThrow("fetch failed");
 
@@ -206,7 +263,7 @@ test("can drop a request's connection, leave it waiting, or answer late", async 
   late = true;
   let answered = false;
   const answer = get(STATE).finally(() => (answered = true));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await vi.waitFor(() => expect(asked).toBe(3));
   mock.advance(seconds(1.9));
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(answered).toBe(false);
@@ -243,6 +300,70 @@ test("does what a hook asks for on a channel", async () => {
 
   mock.advance(millis(50));
   await once(socket, "close");
+});
+
+test("a hook that says its message is fine, when it isn't, fails the test", async () => {
+  const pressure = NaN;
+  mock.add(machine, {
+    onSend: (message) =>
+      message.type === "push"
+        ? value({ type: "push", channel: "ws/v1/machine/snapshot", body: { pressure } })
+        : value({ type: "reply", route: "GET /api/v1/machine/state", status: 200, body: { pressure } }),
+  });
+  expect(() => mock.advance(millis(100))).toThrow("ws/v1/machine/snapshot doesn't match the spec");
+  await expect(get(STATE)).rejects.toThrow("fetch failed");
+  await expect(mock.close()).rejects.toThrow("The 200 answer to GET /api/v1/machine/state doesn't match the spec");
+  mock = await MockDecaid.start();
+});
+
+test("a hook can't hide a mistake in the service", async () => {
+  machine.state.report.pressure = NaN;
+  mock.add(machine, { onSend: () => tampered(null) });
+  await expect(get(STATE)).rejects.toThrow("fetch failed");
+  await expect(mock.close()).rejects.toThrow("doesn't match the spec");
+  mock = await MockDecaid.start();
+  mock.add(machine, { onSend: () => tampered(null) });
+  expect(() => mock.advance(millis(100))).toThrow("doesn't match the spec");
+});
+
+test("a hook can't answer a different request", async () => {
+  mock.add(machine, {
+    onSend: () =>
+      value({ type: "reply", route: "PUT /api/v1/display/brightness", status: 200, body: { brightness: 1 } }),
+  });
+  await expect(get(STATE)).rejects.toThrow("fetch failed");
+  await expect(mock.close()).rejects.toThrow("this one was to GET /api/v1/machine/state");
+  mock = await MockDecaid.start();
+});
+
+test("a wrong name in a path fails the test", async () => {
+  const state: Service<"PUT /api/v1/machine/state/{newState}", never> = {
+    state: {},
+    routes: { "PUT /api/v1/machine/state/{newState}": () => ({ status: 200, body: undefined }) },
+    channels: {},
+  };
+  mock.add(state);
+  expect((await get("/api/v1/machine/state/espresso", { method: "PUT" })).status).toBe(200);
+  await expect(get("/api/v1/machine/state/expresso", { method: "PUT" })).rejects.toThrow("fetch failed");
+  await expect(mock.close()).rejects.toThrow("The path of PUT /api/v1/machine/state/{newState}");
+  mock = await MockDecaid.start();
+});
+
+test("a hook's message only goes to whoever it's for", async () => {
+  mock.add(machine, {
+    onTick: () =>
+      value({
+        type: "push",
+        channel: "ws/v1/sensors/{id}/snapshot",
+        params: { id: "other" },
+        body: { id: "other", values: {} },
+      }),
+  });
+  const basket = await listen("ws/v1/sensors/basket/snapshot");
+  const other = await listen("ws/v1/sensors/other/snapshot");
+  mock.advance(millis(100));
+  expect(await basket.settle()).toEqual([`{"id":"basket","values":{}}`]);
+  expect(await other.settle()).toEqual([`{"id":"other","values":{}}`]);
 });
 
 test("a wrong message from a hook on a tick is a bug, and isn't sent", () => {

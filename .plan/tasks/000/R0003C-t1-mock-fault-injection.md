@@ -14,7 +14,9 @@ A way for a test to make part of the mock misbehave, exactly the same way each t
 built from it, and a test can also write a fault of its own.
 
 A fault is an object that implements `Fault` for one simulated service, such as the scale. It holds its own state, and
-is given the service it's attached to, which it can read and change. The names below are only a sketch.
+is given the service it's attached to, which it can read and change. The core (R00015) already has the `Outcome` types,
+in `mock/outcome.ts`, and calls one `onTick` and one `onSend` for each service. This task puts faults behind those two.
+The names below are only a sketch.
 
 ```ts
 // Every third message from the scale is null.
@@ -40,8 +42,9 @@ class StuckWeight implements Fault<ScaleMessage> {
   }
 }
 
-mock.scale.use(() => new NullEveryThird());
-mock.scale.use((scale) => new StuckWeight(scale));
+const scale = mock.add(new MockScale());
+scale.use(() => new NullEveryThird());
+scale.use((scale) => new StuckWeight(scale));
 ```
 
 ## Design
@@ -52,8 +55,8 @@ mock.scale.use((scale) => new StuckWeight(scale));
 - **Changing the service's `state` makes the simulated world wrong**, for everything that uses it: a wrong weight also
   affects when the machine stops the shot. **Changing the message makes only what Ritual receives wrong.** `onSend` gets
   a copy, so it can't change `state` by accident.
-- **Values that the specs don't allow belong in `onSend`.** The mock validates each message just before the faults run,
-  so its own mistakes are still caught.
+- **Values that the specs don't allow belong in `onSend`, as `tampered`.** The mock validates each message just before the
+  faults run, so its own mistakes are still caught, and again after them if what they return is a `Value`.
 - **A service can have several faults. They all run, in the order they were added**, each given what the one before it
   returned. A `Value` goes on to the next fault. Anything else ends the chain, because there's no longer a message that
   the next fault can rely on. A delay from earlier in the chain still applies, so a slow scale that also sends `null`
@@ -87,12 +90,12 @@ interface Value<Message> {
 }
 
 type Oops = Tampered | Disconnect | Silence | Status | Raw;
-/** A message we've messed with. It might still be valid, but nothing promises that it is. */
-interface Tampered { readonly type: "tampered"; readonly message: unknown }
+/** A message body we've messed with. It might still be valid, but nothing promises that it is. */
+interface Tampered { readonly type: "tampered"; readonly body: unknown }
 interface Disconnect { readonly type: "disconnect" }
 interface Silence { readonly type: "silence" }
 /** An error from the service. */
-interface Status { readonly type: "status"; readonly status: HttpStatus; readonly body: unknown }
+interface Status { readonly type: "status"; readonly status: number; readonly body: unknown }
 /** Text that isn't even JSON. */
 interface Raw { readonly type: "raw"; readonly text: string }
 
@@ -110,6 +113,8 @@ interface Fault<Message> {
   instead of writing the tag.
 - Code that handles an `Outcome` or an `Oops` covers every case, and ends with a `never` check, so that adding a case
   doesn't compile until it's handled everywhere.
+- `status` only makes sense for a request, and `copies` only for a stream. The core throws if they're mixed up. To decide
+  here: whether to give requests and streams an outcome type each, so that it wouldn't compile.
 - Times and weights have types of their own, so that seconds can't be passed as milliseconds.
 - **A mistake in a fault or in the mock is thrown, not returned**, like a panic in Rust. The mock catches it and fails
   the test with it. It's never sent to Ritual.

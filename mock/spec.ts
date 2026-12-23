@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Ajv, type ValidateFunction } from "ajv";
+import { Ajv2019, type ErrorObject, type ValidateFunction } from "ajv/dist/2019.js";
 import formats from "ajv-formats";
 import { parse } from "yaml";
 import { correctRestSpec } from "../scripts/decaid/corrections.ts";
@@ -19,7 +19,14 @@ export interface Match<Name> {
   readonly params: Record<string, string>;
 }
 
+interface Parameter {
+  in: "path" | "query" | "header" | "cookie";
+  name: string;
+  required?: boolean;
+  schema: { type?: string };
+}
 interface RestOperation {
+  parameters?: Parameter[];
   requestBody?: { required?: boolean; content: Record<string, object> };
   responses: Record<string, { content?: Record<string, object> }>;
 }
@@ -32,7 +39,10 @@ export class SpecError extends Error {
 /** The pinned specs, for finding which route or channel a path is, and checking what's sent. */
 export class Spec {
   // `strict: false` allows OpenAPI's extra keywords, but also NaN, which would be sent as null.
-  readonly #ajv = new Ajv({ strict: false, strictNumbers: true, allErrors: true, validateSchema: false });
+  readonly #ajv = new Ajv2019({ strict: false, strictNumbers: true, allErrors: true, validateSchema: false });
+  /** For what's in an address, which is all text: this turns "20" into 20 where the spec wants a number. */
+  readonly #textAjv = new Ajv2019({ strict: false, allErrors: true, validateSchema: false, coerceTypes: true });
+  readonly #textChecks = new Map<string, ValidateFunction>();
   readonly #operations = new Map<Route, RestOperation>();
   readonly #routes: Path<Route>[] = [];
   readonly #channels: (Path<Channel> & { readonly key: string })[] = [];
@@ -45,8 +55,10 @@ export class Spec {
 
   private constructor(rest: object, websocket: AsyncApi) {
     formats.default(this.#ajv);
-    this.#ajv.addSchema(toJsonSchema(rest) as object, "rest");
-    this.#ajv.addSchema(toJsonSchema(websocket) as object, "websocket");
+    formats.default(this.#textAjv);
+    this.#ajv.addSchema(refuseUnlisted(toJsonSchema(rest) as object), "rest");
+    this.#ajv.addSchema(refuseUnlisted(toJsonSchema(websocket) as object), "websocket");
+    this.#textAjv.addSchema(toJsonSchema(rest) as object, "rest");
     this.#websocket = websocket;
 
     const { paths } = rest as { paths: Record<string, Record<string, RestOperation>> };
@@ -74,6 +86,24 @@ export class Spec {
 
   findChannel(path: string): Match<Channel> | undefined {
     return find(this.#channels, path);
+  }
+
+  /** Checks the names in the path, such as the state in `/machine/state/{newState}`. */
+  checkParams(route: Route, params: Record<string, string>): void {
+    this.#checkText(`The path of ${route}`, route, "path", { ...params });
+  }
+
+  /** Checks the query, and returns it with each value as the type the spec gives it. */
+  readQuery(route: Route, search: URLSearchParams): object | undefined {
+    const parameters = this.#operation(route).parameters?.filter((parameter) => parameter.in === "query") ?? [];
+    const query: Record<string, unknown> = {};
+    for (const name of new Set(search.keys())) {
+      const values = search.getAll(name);
+      const isList = parameters.find((parameter) => parameter.name === name)?.schema.type === "array";
+      query[name] = isList || values.length > 1 ? values : values[0];
+    }
+    this.#checkText(`The query of ${route}`, route, "query", query);
+    return parameters.length > 0 ? query : undefined;
   }
 
   checkRequest(route: Route, body: unknown): void {
@@ -126,7 +156,7 @@ export class Spec {
       const component = lastPart(this.#websocket.channels[key]?.messages[message]?.$ref ?? "");
       const check = this.#validator("websocket", ["components", "messages", component, "payload"]);
       if (check(body)) return;
-      problems.push(`  as ${component}: ${this.#ajv.errorsText(check.errors, { dataVar: "" })}`);
+      problems.push(`  as ${component}: ${describe(check.errors)}`);
     }
     throw new SpecError(
       `The message ${action === "send" ? "to" : "from"} ${channel} doesn't match the spec.\n${problems.join("\n")}`,
@@ -142,13 +172,34 @@ export class Spec {
   #check(what: string, body: unknown, spec: string, pointer: string[]): void {
     const check = this.#validator(spec, pointer);
     if (check(body)) return;
-    throw new SpecError(`${what} doesn't match the spec: ${this.#ajv.errorsText(check.errors, { dataVar: "" })}`);
+    throw new SpecError(`${what} doesn't match the spec: ${describe(check.errors)}`);
+  }
+
+  /** Checks `values`, which it changes from text to the types in the spec. */
+  #checkText(what: string, route: Route, where: Parameter["in"], values: Record<string, unknown>): void {
+    const key = `${where} ${route}`;
+    let check = this.#textChecks.get(key);
+    if (!check) {
+      const parameters = (this.#operation(route).parameters ?? [])
+        .map(({ in: place, name, required = false }, index) => {
+          const $ref = referTo("rest", [...pointerTo(route), "parameters", String(index), "schema"]);
+          return { place, name, required, schema: { $ref } };
+        })
+        .filter(({ place }) => place === where);
+      check = this.#textAjv.compile({
+        type: "object",
+        properties: Object.fromEntries(parameters.map(({ name, schema }) => [name, schema])),
+        required: parameters.filter(({ required }) => required).map(({ name }) => name),
+        additionalProperties: false,
+      });
+      this.#textChecks.set(key, check);
+    }
+    if (!check(values)) throw new SpecError(`${what} doesn't match the spec: ${describe(check.errors)}`);
   }
 
   /** ajv remembers what it has compiled, so asking again is cheap. */
   #validator(spec: string, pointer: string[]): ValidateFunction {
-    const escaped = pointer.map((part) => encodeURIComponent(part.replaceAll("~", "~0").replaceAll("/", "~1")));
-    const reference = `${spec}#/${escaped.join("/")}`;
+    const reference = referTo(spec, pointer);
     const validate = this.#ajv.getSchema(reference);
     if (!validate) throw new Error(`There's no schema at ${reference}.`);
     return validate;
@@ -156,6 +207,21 @@ export class Spec {
 }
 
 const JSON_SCHEMA = ["content", "application/json", "schema"];
+
+function referTo(spec: string, pointer: string[]): string {
+  const escaped = pointer.map((part) => encodeURIComponent(part.replaceAll("~", "~0").replaceAll("/", "~1")));
+  return `${spec}#/${escaped.join("/")}`;
+}
+
+/** ajv's own text says that there's an unknown field, but not which. */
+function describe(errors: ErrorObject[] | null | undefined): string {
+  return (errors ?? [])
+    .map(({ instancePath, message, params }) => {
+      const unlisted: unknown = params.unevaluatedProperty ?? params.additionalProperty;
+      return `${instancePath} ${unlisted === undefined ? message : `has ${unlisted}, which isn't in the spec`}`.trim();
+    })
+    .join(", ");
+}
 
 function pointerTo(route: Route): string[] {
   const [method = "", path = ""] = route.split(" ");
@@ -204,4 +270,48 @@ function toJsonSchema(node: unknown): unknown {
   if (converted.nullable !== true) return converted;
   delete converted.nullable;
   return { anyOf: [converted, { type: "null" }] };
+}
+
+type Schema = Record<string, unknown>;
+
+/**
+ * Makes every object that lists its fields refuse any others, so that a misspelt field is noticed. The specs hardly ever
+ * say this themselves. An object that lists none, such as a plugin's own settings, can still hold anything.
+ *
+ * It changes the document it's given. Where a schema is made of several others, only the whole refuses fields: each part
+ * would refuse the other parts' fields.
+ */
+function refuseUnlisted(document: object): object {
+  const resolve = (reference: string): Schema => {
+    const parts = reference.replace(/^#\//, "").split("/");
+    const found = parts.reduce<unknown>(
+      (node, part) => (node as Schema | undefined)?.[part.replaceAll("~1", "/").replaceAll("~0", "~")],
+      document,
+    );
+    if (!isObject(found)) throw new Error(`There's no schema at ${reference}.`);
+    return found;
+  };
+  const partsOf = (schema: Schema): Schema[] => [
+    ...(typeof schema.$ref === "string" ? [resolve(schema.$ref)] : []),
+    ...["allOf", "anyOf", "oneOf"].flatMap((key) => (Array.isArray(schema[key]) ? schema[key].filter(isObject) : [])),
+  ];
+  const listsFields = (schema: Schema): boolean => isObject(schema.properties) || partsOf(schema).some(listsFields);
+  const close = (schema: unknown) => {
+    if (isObject(schema) && listsFields(schema)) schema.unevaluatedProperties = false;
+  };
+
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (!isObject(node)) return;
+    // Everywhere a whole schema is used, in either kind of spec.
+    if (isObject(node.properties)) Object.values(node.properties).forEach(close);
+    for (const key of ["items", "additionalProperties", "schema", "payload"]) close(node[key]);
+    Object.values(node).forEach(visit);
+  };
+  visit(document);
+  return document;
+}
+
+function isObject(node: unknown): node is Schema {
+  return typeof node === "object" && node !== null && !Array.isArray(node);
 }
