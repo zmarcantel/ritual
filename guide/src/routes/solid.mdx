@@ -5,7 +5,7 @@ title: Solid, if you know React
 # Solid, if you know React
 
 Ritual uses [Solid](https://www.solidjs.com) 2. Its JSX looks like React's, but it works differently, and the habits you
-bring from React are the main source of bugs.
+bring from React are the main source of bugs. [The lint rules](/checks) catch many of them.
 
 Solid 2 came out in November 2026, so **most articles and answers online are about version 1**. The reference to trust
 is in the repository, once you've run `npm install`: `node_modules/solid-js/CHEATSHEET.md`.
@@ -74,7 +74,7 @@ function Reading({ value }: { value: number }) {
 }
 ```
 
-In development, Solid warns about this in the console as `STRICT_READ_UNTRACKED`.
+The lint rules catch this, and in development Solid warns about it in the console as `STRICT_READ_UNTRACKED`.
 
 ## Don't return early
 
