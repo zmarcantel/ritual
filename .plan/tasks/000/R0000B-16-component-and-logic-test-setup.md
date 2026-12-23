@@ -2,10 +2,11 @@
 id: R0000B
 title: Component and logic test setup
 kind: task
-status: todo
+status: done
 parent: R00008
 labels: [infra, testing]
 requires: [R00009]
+finished: 2026-12-23
 ---
 
 # R0000B: Component and logic test setup
