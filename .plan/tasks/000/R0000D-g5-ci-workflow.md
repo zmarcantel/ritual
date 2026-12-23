@@ -2,11 +2,12 @@
 id: R0000D
 title: CI workflow
 kind: task
-status: in-progress
+status: done
 parent: R00008
 labels: [infra, ci]
 requires: [R0000A, R0000B, R0000C]
 started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R0000D: CI workflow
