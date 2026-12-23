@@ -1,0 +1,127 @@
+---
+title: Solid, if you know React
+---
+
+# Solid, if you know React
+
+Ritual uses [Solid](https://www.solidjs.com) 2. Its JSX looks like React's, but it works differently, and the habits you
+bring from React are the main source of bugs.
+
+Solid 2 came out in November 2026, so **most articles and answers online are about version 1**. The reference to trust
+is in the repository, once you've run `npm install`: `node_modules/solid-js/CHEATSHEET.md`.
+
+## Components run once
+
+In React, a component runs again each time something changes. In Solid it runs once, to build its part of the page.
+After that, only the exact piece of the page that used a value is updated.
+
+This is why Ritual uses it: a machine reports pressure many times a second, and only the number on screen has to change.
+
+## Signals: one value
+
+A signal is like `useState`, except that you **call it** to read it:
+
+```tsx
+const [count, setCount] = createSignal(0);
+
+return <p>{count()}</p>;
+```
+
+Reading `count()` in JSX is what connects that text to the signal. There is no dependency list.
+
+A new value doesn't show at once. Solid collects changes and applies them together a moment later:
+
+```ts
+setCount(1);
+count(); // still 0
+flush(); // applies changes now. Mostly useful in tests
+count(); // 1
+```
+
+## Stores: an object, tracked by property
+
+```tsx
+const [data, setData] = createStore({ pressure: 0, temperature: 90 });
+
+setData((d) => {
+  d.pressure = 9;
+});
+
+return <p>{data.pressure}</p>;
+```
+
+When only the pressure changes, only what reads `data.pressure` updates.
+
+Inside the function you pass to `setData`, changing the object directly is correct. Anywhere else, a store is read-only.
+
+### Don't put class instances in a store
+
+To notice which property you read, a store doesn't give you your object. It gives you a **proxy**, a stand-in that
+intercepts each read. A class with `#private` fields then breaks, because JavaScript only allows those to be read on the
+real object. Keep plain data in stores, and class instances in signals.
+
+## Don't destructure props
+
+Reading `props.name` is what tracks it. Destructuring reads it once, and the page never updates:
+
+```tsx
+function Reading(props: { value: number }) {
+  return <p>{props.value}</p>; // updates
+}
+
+function Reading({ value }: { value: number }) {
+  return <p>{value}</p>; // stuck at the first value
+}
+```
+
+In development, Solid warns about this in the console as `STRICT_READ_UNTRACKED`.
+
+## Don't return early
+
+A component runs once, so an `if` with an early `return` is decided once too. Use `<Show>`, or `<Switch>` for more than
+two cases:
+
+```tsx
+<Show when={machine()} fallback={<p>Not connected</p>}>
+  {(m) => <p>{m().temperature} °C</p>}
+</Show>
+```
+
+`m` is called as well, because it's a value that can change.
+
+## Effects take two functions
+
+The first says what to watch, and the second does the work. It can return a cleanup:
+
+```ts
+createEffect(
+  () => count(),
+  (value) => {
+    document.title = `${value}`;
+  },
+);
+```
+
+For something that starts when a component appears and stops when it goes, such as a timer, use `onSettled`. It's the
+nearest thing to `useEffect` with an empty dependency list:
+
+```ts
+onSettled(() => {
+  const timer = setInterval(tick, 1000);
+  return () => clearInterval(timer);
+});
+```
+
+## An uncaught error freezes the page
+
+If nothing catches an error while Solid is updating, **every** update on the page stops, and the last values stay on
+screen as if they were live. `<Errored>` catches it, and keeps the rest of the page working:
+
+```tsx
+<Errored fallback={<p>The chart isn't working.</p>}>
+  <Chart />
+</Errored>
+```
+
+It tries again by itself when the data that failed changes. Ritual doesn't have these in place yet: the plan has a task
+for it, R0003A.

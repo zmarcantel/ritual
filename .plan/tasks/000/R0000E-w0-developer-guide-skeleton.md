@@ -2,10 +2,12 @@
 id: R0000E
 title: Developer guide skeleton
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [docs]
 requires: [R00009]
+started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R0000E: Developer guide skeleton

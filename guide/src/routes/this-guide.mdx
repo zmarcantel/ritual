@@ -1,0 +1,37 @@
+---
+title: Keeping this guide current
+---
+
+# Keeping this guide current
+
+This guide is here so that you can work on Ritual without knowing its code closely. It only helps if it's right, so:
+
+- **It changes in the same commit as the code it describes.** A feature isn't done until the guide covers it.
+- It says **why**, not only what, above all for decisions and surprises.
+- Pages are short, and name the files they're about.
+
+## Add or change a page
+
+Pages are [MDX](https://mdxjs.com) files in `guide/src/routes/`: Markdown that can also contain components. The file's
+name is its address, so `testing.mdx` is `/testing`.
+
+1. Run `npm run guide`, and open [http://localhost:5174](http://localhost:5174).
+2. Edit a page, or add a file that starts like this:
+
+   ```md
+   ---
+   title: The page's title
+   ---
+
+   # The page's title
+   ```
+
+3. Add a new page to the sidebar, in `guide/vite.config.ts`. It isn't added by itself.
+4. Run `npm run guide:build` to check that it builds.
+
+In MDX, `{` and `<` start code. To show them as text, put them in backticks.
+
+## Warnings you can ignore
+
+While the guide is running, the browser's console shows `Hydration key miss` warnings about "On This Page". They come
+from SolidBase 3.0.0, not from the pages. The links in that list work, but it doesn't highlight the section you're in.

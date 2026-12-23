@@ -1,0 +1,56 @@
+---
+title: Testing
+---
+
+# Testing
+
+`npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/`, with [Vitest](https://vitest.dev). Components are
+rendered into a simulated browser, so there's no real one and no server.
+
+`src/example.test.tsx` is a small test to copy from.
+
+## A component test
+
+```tsx
+import { render, screen } from "@solidjs/testing-library";
+import { expect, test } from "vitest";
+import { App } from "./App";
+
+test("shows the name", () => {
+  render(() => <App />);
+  expect(screen.getByRole("heading")).toHaveTextContent("Ritual");
+});
+```
+
+`render` takes a **function** that returns the component, not the component itself.
+
+Find things the way a person would, by their role or text, so a test doesn't break when only the markup changes.
+
+## Never wait on the real clock
+
+A shot takes 30 seconds, and a test shouldn't. Fake timers let a test move time forward itself:
+
+```tsx
+vi.useFakeTimers();
+render(() => <Stopwatch />);
+
+vi.advanceTimersByTime(30_000);
+flush();
+
+expect(screen.getByRole("timer")).toHaveTextContent("30 s");
+```
+
+Solid applies changes a moment after they're made, and `flush()` applies them now. If the test is `async`,
+`await vi.advanceTimersByTimeAsync(30_000)` does both.
+
+Put real timers back after each test, with `vi.useRealTimers()` in `afterEach`.
+
+## Cleaning up
+
+`src/test-setup.ts` removes what each test rendered. Without it, one test's components would still be on the page, and
+still running, in the next.
+
+## If something is odd
+
+The testing library is a release candidate, because that's the only version made for Solid 2. If a test fails in a way
+that makes no sense, it's worth suspecting.

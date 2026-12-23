@@ -1,0 +1,40 @@
+---
+title: How the project is laid out
+---
+
+# How the project is laid out
+
+| Path                        | What's in it                                                              |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `index.html`                | The page. It loads `src/index.tsx`                                        |
+| `src/index.tsx`             | Starts Solid, and puts `App` on the page                                  |
+| `src/App.tsx`               | The top component                                                         |
+| `src/*.test.tsx`            | Tests, next to what they test                                             |
+| `src/test-setup.ts`         | Runs before each test file                                                |
+| `public/`                   | Files copied into the build as they are                                   |
+| `public/skin-manifest.json` | The id, name and version Decaid shows for the skin                        |
+| `scripts/zip.ts`            | Packages the build as the zip Decaid installs                             |
+| `vite.config.ts`            | The dev server, its proxy to Decaid, the build, and the tests             |
+| `guide/`                    | This guide                                                                |
+| `.plan/`                    | What's being built and why, one file per task                             |
+
+`dist/`, `release/` and `node_modules/` are generated, and never committed.
+
+## From source to tablet
+
+1. Solid's compiler turns the JSX in `src/` into code that updates the page directly.
+2. Vite bundles that into `dist/`, with `index.html` and everything from `public/`.
+3. `scripts/zip.ts` packages `dist/` as `release/ritual-v<version>.zip`.
+4. Decaid unpacks the zip and serves it to the tablet.
+
+## Decisions that may surprise you
+
+**Three `tsconfig` files.** The skin runs in a browser, and the build runs in Node. `tsconfig.app.json` covers the skin
+and `tsconfig.node.json` covers the build, so using a Node API in the skin is a type error. `tsconfig.json` only points
+to the other two.
+
+**The build targets Chrome 91.** Decaid's documentation mentions a tablet whose built-in browser is that old. Newer
+JavaScript syntax is converted for it, but missing browser features aren't added.
+
+**The guide has its own `package.json`.** The tool that builds it, SolidBase, needs several packages that aren't stable
+releases yet. Keeping them in `guide/` means they can't affect the skin.
