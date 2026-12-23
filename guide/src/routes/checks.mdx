@@ -55,3 +55,11 @@ pages. Other Markdown files are left alone.
 
 In VS Code, install the extensions it recommends for this project, Oxc and Prettier. Lint problems then show as you
 type.
+
+## On GitHub
+
+`.github/workflows/ci.yml` runs the same checks on every push and pull request, along with the build, the end-to-end
+tests, and this guide's build. Each is a separate step, so you can see at once which one failed. When an end-to-end test
+fails, its report is attached to the run for a week.
+
+If you add a check to `npm run check`, add it to the workflow too.
