@@ -2,9 +2,11 @@
 id: R00009
 title: Solid, Vite and TypeScript project
 kind: task
-status: todo
+status: done
 parent: R00008
 labels: [infra]
+started: 2026-12-22
+finished: 2026-12-22
 ---
 
 # R00009: Solid, Vite and TypeScript project
