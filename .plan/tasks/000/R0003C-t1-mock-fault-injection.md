@@ -10,44 +10,72 @@ requires: [R00015]
 
 # R0003C: Mock fault injection
 
-A general way for a test to make the mock go wrong, at a chosen moment, in a way that repeats exactly. The named
-scenarios are then built from it, and a test can also cause a fault of its own.
+A way for a test to make part of the mock misbehave, exactly the same way each time. The named scenarios (R00019) are
+built from it, and a test can also write a fault of its own.
 
-A test registers one or more callbacks. The virtual clock runs each of them on every tick, and a callback can:
-
-- return a fault to inject now, or
-- change its own state, so that the next request or stream update meets the fault.
+A fault is an object that implements `Fault` for one simulated service, such as the scale. It holds its own state, and
+is given the service it's attached to, which it can read and change. The names below are only a sketch.
 
 ```ts
-// The scale goes quiet from 8 to 11 seconds into the shot.
-mock.faults.add(({ now }) => (now >= 8_000 && now < 11_000 ? { channel: "ws/v1/scale/snapshot", silent: true } : undefined));
+// Every third message from the scale is null.
+class NullEveryThird implements Fault<ScaleMessage> {
+  #sent = 0;
+
+  onSend(message: ScaleMessage) {
+    this.#sent++;
+    return this.#sent % 3 === 0 ? null : message;
+  }
+}
+
+// After 8 seconds, the scale's weight sticks at 12 g.
+class StuckWeight implements Fault<ScaleMessage> {
+  constructor(private scale: MockScale) {}
+
+  onTick(now: number) {
+    if (now > 8_000) this.scale.state.weight = 12;
+  }
+}
+
+mock.scale.use(() => new NullEveryThird());
+mock.scale.use((scale) => new StuckWeight(scale));
 ```
 
-The names are only a sketch.
+## Design
+
+- **Two hooks, both optional.** `onTick` runs on every tick of the virtual clock. `onSend` runs when the service is
+  about to send a response or a message, and returns what to send instead.
+- **Changing the service's `state` makes the simulated world wrong**, for everything that uses it: a wrong weight also
+  affects when the machine stops the shot. **Changing the message makes only what Ritual receives wrong.** `onSend` gets
+  a copy, so it can't change `state` by accident.
+- **Values that the specs don't allow belong in `onSend`.** The mock validates each message just before the faults run,
+  so its own mistakes are still caught.
+- **A service can have several faults. They all run, in the order they were added**, each given what the one before it
+  returned. If one drops a message, those after it don't see it.
+- **Other ways to combine faults are faults themselves**, which wrap others: `inTurn(...)` takes them one after another,
+  and `atRandom(seed, ...)` picks one. A random one prints its seed when a test fails, so the failure can be repeated.
+- **A fault covers its whole service.** Each message says which endpoint it's for, so a fault can act on only one.
+- **Removing a fault stops it, but doesn't repair the `state` it changed.** Each test starts with a new mock.
+- A fault that involves more than one service can be given the mock instead of one service.
 
 ## Faults to support
 
 - **Requests:** an error status, a slow answer, no answer, a dropped connection.
 - **Streams:** silence, a delay, a dropped connection, a refused reconnect, and messages that are repeated or out of
   order.
-- **Bad data:** a missing field, a value the specs don't list, or something that isn't JSON. Decaid's specs are known to
-  leave out some machine states ([decaid#1434](https://github.com/decentespresso/decaid/issues/1434)).
-
-Trouble in the machine itself, such as an empty tank, isn't a fault here. It belongs to the simulated machine and scale,
-though a callback can cause it.
+- **Bad data:** `null`, a missing field, a value the specs don't list, or something that isn't JSON. Decaid's specs are
+  known to leave out some machine states ([decaid#1434](https://github.com/decentespresso/decaid/issues/1434)).
 
 ## Points to settle
 
-- A test can send several requests without moving the clock, so "fail the second request" needs a callback that also
-  runs on each request, not only on each tick.
-- The mock validates everything it sends. Bad data sent on purpose has to skip that, without hiding a real mistake in
-  the mock.
-- Random faults need a seed that's printed when a test fails, so the failure can be repeated.
+- How `onSend` asks for something other than a changed message, such as a delay or a dropped connection.
 
 ## Done when
 
-Tests show at least one fault of each kind: a request, a stream, and bad data. The same test run twice gives the same
-result, and removing a fault returns the mock to normal.
+- Tests show at least one fault of each kind: a request, a stream, and bad data.
+- Tests show a fault that changes a service's `state`, two faults on one service running in order, and `inTurn` and
+  `atRandom`.
+- The same test run twice, with the same seed, gives the same result.
+- The guide explains how to write a fault.
 
 ## Links
 

@@ -13,11 +13,18 @@ requires: [R00012]
 The REST and WebSocket server, with a virtual clock that tests can step or speed up, and validation of
 every response and message against the pinned specs.
 
-Everything it sends goes through one place, so that faults can be injected there later (R0003C).
+Two things make room for fault injection (R0003C):
+
+- Each simulated service calls one hook on every tick, and one just before it sends anything.
+- Each keeps its data in an open `state` object, not in `#private` fields, so that a fault can read and change it.
+
+The mock must never ship in the skin. It lives in `mock/`, outside `src/`. Lint rejects importing it from the skin's
+code, except in tests, and the build fails if anything from `mock/` ends up in the bundle.
 
 ## Done when
 
 The mock starts, serves a route and a channel, and an invalid response fails validation in a test.
+A build that includes something from `mock/` fails.
 
 ## Links
 
