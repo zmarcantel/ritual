@@ -38,9 +38,9 @@ export default defineConfig(({ mode }) => {
     // Relative asset paths, so the build doesn't depend on where it's served from.
     base: "./",
     build: {
-      // Tablets can have an old Android WebView (Decaid's docs mention version 91). This converts newer syntax for it,
-      // but doesn't add missing browser APIs.
-      target: "chrome91",
+      // The oldest browsers Ritual has to run in: a Teclast tablet with WebView 91, which Decaid's docs mention, and the
+      // oldest iPadOS that Decaid supports. This converts newer syntax for them, but doesn't add missing browser APIs.
+      target: ["chrome91", "ios16.7"],
     },
     server: {
       port: DEV_PORT,
@@ -51,6 +51,8 @@ export default defineConfig(({ mode }) => {
         "/ws": { ...proxy, ws: true },
       },
     },
+    // Serves the built skin for the end-to-end tests.
+    preview: { port: 4173, strictPort: true },
     test: {
       environment: "jsdom",
       setupFiles: ["src/test-setup.ts"],

@@ -15,6 +15,8 @@ title: How the project is laid out
 | `public/skin-manifest.json` | The id, name and version Decaid shows for the skin            |
 | `scripts/zip.ts`            | Packages the build as the zip Decaid installs                 |
 | `vite.config.ts`            | The dev server, its proxy to Decaid, the build, and the tests |
+| `e2e/`                      | End-to-end tests                                              |
+| `playwright.config.ts`      | How the end-to-end tests run                                  |
 | `oxlint.config.ts`          | The lint rules                                                |
 | `.prettierrc.json`          | The formatting settings                                       |
 | `guide/`                    | This guide                                                    |
@@ -31,12 +33,13 @@ title: How the project is laid out
 
 ## Decisions that may surprise you
 
-**Three `tsconfig` files.** The skin runs in a browser, and the build runs in Node. `tsconfig.app.json` covers the skin
-and `tsconfig.node.json` covers the build, so using a Node API in the skin is a type error. `tsconfig.json` only points
-to the other two.
+**Four `tsconfig` files.** The skin runs in a browser, and the build runs in Node. `tsconfig.app.json` covers the skin and
+`tsconfig.node.json` covers the build, so using a Node API in the skin is a type error. `tsconfig.e2e.json` covers the
+end-to-end tests, which use both. `tsconfig.json` only points to the others.
 
-**The build targets Chrome 91.** Decaid's documentation mentions a tablet whose built-in browser is that old. Newer
-JavaScript syntax is converted for it, but missing browser features aren't added.
+**The build targets Chrome 91 and iPadOS 16.7.** Those are the oldest browsers it has to run in: Decaid's documentation
+mentions a Teclast tablet with a browser that old, and Decaid itself needs iPadOS 16.7. Newer JavaScript syntax is
+converted for them, but missing browser features aren't added.
 
 **The guide has its own `package.json`.** The tool that builds it, SolidBase, needs several packages that aren't stable
 releases yet. Keeping them in `guide/` means they can't affect the skin.

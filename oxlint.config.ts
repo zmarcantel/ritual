@@ -15,7 +15,7 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ["**/*.test.{ts,tsx}"],
+      files: ["**/*.test.{ts,tsx}", "e2e/**"],
       rules: {
         "typescript/no-explicit-any": "off",
         "typescript/ban-ts-comment": "off",

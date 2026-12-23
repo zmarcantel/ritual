@@ -4,12 +4,25 @@ title: Testing
 
 # Testing
 
+Ritual has two kinds of test:
+
+|               | Component tests, `npm test`   | End-to-end tests, `npm run e2e`                  |
+| ------------- | ----------------------------- | ------------------------------------------------ |
+| Browser       | Simulated, with no layout     | Real Chromium and WebKit, with no window         |
+| What's tested | One component, or some logic  | The whole built skin                             |
+| Good for      | Most things, above all timing | Layout, touch, and whether it all works together |
+
+Write a component test unless it takes a real browser to show the problem. They're much faster, and say more exactly
+what broke.
+
+## Component tests
+
 `npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/`, with [Vitest](https://vitest.dev). Components are
 rendered into a simulated browser, so there's no real one and no server.
 
 `src/example.test.tsx` is a small test to copy from.
 
-## A component test
+### Writing one
 
 ```tsx
 import { render, screen } from "@solidjs/testing-library";
@@ -26,7 +39,7 @@ test("shows the name", () => {
 
 Find things the way a person would, by their role or text, so a test doesn't break when only the markup changes.
 
-## Never wait on the real clock
+### Never wait on the real clock
 
 A shot takes 30 seconds, and a test shouldn't. Fake timers let a test move time forward itself:
 
@@ -45,12 +58,49 @@ Solid applies changes a moment after they're made, and `flush()` applies them no
 
 Put real timers back after each test, with `vi.useRealTimers()` in `afterEach`.
 
-## Cleaning up
+### Cleaning up
 
 `src/test-setup.ts` removes what each test rendered. Without it, one test's components would still be on the page, and
 still running, in the next.
 
-## If something is odd
+### If something is odd
 
 The testing library is a release candidate, because that's the only version made for Solid 2. If a test fails in a way
 that makes no sense, it's worth suspecting.
+
+## End-to-end tests
+
+`npm run e2e` builds the skin, serves it, and runs every `*.spec.ts` file in `e2e/` with
+[Playwright](https://playwright.dev). Each test runs once for each screen in `playwright.config.ts`, with touch.
+
+They aren't part of `npm run check`, because they need browsers to be installed.
+
+```ts
+test("shows the name", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Ritual" })).toBeVisible();
+});
+```
+
+`expect(...)` keeps trying for a few seconds, so there's no need to wait for something to appear.
+
+### The screens
+
+The tests run at three sizes, all landscape: the smallest and largest of the Decent tablets Ritual is designed for, and
+an iPad mini. [Screens and sizes](/screens) says where those come from.
+
+To run the tests for one screen, use `npm run e2e -- --project=ipad-mini`.
+
+### When one fails
+
+Playwright saves a screenshot, and a recording of each step. Open them with `npx playwright show-report`. To watch a
+test as it runs, use `npm run e2e:watch`.
+
+### Testing a skin served somewhere else
+
+Set `SKIN_URL` to test a skin that's already being served, without building it. For example, this tests the skin that a
+Decaid on this computer is showing:
+
+```sh
+SKIN_URL=http://localhost:3000 npm run e2e
+```
