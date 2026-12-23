@@ -1,0 +1,22 @@
+---
+id: R00006
+title: "Release: v0.6.0 (At home in Decaid)"
+kind: milestone
+status: todo
+requires: [R00005]
+---
+
+# R00006: Release: v0.6.0 (At home in Decaid)
+
+Ritual behaves well as a daily skin: sleep and wake, a screensaver, a link to Decaid's settings, switching
+skins, and packaging with releases that install and update themselves.
+
+Only the obvious work is listed here; it is refined as earlier releases land.
+
+## Done when
+
+Ritual installs from a release URL and survives a week of daily use.
+
+## Links
+
+- Requires: [R00005: Release: v0.5.0 (Memory)](R00005-h6-release-v0-5-0-memory.md)

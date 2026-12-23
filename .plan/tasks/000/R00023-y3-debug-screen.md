@@ -1,0 +1,22 @@
+---
+id: R00023
+title: Debug screen
+kind: task
+status: todo
+parent: R00001
+labels: [station]
+requires: [R0001F, R00020]
+---
+
+# R00023: Debug screen
+
+A plain screen that stands in for the skin until v0.2.0: live Station readings, capabilities, and buttons
+to start and stop a shot. Not designed, and not kept once the real screens exist.
+
+## Done when
+
+On the mock, the screen shows live readings and runs a shot that stops at weight.
+
+## Links
+
+- Requires: [R0001F: Machine](R0001F-6r-machine.md), [R00020: Scale](R00020-c8-scale.md)

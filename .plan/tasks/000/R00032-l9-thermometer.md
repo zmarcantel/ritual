@@ -1,0 +1,12 @@
+---
+id: R00032
+title: Thermometer
+kind: task
+status: todo
+parent: R00004
+labels: [station]
+---
+
+# R00032: Thermometer
+
+Use a connected thermometer sensor, when there is one, while steaming.

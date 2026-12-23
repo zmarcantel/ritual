@@ -1,0 +1,23 @@
+---
+id: R00026
+title: What should Ritual's visual identity be?
+kind: decision
+status: todo
+parent: R00002
+labels: [design]
+---
+
+# R00026: What should Ritual's visual identity be?
+
+Ritual takes inspiration from tabbed navigation and dial controls, but needs a look of its own: palette,
+typography, shapes, motion, and how dials feel to use.
+
+## Options
+
+To be explored with @zach as v0.2.0 starts, with sketches.
+
+## Recommendation
+
+None yet.
+
+## Outcome

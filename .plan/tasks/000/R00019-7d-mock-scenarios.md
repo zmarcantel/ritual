@@ -1,0 +1,23 @@
+---
+id: R00019
+title: Mock scenarios
+kind: task
+status: todo
+parent: R00014
+labels: [mock, testing]
+requires: [R00017, R00018]
+---
+
+# R00019: Mock scenarios
+
+Scriptable scenarios that tests choose by name: a normal shot, channeling, the scale dropping out, an
+empty water tank, a machine disconnect.
+
+## Done when
+
+Each scenario has a test that shows it behaves as described.
+
+## Links
+
+- Requires: [R00017: Simulated machine](R00017-3l-simulated-machine.md),
+  [R00018: Simulated scale](R00018-04-simulated-scale.md)
