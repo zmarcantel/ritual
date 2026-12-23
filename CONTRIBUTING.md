@@ -132,7 +132,7 @@ A release is one commit and one tag:
    and the tag is pushed.
 
 The tag must match the version in `package.json`. Building the skin and publishing it as a GitHub release, from the
-tag, is automated once [packaging](.plan/tasks/000/R00039-a9-packaging-and-self-updating-releases.md) is done; until
+tag, is automated once [packaging](.plan/tasks/000/R00039-6d-packaging-and-self-updating-releases.md) is done; until
 then, a release is the commit and the tag.
 
 ## Pull requests

@@ -1,0 +1,14 @@
+node_modules/
+
+# Built output: the skin, and the zip Decaid installs
+dist/
+release/
+
+# The pinned Decaid API specs, downloaded and never committed
+.decaid/
+
+# Your own settings, such as DECAID_URL
+*.local
+
+*.log
+.DS_Store

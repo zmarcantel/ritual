@@ -1,0 +1,28 @@
+{
+  "name": "ritual",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Decaid skin that guides you through making one drink, step by step.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --build",
+    "build": "npm run typecheck && vite build && npm run zip",
+    "zip": "node scripts/zip.ts"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^22.20.8",
+    "fflate": "^0.8.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
