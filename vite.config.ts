@@ -1,5 +1,6 @@
 import solid from "@solidjs/vite-plugin";
-import { defineConfig, loadEnv, type ProxyOptions } from "vite";
+import { loadEnv, type ProxyOptions } from "vite";
+import { defineConfig } from "vitest/config";
 
 const DEV_PORT = 5173;
 const DEV_ORIGINS = new Set([`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`]);
@@ -49,6 +50,11 @@ export default defineConfig(({ mode }) => {
         "/api": proxy,
         "/ws": { ...proxy, ws: true },
       },
+    },
+    test: {
+      environment: "jsdom",
+      setupFiles: ["src/test-setup.ts"],
+      include: ["src/**/*.test.{ts,tsx}"],
     },
   };
 });
