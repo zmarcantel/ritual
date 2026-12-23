@@ -8,6 +8,8 @@
 
     // Node runs these files directly by stripping their types, so they can only use syntax that can be stripped.
     "erasableSyntaxOnly": true,
+    // An import of a type has to say so, or Node looks for it when it runs, and fails.
+    "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
 
     "strict": true,

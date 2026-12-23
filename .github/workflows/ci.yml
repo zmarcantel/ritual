@@ -83,5 +83,7 @@ jobs:
           cache: npm
           cache-dependency-path: guide/package-lock.json
       - run: npm ci --prefix guide
+      - name: Types
+        run: npm --prefix guide run typecheck
       - name: Build
         run: npm --prefix guide run build

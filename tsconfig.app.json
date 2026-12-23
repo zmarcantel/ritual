@@ -4,7 +4,9 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    // What the oldest browser in vite.config.ts has, because the build doesn't add what's missing. The DOM's list has no
+    // versions, so newer browser APIs, such as structuredClone, aren't caught.
+    "lib": ["ES2021", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "@testing-library/jest-dom/vitest"],
 
     // Solid's own compiler turns JSX into DOM code, so TypeScript only checks it.

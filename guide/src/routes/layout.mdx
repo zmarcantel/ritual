@@ -44,7 +44,9 @@ end-to-end tests, which use both. `tsconfig.json` only points to the others.
 
 **The build targets Chrome 91 and iPadOS 16.7.** Those are the oldest browsers it has to run in: Decaid's documentation
 mentions a Teclast tablet with a browser that old, and Decaid itself needs iPadOS 16.7. Newer JavaScript syntax is
-converted for them, but missing browser features aren't added.
+converted for them, but missing functions aren't added. Using a newer one of JavaScript's own, such as `[].at()`, is a
+type error. A newer browser feature, such as `structuredClone`, isn't, so check those on
+[caniuse](https://caniuse.com).
 
 **The guide has its own `package.json`.** The tool that builds it, SolidBase, needs several packages that aren't stable
 releases yet. Keeping them in `guide/` means they can't affect the skin.

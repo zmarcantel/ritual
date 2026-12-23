@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@kobalte/solidbase": "3.0.0",

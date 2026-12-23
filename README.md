@@ -1,0 +1,41 @@
+# Ritual
+
+Ritual guides you through making one drink on a [Decent Espresso](https://decentespresso.com) machine, step by step.
+
+It's a skin for [Decaid](https://github.com/decentespresso/decaid), the app that connects a tablet to the machine. A
+skin is a web page that Decaid shows full-screen, in place of its own screens.
+
+**It isn't usable yet.** So far there's the project's setup, the types for Decaid's API, and part of a stand-in for
+Decaid to test against. [The plan](.plan/README.md) says what comes next.
+
+## Work on it
+
+You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up.
+
+```sh
+npm install
+npm run dev    # shows the skin at http://localhost:5173, with or without a Decaid
+npm run check  # everything a commit has to pass
+```
+
+- [Getting started](guide/src/routes/index.mdx) has every command, and how to connect to a Decaid.
+- [How the project is laid out](guide/src/routes/layout.mdx) says what each file is for.
+- [Contributing](CONTRIBUTING.md) covers the plan, commits and releases.
+
+The first two are pages of the developer guide, in `guide/src/routes/`. They're readable as they are, or as a site:
+`npm install --prefix guide`, then `npm run guide`.
+
+## Words you'll meet
+
+| Word    | What it is                                                                              |
+| ------- | --------------------------------------------------------------------------------------- |
+| DE1     | Decent's espresso machine                                                               |
+| Bengle  | A newer machine of Decent's, with more features, such as a cup warmer                   |
+| Decaid  | The app that talks to the machine, and serves the skin                                  |
+| Skin    | A web page that's Decaid's screen. Ritual is one                                        |
+| Station | The part of Ritual that will keep track of the machine and scale. It isn't written yet  |
+| Mock    | A stand-in for Decaid, for tests                                                        |
+
+## License
+
+[MIT](LICENSE).

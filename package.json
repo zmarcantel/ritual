@@ -17,6 +17,7 @@
     "test:long": "vitest run --tagsFilter=long",
     "test:watch": "vitest --tagsFilter='!long'",
     "guide": "npm --prefix guide run dev",
+    "guide:check": "npm --prefix guide run typecheck",
     "guide:build": "npm --prefix guide run build",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives",
     "format": "prettier --write .",

@@ -6,16 +6,16 @@ title: Testing
 
 Ritual has two kinds of test:
 
-|               | Component tests, `npm test`   | End-to-end tests, `npm run e2e`                  |
-| ------------- | ----------------------------- | ------------------------------------------------ |
-| Browser       | Simulated, with no layout     | Real Chromium and WebKit, with no window         |
-| What's tested | One component, or some logic  | The whole built skin                             |
-| Good for      | Most things, above all timing | Layout, touch, and whether it all works together |
+|               | Component and logic tests, `npm test` | End-to-end tests, `npm run e2e`                  |
+| ------------- | ------------------------------------- | ------------------------------------------------ |
+| Browser       | Simulated, with no layout             | Real Chromium and WebKit, with no window         |
+| What's tested | One component, or some logic          | The whole built skin                             |
+| Good for      | Most things, above all timing         | Layout, touch, and whether it all works together |
 
-Write a component test unless it takes a real browser to show the problem. They're much faster, and say more exactly
+Write one that `npm test` runs unless it takes a real browser to show the problem. They're much faster, and say more exactly
 what broke.
 
-## Component tests
+## Component and logic tests
 
 `npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/`, `scripts/` and `mock/`, with [Vitest](https://vitest.dev). Components are
 rendered into a simulated browser, so there's no real one and no server.

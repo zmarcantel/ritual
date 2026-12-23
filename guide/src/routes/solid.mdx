@@ -1,14 +1,42 @@
 ---
-title: Solid, if you know React
+title: How Solid works
 ---
 
-# Solid, if you know React
+# How Solid works
 
-Ritual uses [Solid](https://www.solidjs.com) 2. Its JSX looks like React's, but it works differently, and the habits you
-bring from React are the main source of bugs. [The lint rules](/checks) catch many of them.
+Ritual uses [Solid](https://www.solidjs.com) 2 to build what's on screen. You describe what the page should look like for
+some data, and Solid changes the page when the data does.
+
+If you know React, Solid's code looks the same but works differently, and the habits you bring are the main source of
+bugs. [The lint rules](/checks) catch many of them. If you don't, start with the next section, and skip what this page
+says about React.
 
 Solid 2 came out in November 2026, so **most articles and answers online are about version 1**. The reference to trust
 is in the repository, once you've run `npm install`: `node_modules/solid-js/CHEATSHEET.md`.
+
+## If you've never used anything like it
+
+A web page is a tree of **elements**, such as headings, paragraphs and buttons. This describes a piece of one:
+
+```tsx
+function Reading(props: { label: string; value: number }) {
+  return (
+    <p>
+      {props.label}: {props.value}
+    </p>
+  );
+}
+
+<Reading label="Pressure" value={9} />;
+```
+
+- **JSX** is the part that looks like HTML. It isn't text: a compiler turns it into code that makes the elements.
+  `{…}` puts a value into it.
+- A **component** is a function that returns JSX, such as `Reading`. Its name starts with a capital, and you use it as if
+  it were an element.
+- **Props** are what it's given: one object, with a field for each attribute.
+
+What's left is how the page finds out that a value has changed. That's what the rest of this page is about.
 
 ## Components run once
 
@@ -19,7 +47,8 @@ This is why Ritual uses it: a machine reports pressure many times a second, and 
 
 ## Signals: one value
 
-A signal is like `useState`, except that you **call it** to read it:
+A signal holds one value that can change, and remembers what on the page used it. `createSignal` gives you two functions:
+one to read it, and one to change it. (It's like React's `useState`, except that you **call it** to read it.)
 
 ```tsx
 const [count, setCount] = createSignal(0);

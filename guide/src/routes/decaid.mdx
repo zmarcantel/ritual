@@ -71,6 +71,11 @@ AsyncAPI, which describes messages the same way, so `scripts/decaid/generate.ts`
 `rest.ts` also has a function for making each request. Import only types from it (`import type`) for now: whether Ritual
 uses those functions is decided with the transport, R0001D in the plan.
 
+While it runs, orval prints a long warning about an "Invalid nullable reference". It's harmless.
+
+If a file in `.decaid/` gets damaged, delete the whole directory and sync again. The sync only notices when what the types
+are made **from** has changed.
+
 The types say what Decaid **documents**, which isn't always what it sends. Some machine states are missing from
 `websocket_v1.yml`, for example ([decaid#1434](https://github.com/decentespresso/decaid/issues/1434)). So code that
 reads live data has to cope with a value it doesn't know.
