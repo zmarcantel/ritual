@@ -1,0 +1,61 @@
+---
+title: Getting started
+---
+
+# Getting started
+
+Ritual is a skin for [Decaid](https://github.com/decentespresso/decaid), the companion app for Decent Espresso machines.
+A skin is a web page: Decaid shows it full-screen on the tablet, and the page talks to Decaid's API.
+
+## Set up
+
+You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up. In the repository:
+
+```sh
+npm install
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173). The page reloads as you edit `src/`.
+
+## The commands
+
+| Command              | What it does                                                         |
+| -------------------- | -------------------------------------------------------------------- |
+| `npm run dev`        | Serves the skin at port 5173, and updates it as you edit             |
+| `npm test`           | Runs every test once                                                 |
+| `npm run test:watch` | Runs the tests again as you edit                                     |
+| `npm run typecheck`  | Checks the types                                                     |
+| `npm run build`      | Checks the types, builds the skin into `dist/`, and zips it          |
+| `npm run guide`      | Serves this guide at port 5174                                       |
+| `npm run guide:build` | Builds this guide into `guide/dist/client/`                         |
+
+This guide has its own dependencies. Install them once, with `npm install --prefix guide`.
+
+## Connect to Decaid
+
+The dev server passes requests for `/api` and `/ws` on to Decaid. It looks for Decaid on this computer, at
+`http://localhost:8080`. To use one somewhere else, such as on the tablet, put its address in a file named `.env.local`,
+which git ignores:
+
+```sh
+DECAID_URL=http://192.168.1.20:8080
+```
+
+Then restart `npm run dev`. The page itself loads without Decaid. Nothing in Ritual calls its API yet.
+
+### Why there's a proxy
+
+Decaid refuses requests from web pages it didn't serve, and the dev page is one of those. So the dev server makes the
+request for the page, without the `Origin` header that would give it away.
+
+It does that **only for the dev page**. If it did it for any page, every website open in your browser could control the
+machine through it. That's also why the port is fixed at 5173: the proxy recognises the dev page by its address. The
+rules are in `vite.config.ts`.
+
+## Install it in Decaid
+
+`npm run build` writes `release/ritual-v<version>.zip`. In Decaid, open **Launcher → Skins**, then the cogwheel menu,
+then **Install skin → ZIP file**.
+
+The version is in both `package.json` and `public/skin-manifest.json`, and the build fails if they differ.

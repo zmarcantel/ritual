@@ -1,0 +1,49 @@
+import { createSolidBase } from "@kobalte/solidbase/config";
+import defaultTheme from "@kobalte/solidbase/default-theme";
+import solid from "@solidjs/vite-plugin";
+import { defineConfig } from "vite";
+
+const solidBase = createSolidBase(defaultTheme);
+
+export default defineConfig({
+  server: {
+    // Not the skin's 5173, so both can run at once.
+    port: 5174,
+    strictPort: true,
+    // `tailscale serve` shares the guide with your other devices. It forwards to 127.0.0.1, where Vite doesn't listen
+    // by default, and keeps the .ts.net hostname, which Vite would refuse.
+    host: "127.0.0.1",
+    allowedHosts: [".ts.net"],
+  },
+  plugins: [
+    solidBase.plugin({
+      title: "Ritual developer guide",
+      description: "How Ritual is built, and how to work on it.",
+      lang: "en",
+      lastUpdated: false,
+      themeConfig: {
+        // A new page in src/routes/ has to be added here to show in the sidebar.
+        sidebar: {
+          "/": [
+            {
+              title: "Start here",
+              items: [
+                { title: "Getting started", link: "/" },
+                { title: "How the project is laid out", link: "/layout" },
+              ],
+            },
+            {
+              title: "Working on Ritual",
+              items: [
+                { title: "Solid, if you know React", link: "/solid" },
+                { title: "Testing", link: "/testing" },
+                { title: "Keeping this guide current", link: "/this-guide" },
+              ],
+            },
+          ],
+        },
+      },
+    }),
+    solid(solidBase.startConfig()),
+  ],
+});
