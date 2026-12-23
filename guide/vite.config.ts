@@ -37,6 +37,7 @@ export default defineConfig({
               items: [
                 { title: "Solid, if you know React", link: "/solid" },
                 { title: "Testing", link: "/testing" },
+                { title: "Before you commit", link: "/checks" },
                 { title: "Keeping this guide current", link: "/this-guide" },
               ],
             },

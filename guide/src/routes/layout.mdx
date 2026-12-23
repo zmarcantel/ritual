@@ -4,19 +4,21 @@ title: How the project is laid out
 
 # How the project is laid out
 
-| Path                        | What's in it                                                              |
-| --------------------------- | ------------------------------------------------------------------------- |
-| `index.html`                | The page. It loads `src/index.tsx`                                        |
-| `src/index.tsx`             | Starts Solid, and puts `App` on the page                                  |
-| `src/App.tsx`               | The top component                                                         |
-| `src/*.test.tsx`            | Tests, next to what they test                                             |
-| `src/test-setup.ts`         | Runs before each test file                                                |
-| `public/`                   | Files copied into the build as they are                                   |
-| `public/skin-manifest.json` | The id, name and version Decaid shows for the skin                        |
-| `scripts/zip.ts`            | Packages the build as the zip Decaid installs                             |
-| `vite.config.ts`            | The dev server, its proxy to Decaid, the build, and the tests             |
-| `guide/`                    | This guide                                                                |
-| `.plan/`                    | What's being built and why, one file per task                             |
+| Path                        | What's in it                                                  |
+| --------------------------- | ------------------------------------------------------------- |
+| `index.html`                | The page. It loads `src/index.tsx`                            |
+| `src/index.tsx`             | Starts Solid, and puts `App` on the page                      |
+| `src/App.tsx`               | The top component                                             |
+| `src/*.test.tsx`            | Tests, next to what they test                                 |
+| `src/test-setup.ts`         | Runs before each test file                                    |
+| `public/`                   | Files copied into the build as they are                       |
+| `public/skin-manifest.json` | The id, name and version Decaid shows for the skin            |
+| `scripts/zip.ts`            | Packages the build as the zip Decaid installs                 |
+| `vite.config.ts`            | The dev server, its proxy to Decaid, the build, and the tests |
+| `oxlint.config.ts`          | The lint rules                                                |
+| `.prettierrc.json`          | The formatting settings                                       |
+| `guide/`                    | This guide                                                    |
+| `.plan/`                    | What's being built and why, one file per task                 |
 
 `dist/`, `release/` and `node_modules/` are generated, and never committed.
 

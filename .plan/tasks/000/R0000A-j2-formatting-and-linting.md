@@ -2,10 +2,12 @@
 id: R0000A
 title: Formatting and linting
 kind: task
-status: todo
+status: done
 parent: R00008
 labels: [infra]
 requires: [R00009]
+started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R0000A: Formatting and linting

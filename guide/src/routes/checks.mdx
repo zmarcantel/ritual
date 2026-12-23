@@ -1,0 +1,57 @@
+---
+title: Before you commit
+---
+
+# Before you commit
+
+```sh
+npm run check
+```
+
+It has to pass before every commit. It runs four things, and stops at the first that fails:
+
+| Check                  | What it looks for                     | To fix it                                     |
+| ---------------------- | ------------------------------------- | --------------------------------------------- |
+| `npm run typecheck`    | Values used as the wrong type         | By hand                                       |
+| `npm run lint`         | Likely mistakes, above all with Solid | By hand, or some with `npm run lint -- --fix` |
+| `npm run format:check` | Code that isn't formatted             | `npm run format`                              |
+| `npm test`             | Behaviour that has changed            | By hand                                       |
+
+## Lint
+
+[Oxlint](https://oxc.rs) reads the code for likely mistakes. Its rules are in `oxlint.config.ts`, and most come from
+Solid's own plugin. These are the ones you're most likely to meet coming from React:
+
+| Rule                          | What it means                                                         |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `no-destructure`              | Props were destructured, so they'd never update                       |
+| `components-return-once`      | A component returns early. Use `<Show>`                               |
+| `reactivity`                  | A value was read where Solid can't track it, so it would never update |
+| `no-accessor-as-prop`         | A signal was passed without calling it: `count` instead of `count()`  |
+| `no-single-arg-create-effect` | `createEffect` needs two functions in Solid 2                         |
+
+[Solid, if you know React](/solid) explains why each of these matters.
+
+Every rule is an error, because warnings pile up until nobody reads them. If a rule is wrong about a line, turn it off
+for that line only, and say why:
+
+```ts
+// oxlint-disable-next-line solid/reactivity -- the starting value is all this needs
+```
+
+`any` and `@ts-ignore` are errors outside tests, since they hide the mistakes that types are there to catch.
+
+### Why not ESLint
+
+ESLint is the better-known tool, but its TypeScript support doesn't cover TypeScript 7, which Ritual uses. Oxlint runs
+the same Solid rules.
+
+## Formatting
+
+[Prettier](https://prettier.io) decides the layout, so nobody has to think about it. It covers the code and this guide's
+pages. Other Markdown files are left alone.
+
+## In your editor
+
+In VS Code, install the extensions it recommends for this project, Oxc and Prettier. Lint problems then show as you
+type.

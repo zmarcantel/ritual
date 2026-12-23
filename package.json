@@ -16,7 +16,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "guide": "npm --prefix guide run dev",
-    "guide:build": "npm --prefix guide run build"
+    "guide:build": "npm --prefix guide run build",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.6",
@@ -27,8 +31,11 @@
     "@solidjs/vite-plugin": "^3.0.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@types/node": "^22.20.8",
+    "eslint-plugin-solid": "^0.20.1",
     "fflate": "^0.8.4",
     "jsdom": "^31.3.0",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

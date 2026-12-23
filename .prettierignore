@@ -1,0 +1,9 @@
+# Written by hark
+.plan/
+
+# Plain Markdown is laid out by hand. The guide's pages are .mdx, and are formatted.
+*.md
+
+package-lock.json
+dist/
+release/
