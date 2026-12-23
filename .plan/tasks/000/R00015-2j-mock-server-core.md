@@ -15,8 +15,11 @@ every response and message against the pinned specs.
 
 Two things make room for fault injection (R0003C):
 
-- Each simulated service calls one hook on every tick, and one just before it sends anything.
+- Each simulated service calls one hook on every tick, and one just before it sends anything. The core carries out the
+  `Outcome` they return, which is described there.
 - Each keeps its data in an open `state` object, not in `#private` fields, so that a fault can read and change it.
+
+An error thrown inside the mock fails the test that caused it, and is never sent to Ritual as if Decaid had said it.
 
 The mock must never ship in the skin. It lives in `mock/`, outside `src/`. Lint rejects importing it from the skin's
 code, except in tests, and the build fails if anything from `mock/` ends up in the bundle.

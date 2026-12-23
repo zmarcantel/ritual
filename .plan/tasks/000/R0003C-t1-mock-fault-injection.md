@@ -21,18 +21,22 @@ is given the service it's attached to, which it can read and change. The names b
 class NullEveryThird implements Fault<ScaleMessage> {
   #sent = 0;
 
-  onSend(message: ScaleMessage) {
+  onSend(message: ScaleMessage): Outcome {
     this.#sent++;
-    return this.#sent % 3 === 0 ? null : message;
+    return value(this.#sent % 3 === 0 ? null : message);
   }
 }
 
 // After 8 seconds, the scale's weight sticks at 12 g.
 class StuckWeight implements Fault<ScaleMessage> {
-  constructor(private scale: MockScale) {}
+  readonly #scale: MockScale;
 
-  onTick(now: number) {
-    if (now > 8_000) this.scale.state.weight = 12;
+  constructor(scale: MockScale) {
+    this.#scale = scale;
+  }
+
+  onTick(now: Millis): undefined {
+    if (now > seconds(8)) this.#scale.state.weight = grams(12);
   }
 }
 
@@ -43,14 +47,15 @@ mock.scale.use((scale) => new StuckWeight(scale));
 ## Design
 
 - **Two hooks, both optional.** `onTick` runs on every tick of the virtual clock. `onSend` runs when the service is
-  about to send a response or a message, and returns what to send instead.
+  about to send a response or a message. Both return an `Outcome`, though `onTick` usually returns nothing. If it does
+  return one, that happens between messages: a dropped connection, or an extra message.
 - **Changing the service's `state` makes the simulated world wrong**, for everything that uses it: a wrong weight also
   affects when the machine stops the shot. **Changing the message makes only what Ritual receives wrong.** `onSend` gets
   a copy, so it can't change `state` by accident.
 - **Values that the specs don't allow belong in `onSend`.** The mock validates each message just before the faults run,
   so its own mistakes are still caught.
 - **A service can have several faults. They all run, in the order they were added**, each given what the one before it
-  returned. If one drops a message, those after it don't see it.
+  returned. A `Value` goes on to the next fault. Anything else ends the chain, as there's no message left to change.
 - **Other ways to combine faults are faults themselves**, which wrap others: `inTurn(...)` takes them one after another,
   and `atRandom(seed, ...)` picks one. A random one prints its seed when a test fails, so the failure can be repeated.
 - **A fault covers its whole service.** Each message says which endpoint it's for, so a fault can act on only one.
@@ -65,15 +70,44 @@ mock.scale.use((scale) => new StuckWeight(scale));
 - **Bad data:** `null`, a missing field, a value the specs don't list, or something that isn't JSON. Decaid's specs are
   known to leave out some machine states ([decaid#1434](https://github.com/decentespresso/decaid/issues/1434)).
 
-## Points to settle
+## What a hook returns
 
-- How `onSend` asks for something other than a changed message, such as a delay or a dropped connection.
+```ts
+/** What a hook asks the mock to do. */
+type Outcome = Value | Oops;
+
+/** Send this, perhaps late, or more than once. `message` is unknown because a fault may break the spec on purpose. */
+interface Value { readonly type: "value"; readonly message: unknown; readonly delay?: Millis; readonly copies?: number }
+
+type Oops = Disconnect | Silence | Status | Raw;
+interface Disconnect { readonly type: "disconnect" }
+interface Silence { readonly type: "silence" }
+/** An error from the service. */
+interface Status { readonly type: "status"; readonly status: HttpStatus; readonly body: unknown }
+/** Text that isn't even JSON. */
+interface Raw { readonly type: "raw"; readonly text: string }
+
+interface Fault<Message> {
+  onTick?(now: Millis): Outcome | undefined;
+  onSend?(message: Message): Outcome;
+}
+```
+
+- **Each case is a type of its own.** TypeScript removes types before the code runs, so `type` is the tag that a Rust
+  enum would keep for us. It's checked by the compiler: a misspelled one doesn't compile.
+- Faults use typed helpers, such as `value(message)`, `disconnect()` and `status(503, body)`, instead of writing the tag.
+- Code that handles an `Outcome` or an `Oops` covers every case, and ends with a `never` check, so that adding a case
+  doesn't compile until it's handled everywhere.
+- Times and weights have types of their own, so that seconds can't be passed as milliseconds.
+- **A mistake in a fault or in the mock is thrown, not returned**, like a panic in Rust. The mock catches it and fails
+  the test with it. It's never sent to Ritual.
 
 ## Done when
 
 - Tests show at least one fault of each kind: a request, a stream, and bad data.
 - Tests show a fault that changes a service's `state`, two faults on one service running in order, and `inTurn` and
   `atRandom`.
+- A test shows that an error thrown inside a fault fails the test, and that Ritual never receives it.
 - The same test run twice, with the same seed, gives the same result.
 - The guide explains how to write a fault.
 
