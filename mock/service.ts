@@ -1,0 +1,67 @@
+import type { Routes } from "../.decaid/routes.ts";
+import type { Channels } from "../.decaid/websocket.ts";
+import type { Outcome } from "./outcome.ts";
+import type { Millis } from "./units.ts";
+
+export type Route = keyof Routes;
+export type Channel = keyof Channels;
+
+/** The names in braces in a path: `{ id: string }` for `ws/v1/scales/{id}/snapshot`. */
+export type Params<Path extends string> = Path extends `${string}{${infer Name}}${infer Rest}`
+  ? { readonly [Key in Name]: string } & Params<Rest>
+  : unknown;
+
+export interface Request<R extends Route> {
+  readonly params: Params<R>;
+  readonly query: URLSearchParams;
+  /** Already checked against the spec. */
+  readonly body: Routes[R]["body"];
+}
+
+/** Sends a message to everyone who's listening to a channel. A channel with names in its path needs those too. */
+export type Publish<C extends Channel> = <K extends C>(
+  channel: K,
+  message: Channels[K]["receive"],
+  ...params: unknown extends Params<K> ? [] : [Params<K>]
+) => void;
+
+/**
+ * One simulated part of Decaid, such as the machine or the scale.
+ *
+ * `state` is open, not in `#private` fields, so that a fault can read and change it.
+ *
+ * On each tick of the clock, every service first moves on (`tick`), then the hooks run, and then every service sends
+ * what it has to (`emit`). So a fault that changes `state` is in time for what's sent on that same tick.
+ */
+export interface Service<R extends Route = Route, C extends Channel = Channel> {
+  readonly state: object;
+  /** Answers each route it covers. */
+  readonly routes: { readonly [K in R]: (request: Request<K>, publish: Publish<C>) => Routes[K]["reply"] };
+  readonly channels: { readonly [K in C]: ChannelHandler<K, C> };
+  tick?(now: Millis): void;
+  emit?(now: Millis, publish: Publish<C>): void;
+}
+
+export interface ChannelHandler<K extends Channel, C extends Channel = Channel> {
+  /** What a new listener is sent straight away, if anything. */
+  greet?(params: Params<K>): Channels[K]["receive"] | undefined;
+  /** Handles what a listener sends us, already checked against the spec. */
+  receive?(message: Channels[K]["send"], publish: Publish<C>): void;
+}
+
+/** Anything a service is about to send: the answer to a request, or a message on a channel. */
+export type Message<R extends Route = Route, C extends Channel = Channel> = Reply<R> | Push<C>;
+export type Reply<R extends Route = Route> = {
+  [K in R]: { readonly type: "reply"; readonly route: K } & Readonly<Routes[K]["reply"]>;
+}[R];
+export type Push<C extends Channel = Channel> = {
+  [K in C]: { readonly type: "push"; readonly channel: K; readonly body: Channels[K]["receive"] };
+}[C];
+
+/** Where faults go in. A service has at most one of each. */
+export interface Hooks<M = Message> {
+  /** Called on every tick, between the service's `tick` and `emit`. What it returns happens between messages. */
+  onTick?(now: Millis): Outcome<M> | undefined;
+  /** Called with a copy of everything the service is about to send, and returns what to send instead. */
+  onSend?(message: M): Outcome<M>;
+}

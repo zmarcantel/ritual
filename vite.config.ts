@@ -1,6 +1,7 @@
 import solid from "@solidjs/vite-plugin";
 import { loadEnv, type ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
+import { neverShipMock } from "./scripts/never-ship-mock.ts";
 
 const DEV_PORT = 5173;
 const DEV_ORIGINS = new Set([`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`]);
@@ -34,7 +35,7 @@ export default defineConfig(({ mode }) => {
   const proxy: ProxyOptions = { target: decaid, changeOrigin: true, configure: forwardDevPageOnly };
 
   return {
-    plugins: [solid()],
+    plugins: [solid(), neverShipMock()],
     // Relative asset paths, so the build doesn't depend on where it's served from.
     base: "./",
     build: {
@@ -56,7 +57,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: ["src/test-setup.ts"],
-      include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+      include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "mock/**/*.test.ts"],
     },
   };
 });

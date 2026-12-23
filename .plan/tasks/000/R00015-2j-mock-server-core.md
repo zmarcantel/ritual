@@ -2,10 +2,12 @@
 id: R00015
 title: Mock server core
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock]
 requires: [R00012]
+started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R00015: Mock server core
@@ -28,6 +30,7 @@ code, except in tests, and the build fails if anything from `mock/` ends up in t
 
 The mock starts, serves a route and a channel, and an invalid response fails validation in a test.
 A build that includes something from `mock/` fails.
+A 30-second simulation sends exactly the same messages at 1 ms a tick as at 100 ms a tick.
 
 ## Links
 

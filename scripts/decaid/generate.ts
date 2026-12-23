@@ -15,9 +15,20 @@ interface Reference {
   $ref: string;
 }
 
+/** The parts of an OpenAPI document that the list of routes is made from. */
+export interface OpenApi {
+  paths: Record<string, Partial<Record<Method, Operation>>>;
+}
+interface Operation {
+  parameters?: { in: "path" | "query" | "header" | "cookie" }[];
+  requestBody?: object;
+}
+const METHODS = ["get", "put", "post", "delete", "patch"] as const;
+type Method = (typeof METHODS)[number];
+
 /**
- * Turns the specs in `directory` into TypeScript, beside them: `rest.ts`, `websocket-schemas.ts` and `websocket.ts`.
- * Returns whether it had to, because it's skipped when nothing that affects the result has changed.
+ * Turns the specs in `directory` into TypeScript, beside them: `rest.ts` and `routes.ts`, and `websocket-schemas.ts` and
+ * `websocket.ts`. Returns whether it had to, because it's skipped when nothing that affects the result has changed.
  */
 export async function generateTypes(directory: string): Promise<boolean> {
   const rest = await readFile(join(directory, "rest_v1.yml"), "utf8");
@@ -30,7 +41,9 @@ export async function generateTypes(directory: string): Promise<boolean> {
   await rm(stampFile, { force: true });
 
   const asyncApi: AsyncApi = parse(websocket);
-  await runOrval(directory, "rest", correctRestSpec(parse(rest)));
+  const openApi = correctRestSpec(parse(rest)) as OpenApi;
+  await runOrval(directory, "rest", openApi);
+  await writeFile(join(directory, "routes.ts"), routeTypes(openApi));
   await runOrval(directory, "websocket-schemas", schemasOnly(asyncApi));
   await writeFile(join(directory, "websocket.ts"), channelTypes(asyncApi));
 
@@ -61,7 +74,7 @@ async function runOrval(directory: string, name: string, document: object): Prom
         output: {
           target: join(directory, `${name}.ts`),
           client: "fetch",
-          override: { enumGenerationType: "union" },
+          override: { enumGenerationType: "union", operationName: (_, path, method) => functionName(method, path) },
         },
       },
       directory,
@@ -71,6 +84,54 @@ async function runOrval(directory: string, name: string, document: object): Prom
   } finally {
     await rm(input, { force: true });
   }
+}
+
+/** What the function for a request is called in `rest.ts`, such as `getApiV1MachineState`. */
+function functionName(method: string, path: string): string {
+  const words = path.split(/[^A-Za-z0-9]+/).filter((word) => word !== "");
+  return method + words.map((word) => word[0]?.toUpperCase() + word.slice(1)).join("");
+}
+
+/** What each route takes and answers, by its method and path, which orval only gives as functions. */
+export function routeTypes({ paths }: OpenApi): string {
+  const names = new Set<string>();
+  const lines = Object.entries(paths).flatMap(([path, operations]) =>
+    METHODS.flatMap((method) => {
+      const operation = operations[method];
+      if (!operation) return [];
+      const name = functionName(method, path);
+      if (names.has(name)) throw new Error(`Two of the REST spec's routes would both be called ${name}.`);
+      names.add(name);
+
+      // orval's functions take each path parameter, then the body, then the query.
+      let position = path.match(/\{/g)?.length ?? 0;
+      const argument = (exists: boolean) => (exists ? `Parameters<typeof rest.${name}>[${position++}]` : "undefined");
+      const body = argument(operation.requestBody !== undefined);
+      const query = argument(operation.parameters?.some((parameter) => parameter.in === "query") ?? false);
+      const route = JSON.stringify(`${method.toUpperCase()} ${path}`);
+      return [`  ${route}: { body: ${body}; query: ${query}; reply: Reply<typeof rest.${name}> };`];
+    }),
+  );
+
+  return [
+    `import type * as rest from "./rest.ts";`,
+    "",
+    "/** Each status a request can be answered with, and the body that comes with it. */",
+    "type Reply<Request extends (...args: never[]) => Promise<{ status: number }>> =",
+    "  Awaited<ReturnType<Request>> extends infer Response",
+    "    ? Response extends { status: infer Status; data: infer Body }",
+    "      ? { status: Status; body: Body }",
+    "      : Response extends { status: infer Status } // Sent bit by bit, such as progress.",
+    "        ? { status: Status; body: ReadableStream }",
+    "        : never",
+    "    : never;",
+    "",
+    "/** What each route takes (`body` and `query`), and what it can answer (`reply`), by its method and path. */",
+    "export interface Routes {",
+    ...lines,
+    "}",
+    "",
+  ].join("\n");
 }
 
 /** orval only reads OpenAPI. The WebSocket spec describes its messages the same way, so they can be moved into one. */

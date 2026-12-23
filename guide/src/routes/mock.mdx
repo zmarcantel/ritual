@@ -1,0 +1,148 @@
+---
+title: The mock Decaid
+---
+
+# The mock Decaid
+
+`mock/` is a stand-in for Decaid, so that tests need neither a machine nor Decaid. It's a real server, with the same
+requests and live channels, which a test starts and controls.
+
+So far it's only the core: the server, its clock, and the checks. It has no machine or scale of its own yet. Those are
+R00017 and R00018 in the plan.
+
+| File         | What it does                                                               |
+| ------------ | -------------------------------------------------------------------------- |
+| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data    |
+| `service.ts` | The types for a service, one simulated part of Decaid                      |
+| `clock.ts`   | `VirtualClock`: the mock's time                                            |
+| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files         |
+| `outcome.ts` | What a hook can ask for: a changed message, a dropped connection and so on |
+| `units.ts`   | `Millis`, so that a plain number can't be passed as a time                 |
+
+## Using it in a test
+
+```ts
+// @vitest-environment node
+
+const mock = await MockDecaid.start();
+mock.add(new Machine(mock.clock)); // a service, as below
+const reply = await fetch(`http://${mock.host}/api/v1/machine/state`);
+mock.advance(seconds(30)); // a whole shot, at once
+await mock.close();
+```
+
+Start a new one for each test, so that nothing carries over. Always `await mock.close()`: it throws whatever went wrong,
+and so fails the test.
+
+The first line makes the test run in Node instead of a simulated browser, which a server needs.
+
+## Its clock
+
+The clock stands still until a test moves it. Every 100 ms on it is a **tick**, the same as Decaid's own simulated
+machine.
+
+|                      | What it does                                                        | Use it for                       |
+| -------------------- | ------------------------------------------------------------------- | -------------------------------- |
+| `mock.advance(time)` | Moves the clock now, running every tick on the way                  | Nearly every test                |
+| `mock.run(speed)`    | Lets time pass by itself, `speed` times as fast, until it's stopped | Watching it, or a browser's test |
+
+On each tick, every service moves on (`tick`), then the hooks run, and then every service sends its messages (`emit`).
+That order is why a hook that changes something is in time for what's sent on the same tick.
+
+### The same messages at any speed
+
+A 30-second shot sends **exactly** the same messages, timestamps included, whether each tick takes 100 ms or 1 ms.
+`speed.test.ts` checks it by comparing every message. `npm test` compares 1 ms a tick with `advance`. CI also compares it
+with real time, which takes 30 seconds. To run that one yourself, use `CI=1 npm test`.
+
+It works because nothing in the mock looks at the real clock. Keep it that way in a service:
+
+- Take the time from `now`, or from the clock's `now` and `timestamp`, never from `Date` or `performance`.
+- To do something later, use the clock's `after`, never `setTimeout`.
+- Don't use `Math.random()`. For noise, make random numbers from a fixed seed.
+
+It only covers what the mock does by itself. While time passes with `run`, a request that takes 5 ms to arrive lands
+later on the mock's clock at a higher speed, and could change what follows. When that matters, use `advance`, and send
+the request between two moves.
+
+## Writing a service
+
+A service covers some of Decaid's routes and channels, named exactly as in its API files:
+
+```ts
+type R = "GET /api/v1/machine/state";
+type C = "ws/v1/machine/snapshot";
+
+class Machine implements Service<R, C> {
+  readonly state = { pressure: 0 };
+  readonly #clock: VirtualClock;
+
+  constructor(clock: VirtualClock) {
+    this.#clock = clock;
+  }
+
+  readonly routes: Service<R, C>["routes"] = {
+    "GET /api/v1/machine/state": () => ({ status: 200, body: this.#snapshot() }),
+  };
+  readonly channels: Service<R, C>["channels"] = { "ws/v1/machine/snapshot": {} };
+
+  tick() {
+    this.state.pressure += 0.1;
+  }
+  emit: Service<R, C>["emit"] = (_, publish) => publish("ws/v1/machine/snapshot", this.#snapshot());
+
+  #snapshot() {
+    return { timestamp: this.#clock.timestamp, pressure: this.state.pressure };
+  }
+}
+```
+
+A wrong name, status or field doesn't compile. A channel can also have `greet`, for what a new listener is sent straight
+away, and `receive`, for what a listener sends us.
+
+`state` is public, so that a fault can read and change it.
+
+## When something is wrong
+
+Types can't catch everything, so the mock also checks every request, answer and message against Decaid's API files. It
+refuses:
+
+- a route or channel Decaid doesn't have, or that no service in this mock covers
+- a request Decaid wouldn't understand
+- an answer or message that doesn't match, including `NaN`, which JSON would turn into `null`
+
+It then drops the connection, and `advance` or `close` throws the reason. It never sends an error as an answer, because
+that would look like it came from Decaid, and a test could pass because of a bug in the mock.
+
+A test that expects this can read `mock.failures`, and empty it with `splice(0)`.
+
+## Hooks, for faults
+
+`mock.add(service, hooks)` can take two hooks, which can get in the way of what a service does:
+
+- `onTick(now)` runs on every tick, and can drop the connection or change the service's `state`.
+- `onSend(message)` runs for everything the service is about to send, and returns what to do instead.
+
+They return one of these, from `outcome.ts`:
+
+| Outcome                               | What happens                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `value(message, { delay?, copies? })` | It's sent, perhaps late or more than once                                  |
+| `tampered(body)`                      | This is sent instead, and isn't checked, so it can be something impossible |
+| `raw(text)`                           | This text is sent, which needn't even be JSON                              |
+| `status(code, body)`                  | A request is answered with this error                                      |
+| `silence()`                           | Nothing is sent, and whoever asked is left waiting                         |
+| `disconnect()`                        | The connection drops                                                       |
+
+These are only the places where faults go in. Ready-made faults to attach to a service are R0003C in the plan.
+
+## It never ships
+
+The mock must never end up in the skin. Two things stop it:
+
+1. Lint refuses an import from `mock/` anywhere in `src/`, except in tests.
+2. `scripts/never-ship-mock.ts` makes the build fail if anything from `mock/` is part of the skin, however it got there.
+
+## Not there yet
+
+It can't answer with anything but JSON, and doesn't copy Decaid's rules about which origins may call it.

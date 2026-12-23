@@ -39,6 +39,7 @@ export default defineConfig({
                 { title: "Decaid's API", link: "/decaid" },
                 { title: "Screens and sizes", link: "/screens" },
                 { title: "Testing", link: "/testing" },
+                { title: "The mock Decaid", link: "/mock" },
                 { title: "Before you commit", link: "/checks" },
                 { title: "Keeping this guide current", link: "/this-guide" },
               ],

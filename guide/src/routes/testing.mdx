@@ -17,7 +17,7 @@ what broke.
 
 ## Component tests
 
-`npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/` and `scripts/`, with [Vitest](https://vitest.dev). Components are
+`npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/`, `scripts/` and `mock/`, with [Vitest](https://vitest.dev). Components are
 rendered into a simulated browser, so there's no real one and no server.
 
 `src/example.test.tsx` is a small test to copy from.
@@ -57,6 +57,13 @@ Solid applies changes a moment after they're made, and `flush()` applies them no
 `await vi.advanceTimersByTimeAsync(30_000)` does both.
 
 Put real timers back after each test, with `vi.useRealTimers()` in `afterEach`.
+
+### When it needs a Decaid
+
+[The mock Decaid](/mock) is a server that a test controls. Its clock works in the same way: a test moves it, so a
+30-second shot takes no time.
+
+One of its tests really does take 30 seconds, so it only runs in CI. Here it shows as skipped.
 
 ### Cleaning up
 

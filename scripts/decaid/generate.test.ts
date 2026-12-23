@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { parse } from "yaml";
-import { channelTypes, generateTypes, type AsyncApi } from "./generate.ts";
+import { channelTypes, generateTypes, routeTypes, type AsyncApi } from "./generate.ts";
 
 const pinned = join(import.meta.dirname, "../../.decaid");
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
@@ -26,6 +26,8 @@ test("covers every route and channel, and only runs again when something changed
   const operations = Object.values<object>(paths).flatMap((path) => METHODS.filter((method) => method in path));
   expect((await read("rest.ts")).match(/^export const \w+ = async/gm)).toHaveLength(operations.length);
 
+  expect((await read("routes.ts")).match(/^  "[A-Z]+ \/.*": \{/gm)).toHaveLength(operations.length);
+
   const channels = await read("websocket.ts");
   const { channels: specified }: AsyncApi = parse(await read("websocket_v1.yml"));
   for (const { address } of Object.values(specified)) expect(channels).toContain(`"${address}": {`);
@@ -39,6 +41,27 @@ test("fails on an invalid spec, and tries again next time", async () => {
 
   await expect(generateTypes(directory)).rejects.toThrow("validation failed");
   await expect(generateTypes(directory)).rejects.toThrow("validation failed");
+});
+
+test("finds a route's body and query among its function's arguments", () => {
+  const types = routeTypes({
+    paths: {
+      "/shots/{id}": {
+        get: { parameters: [{ in: "path" }] },
+        put: { parameters: [{ in: "path" }, { in: "query" }], requestBody: {} },
+      },
+    },
+  });
+  expect(types).toContain(
+    `"GET /shots/{id}": { body: undefined; query: undefined; reply: Reply<typeof rest.getShotsId> }`,
+  );
+  const put = "Parameters<typeof rest.putShotsId>";
+  expect(types).toContain(`"PUT /shots/{id}": { body: ${put}[1]; query: ${put}[2]; reply: `);
+});
+
+test("two routes can't end up with the same name", () => {
+  const paths = { "/shots/latest": { get: {} }, "/shots-latest": { get: {} } };
+  expect(() => routeTypes({ paths })).toThrow("would both be called getShotsLatest");
 });
 
 test("sorts a channel's messages by direction", () => {

@@ -48,6 +48,7 @@ If a new release of Decaid renames a field we use, `npm run typecheck` shows eve
 | File                   | What it holds                                                                             |
 | ---------------------- | ----------------------------------------------------------------------------------------- |
 | `rest.ts`              | Every request: its parameters, its body, and what comes back for each status              |
+| `routes.ts`            | `Routes`: for each method and path, its `body`, its `query`, and each `reply` it can get  |
 | `websocket-schemas.ts` | Every live message, such as `MachineSnapshot`                                             |
 | `websocket.ts`         | `Channels`: for each channel's address, the messages we `receive` and those we can `send` |
 
@@ -57,9 +58,15 @@ For example, this is everything the machine channel can send us:
 type Message = Channels["ws/v1/machine/snapshot"]["receive"]; // MachineSnapshot
 ```
 
+And this is everything a request for the machine's state can be answered with:
+
+```ts
+type Reply = Routes["GET /api/v1/machine/state"]["reply"]; // { status: 200; body: MachineSnapshot }
+```
+
 [orval](https://orval.dev) does the work. It only reads OpenAPI, the format of `rest_v1.yml`. The WebSocket file is
 AsyncAPI, which describes messages the same way, so `scripts/decaid/generate.ts` hands orval just that part, and writes
-`Channels` itself. The types are only made again when a spec, orval or our own code changes.
+`Channels` and `Routes` itself. The types are only made again when a spec, orval or our own code changes.
 
 `rest.ts` also has a function for making each request. Import only types from it (`import type`) for now: whether Ritual
 uses those functions is decided with the transport, R0001D in the plan.
