@@ -36,6 +36,7 @@ export default defineConfig({
               title: "Working on Ritual",
               items: [
                 { title: "Solid, if you know React", link: "/solid" },
+                { title: "Screens and sizes", link: "/screens" },
                 { title: "Testing", link: "/testing" },
                 { title: "Before you commit", link: "/checks" },
                 { title: "Keeping this guide current", link: "/this-guide" },

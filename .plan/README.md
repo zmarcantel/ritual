@@ -36,8 +36,8 @@ Ritual is released in small steps, one milestone per version. Each milestone req
    recipes, coffees, history and ratings.
 6. **[v0.6.0, At home in Decaid](tasks/000/R00006-0z-release-v0-6-0-at-home-in-decaid.md)** makes Ritual a
    good everyday skin, and packages it for release.
-7. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Phone extensions come
-   after it.
+7. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Companion views, for
+   phones and tablets held upright, come after it.
 
 ## How detailed the plan is
 
