@@ -2,9 +2,11 @@
 id: R00010
 title: Decaid lock file
 kind: task
-status: todo
+status: done
 parent: R0000F
 labels: [decaid]
+started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R00010: Decaid lock file

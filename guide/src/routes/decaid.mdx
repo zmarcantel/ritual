@@ -1,0 +1,51 @@
+---
+title: Decaid's API
+---
+
+# Decaid's API
+
+Ritual talks to the machine through Decaid's API. Decaid describes it in two files: `rest_v1.yml` for requests, and
+`websocket_v1.yml` for live data. Ritual is built against **one exact release** of them.
+
+## The lock file
+
+`decaid.lock.json` says which release:
+
+| Field      | What it holds                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `track`    | Which releases to follow when looking for a newer one: `stable`, or `beta`                    |
+| `tag`      | The release                                                                                   |
+| `commit`   | The commit that was tagged. Files are downloaded by commit, because a tag can be moved        |
+| `specs`    | Each API file, and its sha256                                                                 |
+| `appImage` | Decaid's Linux app from that release, and its sha256. Tests against a real Decaid will use it |
+
+A sha256 is a fingerprint of a file's contents: if one byte changes, so does the fingerprint.
+
+### Why pin it
+
+Without it, a change in Decaid could break Ritual on a day when nobody touched Ritual, and two people could be building
+against different versions. With it, moving to a new release is a change you make, and can see and test.
+
+The files aren't copied into the repository, because they're large and they're Decaid's. The lock file is enough to get
+exactly the same ones back.
+
+## The sync
+
+`npm run decaid:sync` downloads the files into `.decaid/`, which git ignores, and checks each against its sha256. You
+don't need to run it: `dev`, `test`, `typecheck` and `build` run it first. When the files are already there and right,
+it does nothing, and doesn't need the internet.
+
+If a download doesn't match, it stops and says so, and keeps nothing. That should never happen for a pinned commit, so
+don't fix it by pasting in the new hash before you know why it changed.
+
+The code is in `scripts/decaid/sync.ts`.
+
+## Move to another release
+
+1. Find the release's commit, and put it in `commit`. Update `tag`, and the version in `appImage.name`.
+2. Run `npm run decaid:sync`. If a file changed, it fails, and prints the new sha256.
+3. Compare the file with the old one, then put the new sha256 in `specs`.
+4. Copy the AppImage's sha256 from the release's `SHA256SUMS.txt`.
+5. Run `npm run check`.
+
+A nightly job will do this and open a pull request. The plan has it as R00013.

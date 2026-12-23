@@ -27,6 +27,15 @@ jobs:
           cache: npm
       - run: npm ci
 
+      # Only saves downloading them again. The sync checks their hashes either way.
+      - name: Cache Decaid's API specs
+        uses: actions/cache@v6
+        with:
+          path: .decaid
+          key: decaid-${{ hashFiles('decaid.lock.json') }}
+      - name: Sync Decaid's API specs
+        run: npm run decaid:sync
+
       # The parts of `npm run check`, one at a time so each reports by itself. Each runs even if one before it failed,
       # so a single run shows everything that's wrong. Keep them the same as the script in package.json.
       - name: Types

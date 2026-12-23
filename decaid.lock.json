@@ -1,0 +1,13 @@
+{
+  "track": "stable",
+  "tag": "v0.9.5",
+  "commit": "6b7d11b99594198d3a6f699f687684930e38dc3d",
+  "specs": {
+    "assets/api/rest_v1.yml": "71137f0b1c92a9963a8364b1b43ef60b8ef0e6b6082d6d8a72e25edd1d27a9ea",
+    "assets/api/websocket_v1.yml": "7d70223ef863786582c57031c4c43e0ffc8ccef98567744fe2f41fa7637f8839"
+  },
+  "appImage": {
+    "name": "decaid-linux-x86_64-v0.9.5.AppImage",
+    "sha256": "62371a29c99db14e84be5c6c4b74d155da0999ac8a1cb2cc6c7d192175bfa288"
+  }
+}
