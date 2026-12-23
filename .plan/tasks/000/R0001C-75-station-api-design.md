@@ -16,3 +16,13 @@ disappear. Reviewed with @zach before the devices are built.
 ## Done when
 
 The design is a page in the developer guide, and @zach has reviewed it.
+
+## Points to settle
+
+- **Classes or functions.** A device can be a class with `#private` fields, or a function that returns an object with
+  getters. Both hide the data behind a device from the screens, and components use both the same way. Show one device
+  written each way, and let @zach choose.
+- **Where devices are kept.** Plain data that changes often, such as pressure and temperature, goes in a store. A
+  device itself goes in a signal, since it's swapped as a whole when it connects or disconnects. A store must not hold
+  a class instance: it hands back a proxy rather than the real object, and reading a `#private` field through a proxy
+  throws. Tried on Solid 2.0.6. The page should explain this for a reader who is new to Solid.
