@@ -2,10 +2,12 @@
 id: R00011
 title: Decaid sync script
 kind: task
-status: todo
+status: done
 parent: R0000F
 labels: [decaid]
 requires: [R00010, R00009]
+started: 2026-12-23
+finished: 2026-12-23
 ---
 
 # R00011: Decaid sync script

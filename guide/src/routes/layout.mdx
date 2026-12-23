@@ -14,6 +14,8 @@ title: How the project is laid out
 | `public/`                   | Files copied into the build as they are                       |
 | `public/skin-manifest.json` | The id, name and version Decaid shows for the skin            |
 | `scripts/zip.ts`            | Packages the build as the zip Decaid installs                 |
+| `decaid.lock.json`          | The Decaid release Ritual is built against                    |
+| `scripts/decaid-sync.ts`    | Downloads that release's API specs into `.decaid/`            |
 | `vite.config.ts`            | The dev server, its proxy to Decaid, the build, and the tests |
 | `e2e/`                      | End-to-end tests                                              |
 | `playwright.config.ts`      | How the end-to-end tests run                                  |
@@ -22,7 +24,7 @@ title: How the project is laid out
 | `guide/`                    | This guide                                                    |
 | `.plan/`                    | What's being built and why, one file per task                 |
 
-`dist/`, `release/` and `node_modules/` are generated, and never committed.
+`.decaid/`, `dist/`, `release/` and `node_modules/` are generated, and never committed.
 
 ## From source to tablet
 

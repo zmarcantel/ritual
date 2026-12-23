@@ -22,7 +22,12 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "e2e": "playwright test",
-    "e2e:watch": "playwright test --ui"
+    "e2e:watch": "playwright test --ui",
+    "decaid:sync": "node scripts/decaid-sync.ts",
+    "predev": "npm run decaid:sync",
+    "pretypecheck": "npm run decaid:sync",
+    "pretest": "npm run decaid:sync",
+    "pretest:watch": "npm run decaid:sync"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.6",
