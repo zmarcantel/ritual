@@ -36,8 +36,9 @@ jobs:
       - name: Sync Decaid's API specs
         run: npm run decaid:sync
 
-      # The parts of `npm run check`, one at a time so each reports by itself. Each runs even if one before it failed,
-      # so a single run shows everything that's wrong. Keep them the same as the script in package.json.
+      # The parts of `npm run check`, one at a time so each reports by itself, and the long tests, which it leaves out.
+      # Each runs even if one before it failed, so a single run shows everything that's wrong. Keep them the same as the
+      # script in package.json.
       - name: Types
         run: npm run typecheck
       - name: Lint
@@ -49,6 +50,9 @@ jobs:
       - name: Component tests
         if: ${{ !cancelled() }}
         run: npm test
+      - name: Long tests
+        if: ${{ !cancelled() }}
+        run: npm run test:long
 
       - name: Build
         run: npm run build

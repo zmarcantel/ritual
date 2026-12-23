@@ -19,5 +19,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "oxlint.config.ts", "scripts", "mock"]
+  "include": ["vite.config.ts", "oxlint.config.ts", "test-tags.d.ts", "scripts", "mock"]
 }

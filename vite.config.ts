@@ -58,6 +58,13 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       setupFiles: ["src/test-setup.ts"],
       include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "mock/**/*.test.ts"],
+      tags: [
+        {
+          name: "long",
+          description: "Takes too long to run each time. `npm run test:long` runs these.",
+          timeout: 60_000,
+        },
+      ],
     },
   };
 });

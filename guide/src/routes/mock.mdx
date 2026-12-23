@@ -52,8 +52,8 @@ That order is why a hook that changes something is in time for what's sent on th
 ### The same messages at any speed
 
 A 30-second shot sends **exactly** the same messages, timestamps included, whether each tick takes 100 ms or 1 ms.
-`speed.test.ts` checks it by comparing every message. `npm test` compares 1 ms a tick with `advance`. CI also compares it
-with real time, which takes 30 seconds. To run that one yourself, use `CI=1 npm test`.
+`speed.test.ts` checks it by comparing every message. `npm test` compares 1 ms a tick with `advance`. A [long test](/testing)
+also compares it with real time, which takes 30 seconds: `npm run test:long`.
 
 It works because nothing in the mock looks at the real clock. Keep it that way in a service:
 

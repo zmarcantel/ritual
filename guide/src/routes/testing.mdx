@@ -63,7 +63,18 @@ Put real timers back after each test, with `vi.useRealTimers()` in `afterEach`.
 [The mock Decaid](/mock) is a server that a test controls. Its clock works in the same way: a test moves it, so a
 30-second shot takes no time.
 
-One of its tests really does take 30 seconds, so it only runs in CI. Here it shows as skipped.
+### Long tests
+
+A few tests can't be quick, such as one that needs 30 seconds of real time. Tag those `long`:
+
+```ts
+test("keeps up with real time", { tags: "long" }, async () => { … });
+```
+
+`npm test` and `npm run check` leave them out. `npm run test:long` runs only those, and CI runs both. They get 60 seconds
+before they time out, instead of 5.
+
+The classes of test are listed in `vite.config.ts` and `test-tags.d.ts`. Using one that isn't there doesn't compile.
 
 ### Cleaning up
 

@@ -79,10 +79,9 @@ test("a shot sends exactly the same messages at 1 ms a tick as all at once", asy
   expect(took).toBeGreaterThan(250);
 });
 
-// Takes the full 30 seconds, so only CI runs it. `CI=1 npm test` does too.
-test.runIf(process.env.CI)(
+test(
   "a shot sends exactly the same messages at 1 ms a tick as at 100 ms a tick, which is real time",
-  { timeout: 60_000 },
+  { tags: "long" },
   async () => {
     const [fast, real] = await Promise.all([atSpeed(100), atSpeed(1)]);
     expect(fast.messages).toEqual(real.messages);
