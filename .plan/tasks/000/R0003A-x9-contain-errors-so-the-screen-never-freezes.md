@@ -30,8 +30,10 @@ again, and that an error anywhere else shows the app's fallback instead of a fro
 
 ## From the audits
 
-Tried by the Solid audit. We haven't repeated these yet.
+Tried on Solid 2.0.6, in its development build. The guide's Solid page has the whole table.
 
-- `<Errored>` doesn't catch an error in an effect's first function, or in an event handler or a WebSocket's. Those don't
-  freeze the page, but the effect stops, or the message is lost, with nothing on screen to say so.
-- Nothing throws when a channel goes silent ([R0001D](R0001D-76-decaid-transport.md)), so `<Errored>` can't help there either.
+- An error in an effect's first function is only logged, even inside `<Errored>`. The effect misses that change, and runs
+  again on the next one.
+- `<Errored>` doesn't catch an error in an event handler either, and nothing that Solid doesn't call, such as a message
+  from a WebSocket. Nothing freezes, but the message is lost, with nothing on screen to say so.
+- Nothing throws when a channel goes silent ([R0001D](R0001D-76-decaid-transport.md)), so `<Errored>` can't help there.

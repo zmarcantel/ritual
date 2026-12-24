@@ -2,9 +2,12 @@
 id: R00041
 title: Small bugs that the audits found
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [mock, docs]
+assignees: [zach]
+started: 2026-12-24
+finished: 2026-12-24
 ---
 
 # R00041: Small bugs that the audits found

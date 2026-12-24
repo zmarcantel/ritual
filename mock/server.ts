@@ -52,11 +52,8 @@ export class MockDecaid {
     this.#server = createServer((request, response) => {
       this.#answer(request, response).catch((error: unknown) => this.#fail(error, response));
     });
-    // Not even HTTP. Someone hanging up isn't a mistake, though.
-    this.#server.on("clientError", (error: NodeJS.ErrnoException, socket) => {
-      if (error.code === "ECONNRESET") socket.destroy();
-      else this.#fail(error, socket);
-    });
+    // Not even HTTP.
+    this.#server.on("clientError", (error, socket) => this.#fail(error, socket));
     // Without this, ws would answer a bad request to connect by itself.
     this.#sockets.on("wsClientError", (error, socket) => this.#fail(error, socket));
     this.#server.on("upgrade", (request, socket, head) => {
@@ -128,8 +125,9 @@ export class MockDecaid {
     if (failures.length > 1) throw new AggregateError(failures, `${failures.length} things went wrong in the mock.`);
   }
 
+  /** Drops the connection, and keeps the error to throw later. Someone hanging up isn't a mistake, though. */
   #fail(error: unknown, connection: { destroy(): void }): void {
-    this.failures.push(error);
+    if (!isHangUp(error)) this.failures.push(error);
     connection.destroy();
   }
 
@@ -198,11 +196,12 @@ export class MockDecaid {
   // Channels
 
   #connect(request: IncomingMessage, stream: Duplex, head: Buffer): void {
-    const { pathname } = new URL(request.url ?? "/", "http://mock");
+    const { pathname, searchParams } = new URL(request.url ?? "/", "http://mock");
     const match = this.#spec.findChannel(pathname);
     if (!match) throw new Error(`Decaid has no channel ${pathname}.`);
     const attached = this.#attached.find(({ service }) => match.name in service.channels);
     if (!attached) throw new Error(`Nothing in this mock covers ${match.name}.`);
+    this.#spec.checkChannelQuery(match.name, searchParams);
 
     this.#sockets.handleUpgrade(request, stream, head, (socket) => {
       const listener: Listener = { socket, channel: match.name, params: match.params };
@@ -302,6 +301,12 @@ function listenersTo({ listeners }: Attached, push: Push): Listener[] {
 
 function sendText(listeners: Listener[], text: string): void {
   for (const { socket } of listeners) if (socket.readyState === socket.OPEN) socket.send(text);
+}
+
+/** Whether the other end closed the connection, even if that was halfway through a request. */
+function isHangUp(error: unknown): boolean {
+  const code = error instanceof Error && "code" in error ? error.code : undefined;
+  return code === "ECONNRESET" || code === "HPE_INVALID_EOF_STATE";
 }
 
 async function readJson(request: IncomingMessage): Promise<unknown> {

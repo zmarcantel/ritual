@@ -22,13 +22,13 @@ It has to pass before every commit. It runs four things, and stops at the first 
 [Oxlint](https://oxc.rs) reads the code for likely mistakes. Its rules are in `oxlint.config.ts`, and most come from
 Solid's own plugin. These are the ones you're most likely to meet coming from React:
 
-| Rule                          | What it means                                                         |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `no-destructure`              | Props were destructured, so they'd never update                       |
-| `components-return-once`      | A component returns early. Use `<Show>`                               |
-| `reactivity`                  | A value was read where Solid can't track it, so it would never update |
-| `no-accessor-as-prop`         | A signal was passed without calling it: `count` instead of `count()`  |
-| `no-single-arg-create-effect` | `createEffect` needs two functions in Solid 2                         |
+| Rule                          | What it means                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| `no-destructure`              | Props were destructured, so they'd never update                                             |
+| `components-return-once`      | A component returns early. Use `<Show>`                                                     |
+| `reactivity`                  | A value was read where Solid can't track it, so it would never update                       |
+| `no-accessor-as-prop`         | An element was given `count` instead of `count()`. For a component, only the types can tell |
+| `no-single-arg-create-effect` | `createEffect` needs two functions in Solid 2                                               |
 
 [How Solid works](/solid) explains why each of these matters.
 

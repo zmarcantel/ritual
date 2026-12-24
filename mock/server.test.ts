@@ -198,6 +198,25 @@ test("a request's mistake also fails the test when the clock is next moved", asy
   expect(() => mock.advance(millis(100))).toThrow("has nonsense, which isn't in the spec");
 });
 
+test("a channel's query that isn't in the spec fails the test", async () => {
+  mock.add(machine);
+  await expect(listen("ws/v1/display?nonsense=1")).rejects.toThrow("socket hang up");
+  await expect(mock.close()).rejects.toThrow("The query of ws/v1/display has nonsense, which isn't in the spec");
+  mock = await MockDecaid.start();
+});
+
+test.for([
+  ["the headers", "PUT /api/v1/display/brightness HTTP/1.1\r\nHo"],
+  ["the body", `PUT /api/v1/display/brightness HTTP/1.1\r\nHost: mock\r\nContent-Length: 17\r\n\r\n{"bri`],
+])("someone hanging up halfway through %s of a request isn't a mistake", async ([, text = ""]) => {
+  mock.add(machine);
+  const { port } = new URL(`http://${mock.host}`);
+  const socket = connect(Number(port), "127.0.0.1").end(text);
+  await once(socket, "close");
+  await expect(mock.close()).resolves.toBeUndefined();
+  mock = await MockDecaid.start();
+});
+
 test("something that isn't HTTP, or isn't a WebSocket, fails the test instead of being answered", async () => {
   mock.add(machine);
   const { port } = new URL(`http://${mock.host}`);

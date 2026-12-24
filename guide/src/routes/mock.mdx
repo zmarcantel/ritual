@@ -118,7 +118,7 @@ Types can't catch everything, so the mock also checks every request, answer and 
 refuses:
 
 - a route or channel Decaid doesn't have, or that no service in this mock covers
-- a request with a wrong path, query or body
+- a request with a wrong path, query or body, or a channel with a query, which none of them take
 - an answer or message that doesn't match, including `NaN`, which JSON would turn into `null`
 - a field or a part of the query that the API files don't list, even though they don't forbid it. It's most likely a
   spelling mistake
@@ -133,6 +133,8 @@ Where the error shows depends on when it happens:
 
 The mock never sends an error as an answer, because that would look like it came from Decaid, and a test could pass
 because of a bug in the mock.
+
+Someone hanging up is never a mistake, even halfway through a request.
 
 If the real Decaid sends a field that its API files don't list, the mock refuses that too. Add it to the
 spec in `scripts/decaid/corrections.ts`, which gives it a type too, and tell Decaid. That file only covers `rest_v1.yml` so

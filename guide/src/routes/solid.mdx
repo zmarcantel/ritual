@@ -103,7 +103,8 @@ function Reading({ value }: { value: number }) {
 }
 ```
 
-The lint rules catch this, and in development Solid warns about it in the console as `STRICT_READ_UNTRACKED`.
+The lint rules catch this for props, but not for other objects. `const { pressure } = station.machine` is stuck in the
+same way, and only Solid notices: in development, it warns about both in the console, as `STRICT_READ_UNTRACKED`.
 
 ## Don't return early
 
@@ -141,10 +142,10 @@ onSettled(() => {
 });
 ```
 
-## An uncaught error freezes the page
+## An uncaught error can freeze the page
 
-If nothing catches an error while Solid is updating, **every** update on the page stops, and the last values stay on
-screen as if they were live. `<Errored>` catches it, and keeps the rest of the page working:
+If nothing catches an error in JSX, a memo or an effect's second function, **every** update on the page stops, and the
+last values stay on screen as if they were live. `<Errored>` catches it, and keeps the rest of the page working:
 
 ```tsx
 <Errored fallback={<p>The chart isn't working.</p>}>
@@ -152,5 +153,17 @@ screen as if they were live. `<Errored>` catches it, and keeps the rest of the p
 </Errored>
 ```
 
-It tries again by itself when the data that failed changes. Ritual doesn't have these in place yet: the plan has a task
-for it, R0003A.
+It tries again by itself when the data that failed changes.
+
+It doesn't catch everything:
+
+| Where the error is                                                       | Without `<Errored>`                            | With it               |
+| ------------------------------------------------------------------------ | ---------------------------------------------- | --------------------- |
+| JSX, a memo, or an effect's second function                              | Every update on the page stops                 | It shows the fallback |
+| An effect's first function                                               | It's logged, and the effect misses that change | The same: no fallback |
+| An event handler, or anything else that Solid doesn't call, like a timer | The browser logs it, and the page carries on   | The same: no fallback |
+
+The last two don't freeze anything, but nothing on screen says that something went wrong either. Handle those errors
+where they happen.
+
+Ritual doesn't have any of this in place yet: the plan has a task for it, R0003A.

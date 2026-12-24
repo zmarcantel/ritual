@@ -131,6 +131,13 @@ export class Spec {
     this.#check(what, body, "rest", [...pointerTo(route), "responses", documented, ...JSON_SCHEMA]);
   }
 
+  /** No channel in the spec takes a query. */
+  checkChannelQuery(channel: Channel, search: URLSearchParams): void {
+    const names = [...new Set(search.keys())];
+    if (names.length === 0) return;
+    throw new SpecError(`The query of ${channel} has ${names.join(" and ")}, which isn't in the spec.`);
+  }
+
   checkPush(channel: Channel, body: unknown): void {
     this.#checkMessage(channel, "receive", body);
   }
