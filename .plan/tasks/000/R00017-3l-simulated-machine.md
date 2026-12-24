@@ -2,12 +2,13 @@
 id: R00017
 title: Simulated machine
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock]
 requires:
   - R00015
   - R00044
+finished: 2026-12-24
 ---
 
 # R00017: Simulated machine
@@ -31,7 +32,10 @@ A plain DE1 doesn't stop at the target weight. Decaid stops it, and only in some
 
 - The target weight and the profile come from the workflow (`PUT /api/v1/workflow`), not from the machine's profile.
 - If the scale is lost, stopping by weight is off for the rest of that shot, even if it comes back.
-- Suggested: a simulated Decaid stops the DE1's shot, not the simulated machine, in all three modes. To settle with @zach.
+- As suggested, a simulated Decaid stops the DE1's shot, not the simulated machine, in all three modes. For @zach to
+  review.
+- **A machine that's heating reports `idle` with the substate `preparingForShot`**, never `heating`.
+- Calibration, settings, firmware and the cup warmer aren't simulated until Ritual uses them.
 
 ## Spec deviations
 
@@ -44,6 +48,7 @@ To add with this service ([how](R00044-1t-spec-deviations-in-the-mock.md)). Chec
 - The specs leave out states. For the channels: `busy`, `schedIdle`, `steamRinse`, `calibration`, `selfTest`, `airPurge`,
   `fwUpgrade`, and every `error…` substate. For REST, only `schedIdle`. Both misspell `cleaningGroup`, and the channels list
   `transportMode`, which Decaid doesn't have.
+- A workflow has an `id`, and `null` for a step without an `exit` or a `limiter`. The spec has neither.
 - Commands that set the state, profile and shot settings answer `null`, where the spec has no body.
 
 ## Links

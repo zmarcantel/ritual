@@ -19,6 +19,9 @@ machine info), a remote start only arms the machine, and the user has to tap the
 works. Decaid's notes say this covers "espresso and other dangerous operations" without listing them, so check steam,
 hot water and flush before relying on it.
 
+A machine that's heating reports `idle` with the substate `preparingForShot`, never `heating`. So "ready" is `idle` with
+the substate `idle`.
+
 ## Done when
 
 Against the mock, every reading updates reactively and every command changes the machine's state. Tests show which

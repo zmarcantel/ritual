@@ -2,12 +2,13 @@
 id: R00018
 title: Simulated scale
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock]
 requires:
   - R00015
   - R00044
+finished: 2026-12-24
 ---
 
 # R00018: Simulated scale
@@ -24,7 +25,8 @@ To add with this service ([how](R00044-1t-spec-deviations-in-the-mock.md)). Chec
 
 - The scale's times are local, without a zone, on both of its channels.
 - An unknown scale's channel sends `{"error": "Scale not found: …"}`, and then closes.
-- Taring without a scale answers 500, not the 404 that the spec lists.
+- Taring without a scale always answers 500. The spec allows that, but also lists a 404 that Decaid never sends.
+- The info without a scale is a 503 with a body, which the spec doesn't have.
 - Tare and the timer commands answer `null`, where the spec has no body.
 
 ## Links

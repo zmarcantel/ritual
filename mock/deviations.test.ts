@@ -3,12 +3,16 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { SensorManifest } from "../.decaid/rest.ts";
 import { listen, request } from "./client.ts";
+import { VirtualClock } from "./clock.ts";
 import { Deviations, unspecified, type SpecDeviation } from "./deviation.ts";
 import * as known from "./deviations.ts";
+import { DEFAULT_PROFILE, MockMachine } from "./machine.ts";
+import type { MachineState, MachineSubstate } from "./machine-state.ts";
 import { send, tampered } from "./outcome.ts";
 import { MockSensors, type Basket } from "./sensors.ts";
 import { MockDecaid } from "./server.ts";
 import type { Channel, Route } from "./service.ts";
+import { simulate } from "./simulate.ts";
 import { Spec } from "./spec.ts";
 import { celsius, grams, millis } from "./units.ts";
 
@@ -39,12 +43,29 @@ const realManifest = {
 const values = { temperature: 93, pressure: 9, weight: null, weightFlow: 2 };
 const reading = { id: "basket", timestamp: "2026-01-01T08:00:00.000Z", values };
 
+const machineSnapshot = { timestamp: reading.timestamp, state: { state: "idle", substate: "idle" }, flow: 0 };
+const shotEvent = {
+  event: "state",
+  timestamp: reading.timestamp,
+  state: "idle",
+  scaleConnected: true,
+  scaleLost: false,
+  machineHasAutonomousSAW: false,
+};
+const noMachine = { error: "DeviceNotConnectedException: machine not connected" };
+const broken = (state: MachineState, substate: MachineSubstate) => ({
+  ...new MockMachine(new VirtualClock(() => {})).readings,
+  state: { state, substate },
+});
+
 interface Example {
   readonly deviation: SpecDeviation;
   readonly endpoint: Route | Channel;
   /** What the service sends, and what Decaid does. */
   readonly sent: Parameters<Deviations["toReal"]>[1];
   readonly real: { readonly status?: number; readonly body: unknown };
+  /** Its schema allows what Decaid sends, so nothing tells us when this is fixed. */
+  readonly specOnlySaysSoInWords?: boolean;
 }
 const examples: Example[] = [
   {
@@ -96,6 +117,115 @@ const examples: Example[] = [
     sent: { unspecified: unspecified(known.sensorCommandFailed, "no answer") },
     real: { status: 500, body: { status: "error", message: "no answer" } },
   },
+  ...(["GET /api/v1/machine/state", "ws/v1/machine/snapshot"] as const).map((endpoint) => ({
+    deviation: known.machineTimesAreLocal,
+    endpoint,
+    sent: { ...(endpoint.startsWith("GET") ? { status: 200 } : {}), body: machineSnapshot },
+    real: {
+      ...(endpoint.startsWith("GET") ? { status: 200 } : {}),
+      body: { ...machineSnapshot, timestamp: "2026-01-01T18:30:00.000" },
+    },
+  })),
+  {
+    deviation: known.shotTimesAreLocal,
+    endpoint: "ws/v1/machine/shotState",
+    specOnlySaysSoInWords: true,
+    sent: { body: shotEvent },
+    real: { body: { ...shotEvent, timestamp: "2026-01-01T18:30:00.000" } },
+  },
+  ...(
+    [
+      "PUT /api/v1/machine/state/{newState}",
+      "POST /api/v1/machine/profile",
+      "POST /api/v1/machine/shotSettings",
+      "PUT /api/v1/scale/tare",
+      "PUT /api/v1/scales/{id}/tare",
+      "PUT /api/v1/scale/timer/start",
+      "PUT /api/v1/scale/timer/stop",
+      "PUT /api/v1/scale/timer/reset",
+    ] as const
+  ).map((endpoint) => ({
+    deviation: known.commandsAnswerNull,
+    endpoint,
+    sent: { status: 200, body: undefined },
+    real: { status: 200, body: null },
+  })),
+  ...known.noMachine.covers.map((endpoint) => ({
+    deviation: known.noMachine,
+    endpoint,
+    sent: { unspecified: unspecified(known.noMachine) },
+    real: { status: 500, body: noMachine },
+  })),
+  ...(
+    ["POST /api/v1/machine/profile", "POST /api/v1/machine/shotSettings", "GET /api/v1/machine/waterLevels"] as const
+  ).map((endpoint) => ({
+    deviation: known.noMachineSaysSo,
+    endpoint,
+    sent: { status: 500, body: undefined },
+    real: { status: 500, body: noMachine },
+  })),
+  {
+    deviation: known.unlistedStateOnChannel,
+    endpoint: "ws/v1/machine/snapshot",
+    sent: { unspecified: unspecified(known.unlistedStateOnChannel, broken("error", "errorNoAC")) },
+    real: { body: broken("error", "errorNoAC") },
+  },
+  {
+    deviation: known.unlistedStateInRest,
+    endpoint: "GET /api/v1/machine/state",
+    sent: { unspecified: unspecified(known.unlistedStateInRest, broken("schedIdle", "idle")) },
+    real: { status: 200, body: broken("schedIdle", "idle") },
+  },
+  {
+    deviation: known.scaleTimesAreLocal,
+    endpoint: "ws/v1/scale/snapshot",
+    sent: { body: { timestamp: reading.timestamp, weight: 18 } },
+    real: { body: { timestamp: "2026-01-01T18:30:00.000", weight: 18 } },
+  },
+  {
+    deviation: known.scaleTimesAreLocal,
+    endpoint: "ws/v1/scales/{id}/snapshot",
+    sent: { body: { timestamp: reading.timestamp, weight: 18, batteryLevel: null, timerValue: null, flow: null } },
+    real: {
+      body: { timestamp: "2026-01-01T18:30:00.000", weight: 18, batteryLevel: null, timerValue: null, flow: null },
+    },
+  },
+  {
+    deviation: known.noScaleSaysSo,
+    endpoint: "GET /api/v1/scale/info",
+    sent: { status: 503, body: undefined },
+    real: { status: 503, body: { error: "No scale connected" } },
+  },
+  {
+    deviation: known.unknownScaleSaysSo,
+    endpoint: "PUT /api/v1/scales/{id}/tare",
+    sent: { status: 404, body: undefined },
+    real: { status: 404, body: { error: "Scale not found: a/b" } },
+  },
+  {
+    deviation: known.unknownScalesChannel,
+    endpoint: "ws/v1/scales/{id}/snapshot",
+    sent: { unspecified: unspecified(known.unknownScalesChannel, "a/b") },
+    real: { body: { error: "Scale not found: a/b" } },
+  },
+  ...(["GET /api/v1/workflow", "PUT /api/v1/workflow"] as const).map((endpoint) => ({
+    deviation: known.workflowHasMore,
+    endpoint,
+    sent: { status: 200, body: { name: "Mine", profile: DEFAULT_PROFILE } },
+    real: {
+      status: 200,
+      body: {
+        id: expect.any(String),
+        name: "Mine",
+        profile: {
+          steps: [
+            { limiter: null, weight: null },
+            { exit: null, limiter: null, weight: null },
+          ],
+        },
+      },
+    },
+  })),
 ];
 
 const spec = await Spec.load();
@@ -105,13 +235,17 @@ function checkSpec(endpoint: Route | Channel, { status, body }: Example["real"])
   else spec.checkReply(endpoint as Route, status, body);
 }
 
-test.for(examples)("Decaid deviates on $endpoint: $deviation.report.summary", ({ deviation, endpoint, sent, real }) => {
-  if (!sent.unspecified) checkSpec(endpoint, { status: undefined, ...sent } as Example["real"]);
-  const only = new Deviations([deviation], []);
-  expect(only.toReal(endpoint, sent, { id: "a/b" })).toMatchObject(real);
-  // If this fails, the spec now agrees with Decaid, and the deviation can go.
-  expect(() => checkSpec(endpoint, real)).toThrow("spec");
-});
+test.for(examples)(
+  "Decaid deviates on $endpoint: $deviation.report.summary",
+  ({ deviation, endpoint, sent, real, specOnlySaysSoInWords = false }) => {
+    if (!sent.unspecified) checkSpec(endpoint, { status: undefined, ...sent } as Example["real"]);
+    const whatDecaidSends = new Deviations([deviation], []).toReal(endpoint, sent, { id: "a/b" });
+    expect(whatDecaidSends).toMatchObject(real);
+    if (specOnlySaysSoInWords) return;
+    // If this fails, the spec now agrees with Decaid, and the deviation can go.
+    expect(() => checkSpec(endpoint, { ...real, body: whatDecaidSends.body })).toThrow("spec");
+  },
+);
 
 test("every deviation is on, and has an example", () => {
   const all = Object.values<unknown>(known).filter((each) => each instanceof Object && "report" in each);
@@ -227,4 +361,42 @@ test("a deviation can't change a service", async () => {
   expect(await received()).toMatchObject([{ weight: 18 }]);
   const again = await listen(mock, "ws/v1/sensors/basket/snapshot");
   expect(await again.received()).toMatchObject([{ weight: 18 }]);
+});
+
+test("the machine and the scale do what Decaid's do", async () => {
+  const { machine, scale } = simulate(mock);
+  const snapshots = await listen(mock, "ws/v1/machine/snapshot");
+  expect(await snapshots.received()).toMatchObject([{ timestamp: "2026-01-01T18:30:00.000", flow: 0 }]);
+  expect(await request(mock, "PUT", "/api/v1/machine/state/espresso")).toEqual({ status: 200, body: null });
+  expect(await request(mock, "PUT", "/api/v1/scale/tare")).toEqual({ status: 200, body: null });
+
+  machine.service.state.activity = { type: "other", status: { state: "error", substate: "errorNoAC" } };
+  mock.advance(millis(500));
+  expect(await snapshots.received()).toMatchObject([{ state: { state: "error", substate: "errorNoAC" } }]);
+  expect(await request(mock, "GET", "/api/v1/machine/state")).toMatchObject({
+    status: 200,
+    body: { state: { substate: "errorNoAC" } },
+  });
+  machine.service.state.activity = { type: "other", status: { state: "schedIdle", substate: "idle" } };
+  expect(await request(mock, "GET", "/api/v1/machine/state")).toMatchObject({
+    body: { state: { state: "schedIdle" } },
+  });
+  mock.advance(millis(500));
+  expect(await snapshots.received()).toMatchObject([{ state: { state: "schedIdle", substate: "idle" } }]);
+
+  machine.service.state.connected = false;
+  for (const path of ["info", "state", "capabilities", "waterLevels"]) {
+    expect(await request(mock, "GET", `/api/v1/machine/${path}`)).toEqual({ status: 500, body: noMachine });
+  }
+  for (const path of ["profile", "shotSettings"]) {
+    const body = path === "profile" ? DEFAULT_PROFILE : {};
+    expect(await request(mock, "POST", `/api/v1/machine/${path}`, body)).toEqual({ status: 500, body: noMachine });
+  }
+  expect(await request(mock, "PUT", "/api/v1/machine/state/idle")).toEqual({ status: 500, body: noMachine });
+
+  const unknown = await listen(mock, "ws/v1/scales/other/snapshot");
+  expect(await unknown.closed).toBe(1005);
+  expect(unknown.messages).toEqual([{ error: "Scale not found: other" }]);
+  scale.service.state.connected = false;
+  expect(await request(mock, "GET", "/api/v1/scale/info")).toMatchObject({ body: { error: "No scale connected" } });
 });

@@ -27,6 +27,11 @@ know about them yet: each is still `unreported`. They'd fix either the spec or D
 The deviations that come with the machine and the scale are included. Those of later services are reported as they're
 found.
 
+Two things aren't in the mock, because what Decaid sends is allowed, but they're worth reporting:
+
+- `PUT /api/v1/scale/tare` lists a 404 that's never sent.
+- The specs have a machine state `heating`, but no machine reports it: a heating one is `idle`, `preparingForShot`.
+
 ## Done when
 
 Every deviation in the mock is `reported`, with its issue number.

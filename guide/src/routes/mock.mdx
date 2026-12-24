@@ -10,19 +10,26 @@ requests and live channels, which a test starts and controls.
 So far it's only the core: the server, its clock, and the checks. It has no machine or scale of its own yet. Those are
 R00017 and R00018 in the plan.
 
-| File            | What it does                                                                        |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `server.ts`     | `MockDecaid`: listens, passes requests to services, and sends live data             |
-| `service.ts`    | The types for a service, one simulated part of Decaid                               |
-| `clock.ts`      | `VirtualClock`: the mock's time                                                     |
-| `spec.ts`       | `Spec`: checks what's sent and received against Decaid's API files                  |
-| `fault.ts`      | `Fault`, and the ways to combine them                                               |
-| `deviation.ts`  | What a deviation is, and how the mock applies them                                  |
-| `deviations.ts` | Every way we know of that Decaid differs from its specs                             |
-| `outcome.ts`    | What a fault can ask for: a changed message, a dropped connection and so on         |
-| `units.ts`      | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
-| `sensors.ts`    | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far     |
-| `client.ts`     | What the mock's own tests use to talk to it                                         |
+| File               | What it does                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `server.ts`        | `MockDecaid`: listens, passes requests to services, and sends live data             |
+| `service.ts`       | The types for a service, one simulated part of Decaid                               |
+| `clock.ts`         | `VirtualClock`: the mock's time                                                     |
+| `spec.ts`          | `Spec`: checks what's sent and received against Decaid's API files                  |
+| `fault.ts`         | `Fault`, and the ways to combine them                                               |
+| `deviation.ts`     | What a deviation is, and how the mock applies them                                  |
+| `deviations.ts`    | Every way we know of that Decaid differs from its specs                             |
+| `outcome.ts`       | What a fault can ask for: a changed message, a dropped connection and so on         |
+| `units.ts`         | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
+| `simulate.ts`      | `simulate`, which adds all that a shot needs                                        |
+| `machine.ts`       | `MockMachine`                                                                       |
+| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec               |
+| `espresso.ts`      | How water goes through a puck of coffee, following a profile                        |
+| `scale.ts`         | `MockScale`                                                                         |
+| `workflow.ts`      | `MockWorkflow`                                                                      |
+| `shots.ts`         | `MockShots`                                                                         |
+| `sensors.ts`       | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far     |
+| `client.ts`        | What the mock's own tests use to talk to it                                         |
 
 ## Using it in a test
 
@@ -73,6 +80,48 @@ later on the mock's clock at a higher speed, and could change what follows. When
 the request between two moves.
 
 ## The services so far
+
+### A shot
+
+`simulate` adds everything that a shot needs, already working together:
+
+```ts
+const { machine, scale, workflow, shots } = simulate(mock, { model: "Bengle" }); // or a DE1, the default
+machine.service.state.puckResistance = 1.5; // a finer grind
+scale.use(() => new NullEveryThird());
+```
+
+Each of the four is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
+
+| Service        | What it is                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| `MockMachine`  | A DE1 or a Bengle, warm and full of water. It makes espresso, steam and hot water, and flushes |
+| `MockScale`    | The scale under the cup. It weighs what the machine pours                                      |
+| `MockWorkflow` | What to make next: the profile, the target weight and so on. It passes them on to the machine  |
+| `MockShots`    | The part of Decaid that follows a shot                                                         |
+
+**Who stops a shot at the target weight** depends on the machine. A Bengle does it itself. A DE1 can't, so Decaid does
+it, and that depends on its gateway mode, `shots.service.state.gatewayMode`:
+
+| Gateway mode            | On a DE1                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `full`                  | Nothing in Decaid stops it: the skin has to                                      |
+| `tracking`              | Decaid stops it                                                                  |
+| `disabled`, the default | Decaid stops it, and puts its own screen over the skin. The mock can't show that |
+
+Some things that may surprise you, all from Decaid's source:
+
+- **A machine that's heating is `idle`**, with the substate `preparingForShot`. No machine reports `heating`, although
+  it's in the specs.
+- **If the scale is lost during a shot**, that shot no longer stops at the weight, even if the scale comes back.
+- **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
+
+With a group head controller, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. We only know
+that for certain about espresso, and assume it for steam, hot water and flush.
+
+The simulation is simple. Water soaks the puck, pressure builds up, and coffee drips into the cup a moment later. The
+numbers are chosen to look right, not measured on a machine. Asking for something that isn't simulated, such as
+descaling, fails the test. To see another state, set it: `machine.service.state.activity = { type: "other", status }`.
 
 ### Sensors
 

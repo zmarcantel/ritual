@@ -1,0 +1,136 @@
+import { TICK, type VirtualClock } from "./clock.ts";
+import { unspecified } from "./deviation.ts";
+import { unknownScalesChannel } from "./deviations.ts";
+import { TICK_SECONDS } from "./espresso.ts";
+import type { MockMachine } from "./machine.ts";
+import type { Service } from "./service.ts";
+import { grams, gramsPerSecond, millis, type Grams, type GramsPerSecond, type Millis } from "./units.ts";
+
+type R =
+  | "GET /api/v1/scale/info"
+  | "PUT /api/v1/scale/tare"
+  | "PUT /api/v1/scales/{id}/tare"
+  | "PUT /api/v1/scale/timer/start"
+  | "PUT /api/v1/scale/timer/stop"
+  | "PUT /api/v1/scale/timer/reset";
+type C = "ws/v1/scale/snapshot" | "ws/v1/scales/{id}/snapshot";
+
+/** Decaid's own simulated scale reports as often. */
+const REPORTS_EVERY = millis(200);
+/** The flow is how much heavier it got in this time. */
+const FLOW_WINDOW = millis(600);
+
+const NO_SCALE = { status: 500, body: { error: "DeviceNotConnectedException: scale not connected" } } as const;
+
+/** The scale under the cup. */
+export class MockScale implements Service<R, C> {
+  readonly id: string;
+  readonly state = {
+    connected: true,
+    /** Everything on it, whatever it was tared at. */
+    load: grams(0),
+    /** In percent, or `null` if it doesn't say. */
+    battery: 100 as number | null,
+    /** `elapsed` is `null` until it's first started. */
+    timer: { isRunning: false, elapsed: null as Millis | null },
+  };
+  #tare = grams(0);
+  #history: { readonly at: Millis; readonly weight: Grams }[] = [];
+  #wasConnected = true;
+  readonly #clock: VirtualClock;
+  readonly #machine: MockMachine;
+
+  constructor(clock: VirtualClock, machine: MockMachine, id = "mock-scale") {
+    this.#clock = clock;
+    this.#machine = machine;
+    this.id = id;
+  }
+
+  get weight(): Grams {
+    return grams(Math.round((this.state.load - this.#tare) * 10) / 10);
+  }
+
+  get weightFlow(): GramsPerSecond {
+    const [first, last] = [this.#history[0], this.#history.at(-1)];
+    if (!first || !last || first === last) return gramsPerSecond(0);
+    return gramsPerSecond(Math.round(((last.weight - first.weight) / (last.at - first.at)) * 100_000) / 100);
+  }
+
+  /** Makes what's on it now count as nothing. */
+  tare(): void {
+    this.#tare = this.state.load;
+    // Otherwise it would look like coffee flowing out of the cup.
+    this.#history = [];
+  }
+
+  startTimer(): void {
+    this.state.timer = { isRunning: true, elapsed: this.state.timer.elapsed ?? millis(0) };
+  }
+  stopTimer(): void {
+    this.state.timer.isRunning = false;
+  }
+  resetTimer(): void {
+    this.state.timer = { isRunning: false, elapsed: null };
+  }
+
+  tick(now: Millis): void {
+    const { state } = this;
+    state.load = grams(state.load + this.#machine.state.intoCup * TICK_SECONDS);
+    if (state.timer.isRunning) state.timer.elapsed = millis((state.timer.elapsed ?? 0) + TICK);
+    if (now % REPORTS_EVERY !== 0) return;
+    this.#history.push({ at: now, weight: this.weight });
+    this.#history = this.#history.filter(({ at }) => now - at <= FLOW_WINDOW);
+  }
+
+  #command(run: () => void) {
+    if (!this.state.connected) return NO_SCALE;
+    run();
+    return { status: 200, body: undefined } as const;
+  }
+
+  readonly routes: Service<R, C>["routes"] = {
+    "GET /api/v1/scale/info": () => {
+      if (!this.state.connected) return { status: 503, body: undefined };
+      const { battery } = this.state;
+      return { status: 200, body: { firmwareVersion: "1.0", ...(battery === null ? {} : { batteryLevel: battery }) } };
+    },
+    // Without a scale, the spec also has a 404 for this, but Decaid never sends it.
+    "PUT /api/v1/scale/tare": () => this.#command(() => this.tare()),
+    "PUT /api/v1/scales/{id}/tare": ({ params: { id } }) =>
+      this.#isHere(id) ? this.#command(() => this.tare()) : { status: 404, body: undefined },
+    "PUT /api/v1/scale/timer/start": () => this.#command(() => this.startTimer()),
+    "PUT /api/v1/scale/timer/stop": () => this.#command(() => this.stopTimer()),
+    "PUT /api/v1/scale/timer/reset": () => this.#command(() => this.resetTimer()),
+  };
+
+  // Both stay open without a scale, and say when it comes and goes.
+  readonly channels: Service<R, C>["channels"] = {
+    "ws/v1/scale/snapshot": { greet: () => ({ status: this.state.connected ? "connected" : "disconnected" }) },
+    "ws/v1/scales/{id}/snapshot": {
+      greet: ({ id }) => (this.#isHere(id) ? { status: "connected" } : unspecified(unknownScalesChannel, id)),
+    },
+  };
+
+  #isHere(id: string): boolean {
+    return this.state.connected && id === this.id;
+  }
+
+  emit: Service<R, C>["emit"] = (now, publish) => {
+    const { connected, battery, timer } = this.state;
+    const { id, weight } = this;
+    if (connected !== this.#wasConnected) {
+      this.#wasConnected = connected;
+      const status = { status: connected ? "connected" : "disconnected" } as const;
+      publish("ws/v1/scale/snapshot", status);
+      publish("ws/v1/scales/{id}/snapshot", status, { id });
+    }
+    if (!connected || now % REPORTS_EVERY !== 0) return;
+
+    const { timestamp } = this.#clock;
+    const timerValue = timer.elapsed;
+    publish("ws/v1/scale/snapshot", { timestamp, weight, weightFlow: this.weightFlow, battery, timerValue });
+    // Only the scale itself is asked for its flow here, and most can't tell.
+    const own = { timestamp, weight, batteryLevel: battery, timerValue, flow: null };
+    publish("ws/v1/scales/{id}/snapshot", own, { id });
+  };
+}

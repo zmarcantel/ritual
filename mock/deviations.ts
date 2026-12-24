@@ -1,5 +1,12 @@
-import type { CommandDescriptor, DataChannel, SensorManifest } from "../.decaid/rest.ts";
+import type {
+  CommandDescriptor,
+  DataChannel,
+  MachineSnapshot,
+  SensorManifest,
+  WorkflowRequest,
+} from "../.decaid/rest.ts";
 import { gap, localTimes, reshaped, unreported, type SpecDeviation } from "./deviation.ts";
+import type { MachineStatus } from "./machine-state.ts";
 
 // How Decaid v0.9.5 differs from its specs. The paths in the comments are in Decaid's source.
 
@@ -128,6 +135,174 @@ export const sensorCommandFailed = gap({
   status: 500,
 });
 
+// The machine: lib/src/services/webserver/de1handler.dart
+
+export const machineTimesAreLocal = localTimes({
+  report: unreported("The time of the machine's readings is local, without a time zone"),
+  covers: ["GET /api/v1/machine/state", "ws/v1/machine/snapshot"],
+});
+export const shotTimesAreLocal = localTimes({
+  report: unreported("The time of a shot's events is local, without a time zone"),
+  covers: ["ws/v1/machine/shotState"],
+});
+
+const nothing = { change: () => null, schema: { type: "null" } };
+export const commandsAnswerNull = reshaped({
+  report: unreported("Commands to the machine and the scale answer `null`, where the spec has no body"),
+  replies: {
+    "PUT /api/v1/machine/state/{newState}": { 200: nothing },
+    "POST /api/v1/machine/profile": { 200: nothing },
+    "POST /api/v1/machine/shotSettings": { 200: nothing },
+    "PUT /api/v1/scale/tare": { 200: nothing },
+    "PUT /api/v1/scales/{id}/tare": { 200: nothing },
+    "PUT /api/v1/scale/timer/start": { 200: nothing },
+    "PUT /api/v1/scale/timer/stop": { 200: nothing },
+    "PUT /api/v1/scale/timer/reset": { 200: nothing },
+  },
+});
+
+const notConnected = {
+  change: () => ({ error: "DeviceNotConnectedException: machine not connected" }),
+  schema: object({ error: text }),
+};
+export const noMachine = gap({
+  report: unreported("Without a machine, some of its routes answer 500, which the spec doesn't mention"),
+  covers: [
+    "GET /api/v1/machine/info",
+    "GET /api/v1/machine/state",
+    "PUT /api/v1/machine/state/{newState}",
+    "GET /api/v1/machine/capabilities",
+  ],
+  status: 500,
+  ...notConnected,
+});
+export const noMachineSaysSo = reshaped({
+  report: unreported("Without a machine, the 500 of its other routes has a body, which the spec doesn't mention"),
+  replies: {
+    "POST /api/v1/machine/profile": { 500: notConnected },
+    "POST /api/v1/machine/shotSettings": { 500: notConnected },
+    "GET /api/v1/machine/waterLevels": { 500: notConnected },
+  },
+});
+
+/** lib/src/models/device/machine.dart */
+const snapshot = object({
+  timestamp: { type: "string", format: "date-time" },
+  state: object({ state: text, substate: text }),
+  ...Object.fromEntries(
+    [
+      "flow",
+      "pressure",
+      "targetFlow",
+      "targetPressure",
+      "mixTemperature",
+      "groupTemperature",
+      "targetMixTemperature",
+      "targetGroupTemperature",
+      "profileFrame",
+      "steamTemperature",
+    ].map((name) => [name, { type: "number" }]),
+  ),
+});
+type AnySnapshot = Omit<MachineSnapshot, "state"> & { readonly state: MachineStatus };
+export const unlistedStateOnChannel = gap({
+  report: unreported(
+    "The WebSocket spec leaves out seven of the machine's states and many substates, and misspells one",
+  ),
+  covers: ["ws/v1/machine/snapshot"],
+  change: (sent: AnySnapshot) => sent,
+  schema: snapshot,
+});
+export const unlistedStateInRest = gap({
+  report: unreported("The REST spec leaves out the machine's state `schedIdle`, and misspells `cleaningGroup`"),
+  covers: ["GET /api/v1/machine/state"],
+  status: 200,
+  change: (sent: AnySnapshot) => sent,
+  schema: snapshot,
+});
+
+// The scale: lib/src/services/webserver/scale_handler.dart
+
+export const scaleTimesAreLocal = localTimes({
+  report: unreported("The time of a scale's readings is local, without a time zone"),
+  covers: ["ws/v1/scale/snapshot", "ws/v1/scales/{id}/snapshot"],
+});
+
+export const noScaleSaysSo = reshaped({
+  report: unreported("Without a scale, the 503 of its info has a body, which the spec doesn't mention"),
+  replies: {
+    "GET /api/v1/scale/info": {
+      503: { change: () => ({ error: "No scale connected" }), schema: object({ error: text }) },
+    },
+  },
+});
+
+export const unknownScaleSaysSo = reshaped({
+  report: unreported("The 404 for an unknown scale has a body, which the spec doesn't mention"),
+  replies: {
+    "PUT /api/v1/scales/{id}/tare": {
+      // Unlike a sensor's, this id is decoded.
+      404: { change: (_, { id }) => ({ error: `Scale not found: ${id}` }), schema: object({ error: text }) },
+    },
+  },
+});
+
+export const unknownScalesChannel = gap({
+  report: unreported("The channel of an unknown scale sends an error, which isn't in the spec"),
+  covers: ["ws/v1/scales/{id}/snapshot"],
+  change: (id: string) => ({ error: `Scale not found: ${id}` }),
+  schema: object({ error: text }),
+  thenClose: true,
+});
+
+// The workflow: lib/src/models/data/workflow.dart and profile.dart
+
+/** Only checks what's different from the spec. The mock has already checked the rest. */
+const workflow = {
+  type: "object",
+  required: ["id", "profile"],
+  properties: {
+    id: text,
+    profile: {
+      type: "object",
+      required: ["steps", "target_volume", "target_weight"],
+      properties: {
+        target_volume: measured,
+        target_weight: measured,
+        steps: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["exit", "limiter", "weight"],
+            properties: {
+              exit: { type: ["object", "null"] },
+              limiter: { type: ["object", "null"] },
+              weight: measured,
+            },
+          },
+        },
+      },
+    },
+  },
+};
+const toRealWorkflow = ({ profile, ...rest }: WorkflowRequest) => ({
+  id: "00000000-0000-4000-8000-000000000000",
+  ...rest,
+  profile: profile && {
+    target_volume: null,
+    target_weight: null,
+    ...profile,
+    steps: profile.steps.map((step) => ({ exit: null, limiter: null, weight: null, ...step })),
+  },
+});
+export const workflowHasMore = reshaped({
+  report: unreported("The workflow has an `id`, and its profile's steps have `null` for no `exit` or `limiter`"),
+  replies: {
+    "GET /api/v1/workflow": { 200: { change: toRealWorkflow, schema: workflow } },
+    "PUT /api/v1/workflow": { 200: { change: toRealWorkflow, schema: workflow } },
+  },
+});
+
 /** Every deviation. Each has a test in deviations.test.ts that Decaid's spec still needs it. */
 export const DEVIATIONS: readonly SpecDeviation[] = [
   sensorsAreDescribedDifferently,
@@ -137,4 +312,16 @@ export const DEVIATIONS: readonly SpecDeviation[] = [
   unknownSensorSaysSo,
   unknownSensorsChannel,
   sensorCommandFailed,
+  machineTimesAreLocal,
+  shotTimesAreLocal,
+  commandsAnswerNull,
+  noMachine,
+  noMachineSaysSo,
+  unlistedStateOnChannel,
+  unlistedStateInRest,
+  scaleTimesAreLocal,
+  noScaleSaysSo,
+  unknownScaleSaysSo,
+  unknownScalesChannel,
+  workflowHasMore,
 ];

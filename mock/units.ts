@@ -18,3 +18,10 @@ export const grams = (value: number): Grams => value as Grams;
 export const gramsPerSecond = (value: number): GramsPerSecond => value as GramsPerSecond;
 export const celsius = (value: number): Celsius => value as Celsius;
 export const bar = (value: number): Bar => value as Bar;
+
+/** Of water. */
+export type MlPerSecond = Quantity<"ml/s">;
+/** How high the water is in the tank. */
+export type Millimetres = Quantity<"mm">;
+export const mlPerSecond = (value: number): MlPerSecond => value as MlPerSecond;
+export const millimetres = (value: number): Millimetres => value as Millimetres;
