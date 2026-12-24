@@ -10,17 +10,19 @@ requests and live channels, which a test starts and controls.
 So far it's only the core: the server, its clock, and the checks. It has no machine or scale of its own yet. Those are
 R00017 and R00018 in the plan.
 
-| File         | What it does                                                                        |
-| ------------ | ----------------------------------------------------------------------------------- |
-| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data             |
-| `service.ts` | The types for a service, one simulated part of Decaid                               |
-| `clock.ts`   | `VirtualClock`: the mock's time                                                     |
-| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files                  |
-| `fault.ts`   | `Fault`, and the ways to combine them                                               |
-| `outcome.ts` | What a fault can ask for: a changed message, a dropped connection and so on         |
-| `units.ts`   | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
-| `sensors.ts` | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far     |
-| `client.ts`  | What the mock's own tests use to talk to it                                         |
+| File            | What it does                                                                        |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `server.ts`     | `MockDecaid`: listens, passes requests to services, and sends live data             |
+| `service.ts`    | The types for a service, one simulated part of Decaid                               |
+| `clock.ts`      | `VirtualClock`: the mock's time                                                     |
+| `spec.ts`       | `Spec`: checks what's sent and received against Decaid's API files                  |
+| `fault.ts`      | `Fault`, and the ways to combine them                                               |
+| `deviation.ts`  | What a deviation is, and how the mock applies them                                  |
+| `deviations.ts` | Every way we know of that Decaid differs from its specs                             |
+| `outcome.ts`    | What a fault can ask for: a changed message, a dropped connection and so on         |
+| `units.ts`      | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
+| `sensors.ts`    | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far     |
+| `client.ts`     | What the mock's own tests use to talk to it                                         |
 
 ## Using it in a test
 
@@ -231,6 +233,62 @@ These two combine faults, and are faults themselves:
 
 Both count messages, answers, connections and ticks separately, so someone connecting doesn't change which message is
 broken.
+
+## Where Decaid differs from its specs
+
+Decaid doesn't always do what its specs say. Our services follow the spec, and each difference is a **deviation**, listed
+in `deviations.ts` and on by default. So the mock acts like the real Decaid, and we know exactly where that isn't what's
+documented. Each one is something to report to Decaid's developers, who then fix either the spec or Decaid.
+
+To see how Ritual does once one is fixed, turn it off:
+
+```ts
+await MockDecaid.start({ without: [sensorReadingIsBare] });
+```
+
+`deviations: []` turns them all off, which is how a service's own tests check it against the spec.
+
+A message goes through these steps, so a fault is given what the spec says, and `tampered` damages what Decaid would
+really send:
+
+1. It's checked against the spec.
+2. The test's faults run, and what they return is checked too.
+3. Deviations change it into what Decaid sends, which is checked against the deviation's own schema.
+4. Any tampering is done, and it's sent.
+
+### Adding one
+
+First find it in Decaid's source, at the pinned release. Then pick a kind:
+
+| Kind         | When                                                                      |
+| ------------ | ------------------------------------------------------------------------- |
+| `reshaped`   | The spec has something for this, but Decaid sends another shape           |
+| `localTimes` | Decaid's `timestamp` is the tablet's local time, without saying so        |
+| `gap`        | The spec has nothing at all for this, such as an error it doesn't mention |
+
+```ts
+export const sensorReadingIsBare = reshaped({
+  report: unreported("A sensor's readings lack the spec's `id`, and …"),
+  pushes: {
+    "ws/v1/sensors/{id}/snapshot": {
+      change: ({ timestamp, values }) => ({ timestamp, ...values }),
+      schema: basketReading, // what Decaid really sends
+    },
+  },
+});
+```
+
+Add it to `DEVIATIONS`, and an example to `deviations.test.ts`. That test also checks that the spec still doesn't allow
+what Decaid sends. When it fails, Decaid has fixed its spec, and the deviation can go. Once it's reported, change
+`unreported(…)` to `reported(issue)`.
+
+A service sends a gap by returning `unspecified(theGap, data)`. It's like returning an `Err` in Rust: the compiler checks
+that the gap is for that route or channel, and that the data is what it needs. With the gap turned off, the test fails,
+since the spec doesn't say what should happen.
+
+Something that Decaid only does now and then, such as dropping a connection, is a fault and not a deviation.
+
+Tests run as if the computer were in Adelaide. On one that's in UTC, as CI is, a mistake with local times wouldn't show.
 
 ## It never ships
 

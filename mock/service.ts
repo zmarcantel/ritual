@@ -1,5 +1,6 @@
 import type { Routes } from "../.decaid/routes.ts";
 import type { Channels } from "../.decaid/websocket.ts";
+import type { Unspecified } from "./deviation.ts";
 import type { Millis } from "./units.ts";
 
 export type Route = keyof Routes;
@@ -23,7 +24,7 @@ export interface Request<R extends Route> {
  */
 export type Publish<C extends Channel> = <K extends C>(
   channel: K,
-  message: Channels[K]["receive"],
+  message: Channels[K]["receive"] | Unspecified<K>,
   ...params: unknown extends Params<K> ? [] : [Params<K>]
 ) => void;
 
@@ -38,7 +39,9 @@ export type Publish<C extends Channel> = <K extends C>(
 export interface Service<R extends Route = Route, C extends Channel = Channel> {
   readonly state: object;
   /** Answers each route it covers. */
-  readonly routes: { readonly [K in R]: (request: Request<K>, publish: Publish<C>) => Routes[K]["reply"] };
+  readonly routes: {
+    readonly [K in R]: (request: Request<K>, publish: Publish<C>) => Routes[K]["reply"] | Unspecified<K>;
+  };
   readonly channels: { readonly [K in C]: ChannelHandler<K, C> };
   tick?(now: Millis): void;
   emit?(now: Millis, publish: Publish<C>): void;
@@ -46,16 +49,25 @@ export interface Service<R extends Route = Route, C extends Channel = Channel> {
 
 export interface ChannelHandler<K extends Channel, C extends Channel = Channel> {
   /** What a new listener is sent straight away, if anything. */
-  greet?(params: Params<K>): Channels[K]["receive"] | undefined;
+  greet?(params: Params<K>): Channels[K]["receive"] | Unspecified<K> | undefined;
   /** Handles what a listener sends us, already checked against the spec. */
   receive?(message: Channels[K]["send"], publish: Publish<C>): void;
 }
 
-/** The answer to a request, as a service is about to send it. */
-export type Reply<R extends Route = Route> = { [K in R]: { readonly route: K } & Readonly<Routes[K]["reply"]> }[R];
-/** A message on a channel, as a service is about to send it. */
+/** The answer to a request, as a service is about to send it. It has `unspecified` if the spec has nothing for it. */
+export type Reply<R extends Route = Route> = {
+  [K in R]: { readonly route: K } & (
+    | (Readonly<Routes[K]["reply"]> & { readonly unspecified?: undefined })
+    | { readonly unspecified: Unspecified<K>; readonly status?: undefined; readonly body?: undefined }
+  );
+}[R];
+/** A message on a channel, as a service is about to send it. It has `unspecified` if the spec has nothing for it. */
 export type Push<C extends Channel = Channel> = {
-  [K in C]: { readonly channel: K; readonly body: Channels[K]["receive"] } & PushParams<K>;
+  [K in C]: { readonly channel: K } & PushParams<K> &
+    (
+      | { readonly body: Channels[K]["receive"]; readonly unspecified?: undefined }
+      | { readonly unspecified: Unspecified<K>; readonly body?: undefined }
+    );
 }[C];
 /** Who a message is for, on a channel with names in its path, such as which sensor's listeners. */
 type PushParams<K extends Channel> = unknown extends Params<K> ? unknown : { readonly params: Params<K> };

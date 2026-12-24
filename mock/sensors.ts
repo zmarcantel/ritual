@@ -1,6 +1,8 @@
 import type { SensorManifest } from "../.decaid/rest.ts";
 import type { SensorSnapshot } from "../.decaid/websocket-schemas.ts";
 import type { VirtualClock } from "./clock.ts";
+import { unspecified } from "./deviation.ts";
+import { sensorCommandFailed, unknownSensorsChannel } from "./deviations.ts";
 import type { Service } from "./service.ts";
 import { grams, millis, type Bar, type Celsius, type Grams, type GramsPerSecond, type Millis } from "./units.ts";
 
@@ -17,6 +19,8 @@ export class Basket {
   weightFlow: GramsPerSecond | null = null;
   /** Everything on it, whatever it was tared at. */
   load: Grams | null = null;
+  /** Set this to make its commands fail, with this message. */
+  failure: string | undefined;
   #tare = grams(0);
 
   /** What it says it weighs. */
@@ -58,6 +62,7 @@ export class MockSensors implements Service<R, C> {
     "POST /api/v1/sensors/{id}/execute": ({ params: { id }, body: { commandId } }) => {
       const basket = this.state.baskets.get(id);
       if (!basket) return { status: 404, body: undefined };
+      if (basket.failure !== undefined) return unspecified(sensorCommandFailed, basket.failure);
       // A real basket ignores a command that it doesn't know.
       if (commandId === "tare") basket.tare();
       const result = commandId === "tare" ? { status: "ok" } : {};
@@ -68,7 +73,7 @@ export class MockSensors implements Service<R, C> {
   readonly channels: Service<R, C>["channels"] = {
     "ws/v1/sensors/{id}/snapshot": {
       greet: ({ id }) => {
-        if (!this.state.baskets.has(id)) throw new Error(`There's no sensor ${id}.`);
+        if (!this.state.baskets.has(id)) return unspecified(unknownSensorsChannel);
         return this.#lastReadings.get(id);
       },
     },

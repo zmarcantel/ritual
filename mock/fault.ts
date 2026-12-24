@@ -10,6 +10,7 @@ import {
   type Status,
   type Tampered,
 } from "./outcome.ts";
+import { copyOf, type Unspecified } from "./deviation.ts";
 import type { Channel, Params, Push, Reply, Route } from "./service.ts";
 import { millis, type Millis } from "./units.ts";
 
@@ -110,7 +111,10 @@ export interface Faulted<Message, Instead> {
  * Gives a message to each fault in turn. The first that wants anything but a valid message is the last to run, because
  * there's nothing the next could rely on. What the ones before it asked for still counts: two delays add up.
  */
-export function applyFaults<Message extends object, Instead extends Broken | Status>(
+export function applyFaults<
+  Message extends { readonly unspecified?: Unspecified<never> | undefined },
+  Instead extends Broken | Status,
+>(
   message: Message,
   faults: readonly ((message: Message) => Answer<Message> | Send<Message> | Instead)[],
   check: (message: Message) => void,
@@ -118,8 +122,7 @@ export function applyFaults<Message extends object, Instead extends Broken | Sta
   let delay = 0;
   let copies = 1;
   for (const fault of faults) {
-    // A copy, so that a fault can't change the service's state by accident.
-    const outcome = fault(structuredClone(message));
+    const outcome = fault(copyOf(message));
     if (!isValid<Message>(outcome)) return { message, instead: outcome, delay: millis(delay), copies };
     // An `answer` or a `send` promises to be valid, so it's checked like any other.
     check(outcome.message);

@@ -1,0 +1,230 @@
+// @vitest-environment node
+
+import { afterEach, beforeEach, expect, test } from "vitest";
+import type { SensorManifest } from "../.decaid/rest.ts";
+import { listen, request } from "./client.ts";
+import { Deviations, unspecified, type SpecDeviation } from "./deviation.ts";
+import * as known from "./deviations.ts";
+import { send, tampered } from "./outcome.ts";
+import { MockSensors, type Basket } from "./sensors.ts";
+import { MockDecaid } from "./server.ts";
+import type { Channel, Route } from "./service.ts";
+import { Spec } from "./spec.ts";
+import { celsius, grams, millis } from "./units.ts";
+
+const LIST = "GET /api/v1/sensors";
+const DETAILS = "GET /api/v1/sensors/{id}";
+const EXECUTE = "POST /api/v1/sensors/{id}/execute";
+const READINGS = "ws/v1/sensors/{id}/snapshot";
+
+const manifest: SensorManifest = {
+  id: "basket",
+  name: "SensorBasket",
+  vendor: "DecentEspresso",
+  dataChannels: [
+    { key: "timestamp", type: "string" },
+    { key: "weight", type: "number", unit: "g" },
+  ],
+  commands: [{ id: "tare", name: "Tare" }],
+};
+const realManifest = {
+  name: "SensorBasket",
+  vendor: "DecentEspresso",
+  data: [
+    { key: "timestamp", type: "string", unit: null },
+    { key: "weight", type: "number", unit: "g" },
+  ],
+  commands: [{ id: "tare", name: "Tare", description: null, paramsSchema: null, resultsSchema: null }],
+};
+const values = { temperature: 93, pressure: 9, weight: null, weightFlow: 2 };
+const reading = { id: "basket", timestamp: "2026-01-01T08:00:00.000Z", values };
+
+interface Example {
+  readonly deviation: SpecDeviation;
+  readonly endpoint: Route | Channel;
+  /** What the service sends, and what Decaid does. */
+  readonly sent: Parameters<Deviations["toReal"]>[1];
+  readonly real: { readonly status?: number; readonly body: unknown };
+}
+const examples: Example[] = [
+  {
+    deviation: known.sensorsAreDescribedDifferently,
+    endpoint: LIST,
+    sent: { status: 200, body: [{ name: "SensorBasket", info: manifest }] },
+    real: { status: 200, body: [{ id: "basket", info: realManifest }] },
+  },
+  {
+    deviation: known.sensorsAreDescribedDifferently,
+    endpoint: DETAILS,
+    sent: { status: 200, body: manifest },
+    real: { status: 200, body: realManifest },
+  },
+  {
+    deviation: known.sensorReadingIsBare,
+    endpoint: READINGS,
+    sent: { body: reading },
+    real: { body: { timestamp: reading.timestamp, ...values } },
+  },
+  {
+    deviation: known.sensorTimesAreLocal,
+    endpoint: READINGS,
+    sent: { body: reading },
+    // Tests run as if in Adelaide, which is 10.5 hours ahead in January.
+    real: { body: { ...reading, timestamp: "2026-01-01T18:30:00.000" } },
+  },
+  {
+    deviation: known.sensorCommandHasNoTime,
+    endpoint: EXECUTE,
+    sent: { status: 200, body: { timestamp: reading.timestamp, result: { status: "ok" } } },
+    real: { status: 200, body: { status: "ok", result: { status: "ok" } } },
+  },
+  ...[DETAILS, EXECUTE].map((endpoint) => ({
+    deviation: known.unknownSensorSaysSo,
+    endpoint: endpoint as Route,
+    sent: { status: 404, body: undefined },
+    real: { status: 404, body: { error: "Sensor not found: a%2Fb" } },
+  })),
+  {
+    deviation: known.unknownSensorsChannel,
+    endpoint: READINGS,
+    sent: { unspecified: unspecified(known.unknownSensorsChannel) },
+    real: { body: { error: "not found" } },
+  },
+  {
+    deviation: known.sensorCommandFailed,
+    endpoint: EXECUTE,
+    sent: { unspecified: unspecified(known.sensorCommandFailed, "no answer") },
+    real: { status: 500, body: { status: "error", message: "no answer" } },
+  },
+];
+
+const spec = await Spec.load();
+/** Throws if the spec doesn't allow it. */
+function checkSpec(endpoint: Route | Channel, { status, body }: Example["real"]) {
+  if (status === undefined) spec.checkPush(endpoint as Channel, body);
+  else spec.checkReply(endpoint as Route, status, body);
+}
+
+test.for(examples)("Decaid deviates on $endpoint: $deviation.report.summary", ({ deviation, endpoint, sent, real }) => {
+  if (!sent.unspecified) checkSpec(endpoint, { status: undefined, ...sent } as Example["real"]);
+  const only = new Deviations([deviation], []);
+  expect(only.toReal(endpoint, sent, { id: "a/b" })).toMatchObject(real);
+  // If this fails, the spec now agrees with Decaid, and the deviation can go.
+  expect(() => checkSpec(endpoint, real)).toThrow("spec");
+});
+
+test("every deviation is on, and has an example", () => {
+  const all = Object.values<unknown>(known).filter((each) => each instanceof Object && "report" in each);
+  expect(new Set(known.DEVIATIONS)).toEqual(new Set(all));
+  expect(new Set(examples.map(({ deviation }) => deviation))).toEqual(new Set(all));
+});
+
+let mock: MockDecaid;
+let sensors: MockSensors;
+let basket: Basket;
+async function start(options?: Parameters<typeof MockDecaid.start>[0]) {
+  mock = await MockDecaid.start(options);
+  const added = mock.add(new MockSensors(mock.clock));
+  sensors = added.service;
+  basket = sensors.addBasket("basket");
+  basket.temperature = celsius(93);
+  return added;
+}
+beforeEach(async () => {
+  await start();
+});
+afterEach(() => mock.close());
+
+const bareReading = {
+  timestamp: "2026-01-01T18:30:00.300",
+  temperature: 93,
+  pressure: null,
+  weight: null,
+  weightFlow: null,
+};
+
+test("the mock does what Decaid does, and two deviations can change one message", async () => {
+  const { received } = await listen(mock, "ws/v1/sensors/basket/snapshot");
+  mock.advance(millis(300));
+  expect(await received()).toEqual([bareReading]);
+  expect(await request(mock, "GET", "/api/v1/sensors")).toMatchObject({
+    body: [{ id: "basket", info: { vendor: "DecentEspresso" } }],
+  });
+});
+
+test("an unknown sensor's channel says so, and is closed on purpose", async () => {
+  const { messages, closed } = await listen(mock, "ws/v1/sensors/other/snapshot");
+  expect(await closed).toBe(1005);
+  expect(messages).toEqual([{ error: "not found" }]);
+});
+
+test("an unknown sensor's id is repeated as it was in the address", async () => {
+  expect(await request(mock, "GET", "/api/v1/sensors/a%2Fb")).toEqual({
+    status: 404,
+    body: { error: "Sensor not found: a%2Fb" },
+  });
+});
+
+test("a command can fail", async () => {
+  basket.failure = "no answer";
+  expect(await request(mock, "POST", "/api/v1/sensors/basket/execute", { commandId: "tare" })).toEqual({
+    status: 500,
+    body: { status: "error", message: "no answer" },
+  });
+});
+
+test("one can be turned off", async () => {
+  await mock.close();
+  await start({ without: [known.sensorReadingIsBare] });
+  const { received } = await listen(mock, "ws/v1/sensors/basket/snapshot");
+  mock.advance(millis(300));
+  expect(await received()).toMatchObject([
+    { id: "basket", timestamp: bareReading.timestamp, values: { temperature: 93 } },
+  ]);
+});
+
+test("a fault is given what the spec says, and tampering what Decaid sends", async () => {
+  await mock.close();
+  const added = await start();
+  added.use(() => ({
+    onPush: (push) => {
+      if (push.unspecified) return send(push);
+      return send({ ...push, body: { ...push.body, values: { ...push.body.values, weight: 5 } } });
+    },
+  }));
+  const { received } = await listen(mock, "ws/v1/sensors/basket/snapshot");
+  mock.advance(millis(300));
+  expect(await received()).toEqual([{ ...bareReading, weight: 5 }]);
+
+  added.use(() => ({ onPush: () => tampered((body) => ({ ...(body as object), weight: "heavy" })) }));
+  mock.advance(millis(300));
+  expect(await received()).toEqual([{ ...bareReading, timestamp: "2026-01-01T18:30:00.600", weight: "heavy" }]);
+});
+
+test("a fault can also have what's not in the spec", async () => {
+  await mock.close();
+  const added = await start();
+  added.use(() => ({ onPush: (push) => send(push, { copies: 2 }) }));
+  const { messages, closed } = await listen(mock, "ws/v1/sensors/other/snapshot");
+  await closed;
+  expect(messages).toEqual([{ error: "not found" }, { error: "not found" }]);
+});
+
+test("what the spec has nothing for fails the test if its deviation is off", async () => {
+  await mock.close();
+  await start({ without: [known.sensorCommandFailed] });
+  basket.failure = "no answer";
+  const answer = request(mock, "POST", "/api/v1/sensors/basket/execute", { commandId: "tare" });
+  await expect(answer).rejects.toThrow("fetch failed");
+  await expect(mock.close()).rejects.toThrow("The spec has nothing for what POST");
+  await start();
+});
+
+test("a deviation can't change a service", async () => {
+  basket.load = grams(18);
+  mock.advance(millis(300));
+  const { received } = await listen(mock, "ws/v1/sensors/basket/snapshot");
+  expect(await received()).toMatchObject([{ weight: 18 }]);
+  const again = await listen(mock, "ws/v1/sensors/basket/snapshot");
+  expect(await again.received()).toMatchObject([{ weight: 18 }]);
+});

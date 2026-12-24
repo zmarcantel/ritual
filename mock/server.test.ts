@@ -48,10 +48,13 @@ class TestMachine implements Service<TestRoute, TestChannel> {
   }
 }
 
+/** Most of these services are made up, so Decaid's deviations would only be in the way. */
+const startBySpec = () => MockDecaid.start({ deviations: [] });
+
 let mock: MockDecaid;
 let machine: TestMachine;
 beforeEach(async () => {
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
   machine = new TestMachine();
 });
 afterEach(() => {
@@ -194,7 +197,7 @@ test("a command Decaid wouldn't understand fails the test", async () => {
   socket.send(`{"command":"explode"}`);
   await once(socket, "close");
   await expect(mock.close()).rejects.toThrow("The message to ws/v1/display doesn't match the spec");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a wrong command sent just before the mock closes still fails the test", async () => {
@@ -226,7 +229,7 @@ test("a wrong answer never reaches the client, and fails the test", async () => 
   mock.add(machine);
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("The 200 answer to GET /api/v1/machine/state doesn't match the spec");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a wrong message throws where the clock was moved", () => {
@@ -267,7 +270,7 @@ test("a command that the service doesn't handle fails the test", async () => {
   const { socket } = await listen("ws/v1/display");
   socket.send(JSON.stringify({ command: "setBrightness", brightness: 20 }));
   await expect(mock.close()).rejects.toThrow("doesn't handle what's sent to ws/v1/display");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("several mistakes are all reported", async () => {
@@ -279,7 +282,7 @@ test("several mistakes are all reported", async () => {
     expect.stringContaining("/api/v1/one"),
     expect.stringContaining("/api/v1/two"),
   ]);
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a request's mistake also fails the test when the clock is next moved", async () => {
@@ -292,7 +295,7 @@ test("a channel's query that isn't in the spec fails the test", async () => {
   mock.add(machine);
   await expect(listen("ws/v1/display?nonsense=1")).rejects.toThrow("socket hang up");
   await expect(mock.close()).rejects.toThrow("The query of ws/v1/display has nonsense, which isn't in the spec");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test.for([
@@ -304,7 +307,7 @@ test.for([
   const socket = connect(Number(port), "127.0.0.1").end(text);
   await once(socket, "close");
   await expect(mock.close()).resolves.toBeUndefined();
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("something that isn't HTTP, or isn't a WebSocket, fails the test instead of being answered", async () => {
@@ -334,7 +337,7 @@ test("a broken WebSocket message fails the test", async () => {
   (socket as unknown as { _socket: Socket })._socket.write(Buffer.from([0xff, 0xff, 0xff]));
   await once(socket, "close");
   await expect(mock.close()).rejects.toThrow("Invalid WebSocket frame");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("two services can't cover the same thing", () => {
@@ -357,7 +360,7 @@ test("a fault on a tick is in time for what's sent on it", async () => {
 test("a fault can't change the service through the message it's given", async () => {
   mock.add(machine).use(() => ({
     onReply: (reply) => {
-      if (reply.route === "GET /api/v1/machine/state") reply.body.pressure = 99;
+      if (reply.route === "GET /api/v1/machine/state" && reply.body) reply.body.pressure = 99;
       return answer(reply);
     },
   }));
@@ -373,7 +376,7 @@ test("an error in a fault fails the test, and isn't sent", async () => {
   }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("a bug in a fault");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test.for<[string, TestFault["onReply"], { status: number; body: string }]>([
@@ -404,7 +407,7 @@ test.for<[string, NonNullable<TestFault["onReply"]>, Millis]>([
   });
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await closed;
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("can answer a request late", async () => {
@@ -469,7 +472,7 @@ test("a fault that says its message is fine, when it isn't, fails the test", asy
   expect(() => mock.advance(millis(100))).toThrow("ws/v1/machine/snapshot doesn't match the spec");
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("The 200 answer to GET /api/v1/machine/state doesn't match the spec");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a fault can't hide a mistake in the service", async () => {
@@ -477,7 +480,7 @@ test("a fault can't hide a mistake in the service", async () => {
   mock.add(machine).use(() => ({ onReply: () => tampered(() => null), onPush: () => tampered(() => null) }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("doesn't match the spec");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
   mock.add(machine).use(() => ({ onReply: () => tampered(() => null), onPush: () => tampered(() => null) }));
   expect(() => mock.advance(millis(100))).toThrow("doesn't match the spec");
 });
@@ -488,7 +491,7 @@ test("a fault can't answer a different request", async () => {
   }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("the request was GET /api/v1/machine/state");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a wrong name in a path fails the test", async () => {
@@ -501,7 +504,7 @@ test("a wrong name in a path fails the test", async () => {
   expect((await get("/api/v1/machine/state/espresso", { method: "PUT" })).status).toBe(200);
   await expect(get("/api/v1/machine/state/expresso", { method: "PUT" })).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("The path of PUT /api/v1/machine/state/{newState}");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a fault's message only goes to whoever it's for", async () => {
@@ -534,7 +537,7 @@ test("what goes wrong while time passes by itself fails the test", async () => {
   mock.run(100);
   vi.advanceTimersByTime(1);
   await expect(mock.close()).rejects.toThrow("doesn't match the spec");
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("time stops when the mock does", async () => {
@@ -545,7 +548,7 @@ test("time stops when the mock does", async () => {
   await mock.close();
   vi.advanceTimersByTime(10);
   expect(mock.clock.now).toBe(1_000);
-  mock = await MockDecaid.start();
+  mock = await startBySpec();
 });
 
 test("a fault can drop the connection between messages", async () => {

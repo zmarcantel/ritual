@@ -2,10 +2,13 @@
 id: R00044
 title: Spec deviations in the mock
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock, decaid]
+assignees: [zach]
 requires: [R0003C, R00043]
+started: 2026-12-24
+finished: 2026-12-24
 ---
 
 # R00044: Spec deviations in the mock

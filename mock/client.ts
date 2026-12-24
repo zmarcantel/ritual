@@ -17,8 +17,13 @@ export async function listen(mock: MockDecaid, channel: string) {
   const socket = new WebSocket(`ws://${mock.host}/${channel}`);
   const messages: unknown[] = [];
   socket.on("message", (data) => messages.push(JSON.parse(toText(data))));
+  const closed = new Promise<number>((resolve) => socket.on("close", resolve));
   await once(socket, "open");
   return {
+    /** Why the connection was closed, once it is: 1005 if it was on purpose, and 1006 if it was dropped. */
+    closed,
+    /** Everything that has come so far, for after it's closed. */
+    messages,
     /** What has come since it was last asked, once everything sent so far has arrived. */
     received: async () => {
       // The answer to a ping comes after everything that was sent before it.

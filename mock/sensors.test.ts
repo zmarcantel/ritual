@@ -13,7 +13,8 @@ let mock: MockDecaid;
 let sensors: MockSensors;
 let basket: Basket;
 beforeEach(async () => {
-  mock = await MockDecaid.start();
+  // As in Decaid's spec. What it really sends is in deviations.test.ts.
+  mock = await MockDecaid.start({ deviations: [] });
   sensors = mock.add(new MockSensors(mock.clock)).service;
   basket = sensors.addBasket("basket");
 });

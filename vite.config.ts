@@ -56,6 +56,8 @@ export default defineConfig(({ mode }) => {
     preview: { port: 4173, strictPort: true },
     test: {
       environment: "jsdom",
+      // Decaid sends local times, and with the computer in UTC, as it is on CI, a mistake with those wouldn't show.
+      env: { TZ: "Australia/Adelaide" },
       // Only here to stop a test that hangs. How long a test takes depends on the computer, so it's never a reason to fail.
       testTimeout: 5 * 60_000,
       hookTimeout: 5 * 60_000,

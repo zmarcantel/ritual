@@ -94,7 +94,7 @@ test("a fault can change the service, for everything that uses it", async () => 
 });
 
 test("each fault is given what the one before it returned", async () => {
-  scale.use(() => ({ onPush: (push) => send({ ...push, body: { weight: 5 } }) }));
+  scale.use(() => ({ onPush: (push) => send({ channel: push.channel, body: { weight: 5 } }) }));
   scale.use(() => ({ onPush: ({ channel, body }) => send({ channel, body: { ...body, battery: 50 } }) }));
   expect(await after(1)).toEqual([`{"weight":5,"battery":50}`]);
 });
@@ -151,7 +151,7 @@ test("a fault that doesn't return a valid message is the last to run", async () 
 });
 
 test("tampering is given the message as the faults before it left it, and can't change the service", async () => {
-  scale.use((service) => ({ onPush: (push) => send({ ...push, body: service.state }) }));
+  scale.use((service) => ({ onPush: (push) => send({ channel: push.channel, body: service.state }) }));
   scale.use(() => ({
     onPush: () =>
       tampered((body) => {
