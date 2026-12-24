@@ -113,7 +113,41 @@ interface Fault<R extends Route, C extends Channel> {
   `atRandom`.
 - A test shows that an error thrown inside a fault fails the test, and that Ritual never receives it.
 - The same test run twice, with the same seed, gives the same result.
-- The guide explains how to write a fault.
+- Every deviation found so far is a `SpecDeviation`. Tests show them on by default, turned off, several on one message,
+  and one whose result doesn't match its schema failing the test.
+- The guide explains how to write a fault, and how to add a deviation.
+
+## Spec deviations
+
+Decaid doesn't always do what its specs say. The mock's services follow the spec exactly, and each difference is a
+`SpecDeviation`, a fault that's on by default. So the mock matches real Decaid because of its faults, not in spite of
+them.
+
+```ts
+class SensorReadingIsBare extends SpecDeviation<never, SensorChannel> {
+  readonly report = unreported("Readings lack the spec's timestamp, id and values wrapper");
+  // or, once it's posted: reported(1500)
+
+  onPush(push: Push<SensorChannel>) {
+    return deviates(push.message.values);
+  }
+}
+```
+
+- **Each one has a `report`**, or it doesn't compile. We report every deviation to Decaid, which then fixes either the
+  spec or its behaviour. Nothing is posted without @zach's approval of the text.
+- **Each one has a schema for what Decaid really sends**, and the mock checks the result against it. `tampered`
+  messages aren't checked, so a mistake in our imitation would go unnoticed.
+- **They run after a test's own faults, and all of them run**, each given what the one before it returned. If a test's
+  fault ended the chain, they don't run.
+- **A test can turn them off**, so Ritual can be tested against Decaid as it is and as specified, and is ready for
+  either fix.
+- **The tests against real Decaid ([R00025](R00025-s5-smoke-tests-against-real-decaid.md)) check each one**, and fail
+  when it's gone, so that we know to delete it.
+- Something that Decaid only does sometimes, such as dropping a connection, is an ordinary fault.
+
+Found so far, in Decaid's source at v0.9.5: times have no time zone; and a sensor's list entry, details, live
+readings and command replies each have a different shape.
 
 ## Links
 

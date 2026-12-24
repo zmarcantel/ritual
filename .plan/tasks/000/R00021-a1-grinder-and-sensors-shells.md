@@ -5,7 +5,7 @@ kind: task
 status: todo
 parent: R0001B
 labels: [station]
-requires: [R0001E]
+requires: [R0001E, R0003F]
 ---
 
 # R00021: Grinder and sensors shells
@@ -24,4 +24,5 @@ How grind settings are defined; that is designed with @zach in v0.3.0.
 
 ## Links
 
-- Requires: [R0001E: Station, connection and capabilities](R0001E-i3-station-connection-and-capabilities.md)
+- Requires: [R0001E: Station, connection and capabilities](R0001E-i3-station-connection-and-capabilities.md),
+  [R0003F: Types for sensors and other devices](R0003F-t2-types-for-sensors-and-other-devices.md)

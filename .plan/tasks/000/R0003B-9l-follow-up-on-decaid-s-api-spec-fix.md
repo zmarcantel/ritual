@@ -2,9 +2,10 @@
 id: R0003B
 title: Follow up on Decaid's API spec fix
 kind: task
-status: todo
+status: done
 parent: R0000F
 labels: [decaid]
+finished: 2026-12-23
 ---
 
 # R0003B: Follow up on Decaid's API spec fix
@@ -24,3 +25,7 @@ Until a release has the fix, our sync has to correct the same six mistakes itsel
 
 The pull request is merged or closed. If a release with the fix is out, we pin it and delete our
 corrections. If not, a task for that is in the plan.
+
+## Notes
+
+Merged on 2026-12-23, and the issue is closed. No release has it yet, so pinning one is a separate task.
