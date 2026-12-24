@@ -91,6 +91,12 @@ test("keeps up with real time", { tags: "long" }, async () => { … });
 
 The classes of test are listed in `vite.config.ts` and `test-tags.d.ts`. Using one that isn't there doesn't compile.
 
+### Solid's warnings fail the test
+
+In development, Solid warns about likely mistakes, such as a value on screen that will never update. Lint doesn't find
+them all, and a warning in the console is easy to miss, so `src/test-setup.ts` makes a test fail if there was one. The
+message says what's wrong, and in which component.
+
 ### Cleaning up
 
 `src/test-setup.ts` removes what each test rendered. Without it, one test's components would still be on the page, and

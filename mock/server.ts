@@ -6,6 +6,7 @@ import { VirtualClock } from "./clock.ts";
 import { answer, send, unreachable, type Broken, type PushOutcome, type Send } from "./outcome.ts";
 import type { Channel, Hooks, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
 import { Spec } from "./spec.ts";
+import { toText } from "./text.ts";
 import { millis, type Millis } from "./units.ts";
 
 /** A service, whatever its routes and channels are, and the hooks into it. */
@@ -208,7 +209,7 @@ export class MockDecaid {
       attached.listeners.add(listener);
       socket.on("close", () => attached.listeners.delete(listener));
       socket.on("error", (error) => this.#fail(error, { destroy: () => socket.terminate() }));
-      socket.on("message", (data) => this.#guard(socket, () => this.#receive(attached, listener, String(data))));
+      socket.on("message", (data) => this.#guard(socket, () => this.#receive(attached, listener, toText(data))));
       this.#guard(socket, () => {
         const { greet } = attached.service.channels[match.name] as { greet?: (params: object) => unknown };
         const greeting = greet?.(match.params);

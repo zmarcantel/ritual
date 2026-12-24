@@ -2,9 +2,12 @@
 id: R00042
 title: Tests for what the audits could break unnoticed
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [testing]
+assignees: [zach]
+started: 2026-12-24
+finished: 2026-12-24
 ---
 
 # R00042: Tests for what the audits could break unnoticed

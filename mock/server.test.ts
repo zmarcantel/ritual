@@ -7,6 +7,7 @@ import { WebSocket } from "ws";
 import { answer, disconnect, raw, send, silence, status, tampered } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
 import type { Hooks, Service } from "./service.ts";
+import { toText } from "./text.ts";
 import { millis, seconds, type Millis } from "./units.ts";
 
 type TestRoute = "GET /api/v1/machine/state" | "PUT /api/v1/display/brightness";
@@ -80,7 +81,7 @@ function whenAsked(onReply: NonNullable<TestHooks["onReply"]>) {
 async function listen(channel: string) {
   const socket = new WebSocket(`ws://${mock.host}/${channel}`);
   const received: unknown[] = [];
-  socket.on("message", (data) => received.push(String(data)));
+  socket.on("message", (data) => received.push(toText(data)));
   socket.on("error", () => {});
   await once(socket, "open");
   /** Waits for everything sent so far: the answer to a ping comes after it. */
@@ -96,6 +97,64 @@ test("answers a route from a service's state", async () => {
   mock.add(machine);
   mock.advance(millis(300));
   expect(await get(STATE)).toEqual({ status: 200, body: `{"pressure":3}` });
+});
+
+test("answers with the service's status, as JSON", async () => {
+  const error = { error: "No such shot" };
+  mock.add({
+    state: {},
+    routes: { "GET /api/v1/shots/{id}": () => ({ status: 404, body: error }) },
+    channels: {},
+  } satisfies Service<"GET /api/v1/shots/{id}", never>);
+  const response = await fetch(`http://${mock.host}/api/v1/shots/1`);
+  expect(response.status).toBe(404);
+  expect(response.headers.get("Content-Type")).toBe("application/json");
+  expect(await response.json()).toEqual(error);
+});
+
+test("gives a service the names in the path, and the query as the types in the spec", async () => {
+  const asked: object[] = [];
+  mock.add({
+    state: {},
+    routes: {
+      "GET /api/v1/shots": ({ query }) => (asked.push({ query }), { status: 304, body: undefined }),
+      "PUT /api/v1/machine/state/{newState}": ({ params }) => (
+        asked.push({ params }),
+        { status: 200, body: undefined }
+      ),
+    },
+    channels: {},
+  } satisfies Service<"GET /api/v1/shots" | "PUT /api/v1/machine/state/{newState}", never>);
+  await get("/api/v1/shots?limit=5");
+  await get("/api/v1/machine/state/idle", { method: "PUT" });
+  expect(asked).toEqual([{ query: { limit: 5 } }, { params: { newState: "idle" } }]);
+});
+
+test("a request can make a service send something", async () => {
+  mock.add({
+    state: {},
+    routes: {
+      "PUT /api/v1/display/brightness": ({ body }, publish) => {
+        publish("ws/v1/display", body);
+        return { status: 200, body };
+      },
+    },
+    channels: { "ws/v1/display": {} },
+  } satisfies Service<"PUT /api/v1/display/brightness", "ws/v1/display">);
+  const { settle } = await listen("ws/v1/display");
+  await get("/api/v1/display/brightness", { method: "PUT", body: `{"brightness":20}` });
+  expect(await settle()).toEqual([`{"brightness":20}`]);
+});
+
+test("every service moves on before any of them sends", () => {
+  const events: string[] = [];
+  for (const name of ["machine", "scale"]) {
+    const tick = () => void events.push(`${name} moves on`);
+    const emit = () => void events.push(`${name} sends`);
+    mock.add({ state: {}, routes: {}, channels: {}, tick, emit } satisfies Service<never, never>);
+  }
+  mock.advance(millis(100));
+  expect(events).toEqual(["machine moves on", "scale moves on", "machine sends", "scale sends"]);
 });
 
 test("sends a channel's messages as the clock moves", async () => {
@@ -190,6 +249,36 @@ test("a request Decaid wouldn't understand fails the test", async () => {
     expect.stringContaining("Nothing in this mock answers PUT /api/v1/scale/tare"),
     expect.stringContaining("The body sent to PUT /api/v1/display/brightness doesn't match the spec"),
   ]);
+});
+
+test("a channel Decaid doesn't have, or that no service covers, fails the test", async () => {
+  mock.add(machine);
+  await expect(listen("ws/v1/espresso")).rejects.toThrow("socket hang up");
+  await expect(listen("ws/v1/scale/snapshot")).rejects.toThrow("socket hang up");
+  expect(mock.failures.splice(0).map(String)).toEqual([
+    expect.stringContaining("Decaid has no channel /ws/v1/espresso"),
+    expect.stringContaining("Nothing in this mock covers ws/v1/scale/snapshot"),
+  ]);
+});
+
+test("a command that the service doesn't handle fails the test", async () => {
+  mock.add({ state: {}, routes: {}, channels: { "ws/v1/display": {} } } satisfies Service<never, "ws/v1/display">);
+  const { socket } = await listen("ws/v1/display");
+  socket.send(JSON.stringify({ command: "setBrightness", brightness: 20 }));
+  await expect(mock.close()).rejects.toThrow("doesn't handle what's sent to ws/v1/display");
+  mock = await MockDecaid.start();
+});
+
+test("several mistakes are all reported", async () => {
+  await expect(get("/api/v1/one")).rejects.toThrow("fetch failed");
+  await expect(get("/api/v1/two")).rejects.toThrow("fetch failed");
+  const error: unknown = await mock.close().catch((error: unknown) => error);
+  expect(error).toBeInstanceOf(AggregateError);
+  expect((error as AggregateError).errors.map(String)).toEqual([
+    expect.stringContaining("/api/v1/one"),
+    expect.stringContaining("/api/v1/two"),
+  ]);
+  mock = await MockDecaid.start();
 });
 
 test("a request's mistake also fails the test when the clock is next moved", async () => {

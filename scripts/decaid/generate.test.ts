@@ -1,11 +1,23 @@
 // @vitest-environment node
 
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { parse } from "yaml";
 import { channelTypes, generateTypes, routeTypes, type AsyncApi } from "./generate.ts";
+
+/** Makes our corrections look as if someone had changed them. */
+let correctionsChanged = false;
+vi.mock(import("node:fs/promises"), async (importOriginal) => {
+  const original = await importOriginal();
+  const readFile = async (...args: Parameters<typeof original.readFile>) => {
+    const content = await original.readFile(...args);
+    const isOurs = args[0] instanceof URL && args[0].pathname.endsWith("/corrections.ts");
+    return isOurs && correctionsChanged ? `${content.toString()}// changed` : content;
+  };
+  return { ...original, readFile: readFile as typeof original.readFile };
+});
 
 const pinned = join(import.meta.dirname, "../../.decaid");
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
@@ -32,6 +44,21 @@ test("covers every route and channel, and only runs again when something changed
   const { channels: specified }: AsyncApi = parse(await read("websocket_v1.yml"));
   for (const { address } of Object.values(specified)) expect(channels).toContain(`"${address}": {`);
 
+  expect(await generateTypes(directory)).toBe(false);
+});
+
+test("runs again when either spec changes, or our corrections do", async () => {
+  const { directory } = await copySpecs();
+  await generateTypes(directory);
+
+  await appendFile(join(directory, "rest_v1.yml"), "\n# changed\n");
+  expect(await generateTypes(directory)).toBe(true);
+  await appendFile(join(directory, "websocket_v1.yml"), "\n# changed\n");
+  expect(await generateTypes(directory)).toBe(true);
+
+  correctionsChanged = true;
+  onTestFinished(() => void (correctionsChanged = false));
+  expect(await generateTypes(directory)).toBe(true);
   expect(await generateTypes(directory)).toBe(false);
 });
 

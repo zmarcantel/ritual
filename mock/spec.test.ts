@@ -96,3 +96,9 @@ test("a name in a path has to be one the spec allows", () => {
   expect(() => spec.checkParams("PUT /api/v1/machine/state/{newState}", { newState: "espresso" })).not.toThrow();
   expect(() => spec.checkParams("PUT /api/v1/machine/state/{newState}", { newState: "expresso" })).toThrow("/newState");
 });
+
+test("a date has to be one", () => {
+  const push = (timestamp: string) => () => spec.checkPush("ws/v1/machine/snapshot", { timestamp });
+  expect(push("2026-01-01T08:00:00Z")).not.toThrow();
+  expect(push("yesterday")).toThrow('must match format "date-time"');
+});

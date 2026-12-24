@@ -224,7 +224,7 @@ function referTo(spec: string, pointer: string[]): string {
 function describe(errors: ErrorObject[] | null | undefined): string {
   return (errors ?? [])
     .map(({ instancePath, message, params }) => {
-      const unlisted: unknown = params.unevaluatedProperty ?? params.additionalProperty;
+      const unlisted = (params.unevaluatedProperty ?? params.additionalProperty) as string | undefined;
       return `${instancePath} ${unlisted === undefined ? message : `has ${unlisted}, which isn't in the spec`}`.trim();
     })
     .join(", ");

@@ -32,6 +32,26 @@ Solid's own plugin. These are the ones you're most likely to meet coming from Re
 
 [How Solid works](/solid) explains why each of these matters.
 
+### A command that nobody waits for
+
+`machine.stop()` returns a promise. If nobody waits for it and it fails, nobody finds out, much like ignoring a `Result` in
+Rust. So these are errors, from `no-floating-promises` and `no-misused-promises`:
+
+```tsx
+machine.stop(); // nobody waits
+<button onClick={() => machine.stop()}>Stop</button>; // an event handler doesn't wait either
+```
+
+`await` it, or say what happens when it fails. `void` then shows that not waiting is on purpose:
+
+```tsx
+<button onClick={() => void machine.stop().catch(showError)}>Stop</button>
+```
+
+These rules need to know what type each thing is, which `oxlint-tsgolint` works out for Oxlint.
+
+### When a rule is wrong
+
 Every rule is an error, because warnings pile up until nobody reads them. If a rule is wrong about a line, turn it off
 for that line only, and say why:
 

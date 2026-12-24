@@ -23,8 +23,18 @@ test("moves the misplaced fields, and leaves the original alone", async () => {
   expect(paths["/api/v1/shots/ids"].get.responses["200"].description).toBe("Array of shot IDs");
 });
 
-test("says so when a correction is no longer needed", async () => {
-  const corrected = correctRestSpec(await pinned());
+const store = "/api/v1/store/{namespace}";
+test.for([
+  ["/api/v1/machine/calibration/{target}", "get", "default in source"],
+  [store, "get", "value in namespace"],
+  [`${store}/{key}`, "get", "value in namespace"],
+  [`${store}/{key}`, "post", "value in namespace"],
+  [`${store}/{key}`, "delete", "value in namespace"],
+  ["/api/v1/shots/ids", "get", "the description of /api/v1/shots/ids"],
+] as const)("says so when Decaid has corrected %s %s itself", async ([path, method, what]) => {
+  const spec = await pinned();
+  const corrected = correctRestSpec(spec) as typeof spec;
+  spec.paths[path][method] = corrected.paths[path][method];
 
-  expect(() => correctRestSpec(corrected)).toThrow("delete that correction");
+  expect(() => correctRestSpec(spec)).toThrow(`${what} isn't the mistake we correct any more`);
 });

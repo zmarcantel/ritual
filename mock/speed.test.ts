@@ -7,6 +7,7 @@ import { TICK } from "./clock.ts";
 import { send } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
 import type { Service } from "./service.ts";
+import { toText } from "./text.ts";
 import { millis, seconds } from "./units.ts";
 
 type Channels = "ws/v1/machine/snapshot" | "ws/v1/scale/snapshot";
@@ -37,7 +38,7 @@ async function shot(pass: (mock: MockDecaid) => Promise<void>) {
   const listen = async (channel: Channels) => {
     const socket = new WebSocket(`ws://${mock.host}/${channel}`);
     const messages: string[] = [];
-    socket.on("message", (data) => messages.push(String(data)));
+    socket.on("message", (data) => messages.push(toText(data)));
     await once(socket, "open");
     return { socket, messages };
   };

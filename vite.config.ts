@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
       testTimeout: 5 * 60_000,
       hookTimeout: 5 * 60_000,
       setupFiles: ["src/test-setup.ts"],
-      include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "mock/**/*.test.ts"],
+      include: ["{src,scripts,mock}/**/*.test.{ts,tsx}"],
       tags: [
         {
           name: "long",

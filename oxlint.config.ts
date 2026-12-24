@@ -7,6 +7,8 @@ export default defineConfig({
   jsPlugins: ["eslint-plugin-solid"],
   plugins: ["typescript", "oxc", "unicorn", "vitest"],
   categories: { correctness: "error" },
+  // Some rules need to know types, such as which calls return a promise. oxlint-tsgolint works those out.
+  options: { typeAware: true },
   ignorePatterns: ["dist", "release", "guide/dist"],
   settings: solid.settings,
   rules: {
@@ -14,6 +16,8 @@ export default defineConfig({
     ...solid.rules,
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
+    // With no-floating-promises, which is on by default: a command that fails must not go unnoticed.
+    "typescript/no-misused-promises": "error",
   },
   overrides: [
     {
