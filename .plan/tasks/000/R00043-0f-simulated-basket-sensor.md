@@ -2,10 +2,13 @@
 id: R00043
 title: Simulated basket sensor
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock]
+assignees: [zach]
 requires: [R00015]
+started: 2026-12-24
+finished: 2026-12-24
 ---
 
 # R00043: Simulated basket sensor

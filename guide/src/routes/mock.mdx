@@ -10,15 +10,17 @@ requests and live channels, which a test starts and controls.
 So far it's only the core: the server, its clock, and the checks. It has no machine or scale of its own yet. Those are
 R00017 and R00018 in the plan.
 
-| File         | What it does                                                                |
-| ------------ | --------------------------------------------------------------------------- |
-| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data     |
-| `service.ts` | The types for a service, one simulated part of Decaid                       |
-| `clock.ts`   | `VirtualClock`: the mock's time                                             |
-| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files          |
-| `fault.ts`   | `Fault`, and the ways to combine them                                       |
-| `outcome.ts` | What a fault can ask for: a changed message, a dropped connection and so on |
-| `units.ts`   | `Millis`, so that a plain number can't be passed as a time                  |
+| File         | What it does                                                                        |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data             |
+| `service.ts` | The types for a service, one simulated part of Decaid                               |
+| `clock.ts`   | `VirtualClock`: the mock's time                                                     |
+| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files                  |
+| `fault.ts`   | `Fault`, and the ways to combine them                                               |
+| `outcome.ts` | What a fault can ask for: a changed message, a dropped connection and so on         |
+| `units.ts`   | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
+| `sensors.ts` | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far     |
+| `client.ts`  | What the mock's own tests use to talk to it                                         |
 
 ## Using it in a test
 
@@ -67,6 +69,20 @@ It works because nothing in the mock looks at the real clock. Keep it that way i
 It only covers what the mock does by itself. While time passes with `run`, a request that takes 5 ms to arrive lands
 later on the mock's clock at a higher speed, and could change what follows. When that matters, use `advance`, and send
 the request between two moves.
+
+## The services so far
+
+### Sensors
+
+```ts
+const { service: sensors } = mock.add(new MockSensors(mock.clock));
+const basket = sensors.addBasket("basket");
+basket.temperature = celsius(93);
+basket.load = grams(18); // null, the default, is a reading that Decaid couldn't make out
+```
+
+It reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
+old it is. To disconnect a sensor, use `sensors.state.baskets.delete("basket")`.
 
 ## Writing a service
 

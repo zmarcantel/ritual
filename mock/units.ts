@@ -9,3 +9,12 @@ export type Millis = Quantity<"ms">;
 /** Whole ones only, because adding up fractions would drift, and could then miss a tick. */
 export const millis = (value: number): Millis => Math.round(value) as Millis;
 export const seconds = (value: number): Millis => millis(value * 1_000);
+
+export type Grams = Quantity<"g">;
+export type GramsPerSecond = Quantity<"g/s">;
+export type Celsius = Quantity<"°C">;
+export type Bar = Quantity<"bar">;
+export const grams = (value: number): Grams => value as Grams;
+export const gramsPerSecond = (value: number): GramsPerSecond => value as GramsPerSecond;
+export const celsius = (value: number): Celsius => value as Celsius;
+export const bar = (value: number): Bar => value as Bar;
