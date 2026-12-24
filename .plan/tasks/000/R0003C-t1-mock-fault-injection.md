@@ -146,8 +146,16 @@ class SensorReadingIsBare extends SpecDeviation<never, SensorChannel> {
   when it's gone, so that we know to delete it.
 - Something that Decaid only does sometimes, such as dropping a connection, is an ordinary fault.
 
-Found so far, in Decaid's source at v0.9.5: times have no time zone; and a sensor's list entry, details, live
-readings and command replies each have a different shape.
+Found so far, in Decaid's source at v0.9.5:
+
+- Times have no time zone.
+- A sensor's list entry, details, live readings and command replies each have a different shape.
+- Without a machine, its routes answer 500.
+- A successful command answers `null`, or 202 with no body.
+- `ws/v1/devices`, and an unknown scale's channel, can send `{"error": ...}`.
+- The specs leave out some machine states, and misspell `cleaningGroup`.
+
+The last four are from an audit. Check each against Decaid's source before reporting it.
 
 ## Links
 

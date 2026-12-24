@@ -18,6 +18,17 @@ runs smoke tests. It runs in real time, so it runs nightly and before a release,
 
 The job passes on a schedule, and can be started by hand before a release.
 
+## From the audits
+
+Turning on the simulated devices isn't enough. According to Decaid's source, the job also has to:
+
+- start Decaid with `--bypass-onboarding` and `--skin-path=<dist>`
+- set `gatewayMode` to `tracking`, and a target yield in the workflow
+- call `POST /api/v1/devices/scan` afterwards
+- turn on the simulated `machine` or `bengle`, not both
+
+It should also check each spec deviation ([R0003C](R0003C-t1-mock-fault-injection.md)), and fail when one is gone.
+
 ## Links
 
 - Requires: [R00023: Debug screen](R00023-y3-debug-screen.md), [R00010: Decaid lock file](R00010-5s-decaid-lock-file.md),

@@ -20,6 +20,12 @@ Start only shows on a machine that can be started remotely. Stop always shows.
 On the mock, the screen shows live readings and runs a shot that stops at weight. With a group head controller there's
 no Start button.
 
+## From the audits
+
+Stopping at weight on a DE1 needs Decaid's `tracking` gateway mode, which isn't the default
+([R00017](R00017-3l-simulated-machine.md)). Suggested: check the mode on connecting, and ask before changing the user's
+setting. Say so when a shot won't stop by weight. To settle with @zach.
+
 ## Links
 
 - Requires: [R0001F: Machine](R0001F-6r-machine.md), [R00020: Scale](R00020-c8-scale.md)

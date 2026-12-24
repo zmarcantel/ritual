@@ -17,6 +17,11 @@ empty water tank, a machine disconnect.
 
 Each scenario has a test that shows it behaves as described.
 
+## From the audits
+
+A machine disconnect doesn't close its channels: they go silent. The scale's channel sends `{"status":"disconnected"}`
+instead. See [R0001D](R0001D-76-decaid-transport.md).
+
 ## Links
 
 - Requires: [R00017: Simulated machine](R00017-3l-simulated-machine.md),
