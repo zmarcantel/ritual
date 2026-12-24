@@ -31,9 +31,9 @@ async function shot(pass: (mock: MockDecaid) => Promise<void>) {
       if (now % 200 === 0) publish("ws/v1/scale/snapshot", { timestamp, weight: state.weight });
     },
   };
-  mock.add(machine, {
+  mock.add(machine).use(() => ({
     onPush: (push) => send(push, push.channel === "ws/v1/scale/snapshot" ? { delay: millis(150) } : {}),
-  });
+  }));
 
   const listen = async (channel: Channels) => {
     const socket = new WebSocket(`ws://${mock.host}/${channel}`);

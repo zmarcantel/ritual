@@ -1,6 +1,6 @@
 import type { Millis } from "./units.ts";
 
-// What a hook asks the mock to do. Each case is a type of its own, told apart by `type`.
+// What a fault asks the mock to do. Each case is a type of its own, told apart by `type`.
 
 /** What can become of the answer to a request. */
 export type ReplyOutcome<Reply> = Answer<Reply> | Broken | Status;
@@ -24,10 +24,10 @@ export interface Send<Push> {
 /** What can go wrong with either. */
 export type Broken = Tampered | Raw | Disconnect | Silence;
 
-/** A message body we've messed with. It might still be valid, but nothing promises that it is. */
+/** Damage the message's body just before it's sent. It might still be valid, but nothing promises that it is. */
 export interface Tampered {
   readonly type: "tampered";
-  readonly body: unknown;
+  readonly damage: (body: unknown) => unknown;
 }
 /** Close the connection. */
 export interface Disconnect {
@@ -59,7 +59,7 @@ export const send = <Push>(message: Push, options: Pick<Send<Push>, "delay" | "c
   message,
   ...options,
 });
-export const tampered = (body: unknown): Tampered => ({ type: "tampered", body });
+export const tampered = (damage: Tampered["damage"]): Tampered => ({ type: "tampered", damage });
 export const disconnect = (): Disconnect => ({ type: "disconnect" });
 export const silence = (): Silence => ({ type: "silence" });
 export const status = (code: number, body: unknown): Status => ({ type: "status", status: code, body });

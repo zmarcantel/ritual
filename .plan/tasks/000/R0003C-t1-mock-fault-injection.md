@@ -2,12 +2,13 @@
 id: R0003C
 title: Mock fault injection
 kind: task
-status: in-progress
+status: done
 parent: R00014
 labels: [mock, testing]
 assignees: [zach]
 requires: [R00015]
 started: 2026-12-24
+finished: 2026-12-24
 ---
 
 # R0003C: Mock fault injection
@@ -55,6 +56,8 @@ scale.use((scale) => new StuckWeight(scale));
   to answer a request, and `onPush` when it's about to send a message on a channel. Each returns an outcome, though
   `onTick` usually returns nothing. If it does return one, that happens between messages: a dropped connection, or an
   extra message. A fault that affects both requests and channels, such as "everything is slow", has two short methods.
+- **`onConnect` can refuse a new listener**, which the other three can't. It was added while building this, for refused
+  reconnects.
 - **Changing the service's `state` makes the simulated world wrong**, for everything that uses it: a wrong weight also
   affects when the machine stops the shot. **Changing the message makes only what Ritual receives wrong.** `onReply` and
   `onPush` get a copy, so they can't change `state` by accident.
@@ -66,7 +69,8 @@ scale.use((scale) => new StuckWeight(scale));
   message that the next fault can rely on. A delay from earlier in the chain still applies, so a slow scale that also
   sends `null` has the slow fault added first.
 - **Other ways to combine faults are faults themselves**, which wrap others: `inTurn(...)` takes them one after another,
-  and `atRandom(seed, ...)` picks one. A random one prints its seed when a test fails, so the failure can be repeated.
+  and `atRandom(seed, ...)` picks one. Messages, answers, connections and ticks are counted
+  separately, so that someone connecting doesn't change which message is broken. A random one prints its seed when a test fails, so the failure can be repeated.
 - **A fault covers its whole service.** Each message says which endpoint it's for, so a fault can act on only one.
 - **Removing a fault stops it, but doesn't repair the `state` it changed.** Each test starts with a new mock.
 - A fault that involves more than one service can be given the mock instead of one service.

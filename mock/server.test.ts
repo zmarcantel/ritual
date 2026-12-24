@@ -4,15 +4,16 @@ import { once } from "node:events";
 import { connect, type Socket } from "node:net";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
+import type { Fault } from "./fault.ts";
 import { answer, disconnect, raw, send, silence, status, tampered } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
-import type { Hooks, Service } from "./service.ts";
+import type { Service } from "./service.ts";
 import { toText } from "./text.ts";
 import { millis, seconds, type Millis } from "./units.ts";
 
 type TestRoute = "GET /api/v1/machine/state" | "PUT /api/v1/display/brightness";
 type TestChannel = "ws/v1/machine/snapshot" | "ws/v1/display" | "ws/v1/sensors/{id}/snapshot";
-type TestHooks = Hooks<TestRoute, TestChannel>;
+type TestFault = Fault<TestRoute, TestChannel>;
 
 /** A machine whose pressure goes up by 1 on each tick. */
 class TestMachine implements Service<TestRoute, TestChannel> {
@@ -67,15 +68,15 @@ const get = async (path: string, init?: RequestInit) => {
 };
 const STATE = "/api/v1/machine/state";
 
-/** A hook that also says when the mock has a request, and has done what the hook asked for. */
-function whenAsked(onReply: NonNullable<TestHooks["onReply"]>) {
+/** A fault's `onReply` that also says when the mock has a request, and has done what the fault asked for. */
+function whenAsked(onReply: NonNullable<TestFault["onReply"]>) {
   const { promise: asked, resolve } = Promise.withResolvers<void>();
-  const hook: typeof onReply = (reply) => {
+  const wrapped: typeof onReply = (reply) => {
     // Immediates run after whatever is going on now.
     setImmediate(resolve);
     return onReply(reply);
   };
-  return { hook, asked };
+  return { onReply: wrapped, asked };
 }
 
 async function listen(channel: string) {
@@ -180,8 +181,8 @@ test("only greets the listener that's new", async () => {
   expect(await first.settle()).toHaveLength(1);
 });
 
-test("only the listener that's new gets what a hook makes of its greeting", async () => {
-  mock.add(machine, { onReply: () => tampered(null), onPush: () => tampered(null) });
+test("only the listener that's new gets what a fault makes of its greeting", async () => {
+  mock.add(machine).use(() => ({ onReply: () => tampered(() => null), onPush: () => tampered(() => null) }));
   const first = await listen("ws/v1/display");
   await listen("ws/v1/display");
   expect(await first.settle()).toEqual(["null"]);
@@ -341,62 +342,62 @@ test("two services can't cover the same thing", () => {
   expect(() => mock.add(new TestMachine())).toThrow("Two services both cover");
 });
 
-test("a hook on a tick is in time for what's sent on it", async () => {
-  mock.add(machine, {
+test("a fault on a tick is in time for what's sent on it", async () => {
+  mock.add(machine).use(() => ({
     onTick: (now) => {
       if (now >= 200) machine.state.report.pressure = 9;
       return undefined;
     },
-  });
+  }));
   const { settle } = await listen("ws/v1/machine/snapshot");
   mock.advance(millis(300));
   expect(await settle()).toEqual([`{"pressure":1}`, `{"pressure":9}`, `{"pressure":9}`]);
 });
 
-test("a hook can't change the service through the message it's given", async () => {
-  mock.add(machine, {
+test("a fault can't change the service through the message it's given", async () => {
+  mock.add(machine).use(() => ({
     onReply: (reply) => {
       if (reply.route === "GET /api/v1/machine/state") reply.body.pressure = 99;
       return answer(reply);
     },
-  });
+  }));
   expect((await get(STATE)).body).toBe(`{"pressure":99}`);
   expect(machine.state.report.pressure).toBe(0);
 });
 
-test("an error in a hook fails the test, and isn't sent", async () => {
-  mock.add(machine, {
+test("an error in a fault fails the test, and isn't sent", async () => {
+  mock.add(machine).use(() => ({
     onReply: () => {
       throw new Error("a bug in a fault");
     },
-  });
+  }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("a bug in a fault");
   mock = await MockDecaid.start();
 });
 
-test.for<[string, TestHooks["onReply"], { status: number; body: string }]>([
-  ["tampered", () => tampered(null), { status: 200, body: "null" }],
+test.for<[string, TestFault["onReply"], { status: number; body: string }]>([
+  ["tampered", () => tampered(() => null), { status: 200, body: "null" }],
   ["status", () => status(503, { error: "busy" }), { status: 503, body: `{"error":"busy"}` }],
   ["raw", () => raw("{oops"), { status: 200, body: "{oops" }],
-])("answers a request with what the hook asks for: %s", async ([, onReply, expected]) => {
-  mock.add(machine, { onReply });
+])("answers a request with what the fault asks for: %s", async ([, onReply, expected]) => {
+  mock.add(machine).use(() => ({ onReply }));
   expect(await get(STATE)).toEqual(expected);
 });
 
 test("can drop a request's connection", async () => {
-  mock.add(machine, { onReply: () => disconnect() });
+  mock.add(machine).use(() => ({ onReply: () => disconnect() }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
 });
 
 // The mock closes as soon as it's done with the request. Anything it had sent by then would still arrive, so if the
 // request fails, there was no answer.
-test.for<[string, NonNullable<TestHooks["onReply"]>, Millis]>([
+test.for<[string, NonNullable<TestFault["onReply"]>, Millis]>([
   ["at all", () => silence(), seconds(60)],
   ["early", (reply) => answer(reply, { delay: seconds(2) }), seconds(1.9)],
-])("can leave a request waiting, and not answer it %s", async ([, onReply, wait]) => {
-  const { hook, asked } = whenAsked(onReply);
-  mock.add(machine, { onReply: hook });
+])("can leave a request waiting, and not answer it %s", async ([, fault, wait]) => {
+  const { onReply, asked } = whenAsked(fault);
+  mock.add(machine).use(() => ({ onReply }));
   const closed = asked.then(() => {
     mock.advance(wait);
     return mock.close();
@@ -407,30 +408,30 @@ test.for<[string, NonNullable<TestHooks["onReply"]>, Millis]>([
 });
 
 test("can answer a request late", async () => {
-  const { hook, asked } = whenAsked((reply) => answer(reply, { delay: seconds(2) }));
-  mock.add(machine, { onReply: hook });
+  const { onReply, asked } = whenAsked((reply) => answer(reply, { delay: seconds(2) }));
+  mock.add(machine).use(() => ({ onReply }));
   const response = get(STATE);
   await asked;
   mock.advance(seconds(2));
   expect(await response).toEqual({ status: 200, body: `{"pressure":0}` });
 });
 
-test("does what a hook asks for on a channel", async () => {
-  const outcomes: TestHooks["onPush"][] = [
+test("does what a fault asks for on a channel", async () => {
+  const outcomes: TestFault["onPush"][] = [
     (push) => send(push, { copies: 2 }),
     () => silence(),
-    () => tampered({ pressure: null }),
+    () => tampered(() => ({ pressure: null })),
     () => raw("{oops"),
     (push) => send(push, { delay: millis(150) }),
     (push) => send(push),
     () => disconnect(),
   ];
-  mock.add(machine, {
+  mock.add(machine).use(() => ({
     onPush: (push) => {
       const outcome = push.channel === "ws/v1/machine/snapshot" && outcomes.shift();
       return outcome ? outcome(push) : send(push);
     },
-  });
+  }));
   const { socket, received, settle } = await listen("ws/v1/machine/snapshot");
 
   mock.advance(millis(600));
@@ -446,9 +447,9 @@ test("does what a hook asks for on a channel", async () => {
   await once(socket, "close");
 });
 
-test("a hook can't give a channel what only a request can have, or the other way round", () => {
+test("a fault can't give a channel what only a request can have, or the other way round", () => {
   // These only have to not compile: `npm run typecheck` fails if one of them does.
-  const hooks: TestHooks[] = [
+  const wrong: TestFault[] = [
     // @ts-expect-error -- a channel has no status codes
     { onPush: () => status(503, { error: "busy" }) },
     // @ts-expect-error -- and nothing asked, so there's nothing to answer
@@ -456,35 +457,35 @@ test("a hook can't give a channel what only a request can have, or the other way
     // @ts-expect-error -- a request gets one answer
     { onReply: (reply) => send(reply, { copies: 2 }) },
   ];
-  expect(hooks).toHaveLength(3);
+  expect(wrong).toHaveLength(3);
 });
 
-test("a hook that says its message is fine, when it isn't, fails the test", async () => {
+test("a fault that says its message is fine, when it isn't, fails the test", async () => {
   const pressure = NaN;
-  mock.add(machine, {
+  mock.add(machine).use(() => ({
     onPush: () => send({ channel: "ws/v1/machine/snapshot", body: { pressure } }),
     onReply: () => answer({ route: "GET /api/v1/machine/state", status: 200, body: { pressure } }),
-  });
+  }));
   expect(() => mock.advance(millis(100))).toThrow("ws/v1/machine/snapshot doesn't match the spec");
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("The 200 answer to GET /api/v1/machine/state doesn't match the spec");
   mock = await MockDecaid.start();
 });
 
-test("a hook can't hide a mistake in the service", async () => {
+test("a fault can't hide a mistake in the service", async () => {
   machine.state.report.pressure = NaN;
-  mock.add(machine, { onReply: () => tampered(null), onPush: () => tampered(null) });
+  mock.add(machine).use(() => ({ onReply: () => tampered(() => null), onPush: () => tampered(() => null) }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("doesn't match the spec");
   mock = await MockDecaid.start();
-  mock.add(machine, { onReply: () => tampered(null), onPush: () => tampered(null) });
+  mock.add(machine).use(() => ({ onReply: () => tampered(() => null), onPush: () => tampered(() => null) }));
   expect(() => mock.advance(millis(100))).toThrow("doesn't match the spec");
 });
 
-test("a hook can't answer a different request", async () => {
-  mock.add(machine, {
+test("a fault can't answer a different request", async () => {
+  mock.add(machine).use(() => ({
     onReply: () => answer({ route: "PUT /api/v1/display/brightness", status: 200, body: { brightness: 1 } }),
-  });
+  }));
   await expect(get(STATE)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow("the request was GET /api/v1/machine/state");
   mock = await MockDecaid.start();
@@ -503,15 +504,15 @@ test("a wrong name in a path fails the test", async () => {
   mock = await MockDecaid.start();
 });
 
-test("a hook's message only goes to whoever it's for", async () => {
-  mock.add(machine, {
+test("a fault's message only goes to whoever it's for", async () => {
+  mock.add(machine).use(() => ({
     onTick: () =>
       send({
         channel: "ws/v1/sensors/{id}/snapshot",
         params: { id: "other" },
         body: { id: "other", values: {} },
       }),
-  });
+  }));
   const basket = await listen("ws/v1/sensors/basket/snapshot");
   const other = await listen("ws/v1/sensors/other/snapshot");
   mock.advance(millis(100));
@@ -519,10 +520,10 @@ test("a hook's message only goes to whoever it's for", async () => {
   expect(await other.settle()).toEqual([`{"id":"other","values":{}}`]);
 });
 
-test("a wrong message from a hook on a tick is a bug, and isn't sent", () => {
-  mock.add(machine, {
+test("a wrong message from a fault on a tick is a bug, and isn't sent", () => {
+  mock.add(machine).use(() => ({
     onTick: () => send({ channel: "ws/v1/machine/snapshot", body: { pressure: NaN } }),
-  });
+  }));
   expect(() => mock.advance(millis(100))).toThrow("ws/v1/machine/snapshot doesn't match the spec");
 });
 
@@ -547,8 +548,8 @@ test("time stops when the mock does", async () => {
   mock = await MockDecaid.start();
 });
 
-test("a hook can drop the connection between messages", async () => {
-  mock.add(machine, { onTick: (now) => (now === 200 ? disconnect() : undefined) });
+test("a fault can drop the connection between messages", async () => {
+  mock.add(machine).use(() => ({ onTick: (now) => (now === 200 ? disconnect() : undefined) }));
   const { socket, received } = await listen("ws/v1/machine/snapshot");
   mock.advance(millis(300));
   await once(socket, "close");

@@ -1,6 +1,5 @@
 import type { Routes } from "../.decaid/routes.ts";
 import type { Channels } from "../.decaid/websocket.ts";
-import type { PushOutcome, ReplyOutcome } from "./outcome.ts";
 import type { Millis } from "./units.ts";
 
 export type Route = keyof Routes;
@@ -33,7 +32,7 @@ export type Publish<C extends Channel> = <K extends C>(
  *
  * `state` is open, not in `#private` fields, so that a fault can read and change it.
  *
- * On each tick of the clock, every service first moves on (`tick`), then the hooks run, and then every service sends
+ * On each tick of the clock, every service first moves on (`tick`), then its faults run, and then every service sends
  * what it has to (`emit`). So a fault that changes `state` is in time for what's sent on that same tick.
  */
 export interface Service<R extends Route = Route, C extends Channel = Channel> {
@@ -60,13 +59,3 @@ export type Push<C extends Channel = Channel> = {
 }[C];
 /** Who a message is for, on a channel with names in its path, such as which sensor's listeners. */
 type PushParams<K extends Channel> = unknown extends Params<K> ? unknown : { readonly params: Params<K> };
-
-/** Where faults go in. A service has at most one of each. */
-export interface Hooks<R extends Route = Route, C extends Channel = Channel> {
-  /** Called on every tick, between the service's `tick` and `emit`. What it returns happens between messages. */
-  onTick?(now: Millis): PushOutcome<Push<C>> | undefined;
-  /** Called with a copy of each answer the service is about to give, and returns what to do instead. */
-  onReply?(reply: Reply<R>): ReplyOutcome<Reply<R>>;
-  /** Called with a copy of each message the service is about to send on a channel, and returns what to do instead. */
-  onPush?(push: Push<C>): PushOutcome<Push<C>>;
-}

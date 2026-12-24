@@ -10,14 +10,15 @@ requests and live channels, which a test starts and controls.
 So far it's only the core: the server, its clock, and the checks. It has no machine or scale of its own yet. Those are
 R00017 and R00018 in the plan.
 
-| File         | What it does                                                               |
-| ------------ | -------------------------------------------------------------------------- |
-| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data    |
-| `service.ts` | The types for a service, one simulated part of Decaid                      |
-| `clock.ts`   | `VirtualClock`: the mock's time                                            |
-| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files         |
-| `outcome.ts` | What a hook can ask for: a changed message, a dropped connection and so on |
-| `units.ts`   | `Millis`, so that a plain number can't be passed as a time                 |
+| File         | What it does                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data     |
+| `service.ts` | The types for a service, one simulated part of Decaid                       |
+| `clock.ts`   | `VirtualClock`: the mock's time                                             |
+| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files          |
+| `fault.ts`   | `Fault`, and the ways to combine them                                       |
+| `outcome.ts` | What a fault can ask for: a changed message, a dropped connection and so on |
+| `units.ts`   | `Millis`, so that a plain number can't be passed as a time                  |
 
 ## Using it in a test
 
@@ -47,8 +48,8 @@ machine.
 | `mock.advance(time)` | Moves the clock now, running every tick on the way                  | Nearly every test                |
 | `mock.run(speed)`    | Lets time pass by itself, `speed` times as fast, until it's stopped | Watching it, or a browser's test |
 
-On each tick, every service moves on (`tick`), then the hooks run, and then every service sends its messages (`emit`).
-That order is why a hook that changes something is in time for what's sent on the same tick.
+On each tick, every service moves on (`tick`), then the faults run, and then every service sends its messages (`emit`).
+That order is why a fault that changes something is in time for what's sent on the same tick.
 
 ### The same messages at any speed
 
@@ -142,32 +143,78 @@ far.
 
 A test that expects this can read `mock.failures`, and empty it with `splice(0)`.
 
-## Hooks, for faults
+## Making something go wrong
 
-`mock.add(service, hooks)` can take three hooks, which can get in the way of what a service does:
+A **fault** makes a service misbehave, the same way each time. `mock.add` returns what you add one with:
 
-- `onTick(now)` runs on every tick, and can drop the connection, send something extra, or change the service's `state`.
-- `onReply(reply)` runs for each answer to a request, and returns what to do instead.
-- `onPush(push)` runs for each message on a channel, and returns what to do instead.
+```ts
+const scale = mock.add(new MockScale());
+const remove = scale.use(() => new NullEveryThird());
+scale.use((service) => new StuckWeight(service)); // given the service, to change it
+remove();
+```
+
+### Writing one
+
+A fault is an object with any of these four methods. It can keep state of its own, like this one's count:
+
+```ts
+/** Every third message is null. */
+class NullEveryThird implements Fault<R, C> {
+  #sent = 0;
+
+  onPush(push: Push<C>): PushOutcome<Push<C>> {
+    this.#sent++;
+    return this.#sent % 3 === 0 ? tampered(() => null) : send(push);
+  }
+}
+```
+
+| Method                  | When it runs                                            |
+| ----------------------- | ------------------------------------------------------- |
+| `onTick(now)`           | On every tick. Usually it changes the service's `state` |
+| `onReply(reply)`        | For each answer to a request                            |
+| `onPush(push)`          | For each message on a channel                           |
+| `onConnect(connection)` | When someone connects to a channel                      |
+
+**Change the service's `state`** to make the simulated world wrong, for everything that uses it: a scale that's stuck also
+affects when the shot stops. **Change the message** to make only what Ritual receives wrong. `onReply` and `onPush` get
+a copy, so they can't change the state by accident.
 
 They return one of these, from `outcome.ts`:
 
-| Outcome                           | From               | What happens                                                               |
-| --------------------------------- | ------------------ | -------------------------------------------------------------------------- |
-| `answer(reply, { delay? })`       | `onReply`          | It's checked, and given as the answer, perhaps late                        |
-| `status(code, body)`              | `onReply`          | The request is answered with this error                                    |
-| `send(push, { delay?, copies? })` | `onPush`, `onTick` | It's checked and sent, perhaps late or more than once                      |
-| `tampered(body)`                  | Any                | This is sent instead, and isn't checked, so it can be something impossible |
-| `raw(text)`                       | Any                | This text is sent, which needn't even be JSON                              |
-| `silence()`                       | Any                | Nothing is sent, and whoever asked is left waiting                         |
-| `disconnect()`                    | Any                | The connection drops                                                       |
+| Outcome                           | From                          | What happens                                                                           |
+| --------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------- |
+| `answer(reply, { delay? })`       | `onReply`                     | It's checked, and given as the answer, perhaps late                                    |
+| `status(code, body)`              | `onReply`                     | The request is answered with this error                                                |
+| `send(push, { delay?, copies? })` | `onPush`, `onTick`            | It's checked and sent, perhaps late or more than once                                  |
+| `tampered((body) => …)`           | `onReply`, `onPush`           | What this returns is sent instead. It isn't checked, so it can be something impossible |
+| `raw(text)`                       | `onReply`, `onPush`, `onTick` | This text is sent, which needn't even be JSON                                          |
+| `silence()`                       | `onReply`, `onPush`           | Nothing is sent, and whoever asked is left waiting                                     |
+| `disconnect()`                    | Any                           | The connection drops, or from `onConnect`, is refused                                  |
 
-Requests and channels have an outcome type each, `ReplyOutcome` and `PushOutcome`, because some of these only make sense
-for one of them. A channel has no status codes, so returning `status(503, …)` from `onPush` doesn't compile.
+`onTick` and `onConnect` can also return nothing. What doesn't make sense doesn't compile, such as `status(503, …)` from
+`onPush`: a channel has no status codes.
 
 A message for a channel with a name in its path also says who it's for, such as `params: { id: "basket" }`.
 
-These are only the places where faults go in. Ready-made faults to attach to a service are R0003C in the plan.
+An error thrown in a fault is a bug in the test, so it fails the test, and Ritual never sees it.
+
+### Several at once
+
+A service's faults all run, in the order they were added. Each is given what the one before it returned, and delays add
+up. The first that returns anything but an `answer` or a `send` is the last to run, since there's no valid message left
+to pass on.
+
+These two combine faults, and are faults themselves:
+
+- `inTurn({}, {}, broken)` takes them one after another, so every third message is broken. `{}` is a fault that does
+  nothing.
+- `atRandom(seed, {}, broken)` picks one each time. The same seed always picks the same ones, and it's printed if the
+  test fails.
+
+Both count messages, answers, connections and ticks separately, so someone connecting doesn't change which message is
+broken.
 
 ## It never ships
 

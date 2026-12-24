@@ -3,17 +3,33 @@ import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
 import { VirtualClock } from "./clock.ts";
-import { answer, send, unreachable, type Broken, type PushOutcome, type Send } from "./outcome.ts";
-import type { Channel, Hooks, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
+import { applyFaults, type Connection, type Fault } from "./fault.ts";
+import { answer, send, unreachable, type Broken } from "./outcome.ts";
+import type { Channel, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
 import { Spec } from "./spec.ts";
 import { toText } from "./text.ts";
 import { millis, type Millis } from "./units.ts";
 
-/** A service, whatever its routes and channels are, and the hooks into it. */
+/** A service in the mock, for giving it faults. */
+export interface Added<S, R extends Route, C extends Channel> {
+  readonly service: S;
+  /**
+   * Adds a fault, after any that are already there, and returns a function that removes it. Removing it doesn't repair
+   * what it changed in the service's state.
+   */
+  use(makeFault: (service: S) => Fault<R, C>): () => void;
+}
+
+/** A service, whatever its routes and channels are, and its faults. */
 interface Attached {
   readonly service: Service;
-  readonly hooks: Hooks;
+  readonly faults: Set<Fault>;
   readonly listeners: Set<Listener>;
+}
+/** How a message is sent: perhaps late, or more than once. */
+interface Sending {
+  readonly delay?: Millis | undefined;
+  readonly copies?: number | undefined;
 }
 interface Listener {
   readonly socket: WebSocket;
@@ -72,18 +88,23 @@ export class MockDecaid {
     return `${address}:${port}`;
   }
 
-  add<R extends Route, C extends Channel>(service: Service<R, C>, hooks: Hooks<R, C> = {}): void {
+  add<S extends object, R extends Route, C extends Channel>(service: S & Service<R, C>): Added<S, R, C> {
     for (const name of [...Object.keys(service.routes), ...Object.keys(service.channels)]) {
       if (this.#attached.some((other) => name in other.service.routes || name in other.service.channels)) {
         throw new Error(`Two services both cover ${name}.`);
       }
     }
     // From here on, which routes and channels it has is only known at runtime. They're looked up by name.
-    this.#attached.push({
-      service: service as unknown as Service,
-      hooks: hooks as unknown as Hooks,
-      listeners: new Set(),
-    });
+    const faults = new Set<Fault>();
+    this.#attached.push({ service: service as unknown as Service, faults, listeners: new Set() });
+    return {
+      service,
+      use(makeFault) {
+        const fault = makeFault(service) as unknown as Fault;
+        faults.add(fault);
+        return () => faults.delete(fault);
+      },
+    };
   }
 
   /** Moves time forward. Throws if anything goes wrong on the way, or already had. */
@@ -135,8 +156,12 @@ export class MockDecaid {
   #tick(now: Millis): void {
     for (const { service } of this.#attached) service.tick?.(now);
     for (const attached of this.#attached) {
-      const outcome = attached.hooks.onTick?.(now);
-      if (outcome) this.#interrupt(attached, outcome);
+      for (const fault of attached.faults) {
+        const outcome = fault.onTick?.(now);
+        // What it asks for goes to everyone who's listening to the service, unless it's a message for someone.
+        if (outcome?.type === "send") this.#send(attached, outcome.message, outcome);
+        else if (outcome) this.#break(outcome, undefined, [...attached.listeners]);
+      }
     }
     for (const attached of this.#attached) attached.service.emit?.(now, this.#publisher(attached));
   }
@@ -164,33 +189,35 @@ export class MockDecaid {
     const reply = handle({ params: match.params, query, body } as Request<Route>, this.#publisher(attached));
     this.#spec.checkReply(route, reply.status, reply.body);
 
-    this.#respond(response, attached.hooks, { route, ...reply } as Reply);
+    this.#respond(response, attached.faults, { route, ...reply } as Reply);
   }
 
-  #respond(response: ServerResponse, hooks: Hooks, reply: Reply): void {
-    const outcome = hooks.onReply?.(structuredClone(reply)) ?? answer(reply);
-    switch (outcome.type) {
-      case "answer": {
-        const { message, delay } = outcome;
-        if (message.route !== reply.route) {
-          throw new Error(`A hook answered ${message.route}, but the request was ${reply.route}.`);
+  #respond(response: ServerResponse, faults: Set<Fault>, original: Reply): void {
+    const { message, instead, delay } = applyFaults(
+      original,
+      [...faults].map((fault) => (reply: Reply) => fault.onReply?.(reply) ?? answer(reply)),
+      ({ route, status, body }) => {
+        if (route !== original.route) {
+          throw new Error(`A fault answered ${route}, but the request was ${original.route}.`);
         }
-        this.#spec.checkReply(message.route, message.status, message.body);
-        return this.#later(delay, writer(response, message.status, toJson(message.body)));
-      }
+        this.#spec.checkReply(route, status, body);
+      },
+    );
+    const { status, body } = message;
+    if (!instead) return this.#later(delay, writer(response, status, toJson(body)));
+    switch (instead.type) {
       case "tampered":
-        return writer(response, reply.status, toJson(outcome.body))();
+        return this.#later(delay, writer(response, status, toJson(instead.damage(structuredClone(body)))));
       case "status":
-        return writer(response, outcome.status, toJson(outcome.body))();
+        return this.#later(delay, writer(response, instead.status, toJson(instead.body)));
       case "raw":
-        return writer(response, reply.status, outcome.text)();
+        return this.#later(delay, writer(response, status, instead.text));
       case "disconnect":
-        response.destroy();
-        return;
+        return this.#later(delay, () => void response.destroy());
       case "silence":
         return;
       default:
-        return unreachable(outcome);
+        return unreachable(instead);
     }
   }
 
@@ -203,6 +230,12 @@ export class MockDecaid {
     const attached = this.#attached.find(({ service }) => match.name in service.channels);
     if (!attached) throw new Error(`Nothing in this mock covers ${match.name}.`);
     this.#spec.checkChannelQuery(match.name, searchParams);
+
+    const connection = { channel: match.name, params: match.params } as Connection;
+    if ([...attached.faults].some((fault) => fault.onConnect?.(connection))) {
+      stream.destroy();
+      return;
+    }
 
     this.#sockets.handleUpgrade(request, stream, head, (socket) => {
       const listener: Listener = { socket, channel: match.name, params: match.params };
@@ -242,47 +275,52 @@ export class MockDecaid {
     return (channel, body, ...[params]) => this.#push(attached, toPush(channel, body, params));
   }
 
-  /** The hook gets a copy, so that it can't change the service's state by accident. It runs even when nobody is listening, so that what a fault does never depends on who connected when. */
-  #push(attached: Attached, push: Push, only?: Listener): void {
-    this.#spec.checkPush(push.channel, push.body);
-    const outcome = attached.hooks.onPush?.(structuredClone(push)) ?? send(push);
-    if (outcome.type === "send") this.#send(attached, outcome, only);
-    else this.#break(outcome, only ? [only] : listenersTo(attached, push));
+  /** The faults run even when nobody is listening, so that what they do never depends on who connected when. */
+  #push(attached: Attached, original: Push, only?: Listener): void {
+    this.#spec.checkPush(original.channel, original.body);
+    const { message, instead, ...options } = applyFaults(
+      original,
+      [...attached.faults].map((fault) => (push: Push) => fault.onPush?.(push) ?? send(push)),
+      ({ channel, body }) => this.#spec.checkPush(channel, body),
+    );
+    if (!instead) return this.#send(attached, message, options, only);
+    this.#break(instead, message.body, only ? [only] : listenersTo(attached, message), options);
   }
 
-  /** Does what `onTick` asked for, to everyone who's listening to the service. */
-  #interrupt(attached: Attached, outcome: PushOutcome<Push>): void {
-    if (outcome.type === "send") this.#send(attached, outcome);
-    else this.#break(outcome, [...attached.listeners]);
+  /** Sends a message to whoever it's for. */
+  #send(attached: Attached, { channel, body, ...rest }: Push, options: Sending, only?: Listener): void {
+    this.#spec.checkPush(channel, body);
+    const listeners = only ? [only] : listenersTo(attached, { channel, body, ...rest } as Push);
+    this.#sendText(toJson(body), listeners, options);
   }
 
-  /** Sends a hook's message to whoever it's for. A `send` promises to be valid, so it's checked like any other. */
-  #send(attached: Attached, { message, delay, copies = 1 }: Send<Push>, only?: Listener): void {
-    this.#spec.checkPush(message.channel, message.body);
-    const text = toJson(message.body);
-    const listeners = only ? [only] : listenersTo(attached, message);
-    this.#later(delay, () => {
-      for (let copy = 0; copy < copies; copy++) sendText(listeners, text);
-    });
-  }
-
-  #break(outcome: Broken, listeners: Listener[]): void {
-    switch (outcome.type) {
+  /** Does something else than send a valid message. `body` is what would have been sent, if there was anything. */
+  #break(instead: Broken, body: unknown, listeners: Listener[], options: Sending = {}): void {
+    switch (instead.type) {
       case "tampered":
-        return sendText(listeners, toJson(outcome.body));
+        return this.#sendText(toJson(instead.damage(structuredClone(body))), listeners, options);
       case "raw":
-        return sendText(listeners, outcome.text);
+        return this.#sendText(instead.text, listeners, options);
       case "disconnect":
-        for (const { socket } of listeners) socket.terminate();
-        return;
+        return this.#later(options.delay, () => {
+          for (const { socket } of listeners) socket.terminate();
+        });
       case "silence":
         return;
       default:
-        return unreachable(outcome);
+        return unreachable(instead);
     }
   }
 
-  #later(delay: Millis = millis(0), run: () => void): void {
+  #sendText(text: string, listeners: Listener[], { delay, copies = 1 }: Sending): void {
+    this.#later(delay, () => {
+      for (const { socket } of listeners) {
+        for (let copy = 0; copy < copies; copy++) if (socket.readyState === socket.OPEN) socket.send(text);
+      }
+    });
+  }
+
+  #later(delay: Millis | undefined = millis(0), run: () => void): void {
     if (delay > 0) this.clock.after(delay, run);
     else run();
   }
@@ -298,10 +336,6 @@ function listenersTo({ listeners }: Attached, push: Push): Listener[] {
   return [...listeners].filter(
     ({ channel, params }) => channel === push.channel && wanted.every(([name, text]) => params[name] === text),
   );
-}
-
-function sendText(listeners: Listener[], text: string): void {
-  for (const { socket } of listeners) if (socket.readyState === socket.OPEN) socket.send(text);
 }
 
 /** Whether the other end closed the connection, even if that was halfway through a request. */

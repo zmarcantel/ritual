@@ -61,6 +61,8 @@ export default defineConfig(({ mode }) => {
       hookTimeout: 5 * 60_000,
       setupFiles: ["src/test-setup.ts"],
       include: ["{src,scripts,mock}/**/*.test.{ts,tsx}"],
+      // Only shows what a test printed if it failed, such as a random fault's seed.
+      silent: "passed-only",
       tags: [
         {
           name: "long",
