@@ -27,7 +27,7 @@ Turning on the simulated devices isn't enough. According to Decaid's source, the
 - call `POST /api/v1/devices/scan` afterwards
 - turn on the simulated `machine` or `bengle`, not both
 
-It should also check each spec deviation ([R0003C](R0003C-t1-mock-fault-injection.md)), and fail when one is gone.
+It should also check each spec deviation ([R00044](R00044-1t-spec-deviations-in-the-mock.md)), and fail when one is gone.
 
 ## Links
 

@@ -5,7 +5,7 @@ kind: task
 status: todo
 parent: R00014
 labels: [mock]
-requires: [R00015]
+requires: [R00015, R00044]
 ---
 
 # R00017: Simulated machine
@@ -31,6 +31,20 @@ A plain DE1 doesn't stop at the target weight. Decaid stops it, and only in some
 - If the scale is lost, stopping by weight is off for the rest of that shot, even if it comes back.
 - Suggested: a simulated Decaid stops the DE1's shot, not the simulated machine, in all three modes. To settle with @zach.
 
+## Spec deviations
+
+To add with this service ([how](R00044-1t-spec-deviations-in-the-mock.md)). Checked in Decaid's source at v0.9.5:
+
+- The machine's times are local, without a zone, in its snapshot and its state. So are shot state's, though the spec
+  only says so in words.
+- Without a machine, all of the machine's routes answer 500, with `{"error": "DeviceNotConnectedException: machine not connected"}`.
+  Some routes list the 500 without a body, and nine don't list it. The live channels stay open and silent, as documented.
+- The specs leave out states. For the channels: `busy`, `schedIdle`, `steamRinse`, `calibration`, `selfTest`, `airPurge`,
+  `fwUpgrade`, and every `error…` substate. For REST, only `schedIdle`. Both misspell `cleaningGroup`, and the channels list
+  `transportMode`, which Decaid doesn't have.
+- Commands that set the state, profile and shot settings answer `null`, where the spec has no body.
+
 ## Links
 
-- Requires: [R00015: Mock server core](R00015-2j-mock-server-core.md)
+- Requires: [R00015: Mock server core](R00015-2j-mock-server-core.md),
+  [R00044: Spec deviations in the mock](R00044-1t-spec-deviations-in-the-mock.md)

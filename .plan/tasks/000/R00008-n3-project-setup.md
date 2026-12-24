@@ -2,9 +2,10 @@
 id: R00008
 title: Project setup
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [infra]
+finished: 2026-12-24
 ---
 
 # R00008: Project setup

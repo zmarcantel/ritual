@@ -2,10 +2,12 @@
 id: R0003C
 title: Mock fault injection
 kind: task
-status: todo
+status: in-progress
 parent: R00014
 labels: [mock, testing]
+assignees: [zach]
 requires: [R00015]
+started: 2026-12-24
 ---
 
 # R0003C: Mock fault injection
@@ -25,7 +27,7 @@ class NullEveryThird implements Fault<ScaleRoute, ScaleChannel> {
 
   onPush(push: Push<ScaleChannel>): PushOutcome<Push<ScaleChannel>> {
     this.#sent++;
-    return this.#sent % 3 === 0 ? tampered(null) : send(push);
+    return this.#sent % 3 === 0 ? tampered(() => null) : send(push);
   }
 }
 
@@ -95,10 +97,13 @@ interface Fault<R extends Route, C extends Channel> {
   enum would keep for us. It's checked by the compiler: a misspelled one doesn't compile.
 - **Requests and channels have an outcome type each**, so what only makes sense for one doesn't compile for the other: a
   channel has no `Status`, and a request can't have several `copies`.
+- **`Tampered` holds a function of the message**, not a finished body: `tampered((sent) => …)`. It's given what Decaid
+  would really send, after the [spec deviations](R00044-1t-spec-deviations-in-the-mock.md), so that Ritual only gets
+  damaged versions of messages that could happen.
 - **`Send` or `Tampered`:** a fault can change a message and still return a `Send` (or an `Answer`), as long as it has
   the right type. `Tampered` is for anything else, so the compiler stops a fault from sending the wrong shape by
   accident.
-- Faults use typed helpers, such as `send(push)`, `tampered(null)`, `disconnect()` and `status(503, body)`,
+- Faults use typed helpers, such as `send(push)`, `tampered(() => null)`, `disconnect()` and `status(503, body)`,
   instead of writing the tag.
 - Code that handles an outcome covers every case, and ends with a `never` check, so that adding a case
   doesn't compile until it's handled everywhere.
@@ -113,49 +118,8 @@ interface Fault<R extends Route, C extends Channel> {
   `atRandom`.
 - A test shows that an error thrown inside a fault fails the test, and that Ritual never receives it.
 - The same test run twice, with the same seed, gives the same result.
-- Every deviation found so far is a `SpecDeviation`. Tests show them on by default, turned off, several on one message,
-  and one whose result doesn't match its schema failing the test.
-- The guide explains how to write a fault, and how to add a deviation.
+- The guide explains how to write a fault.
 
-## Spec deviations
-
-Decaid doesn't always do what its specs say. The mock's services follow the spec exactly, and each difference is a
-`SpecDeviation`, a fault that's on by default. So the mock matches real Decaid because of its faults, not in spite of
-them.
-
-```ts
-class SensorReadingIsBare extends SpecDeviation<never, SensorChannel> {
-  readonly report = unreported("Readings lack the spec's timestamp, id and values wrapper");
-  // or, once it's posted: reported(1500)
-
-  onPush(push: Push<SensorChannel>) {
-    return deviates(push.message.values);
-  }
-}
-```
-
-- **Each one has a `report`**, or it doesn't compile. We report every deviation to Decaid, which then fixes either the
-  spec or its behaviour. Nothing is posted without @zach's approval of the text.
-- **Each one has a schema for what Decaid really sends**, and the mock checks the result against it. `tampered`
-  messages aren't checked, so a mistake in our imitation would go unnoticed.
-- **They run after a test's own faults, and all of them run**, each given what the one before it returned. If a test's
-  fault ended the chain, they don't run.
-- **A test can turn them off**, so Ritual can be tested against Decaid as it is and as specified, and is ready for
-  either fix.
-- **The tests against real Decaid ([R00025](R00025-s5-smoke-tests-against-real-decaid.md)) check each one**, and fail
-  when it's gone, so that we know to delete it.
-- Something that Decaid only does sometimes, such as dropping a connection, is an ordinary fault.
-
-Found so far, in Decaid's source at v0.9.5:
-
-- Times have no time zone.
-- A sensor's list entry, details, live readings and command replies each have a different shape.
-- Without a machine, its routes answer 500.
-- A successful command answers `null`, or 202 with no body.
-- `ws/v1/devices`, and an unknown scale's channel, can send `{"error": ...}`.
-- The specs leave out some machine states, and misspell `cleaningGroup`.
-
-The last four are from an audit. Check each against Decaid's source before reporting it.
 
 ## Links
 
