@@ -20,6 +20,9 @@ interface Listener {
   readonly params: Record<string, string>;
 }
 
+/** How long `close` waits for a listener, in real time. They answer at once unless the computer is very busy. */
+const PATIENCE = 5000;
+
 /**
  * A Decaid with no machine, for tests and for working without one.
  *
@@ -101,14 +104,33 @@ export class MockDecaid {
     return this.#stopRunning;
   }
 
-  /** Stops, and throws whatever went wrong while it was running. */
+  /** Stops, and throws whatever went wrong while it was running. That includes anything a channel's listener sent just before, but not a request that nobody waited for. */
   async close(): Promise<void> {
     this.#stopRunning();
-    for (const { listeners } of this.#attached) for (const { socket } of listeners) socket.terminate();
+    const sockets = this.#attached.flatMap(({ listeners }) => [...listeners].map(({ socket }) => socket));
+    await Promise.all(sockets.map((socket) => this.#hearOut(socket)));
+    for (const socket of sockets) socket.terminate();
     const closed = new Promise((resolve) => this.#server.close(resolve));
     this.#server.closeAllConnections();
     await closed;
     this.#throwFailures();
+  }
+
+  /** Waits until everything the other end has sent is handled. Messages arrive in order, so the answer to a ping comes after them. */
+  async #hearOut(socket: WebSocket): Promise<void> {
+    if (socket.readyState === socket.CLOSED) return;
+    await new Promise<void>((resolve) => {
+      const limit = setTimeout(() => {
+        this.failures.push(new Error(`A listener didn't answer within ${PATIENCE} ms of the mock closing.`));
+        resolve();
+      }, PATIENCE);
+      const done = () => {
+        clearTimeout(limit);
+        resolve();
+      };
+      socket.once("pong", done).once("close", done);
+      socket.ping();
+    });
   }
 
   #throwFailures(): void {

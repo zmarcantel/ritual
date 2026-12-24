@@ -120,6 +120,33 @@ test("a command Decaid wouldn't understand fails the test", async () => {
   mock = await MockDecaid.start();
 });
 
+test("a wrong command sent just before the mock closes still fails the test", async () => {
+  mock.add(machine);
+  const { socket } = await listen("ws/v1/display");
+  socket.send(JSON.stringify({ command: "explode" }));
+  await expect(mock.close()).rejects.toThrow("doesn't match the spec");
+});
+
+test("so does one from a listener that then hangs up", async () => {
+  mock.add(machine);
+  const { socket } = await listen("ws/v1/display");
+  socket.send(JSON.stringify({ command: "explode" }));
+  socket.close();
+  await expect(mock.close()).rejects.toThrow("doesn't match the spec");
+});
+
+test("a listener that never answers can't keep the mock open", async () => {
+  mock.add(machine);
+  const socket = new WebSocket(`ws://${mock.host}/ws/v1/display`, { autoPong: false });
+  await once(socket, "open");
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await Promise.all([expect(mock.close()).rejects.toThrow("didn't answer"), vi.advanceTimersByTimeAsync(5000)]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("a channel with an id only sends what's for that id", async () => {
   mock.add(machine);
   const basket = await listen("ws/v1/sensors/basket/snapshot");
