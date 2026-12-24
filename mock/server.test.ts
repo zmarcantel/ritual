@@ -7,7 +7,7 @@ import { WebSocket } from "ws";
 import { answer, disconnect, raw, send, silence, status, tampered } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
 import type { Hooks, Service } from "./service.ts";
-import { millis, seconds } from "./units.ts";
+import { millis, seconds, type Millis } from "./units.ts";
 
 type TestRoute = "GET /api/v1/machine/state" | "PUT /api/v1/display/brightness";
 type TestChannel = "ws/v1/machine/snapshot" | "ws/v1/display" | "ws/v1/sensors/{id}/snapshot";
@@ -52,13 +52,30 @@ beforeEach(async () => {
   mock = await MockDecaid.start();
   machine = new TestMachine();
 });
-afterEach(() => mock.close());
+afterEach(() => {
+  vi.useRealTimers();
+  return mock.close();
+});
+
+/** From here on, the test moves what `run` tells the time by. The rest stays real, because the network needs it. */
+const pretendRealTime = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
 
 const get = async (path: string, init?: RequestInit) => {
   const response = await fetch(`http://${mock.host}${path}`, init);
   return { status: response.status, body: await response.text() };
 };
 const STATE = "/api/v1/machine/state";
+
+/** A hook that also says when the mock has a request, and has done what the hook asked for. */
+function whenAsked(onReply: NonNullable<TestHooks["onReply"]>) {
+  const { promise: asked, resolve } = Promise.withResolvers<void>();
+  const hook: typeof onReply = (reply) => {
+    // Immediates run after whatever is going on now.
+    setImmediate(resolve);
+    return onReply(reply);
+  };
+  return { hook, asked };
+}
 
 async function listen(channel: string) {
   const socket = new WebSocket(`ws://${mock.host}/${channel}`);
@@ -133,18 +150,6 @@ test("so does one from a listener that then hangs up", async () => {
   socket.send(JSON.stringify({ command: "explode" }));
   socket.close();
   await expect(mock.close()).rejects.toThrow("doesn't match the spec");
-});
-
-test("a listener that never answers can't keep the mock open", async () => {
-  mock.add(machine);
-  const socket = new WebSocket(`ws://${mock.host}/ws/v1/display`, { autoPong: false });
-  await once(socket, "open");
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  try {
-    await Promise.all([expect(mock.close()).rejects.toThrow("didn't answer"), vi.advanceTimersByTimeAsync(5000)]);
-  } finally {
-    vi.useRealTimers();
-  }
 });
 
 test("a channel with an id only sends what's for that id", async () => {
@@ -271,30 +276,34 @@ test.for<[string, TestHooks["onReply"], { status: number; body: string }]>([
   expect(await get(STATE)).toEqual(expected);
 });
 
-test("can drop a request's connection, leave it waiting, or answer late", async () => {
-  let outcome: ReturnType<NonNullable<TestHooks["onReply"]>> = disconnect();
-  let late = false;
-  let asked = 0;
-  mock.add(machine, {
-    onReply: (reply) => {
-      asked++;
-      return late ? answer(reply, { delay: seconds(2) }) : outcome;
-    },
-  });
-
+test("can drop a request's connection", async () => {
+  mock.add(machine, { onReply: () => disconnect() });
   await expect(get(STATE)).rejects.toThrow("fetch failed");
+});
 
-  outcome = silence();
-  await expect(get(STATE, { signal: AbortSignal.timeout(50) })).rejects.toThrow("timeout");
+// The mock closes as soon as it's done with the request. Anything it had sent by then would still arrive, so if the
+// request fails, there was no answer.
+test.for<[string, NonNullable<TestHooks["onReply"]>, Millis]>([
+  ["at all", () => silence(), seconds(60)],
+  ["early", (reply) => answer(reply, { delay: seconds(2) }), seconds(1.9)],
+])("can leave a request waiting, and not answer it %s", async ([, onReply, wait]) => {
+  const { hook, asked } = whenAsked(onReply);
+  mock.add(machine, { onReply: hook });
+  const closed = asked.then(() => {
+    mock.advance(wait);
+    return mock.close();
+  });
+  await expect(get(STATE)).rejects.toThrow("fetch failed");
+  await closed;
+  mock = await MockDecaid.start();
+});
 
-  late = true;
-  let answered = false;
-  const response = get(STATE).finally(() => (answered = true));
-  await vi.waitFor(() => expect(asked).toBe(3));
-  mock.advance(seconds(1.9));
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(answered).toBe(false);
-  mock.advance(seconds(0.1));
+test("can answer a request late", async () => {
+  const { hook, asked } = whenAsked((reply) => answer(reply, { delay: seconds(2) }));
+  mock.add(machine, { onReply: hook });
+  const response = get(STATE);
+  await asked;
+  mock.advance(seconds(2));
   expect(await response).toEqual({ status: 200, body: `{"pressure":0}` });
 });
 
@@ -410,21 +419,23 @@ test("a wrong message from a hook on a tick is a bug, and isn't sent", () => {
 });
 
 test("what goes wrong while time passes by itself fails the test", async () => {
+  pretendRealTime();
   machine.state.report.pressure = NaN;
   mock.add(machine);
   mock.run(100);
-  await vi.waitFor(() => expect(mock.failures).toHaveLength(1));
+  vi.advanceTimersByTime(1);
   await expect(mock.close()).rejects.toThrow("doesn't match the spec");
   mock = await MockDecaid.start();
 });
 
 test("time stops when the mock does", async () => {
+  pretendRealTime();
   mock.run(100);
-  await vi.waitFor(() => expect(mock.clock.now).toBeGreaterThan(0));
+  vi.advanceTimersByTime(10);
+  expect(mock.clock.now).toBe(1_000);
   await mock.close();
-  const { now } = mock.clock;
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(mock.clock.now).toBe(now);
+  vi.advanceTimersByTime(10);
+  expect(mock.clock.now).toBe(1_000);
   mock = await MockDecaid.start();
 });
 

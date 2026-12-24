@@ -22,8 +22,9 @@ Something you'd like to work on that isn't in the plan can be added to it, in it
   covers it.
 - No `any`, `@ts-ignore`, or disabled lint rule outside tests without a reason that's been agreed.
 - Code above the Station (not written yet) never calls Decaid's API itself: screens and components go through the Station.
-- A test doesn't wait on the real clock. Use fake timers, or the mock's virtual clock. If it really has to wait, give
-  it a long limit: CI machines are slower and busier than yours.
+- A test never relies on real time, unless real time is what it tests: other computers, and CI above all, can be far
+  slower than yours. Wait for the event itself, or on a simulated clock that the test moves. A longer sleep or limit
+  isn't a fix.
 - Generated files (the API types, `.decaid/`) aren't edited or committed. Change the lock file and sync again.
 
 ## Commit messages

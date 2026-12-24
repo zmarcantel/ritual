@@ -56,13 +56,16 @@ export default defineConfig(({ mode }) => {
     preview: { port: 4173, strictPort: true },
     test: {
       environment: "jsdom",
+      // Only here to stop a test that hangs. How long a test takes depends on the computer, so it's never a reason to fail.
+      testTimeout: 5 * 60_000,
+      hookTimeout: 5 * 60_000,
       setupFiles: ["src/test-setup.ts"],
       include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "mock/**/*.test.ts"],
       tags: [
         {
           name: "long",
           description: "Takes too long to run each time. `npm run test:long` runs these.",
-          timeout: 60_000,
+          timeout: 10 * 60_000,
         },
       ],
     },

@@ -11,6 +11,9 @@ export default defineConfig({
   testDir: "e2e",
   // On CI, a test.only left in by mistake fails the run instead of skipping everything else.
   forbidOnly: !!process.env.CI,
+  // Only here to stop a test that hangs. How long a test takes depends on the computer, so it's never a reason to fail.
+  timeout: 5 * 60_000,
+  expect: { timeout: 60_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: skinUrl ?? LOCAL_URL,
@@ -32,5 +35,6 @@ export default defineConfig({
         url: LOCAL_URL,
         // A server that's already there could be serving an older build.
         reuseExistingServer: false,
+        timeout: 5 * 60_000,
       },
 });

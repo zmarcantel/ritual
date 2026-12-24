@@ -80,15 +80,21 @@ test("can move by itself, faster than real time, until it's stopped", () => {
 });
 
 test("goes one tick at a time when it moves by itself, even when it's behind", async () => {
+  // It starts at 0, and from then on it's always far behind.
+  const realTime = vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValue(1_000_000);
+  const { promise: finished, resolve } = Promise.withResolvers<void>();
   const events: string[] = [];
   const clock = new VirtualClock((now) => {
     events.push(`tick ${now}`);
-    setImmediate(() => events.push("something else"));
+    setImmediate(() => {
+      events.push("something else");
+      if (now === 300) resolve();
+    });
     if (now === 300) stop();
   });
-  // Far faster than it can go, so it's always behind.
-  const stop = clock.run(1_000_000, () => {});
-  await vi.waitFor(() => expect(events).toHaveLength(6));
+  const stop = clock.run(1, () => {});
+  await finished;
+  realTime.mockRestore();
   expect(events).toEqual(["tick 100", "something else", "tick 200", "something else", "tick 300", "something else"]);
 });
 

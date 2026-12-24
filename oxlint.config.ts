@@ -1,6 +1,8 @@
 import solid from "eslint-plugin-solid/configs/v2";
 import { defineConfig } from "oxlint";
 
+const REAL_TIME = "Tests don't rely on real time. Wait for the event itself, or use a clock that the test moves.";
+
 export default defineConfig({
   jsPlugins: ["eslint-plugin-solid"],
   plugins: ["typescript", "oxc", "unicorn", "vitest"],
@@ -30,6 +32,18 @@ export default defineConfig({
       rules: {
         "typescript/no-explicit-any": "off",
         "typescript/ban-ts-comment": "off",
+        // How fast a computer is must never decide whether a test passes.
+        "no-restricted-globals": ["error", { name: "setTimeout", message: REAL_TIME }],
+        "no-restricted-properties": [
+          "error",
+          { object: "AbortSignal", property: "timeout", message: REAL_TIME },
+          { object: "performance", property: "now", message: REAL_TIME },
+          { object: "Date", property: "now", message: REAL_TIME },
+          { object: "vi", property: "waitFor", message: REAL_TIME },
+          { object: "vi", property: "waitUntil", message: REAL_TIME },
+          { object: "expect", property: "poll", message: REAL_TIME },
+          { property: "waitForTimeout", message: REAL_TIME },
+        ],
       },
     },
   ],

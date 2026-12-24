@@ -1,8 +1,9 @@
 // @vitest-environment node
 
 import { once } from "node:events";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
+import { TICK } from "./clock.ts";
 import { send } from "./outcome.ts";
 import { MockDecaid } from "./server.ts";
 import type { Service } from "./service.ts";
@@ -42,47 +43,66 @@ async function shot(pass: (mock: MockDecaid) => Promise<void>) {
   };
   const listeners = [await listen("ws/v1/machine/snapshot"), await listen("ws/v1/scale/snapshot")];
 
-  const start = performance.now();
   await pass(mock);
-  const took = performance.now() - start;
   for (const { socket } of listeners) {
     socket.ping();
     await once(socket, "pong");
   }
   await mock.close();
-  return { took, messages: listeners.map(({ messages }) => messages) };
+  return listeners.map(({ messages }) => messages);
 }
 
 const atOnce = () => shot(async (mock) => mock.advance(SHOT));
+
+/** Lets the shot run by itself, on a pretend real clock that only moves when it's told to. */
 const atSpeed = (speed: number) =>
-  shot(
-    (mock) =>
-      new Promise((resolve) => {
-        const stop = mock.run(speed);
-        mock.clock.after(SHOT, () => {
-          stop();
-          // The last tick is due at the same moment, just after this.
-          setImmediate(resolve);
-        });
-      }),
-  );
-
-test("a shot sends exactly the same messages at 1 ms a tick as all at once", async () => {
-  const expected = await atOnce();
-  expect(expected.messages.map((messages) => messages.length)).toEqual([300, 149]);
-
-  const { messages, took } = await atSpeed(100);
-  expect(messages).toEqual(expected.messages);
-  expect(took).toBeGreaterThan(250);
+  shot(async (mock) => {
+    // Everything but what `run` tells the time by stays real, because the network needs it.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const stop = mock.run(speed);
+    const length = SHOT / speed;
+    await vi.advanceTimersByTimeAsync(length - 1);
+    expect(mock.clock.now).toBe(SHOT - TICK);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.clock.now).toBe(SHOT);
+    stop();
+    vi.useRealTimers();
+  });
+afterEach(() => {
+  vi.useRealTimers();
 });
 
-test(
-  "a shot sends exactly the same messages at 1 ms a tick as at 100 ms a tick, which is real time",
-  { tags: "long" },
-  async () => {
-    const [fast, real] = await Promise.all([atSpeed(100), atSpeed(1)]);
-    expect(fast.messages).toEqual(real.messages);
-    expect(real.took).toBeGreaterThan(29_000);
-    expect(fast.took).toBeLessThan(real.took / 10);
-  },
-);
+/** Lets the shot run by itself, on the computer's own clock, and says how long it took. */
+async function inRealTime() {
+  let took = 0;
+  const messages = await shot(async (mock) => {
+    const { promise: finished, resolve } = Promise.withResolvers<void>();
+    // oxlint-disable-next-line no-restricted-properties -- how long it really takes is what's being tested
+    const start = performance.now();
+    const stop = mock.run();
+    mock.clock.after(SHOT, () => {
+      stop();
+      // The last tick is due at the same moment, just after this.
+      setImmediate(resolve);
+    });
+    await finished;
+    // oxlint-disable-next-line no-restricted-properties -- as above
+    took = performance.now() - start;
+  });
+  return { took, messages };
+}
+
+test("a shot sends exactly the same messages at 1 ms a tick, at 100 ms a tick, and all at once", async () => {
+  const expected = await atOnce();
+  expect(expected.map((messages) => messages.length)).toEqual([300, 149]);
+
+  expect(await atSpeed(100)).toEqual(expected);
+  expect(await atSpeed(1)).toEqual(expected);
+});
+
+// The tests above rely on a pretend clock. This shows that it's a fair one. A slow computer can only take longer.
+test("a shot on the computer's own clock takes 30 seconds, and sends the same messages", { tags: "long" }, async () => {
+  const { took, messages } = await inRealTime();
+  expect(messages).toEqual(await atOnce());
+  expect(took).toBeGreaterThan(29_000);
+});

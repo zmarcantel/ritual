@@ -3,23 +3,23 @@
 import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { parse } from "yaml";
 import { channelTypes, generateTypes, routeTypes, type AsyncApi } from "./generate.ts";
 
 const pinned = join(import.meta.dirname, "../../.decaid");
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 
-let directory: string;
-beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "ritual-types-"));
+/** Copies the pinned specs to a directory that only the running test uses. */
+async function copySpecs() {
+  const directory = await mkdtemp(join(tmpdir(), "ritual-types-"));
+  onTestFinished(() => rm(directory, { recursive: true }));
   for (const spec of ["rest_v1.yml", "websocket_v1.yml"]) await copyFile(join(pinned, spec), join(directory, spec));
-});
-afterEach(() => rm(directory, { recursive: true }));
-
-const read = (name: string) => readFile(join(directory, name), "utf8");
+  return { directory, read: (name: string) => readFile(join(directory, name), "utf8") };
+}
 
 test("covers every route and channel, and only runs again when something changed", async () => {
+  const { directory, read } = await copySpecs();
   expect(await generateTypes(directory)).toBe(true);
 
   const { paths } = parse(await read("rest_v1.yml"));
@@ -36,6 +36,7 @@ test("covers every route and channel, and only runs again when something changed
 });
 
 test("fails on an invalid spec, and tries again next time", async () => {
+  const { directory, read } = await copySpecs();
   const spec = await read("rest_v1.yml");
   await writeFile(join(directory, "rest_v1.yml"), spec.replace(/^openapi:.*$/m, "openapi: nonsense"));
 

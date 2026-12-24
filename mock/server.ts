@@ -20,9 +20,6 @@ interface Listener {
   readonly params: Record<string, string>;
 }
 
-/** How long `close` waits for a listener, in real time. They answer at once unless the computer is very busy. */
-const PATIENCE = 5000;
-
 /**
  * A Decaid with no machine, for tests and for working without one.
  *
@@ -116,19 +113,11 @@ export class MockDecaid {
     this.#throwFailures();
   }
 
-  /** Waits until everything the other end has sent is handled. Messages arrive in order, so the answer to a ping comes after them. */
+  /** Waits until everything the other end has sent is handled. Messages arrive in order, so the answer to a ping comes after them. It has no time limit, because how long that takes depends on the computer: a test that hangs is for the test runner to stop. */
   async #hearOut(socket: WebSocket): Promise<void> {
     if (socket.readyState === socket.CLOSED) return;
-    await new Promise<void>((resolve) => {
-      const limit = setTimeout(() => {
-        this.failures.push(new Error(`A listener didn't answer within ${PATIENCE} ms of the mock closing.`));
-        resolve();
-      }, PATIENCE);
-      const done = () => {
-        clearTimeout(limit);
-        resolve();
-      };
-      socket.once("pong", done).once("close", done);
+    await new Promise<unknown>((resolve) => {
+      socket.once("pong", resolve).once("close", resolve);
       socket.ping();
     });
   }

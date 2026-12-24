@@ -2,9 +2,12 @@
 id: R00040
 title: Tests don't depend on how fast the computer is
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [testing]
+assignees: [zach]
+started: 2026-12-24
+finished: 2026-12-24
 ---
 
 # R00040: Tests don't depend on how fast the computer is

@@ -39,7 +39,23 @@ test("shows the name", () => {
 
 Find things the way a person would, by their role or text, so a test doesn't break when only the markup changes.
 
-### Never wait on the real clock
+### Never rely on real time
+
+How fast a computer is must never decide whether a test passes. CI can be many times slower than yours, and busy with
+something else. So a test doesn't sleep, give up after a while, or measure how long something took. A longer sleep or
+limit isn't a fix: it only fails less often.
+
+- **To wait for something, wait for the thing itself**: an event, an answer, or a promise that resolves when it happens.
+- **To show that something didn't happen**, wait for something that would come after it. For example, the answer to a ping
+  comes after every message sent before it.
+- **To let time pass, use a simulated clock**: fake timers, or [the mock's own clock](/mock#its-clock). Waiting 30
+  simulated seconds is fine, as long as the simulation behaves as real time would. For the mock's clock, a
+  [long test](#long-tests) checks that.
+
+Lint refuses the usual ways to rely on real time in a test, such as `setTimeout` and `vi.waitFor`. If real time is what
+a test is about, turn the rule off for that line, and say why.
+
+Every test has a limit of five minutes, only to stop one that hangs.
 
 A shot takes 30 seconds, and a test shouldn't. Fake timers let a test move time forward itself:
 
@@ -71,8 +87,7 @@ A few tests can't be quick, such as one that needs 30 seconds of real time. Tag 
 test("keeps up with real time", { tags: "long" }, async () => { … });
 ```
 
-`npm test` and `npm run check` leave them out. `npm run test:long` runs only those, and CI runs both. They get 60 seconds
-before they time out, instead of 5.
+`npm test` and `npm run check` leave them out. `npm run test:long` runs only those, and CI runs both.
 
 The classes of test are listed in `vite.config.ts` and `test-tags.d.ts`. Using one that isn't there doesn't compile.
 
@@ -100,7 +115,8 @@ test("shows the name", async ({ page }) => {
 });
 ```
 
-`expect(...)` keeps trying for a few seconds, so there's no need to wait for something to appear.
+`expect(...)` keeps trying until it's true, so there's no need to wait for something to appear. It gives up after a
+minute, only to stop a test that hangs.
 
 ### The screens
 
