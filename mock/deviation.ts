@@ -2,6 +2,7 @@ import { Ajv2019, type ValidateFunction } from "ajv/dist/2019.js";
 import formats from "ajv-formats";
 import type { Routes } from "../.decaid/routes.ts";
 import type { Channels } from "../.decaid/websocket.ts";
+import type { Recheck } from "./recheck.ts";
 import type { Channel, Params, Route } from "./service.ts";
 
 // Decaid doesn't always do what its specs say. The mock's services do, and each way that Decaid differs is a deviation.
@@ -22,6 +23,7 @@ export const reported = (issue: number): Report => ({ type: "reported", issue })
 interface Reshaped {
   readonly type: "reshaped";
   readonly report: Report;
+  readonly recheck: Recheck;
   /** By route, and then by status. */
   readonly replies?: {
     readonly [R in Route]?: { readonly [S in StatusOf<R>]?: Shape<ReplyBody<R, S>, Params<R>> };
@@ -43,6 +45,7 @@ export const reshaped = (deviation: Omit<Reshaped, "type">): Reshaped => ({ type
 interface LocalTimes {
   readonly type: "localTimes";
   readonly report: Report;
+  readonly recheck: Recheck;
   readonly covers: readonly Endpoint[];
 }
 export const localTimes = (deviation: Omit<LocalTimes, "type">): LocalTimes => ({ type: "localTimes", ...deviation });
@@ -54,6 +57,7 @@ export const localTimes = (deviation: Omit<LocalTimes, "type">): LocalTimes => (
 export interface Gap<E extends Endpoint, Known> {
   readonly type: "gap";
   readonly report: Report;
+  readonly recheck: Recheck;
   readonly covers: readonly E[];
   readonly change: (known: Known) => unknown;
   readonly schema: object;

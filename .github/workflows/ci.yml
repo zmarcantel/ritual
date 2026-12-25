@@ -53,6 +53,10 @@ jobs:
       - name: Long tests
         if: ${{ !cancelled() }}
         run: npm run test:long
+      # A release can't leave out what only a person with a real machine can check. Anything else can.
+      - name: Checks by hand, for a release
+        if: ${{ !cancelled() && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:') }}
+        run: npm run decaid:manual
 
       - name: Build
         run: npm run build

@@ -17,6 +17,9 @@ it updates the lock file on a fixed branch (`chore/decaid-update`) and force-pus
 ever one open pull request. The description summarises the API differences (routes and schemas added,
 removed and changed). If upstream goes back to matching the pin, the job closes the pull request.
 
+The description also lists the deviations that have to be checked by hand for the new release, as
+`npm run decaid:manual` prints them ([R00047](R00047-2y-deviations-that-only-a-real-device-can-check.md)). They don't make the pull request fail.
+
 ## Done when
 
 The job has run on a schedule, opened a pull request for a newer release (or a simulated one), and

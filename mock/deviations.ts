@@ -7,6 +7,7 @@ import type {
 } from "../.decaid/rest.ts";
 import { gap, localTimes, reshaped, unreported, type SpecDeviation } from "./deviation.ts";
 import type { MachineStatus } from "./machine-state.ts";
+import { realDevice, simulated } from "./recheck.ts";
 
 // How Decaid v0.9.5 differs from its specs. The paths in the comments are in Decaid's source.
 
@@ -53,6 +54,7 @@ const toRealManifest = ({ name, vendor, dataChannels, commands }: SensorManifest
 });
 
 export const sensorsAreDescribedDifferently = reshaped({
+  recheck: simulated,
   report: unreported(
     "A sensor in the list has an `id` instead of a `name`. Its manifest has no `id`, and `data` instead of `dataChannels`",
   ),
@@ -78,6 +80,7 @@ const basketReading = object({
 });
 
 export const sensorReadingIsBare = reshaped({
+  recheck: simulated,
   report: unreported(
     "A sensor's readings lack the spec's `id`, and have their values beside `timestamp`, not in `values`",
   ),
@@ -90,11 +93,18 @@ export const sensorReadingIsBare = reshaped({
 });
 
 export const sensorTimesAreLocal = localTimes({
+  recheck: realDevice({
+    steps:
+      "Connect a basket sensor, and listen to ws/v1/sensors/{id}/snapshot. `timestamp` should be the tablet's local time, without a zone. (The simulated one is empty.)",
+    source: "lib/src/models/device/impl/sensor/sensor_basket.dart",
+    last: { decaid: "v0.9.5", how: "source" },
+  }),
   report: unreported("The time of a sensor's reading is local, without a time zone"),
   covers: ["ws/v1/sensors/{id}/snapshot"],
 });
 
 export const sensorCommandHasNoTime = reshaped({
+  recheck: simulated,
   report: unreported("The answer to a sensor's command has a `status` instead of a `timestamp`"),
   replies: {
     "POST /api/v1/sensors/{id}/execute": {
@@ -112,6 +122,7 @@ const notFound = {
   schema: object({ error: text }),
 };
 export const unknownSensorSaysSo = reshaped({
+  recheck: simulated,
   report: unreported("The 404 for an unknown sensor has a body, which the spec doesn't mention"),
   replies: {
     "GET /api/v1/sensors/{id}": { 404: notFound },
@@ -120,6 +131,7 @@ export const unknownSensorSaysSo = reshaped({
 });
 
 export const unknownSensorsChannel = gap({
+  recheck: simulated,
   report: unreported("The channel of an unknown sensor sends an error, which the spec only mentions in words"),
   covers: ["ws/v1/sensors/{id}/snapshot"],
   change: () => ({ error: "not found" }),
@@ -128,6 +140,7 @@ export const unknownSensorsChannel = gap({
 });
 
 export const sensorCommandFailed = gap({
+  recheck: simulated,
   report: unreported("A sensor's command that fails answers 500, which isn't in the spec"),
   covers: ["POST /api/v1/sensors/{id}/execute"],
   change: (message: string) => ({ status: "error", message }),
@@ -138,16 +151,19 @@ export const sensorCommandFailed = gap({
 // The machine: lib/src/services/webserver/de1handler.dart
 
 export const machineTimesAreLocal = localTimes({
+  recheck: simulated,
   report: unreported("The time of the machine's readings is local, without a time zone"),
   covers: ["GET /api/v1/machine/state", "ws/v1/machine/snapshot"],
 });
 export const shotTimesAreLocal = localTimes({
+  recheck: simulated,
   report: unreported("The time of a shot's events is local, without a time zone"),
   covers: ["ws/v1/machine/shotState"],
 });
 
 const nothing = { change: () => null, schema: { type: "null" } };
 export const commandsAnswerNull = reshaped({
+  recheck: simulated,
   report: unreported("Commands to the machine and the scale answer `null`, where the spec has no body"),
   replies: {
     "PUT /api/v1/machine/state/{newState}": { 200: nothing },
@@ -166,6 +182,7 @@ const notConnected = {
   schema: object({ error: text }),
 };
 export const noMachine = gap({
+  recheck: simulated,
   report: unreported("Without a machine, some of its routes answer 500, which the spec doesn't mention"),
   covers: [
     "GET /api/v1/machine/info",
@@ -177,6 +194,7 @@ export const noMachine = gap({
   ...notConnected,
 });
 export const noMachineSaysSo = reshaped({
+  recheck: simulated,
   report: unreported("Without a machine, the 500 of its other routes has a body, which the spec doesn't mention"),
   replies: {
     "POST /api/v1/machine/profile": { 500: notConnected },
@@ -206,6 +224,7 @@ const snapshot = object({
 });
 type AnySnapshot = Omit<MachineSnapshot, "state"> & { readonly state: MachineStatus };
 export const unlistedStateOnChannel = gap({
+  recheck: simulated,
   report: unreported(
     "The WebSocket spec leaves out seven of the machine's states and many substates, and misspells one",
   ),
@@ -214,6 +233,7 @@ export const unlistedStateOnChannel = gap({
   schema: snapshot,
 });
 export const unlistedStateInRest = gap({
+  recheck: simulated,
   report: unreported("The REST spec leaves out the machine's state `schedIdle`, and misspells `cleaningGroup`"),
   covers: ["GET /api/v1/machine/state"],
   status: 200,
@@ -237,6 +257,12 @@ const looksIdle = {
 };
 /** lib/src/models/device/impl/de1/de1.utils.dart, for a DE1 and a Bengle. */
 export const heatingLooksIdle = reshaped({
+  recheck: realDevice({
+    steps:
+      "Wake a cold machine. While it warms up, GET /api/v1/machine/state should say `idle` and `preparingForShot`, and never `heating`.",
+    source: "lib/src/models/device/impl/de1/de1.utils.dart",
+    last: { decaid: "v0.9.5", how: "source" },
+  }),
   report: unreported("A machine that's heating is `idle` and `preparingForShot`, never `heating`"),
   replies: { "GET /api/v1/machine/state": { 200: looksIdle } },
   pushes: { "ws/v1/machine/snapshot": looksIdle },
@@ -245,11 +271,13 @@ export const heatingLooksIdle = reshaped({
 // The scale: lib/src/services/webserver/scale_handler.dart
 
 export const scaleTimesAreLocal = localTimes({
+  recheck: simulated,
   report: unreported("The time of a scale's readings is local, without a time zone"),
   covers: ["ws/v1/scale/snapshot", "ws/v1/scales/{id}/snapshot"],
 });
 
 export const noScaleSaysSo = reshaped({
+  recheck: simulated,
   report: unreported("Without a scale, the 503 of its info has a body, which the spec doesn't mention"),
   replies: {
     "GET /api/v1/scale/info": {
@@ -259,6 +287,7 @@ export const noScaleSaysSo = reshaped({
 });
 
 export const unknownScaleSaysSo = reshaped({
+  recheck: simulated,
   report: unreported("The 404 for an unknown scale has a body, which the spec doesn't mention"),
   replies: {
     "PUT /api/v1/scales/{id}/tare": {
@@ -269,6 +298,7 @@ export const unknownScaleSaysSo = reshaped({
 });
 
 export const unknownScalesChannel = gap({
+  recheck: simulated,
   report: unreported("The channel of an unknown scale sends an error, which isn't in the spec"),
   covers: ["ws/v1/scales/{id}/snapshot"],
   change: (id: string) => ({ error: `Scale not found: ${id}` }),
@@ -317,6 +347,7 @@ const toRealWorkflow = ({ profile, ...rest }: WorkflowRequest) => ({
   },
 });
 export const workflowHasMore = reshaped({
+  recheck: simulated,
   report: unreported("The workflow has an `id`, and its profile's steps have `null` for no `exit` or `limiter`"),
   replies: {
     "GET /api/v1/workflow": { 200: { change: toRealWorkflow, schema: workflow } },

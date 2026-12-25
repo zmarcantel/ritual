@@ -119,7 +119,8 @@ Ritual is released in versions, each one a milestone in the plan named `Release:
 A release is one commit and one tag:
 
 1. Every item under the release's milestone is done or dropped, and the milestone's `Done when` test passes.
-2. A commit sets the version in `package.json` and `skin-manifest.json`, and closes the milestone:
+2. `npm run decaid:manual` has nothing left to check by hand. CI fails a release commit if it does.
+3. A commit sets the version in `package.json` and `skin-manifest.json`, and closes the milestone:
 
    ```text
    release: v0.2.0
@@ -130,7 +131,7 @@ A release is one commit and one tag:
    Fixes: R00002
    ```
 
-3. That commit is tagged with the version, `v0.2.0`, as an annotated tag whose message says what's in the release,
+4. That commit is tagged with the version, `v0.2.0`, as an annotated tag whose message says what's in the release,
    and the tag is pushed.
 
 The tag must match the version in `package.json`. Building the skin and publishing it as a GitHub release, from the

@@ -19,6 +19,7 @@ R00017 and R00018 in the plan.
 | `fault.ts`         | `Fault`, and the ways to combine them                                               |
 | `deviation.ts`     | What a deviation is, and how the mock applies them                                  |
 | `deviations.ts`    | Every way we know of that Decaid differs from its specs                             |
+| `recheck.ts`       | How we'd notice that Decaid no longer deviates                                      |
 | `outcome.ts`       | What a fault can ask for: a changed message, a dropped connection and so on         |
 | `units.ts`         | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
 | `simulate.ts`      | `simulate`, which adds all that a shot needs                                        |
@@ -320,6 +321,7 @@ First find it in Decaid's source, at the pinned release. Then pick a kind:
 ```ts
 export const sensorReadingIsBare = reshaped({
   report: unreported("A sensor's readings lack the spec's `id`, and …"),
+  recheck: simulated,
   pushes: {
     "ws/v1/sensors/{id}/snapshot": {
       change: ({ timestamp, values }) => ({ timestamp, ...values }),
@@ -333,11 +335,34 @@ Add it to `DEVIATIONS`, and an example to `deviations.test.ts`. That test also c
 what Decaid sends. When it fails, Decaid has fixed its spec, and the deviation can go. Once it's reported, change
 `unreported(…)` to `reported(issue)`.
 
+`recheck` says how we'd notice that Decaid itself has changed. It's `simulated` if Decaid's simulated devices show the
+deviation too, so an automatic test can find out. Otherwise it's a `realDevice`, and someone has to look.
+
 A service sends a gap by returning `unspecified(theGap, data)`. It's like returning an `Err` in Rust: the compiler checks
 that the gap is for that route or channel, and that the data is what it needs. With the gap turned off, the test fails,
 since the spec doesn't say what should happen.
 
 Something that Decaid only does now and then, such as dropping a connection, is a fault and not a deviation.
+
+### Checking one by hand
+
+Decaid's simulated machine never warms up, so no automatic test can tell us whether a real one still says that it's `idle`
+meanwhile. Such a deviation has the steps for checking it, and when that was last done:
+
+```ts
+recheck: realDevice({
+  steps: "Wake a cold machine. While it warms up, …",
+  source: "lib/src/models/device/impl/de1/de1.utils.dart",
+  last: { decaid: "v0.9.5", how: "source" }, // or "device", or for the whole of `last`, "never"
+}),
+```
+
+A check counts for one release of Decaid. After we pin another, `npm run decaid:manual` lists it again, with a link to that
+file in the new release. Follow the steps on a real device, or read the file if you don't have one. Then update `last`,
+and be honest about `how`: reading that something would happen isn't seeing it.
+
+A new Ritual release needs this list to be empty. Moving to another release of Decaid doesn't, or each one would wait for
+someone to stand at a machine.
 
 Tests run as if the computer were in Adelaide. On one that's in UTC, as CI is, a mistake with local times wouldn't show.
 

@@ -26,6 +26,7 @@
     "e2e": "playwright test",
     "e2e:watch": "playwright test --ui",
     "decaid:sync": "node scripts/decaid-sync.ts",
+    "decaid:manual": "node scripts/decaid-manual.ts",
     "predev": "npm run decaid:sync",
     "pretypecheck": "npm run decaid:sync",
     "pretest": "npm run decaid:sync",
