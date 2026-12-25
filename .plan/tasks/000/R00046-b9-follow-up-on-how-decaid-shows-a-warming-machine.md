@@ -31,7 +31,7 @@ Two issues in Decaid are about this:
 ## Scope
 
 - See how #1453 is settled, and whether Decaid changes what it reports or only its status bar.
-- If what it reports changes, change the mock, and what the Station treats as ready
+- If what it reports changes, change the mock's deviation `heatingLooksIdle`, and what the Station treats as ready
   ([R0001F](R0001F-6r-machine.md)).
 - The specs and docs still list `heating` without saying that a DE1 never sends it. If #1453 doesn't cover that, it's
   part of [R00045](R00045-2d-report-the-spec-deviations-to-decaid.md).

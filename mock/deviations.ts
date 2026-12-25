@@ -221,6 +221,27 @@ export const unlistedStateInRest = gap({
   schema: snapshot,
 });
 
+// Blocked by R00046, which follows up on https://github.com/decentespresso/decaid/issues/1453. That issue is about Decaid's
+// own status bar, which this misleads. That the specs list `heating` isn't reported yet.
+const looksIdle = {
+  change: ({ state, ...rest }: { readonly state?: { readonly state?: string; readonly substate?: string } }) => ({
+    ...rest,
+    ...(state && { state: state.state === "heating" ? { ...state, state: "idle" } : state }),
+  }),
+  schema: {
+    type: "object",
+    properties: {
+      state: { type: "object", properties: { state: { type: "string", not: { enum: ["heating", "preheating"] } } } },
+    },
+  },
+};
+/** lib/src/models/device/impl/de1/de1.utils.dart, for a DE1 and a Bengle. */
+export const heatingLooksIdle = reshaped({
+  report: unreported("A machine that's heating is `idle` and `preparingForShot`, never `heating`"),
+  replies: { "GET /api/v1/machine/state": { 200: looksIdle } },
+  pushes: { "ws/v1/machine/snapshot": looksIdle },
+});
+
 // The scale: lib/src/services/webserver/scale_handler.dart
 
 export const scaleTimesAreLocal = localTimes({
@@ -319,6 +340,7 @@ export const DEVIATIONS: readonly SpecDeviation[] = [
   noMachineSaysSo,
   unlistedStateOnChannel,
   unlistedStateInRest,
+  heatingLooksIdle,
   scaleTimesAreLocal,
   noScaleSaysSo,
   unknownScaleSaysSo,

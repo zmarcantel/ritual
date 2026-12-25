@@ -112,15 +112,17 @@ it, and that depends on its gateway mode, `shots.service.state.gatewayMode`:
 Some things that may surprise you, all from Decaid's source:
 
 - **A machine that's heating is `idle`**, with the substate `preparingForShot`. No machine reports `heating`, although
-  it's in the specs.
+  it's in the specs, so that's the deviation `heatingLooksIdle`.
+- **It's ready about 10 °C below its target**, and takes about two minutes from cold.
 - **If the scale is lost during a shot**, that shot no longer stops at the weight, even if the scale comes back.
 - **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
 
-With a group head controller, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. We only know
+A Bengle has a group head controller by default, and a DE1 doesn't: `simulate(mock, { groupHeadController: true })`
+changes that. With one, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. We only know
 that for certain about espresso, and assume it for steam, hot water and flush.
 
 The simulation is simple. Water soaks the puck, pressure builds up, and coffee drips into the cup a moment later. The
-numbers are chosen to look right, not measured on a machine. Asking for something that isn't simulated, such as
+numbers are chosen to look right, not measured on a machine. Only how the group heats up follows recordings, of a DE1Pro. Asking for something that isn't simulated, such as
 descaling, fails the test. To see another state, set it: `machine.service.state.activity = { type: "other", status }`.
 
 ### Sensors

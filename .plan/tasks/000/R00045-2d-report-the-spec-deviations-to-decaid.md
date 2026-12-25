@@ -27,10 +27,10 @@ know about them yet: each is still `unreported`. They'd fix either the spec or D
 The deviations that come with the machine and the scale are included. Those of later services are reported as they're
 found.
 
-Two things aren't in the mock, because what Decaid sends is allowed, but they're worth reporting:
+One thing isn't in the mock, because what Decaid sends is allowed, but it's worth reporting: `PUT /api/v1/scale/tare`
+lists a 404 that's never sent.
 
-- `PUT /api/v1/scale/tare` lists a 404 that's never sent.
-- The specs have a machine state `heating`, but no machine reports it: a heating one is `idle`, `preparingForShot`.
+For `heatingLooksIdle`, see [R00046](R00046-b9-follow-up-on-how-decaid-shows-a-warming-machine.md) first: Decaid has an open issue that's close to it.
 
 ## Done when
 

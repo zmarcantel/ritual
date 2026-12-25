@@ -14,7 +14,7 @@ import { MockDecaid } from "./server.ts";
 import type { Channel, Route } from "./service.ts";
 import { simulate } from "./simulate.ts";
 import { Spec } from "./spec.ts";
-import { celsius, grams, millis } from "./units.ts";
+import { celsius, grams, millis, seconds } from "./units.ts";
 
 const LIST = "GET /api/v1/sensors";
 const DETAILS = "GET /api/v1/sensors/{id}";
@@ -176,6 +176,17 @@ const examples: Example[] = [
     sent: { unspecified: unspecified(known.unlistedStateInRest, broken("schedIdle", "idle")) },
     real: { status: 200, body: broken("schedIdle", "idle") },
   },
+  ...(["GET /api/v1/machine/state", "ws/v1/machine/snapshot"] as const).map((endpoint) => {
+    const status = endpoint.startsWith("GET") ? { status: 200 } : {};
+    const substate = "preparingForShot";
+    return {
+      deviation: known.heatingLooksIdle,
+      endpoint,
+      sent: { ...status, body: { ...machineSnapshot, state: { state: "heating", substate } } },
+      real: { ...status, body: { ...machineSnapshot, state: { state: "idle", substate } } },
+      specOnlySaysSoInWords: true,
+    };
+  }),
   {
     deviation: known.scaleTimesAreLocal,
     endpoint: "ws/v1/scale/snapshot",
@@ -369,6 +380,15 @@ test("the machine and the scale do what Decaid's do", async () => {
   expect(await snapshots.received()).toMatchObject([{ timestamp: "2026-01-01T18:30:00.000", flow: 0 }]);
   expect(await request(mock, "PUT", "/api/v1/machine/state/espresso")).toEqual({ status: 200, body: null });
   expect(await request(mock, "PUT", "/api/v1/scale/tare")).toEqual({ status: 200, body: null });
+
+  await request(mock, "PUT", "/api/v1/machine/state/idle");
+  mock.advance(seconds(1));
+  await snapshots.received();
+  machine.service.state.groupTemperature = celsius(20);
+  const heating = { state: { state: "idle", substate: "preparingForShot" } };
+  mock.advance(millis(500));
+  expect(await snapshots.received()).toMatchObject([heating]);
+  expect(await request(mock, "GET", "/api/v1/machine/state")).toMatchObject({ body: heating });
 
   machine.service.state.activity = { type: "other", status: { state: "error", substate: "errorNoAC" } };
   mock.advance(millis(500));

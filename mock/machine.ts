@@ -32,7 +32,7 @@ type C = "ws/v1/machine/snapshot" | "ws/v1/machine/shotSettings" | "ws/v1/machin
 export type MachineModel = "DE1" | "Bengle";
 export interface MachineOptions {
   readonly model?: MachineModel;
-  /** With one, it can only be started at the group head. */
+  /** With one, it can only be started at the group head. A Bengle has one unless this says otherwise, and a DE1 doesn't. */
   readonly groupHeadController?: boolean;
 }
 
@@ -56,8 +56,16 @@ const REPORTS_IDLE_EVERY = millis(500);
 const REPORTS_WATER_EVERY = millis(1_000);
 
 const ROOM = 20;
-/** How near to the temperature it has to be to brew. */
-const CLOSE_ENOUGH = 1;
+/**
+ * How a group heats up, from recordings of a DE1Pro: https://github.com/decentespresso/decaid/issues/1396. It says that
+ * it's ready well before it's at its target, and it slows down twice. We have no recordings of a Bengle, so it does the same.
+ */
+const READY_BELOW_TARGET = 10;
+const SLOWS_DOWN_AT = 63;
+const DEGREES_PER_SECOND = { atFirst: 0.7, untilReady: 0.3, onceReady: 0.12 };
+/** These two are guesses. */
+const STEAM_HEATS_BY = 5;
+const COOLS_BY = 0.1;
 /** How far the tank's level falls for each ml. */
 const MM_PER_ML = 0.03;
 /** Coffee drips on for a moment after the water stops. This is how much of the change the drips catch up with a tick. */
@@ -99,7 +107,7 @@ export class MockMachine implements Service<R, C> {
   #reportedSettings: string | undefined;
   readonly #clock: VirtualClock;
 
-  constructor(clock: VirtualClock, { model = "DE1", groupHeadController = false }: MachineOptions = {}) {
+  constructor(clock: VirtualClock, { model = "DE1", groupHeadController = model === "Bengle" }: MachineOptions = {}) {
     this.#clock = clock;
     this.model = model;
     this.groupHeadController = groupHeadController;
@@ -109,8 +117,8 @@ export class MockMachine implements Service<R, C> {
     const { activity } = this.state;
     switch (activity.type) {
       case "idle":
-        // This is how Decaid reports that it's heating. No machine really has the state called `heating`.
-        return { state: "idle", substate: this.#isWarm ? "idle" : "preparingForShot" };
+        // Decaid doesn't really send `heating`: see the deviation `heatingLooksIdle`.
+        return this.#isReady ? { state: "idle", substate: "idle" } : { state: "heating", substate: "preparingForShot" };
       case "sleeping":
       case "needsWater":
         return { state: activity.type, substate: "idle" };
@@ -217,7 +225,7 @@ export class MockMachine implements Service<R, C> {
     this.#flow = mlPerSecond(0);
     switch (activity.type) {
       case "espresso":
-        isDone = !activity.shot.tick(this.#isWarm, this.state.puckResistance);
+        isDone = !activity.shot.tick(this.#isReady, this.state.puckResistance);
         output = activity.shot.output;
         break;
       case "steam":
@@ -258,8 +266,11 @@ export class MockMachine implements Service<R, C> {
   #heat(): void {
     const { activity, shotSettings, groupTemperature, steamTemperature } = this.state;
     const isOff = activity.type === "sleeping";
-    this.state.groupTemperature = approach(groupTemperature, isOff ? ROOM : this.#targetTemperature, isOff);
-    this.state.steamTemperature = approach(steamTemperature, isOff ? ROOM : (shotSettings.targetSteamTemp ?? 0), isOff);
+    const { atFirst, untilReady, onceReady } = DEGREES_PER_SECOND;
+    const groupHeatsBy = this.#isReady ? onceReady : groupTemperature < SLOWS_DOWN_AT ? atFirst : untilReady;
+    this.state.groupTemperature = approach(groupTemperature, isOff ? ROOM : this.#targetTemperature, groupHeatsBy);
+    const steamTarget = isOff ? ROOM : (shotSettings.targetSteamTemp ?? 0);
+    this.state.steamTemperature = approach(steamTemperature, steamTarget, STEAM_HEATS_BY);
   }
 
   get #targetTemperature(): Celsius {
@@ -268,8 +279,9 @@ export class MockMachine implements Service<R, C> {
     return celsius(step?.temperature ?? ROOM);
   }
 
-  get #isWarm(): boolean {
-    return Math.abs(this.state.groupTemperature - this.#targetTemperature) <= CLOSE_ENOUGH;
+  /** Whether it's warm enough to brew. */
+  get #isReady(): boolean {
+    return this.state.groupTemperature >= this.#targetTemperature - READY_BELOW_TARGET;
   }
 
   get #steamEnds(): Millis {
@@ -404,10 +416,9 @@ const DEFAULT_SHOT_SETTINGS: ShotSettings = {
   groupTemp: 90,
 };
 
-/** Heats by 5 degrees a second, and cools down much slower. */
-function approach(from: Celsius, to: number, isOff: boolean): Celsius {
-  const most = isOff ? 0.01 : 0.5;
-  return celsius(from + Math.max(-most, Math.min(most, to - from)));
+/** A tick closer to `to`. */
+function approach(from: Celsius, to: number, degreesPerSecond: number): Celsius {
+  return celsius(Math.max(from - COOLS_BY * TICK_SECONDS, Math.min(from + degreesPerSecond * TICK_SECONDS, to)));
 }
 
 const round = (value: number) => Math.round(value * 1_000) / 1_000;

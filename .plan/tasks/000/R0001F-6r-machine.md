@@ -20,7 +20,7 @@ works. Decaid's notes say this covers "espresso and other dangerous operations" 
 hot water and flush before relying on it.
 
 A machine that's heating reports `idle` with the substate `preparingForShot`, never `heating`. So "ready" is `idle` with
-the substate `idle`.
+the substate `idle`. A DE1 is ready about 10 °C below its target, so the temperature alone doesn't tell.
 
 ## Done when
 

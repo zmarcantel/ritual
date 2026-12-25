@@ -37,7 +37,8 @@ const changes = <T>(all: T[]) => all.filter((each, index) => each !== all[index 
 async function shot(duration = seconds(60)) {
   const snapshots = await listen(mock, SNAPSHOT);
   const events = await listen(mock, SHOT_STATE);
-  await ask("espresso");
+  if (machine().groupHeadController) machine().tapGroupHead("espresso");
+  else await ask("espresso");
   mock.advance(duration);
   return {
     snapshots: (await snapshots.received()) as MachineSnapshot[],
@@ -259,16 +260,57 @@ test("a flush takes as long as it's set to, and nothing lands on the scale", asy
   expect(decaid.scale.service.weight).toBe(0);
 });
 
-test("a cold machine is idle but getting ready, and waits until it's warm to brew", async () => {
-  machine().state.groupTemperature = celsius(60);
+/** How long it takes to be ready. */
+function warmUp(): number {
+  const from = mock.clock.now;
+  while (machine().status.state === "heating") mock.advance(millis(100));
+  return (mock.clock.now - from) / 1_000;
+}
+
+test("a machine that's cold heats up, and is ready 10 degrees before its target", async () => {
+  machine().state.groupTemperature = celsius(20);
   expect(await request(mock, "GET", "/api/v1/machine/state")).toMatchObject({
-    body: { state: { state: "idle", substate: "preparingForShot" }, groupTemperature: 60, targetGroupTemperature: 90 },
+    body: {
+      state: { state: "heating", substate: "preparingForShot" },
+      groupTemperature: 20,
+      targetGroupTemperature: 90,
+    },
   });
+  const duration = warmUp();
+  expect(machine().status).toEqual({ state: "idle", substate: "idle" });
+  expect(machine().state.groupTemperature).toBeCloseTo(80, 0);
+  expect(duration).toBeGreaterThan(110);
+  expect(duration).toBeLessThan(130);
+  // It goes on to its target, and stays there.
+  mock.advance(seconds(90));
+  expect(machine().state.groupTemperature).toBe(90);
+});
+
+// From https://github.com/decentespresso/decaid/issues/1396, all with a target of 94 degrees.
+test.each([
+  { from: 18.9, recorded: 143 },
+  { from: 18.9, recorded: 148 },
+  { from: 19.3, recorded: 144 },
+  { from: 42.2, recorded: 115 },
+])("from $from degrees, it's ready about when a real DE1 was", async ({ from, recorded }) => {
+  const steps = DEFAULT_PROFILE.steps.map((step) => ({ ...step, temperature: 94 }));
+  await request(mock, "POST", "/api/v1/machine/profile", { ...DEFAULT_PROFILE, steps });
+  machine().state.groupTemperature = celsius(from);
+  expect(Math.abs(warmUp() - recorded)).toBeLessThan(20);
+});
+
+test("a shot that's started while it's heating waits until it's ready", async () => {
+  machine().state.groupTemperature = celsius(77);
   await ask("espresso");
-  mock.advance(seconds(5));
-  expect(machine().status.substate).toBe("preparingForShot");
+  mock.advance(seconds(9));
+  expect(machine().status).toEqual({ state: "espresso", substate: "preparingForShot" });
   mock.advance(seconds(2));
   expect(machine().status.substate).toBe("preinfusion");
+});
+
+test("a machine that's hotter than it has to be is ready", () => {
+  machine().state.groupTemperature = celsius(96);
+  expect(machine().status).toEqual({ state: "idle", substate: "idle" });
 });
 
 test("it cools down asleep, and heats up once it's woken", async () => {
@@ -279,9 +321,17 @@ test("it cools down asleep, and heats up once it's woken", async () => {
   await ask("espresso");
   expect(machine().status.state).toBe("sleeping");
   await ask("idle");
-  expect(machine().status.substate).toBe("preparingForShot");
-  mock.advance(seconds(5));
+  expect(machine().status.state).toBe("heating");
+  mock.advance(seconds(8));
   expect(machine().status).toEqual({ state: "idle", substate: "idle" });
+});
+
+test("a Bengle has a group head controller unless it's told not to, and a DE1 doesn't", async () => {
+  expect(machine().groupHeadController).toBe(false);
+  await start({ model: "Bengle" });
+  expect(machine().groupHeadController).toBe(true);
+  await start({ model: "Bengle", groupHeadController: false });
+  expect(machine().groupHeadController).toBe(false);
 });
 
 test("an empty tank has to be filled first", async () => {
