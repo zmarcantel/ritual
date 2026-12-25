@@ -1,4 +1,4 @@
-import type { MachineSnapshot as RestSnapshot, Profile, ShotSettings } from "../.decaid/rest.ts";
+import type { MachineCapabilities, MachineSnapshot as RestSnapshot, Profile, ShotSettings } from "../.decaid/rest.ts";
 import { TICK, type VirtualClock } from "./clock.ts";
 import { unspecified } from "./deviation.ts";
 import { noMachine, unlistedStateInRest, unlistedStateOnChannel } from "./deviations.ts";
@@ -322,7 +322,7 @@ export class MockMachine implements Service<R, C> {
     },
     "GET /api/v1/machine/capabilities": () => {
       if (!this.state.connected) return unspecified(noMachine);
-      return { status: 200, body: { capabilities: this.model === "Bengle" ? [...BENGLE_CAPABILITIES] : [] } };
+      return { status: 200, body: { capabilities: [...CAPABILITIES[this.model]] } };
     },
     "POST /api/v1/machine/profile": ({ body }) => {
       if (!this.state.connected) return { status: 500, body: undefined };
@@ -359,15 +359,16 @@ export class MockMachine implements Service<R, C> {
   };
 }
 
-const BENGLE_CAPABILITIES = [
-  "cupWarmer",
-  "integratedScale",
-  "stopAtWeight",
-  "ledStrip",
-  "scaleCalibration",
-  "preheat",
-  "wakeSchedule",
-] as const;
+type Capability = MachineCapabilities["capabilities"][number];
+
+/**
+ * The extras that the machine itself has, rather than what Decaid does for it. So an empty list doesn't mean that it can't
+ * be woken on a schedule or stopped at a weight: Decaid does both. `preheat` is about the cup warmer, not the group.
+ */
+const CAPABILITIES: Readonly<Record<MachineModel, readonly Capability[]>> = {
+  DE1: [],
+  Bengle: ["cupWarmer", "integratedScale", "stopAtWeight", "ledStrip", "scaleCalibration", "preheat", "wakeSchedule"],
+};
 
 /** Soaks the coffee until pressure builds up, and then brews at 9 bar until something stops it. */
 export const DEFAULT_PROFILE: Profile = {

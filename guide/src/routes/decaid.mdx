@@ -87,6 +87,22 @@ Decaid v0.9.5's `rest_v1.yml` has six small mistakes that make it invalid, and o
 `scripts/decaid/corrections.ts` makes the same changes in memory. The downloaded file isn't touched. When a correction
 is no longer needed, the sync fails and tells you to delete it.
 
+## What a capability is
+
+`GET /api/v1/machine/capabilities` lists the extras that **the machine itself has**. What Decaid does for the machine isn't
+in it, and some of the names sound like things that Decaid does for every machine:
+
+| Capability         | What the machine has                            | Without it                                          |
+| ------------------ | ----------------------------------------------- | --------------------------------------------------- |
+| `wakeSchedule`     | It keeps the wake schedule itself               | Decaid keeps it, and has to be running to wake it   |
+| `stopAtWeight`     | It stops a shot at a weight itself              | Decaid can stop it, with a separate scale           |
+| `preheat`          | It can warm up the **cup warmer** ahead of time | The group still heats up whenever the machine wakes |
+| `scaleCalibration` | A built-in scale that can be calibrated         | There's no built-in scale to calibrate              |
+
+So never hide a feature that Decaid provides because a capability is missing. A machine with an empty list can still be
+woken on a schedule, through `/api/v1/presence/schedules`. Use a capability only for a part of the machine, such as
+`cupWarmer`.
+
 ## Move to another release
 
 1. Find the release's commit, and put it in `commit`. Update `tag`, and the version in `appImage.name`.
