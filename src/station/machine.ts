@@ -1,9 +1,10 @@
-import { createSignal, createStore, reconcile, until } from "solid-js";
+import { createSignal, createStore } from "solid-js";
 import type { MachineCapabilitiesCapabilitiesItem } from "../../.decaid/rest.ts";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import type { DeviceId } from "./devices.ts";
 import { keepAsking } from "./keep-asking.ts";
+import { createLive, mergeInto } from "./live.ts";
 import {
   toProfile,
   toReadings,
@@ -48,8 +49,6 @@ export interface Machine {
 
 /** After this long without a message, the last one no longer counts. A first guess, to check on a real machine. */
 export const QUIET_AFTER_MS = 3_000;
-/** How long the machine can take to do what it's told. Also a first guess. */
-export const CONFIRM_WITHIN_MS = 5_000;
 
 // With a Record, it doesn't compile when Decaid gets a new one and it's missing here.
 const CAPABILITIES: Readonly<Record<Capability, true>> = {
@@ -62,41 +61,23 @@ const CAPABILITIES: Readonly<Record<Capability, true>> = {
   wakeSchedule: true,
 };
 
-/** What Decaid's messages have told us. */
+/** What we've been told besides the readings. */
 interface Told {
-  readings?: Readings;
   water?: Water;
   shotSettings?: ShotSettings;
   profile?: Profile;
 }
 
 export function createMachine(transport: Transport, id: DeviceId): Machine & { close(): void } {
+  const readings = createLive<Readings>(QUIET_AFTER_MS);
   const [told, setTold] = createStore<Told>({});
-  const [isLive, setIsLive] = createSignal(false);
-  /** How many readings there have been. */
-  const [count, setCount] = createSignal(0);
   const [capabilities, setCapabilities] = createSignal<ReadonlySet<Capability>>();
   const [starting, setStarting] = createSignal<Starting>({ type: "atGroupHead" });
-  const closed = new AbortController();
-  // The same as `count`, but up to date at once.
-  let received = 0;
-  let quietTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Changes only what's different, so that only that is redrawn. */
   function remember<Name extends keyof Told>(name: Name, value: Told[Name] & object): void {
     setTold((draft) => {
-      const before = draft[name];
-      if (before) reconcile<object, object>(value, null)(before);
-      else draft[name] = value;
+      mergeInto(draft, name, value);
     });
-  }
-
-  function onReadings(readings: Readings): void {
-    remember("readings", readings);
-    setIsLive(true);
-    setCount(++received);
-    clearTimeout(quietTimer);
-    quietTimer = setTimeout(() => setIsLive(false), QUIET_AFTER_MS);
   }
 
   /** Asks for a state, and waits until the machine's own readings say that it did what was asked. */
@@ -105,17 +86,7 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
     isDone: (state: MachineState) => boolean,
   ): Promise<CommandResult> {
     const answer = await transport.request("PUT /api/v1/machine/state/{newState}", { params: { newState } });
-    const problem = whyNot(answer);
-    if (problem) return problem;
-    // What came before the answer may be from before the machine was told.
-    const before = received;
-    const hasDone = () => count() > before && told.readings && isDone(told.readings.state);
-    try {
-      await until(hasDone, { timeout: CONFIRM_WITHIN_MS, signal: closed.signal });
-      return { type: "done" };
-    } catch {
-      return { type: "unconfirmed" };
-    }
+    return whyNot(answer) ?? readings.confirm(({ state }) => isDone(state));
   }
 
   const start = (what: Operation) => request(what, ({ type }) => type === what);
@@ -123,8 +94,8 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
   const channels = [
     transport.subscribe("ws/v1/machine/snapshot", {
       onMessage: (message) => {
-        const readings = toReadings(message);
-        if (readings) onReadings(readings);
+        const latest = toReadings(message);
+        if (latest) readings.receive(latest);
         else console.error("Decaid sent incomplete readings:", message);
       },
     }),
@@ -164,10 +135,10 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
       return capabilities();
     },
     get readings() {
-      return isLive() ? told.readings : undefined;
+      return readings.latest;
     },
     get water() {
-      return isLive() ? told.water : undefined;
+      return readings.latest && told.water;
     },
     get shotSettings() {
       return told.shotSettings;
@@ -182,9 +153,8 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
     sleep: () => request("sleeping", ({ type }) => type === "sleeping"),
     wake: () => request("idle", ({ type }) => type !== "sleeping"),
     close() {
-      closed.abort();
-      clearTimeout(quietTimer);
       for (const channel of channels) channel.close();
+      readings.close();
       for (const giveUp of questions) giveUp();
     },
   };

@@ -166,6 +166,38 @@ test("after a lost connection, even the same machine is a new one, and is asked 
   expect(decaid.asking(CAPABILITIES)).toBe(1);
 });
 
+test("only the scale that Decaid uses for shots is the scale, and it doesn't disturb the machine", async () => {
+  await connect();
+  await sendMachine("one");
+  const { machine } = station;
+  const send = (scales: { id: string; connectionRole?: "primary" | "auxiliary"; state?: "disconnected" }[]) =>
+    decaid.send(DEVICES, {
+      timestamp: "",
+      scanning: false,
+      devices: [
+        { id: "one", name: "one", type: "machine", state: "connected" },
+        ...scales.map((scale) => ({ name: scale.id, type: "scale", state: "connected", ...scale }) as const),
+      ],
+    });
+  await send([{ id: "beans", connectionRole: "auxiliary" }]);
+  expect(station.scale).toBeUndefined();
+  await send([
+    { id: "beans", connectionRole: "auxiliary" },
+    { id: "cup", connectionRole: "primary" },
+  ]);
+  const cup = station.scale;
+  expect(cup?.id).toBe("cup");
+  // They change places.
+  await send([
+    { id: "beans", connectionRole: "primary" },
+    { id: "cup", connectionRole: "auxiliary" },
+  ]);
+  expect(station.scale?.id).toBe("beans");
+  await send([{ id: "beans", state: "disconnected" }]);
+  expect(station.scale).toBeUndefined();
+  expect(station.machine).toBe(machine);
+});
+
 test("the answer to a command, or an error, isn't a list of devices", async () => {
   await connect();
   await sendMachine("one");
@@ -173,9 +205,33 @@ test("the answer to a command, or an error, isn't a list of devices", async () =
   expect(station.machine?.id).toBe("one");
 });
 
+test("in the wrong mode there are no devices, although Decaid lists them", async () => {
+  await decaid.open(DEVICES);
+  await sendMachine("one");
+  await decaid.send(DEVICES, {
+    timestamp: "",
+    scanning: false,
+    devices: [{ id: "cup", name: "", type: "scale", state: "connected", connectionRole: "primary" }],
+  });
+  await decaid.answer(MODE, mode("full"));
+  expect(station.scale).toBeUndefined();
+  expect(station.devices).toEqual([]);
+  await vi.advanceTimersByTimeAsync(ASK_MODE_EVERY_MS);
+  await decaid.answer(MODE, mode("tracking"));
+  expect(station.scale?.id).toBe("cup");
+});
+
 test("closing it stops everything", async () => {
   await connect();
-  await sendMachine("one");
+  await decaid.send(DEVICES, {
+    timestamp: "",
+    scanning: false,
+    devices: [
+      { id: "one", name: "", type: "machine", state: "connected" },
+      { id: "cup", name: "", type: "scale", state: "connected", connectionRole: "primary" },
+    ],
+  });
+  expect(decaid.channels).toContain("ws/v1/scale/snapshot");
   await decaid.answer(CAPABILITIES, noAnswer);
   const remove = vi.spyOn(document, "removeEventListener");
   onTestFinished(() => remove.mockRestore());

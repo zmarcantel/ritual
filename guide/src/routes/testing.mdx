@@ -79,6 +79,17 @@ Put real timers back after each test, with `vi.useRealTimers()` in `afterEach`.
 [The mock Decaid](/mock) is a server that a test controls. Its clock works in the same way: a test moves it, so a
 30-second shot takes no time.
 
+Ritual has limits of its own, such as 3 seconds until a machine counts as gone, and those go by the computer's clock. On a
+slow computer a test could run into one. `test/simulation.ts` has what's needed against that:
+
+```ts
+beforeEach(() => stopRitualsClock()); // and vi.useRealTimers() afterwards
+await reach(mock, () => station.machine?.readings?.state.type === "ready"); // moves the mock on until it's true
+const result = await whileMoving(mock, machine.stop()); // the same, until a promise is settled
+```
+
+To test the limits themselves, use `ScriptedTransport`, where the test decides when everything happens.
+
 ### Long tests
 
 A few tests can't be quick, such as one that needs 30 seconds of real time. Tag those `long`:

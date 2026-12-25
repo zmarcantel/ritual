@@ -5,7 +5,8 @@ import type { Message } from "../decaid/api.ts";
 import { ScriptedTransport } from "../../test/scripted-transport.ts";
 import type { DeviceId } from "./devices.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
-import { CONFIRM_WITHIN_MS, createMachine, QUIET_AFTER_MS, type Starting } from "./machine.ts";
+import { CONFIRM_WITHIN_MS } from "./live.ts";
+import { createMachine, QUIET_AFTER_MS, type Starting } from "./machine.ts";
 
 const INFO = "GET /api/v1/machine/info";
 const CAPABILITIES = "GET /api/v1/machine/capabilities";

@@ -1,10 +1,11 @@
 import { createSignal, createStore, reconcile } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
-import { devicesIn, type Device } from "./devices.ts";
+import { devicesIn, type Device, type DeviceId } from "./devices.ts";
 import { askGatewayMode, type GatewayMode } from "./gateway-mode.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
 import { createMachine, type Machine } from "./machine.ts";
+import { createScale, type Scale } from "./scale.ts";
 
 /** The connection to Decaid itself, not to the machine. */
 export type Connection =
@@ -28,6 +29,8 @@ export interface Station {
   readonly devices: readonly Device[];
   /** `undefined` when there isn't one, or when the connection isn't `ready`. */
   readonly machine: Machine | undefined;
+  /** The scale under the cup, `undefined` in the same cases. */
+  readonly scale: Scale | undefined;
   /** Stops listening, for good. */
   close(): void;
 }
@@ -40,13 +43,13 @@ const NO_DEVICES: readonly Device[] = [];
 export function createStation(transport: Transport): Station {
   const [connection, setConnection] = createSignal<Connection>({ type: "connecting" }, { equals: isSame });
   const [known, setKnown] = createStore<{ devices: readonly Device[] }>({ devices: [] });
-  const [machine, setMachine] = createSignal<ReturnType<typeof createMachine>>();
+  const machine = createPlace((id) => createMachine(transport, id));
+  const scale = createPlace((id) => createScale(transport, id));
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
   // decides by is in variables of its own.
   let isOpen = false;
-  let current: ReturnType<typeof createMachine> | undefined;
   let lastQuestion = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -75,11 +78,9 @@ export function createStation(transport: Transport): Station {
     setKnown((draft) => {
       reconcile({ devices }, "id")(draft);
     });
-    const connected = devices.find(({ type, state }) => type === "machine" && state === "connected");
-    if (connected?.id === current?.id) return;
-    current?.close();
-    current = connected && createMachine(transport, connected.id);
-    setMachine(current);
+    const connected = devices.filter(({ state }) => state === "connected");
+    machine.put(connected.find(({ type }) => type === "machine")?.id);
+    scale.put(connected.find(({ isShotScale }) => isShotScale)?.id);
   }
 
   function stopAsking(): void {
@@ -118,13 +119,35 @@ export function createStation(transport: Transport): Station {
       return isReady() ? known.devices : NO_DEVICES;
     },
     get machine() {
-      return isReady() ? machine() : undefined;
+      return isReady() ? machine.device : undefined;
+    },
+    get scale() {
+      return isReady() ? scale.device : undefined;
     },
     close() {
       document.removeEventListener("visibilitychange", onVisible);
       channel.close();
       stopAsking();
+      machine.put(undefined);
+      scale.put(undefined);
+    },
+  };
+}
+
+/** Where there can be one device at a time. Another one, or the same one after it was gone, is made anew. */
+function createPlace<D extends { readonly id: DeviceId; close(): void }>(create: (id: DeviceId) => D) {
+  const [device, setDevice] = createSignal<D>();
+  // The same as `device`, but up to date at once.
+  let current: D | undefined;
+  return {
+    get device() {
+      return device();
+    },
+    put(id: DeviceId | undefined): void {
+      if (id === current?.id) return;
       current?.close();
+      current = id && create(id);
+      setDevice(() => current);
     },
   };
 }

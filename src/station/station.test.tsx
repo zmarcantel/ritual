@@ -42,8 +42,8 @@ test("connects, and lists the devices", async () => {
   await connectionIs("ready");
   await machineIs("mock-de1");
   expect(station.devices).toEqual([
-    { id: "mock-de1", name: "DE1", type: "machine", state: "connected" },
-    { id: "mock-scale", name: "Mock Scale", type: "scale", state: "connected" },
+    { id: "mock-de1", name: "DE1", type: "machine", state: "connected", isShotScale: false },
+    { id: "mock-scale", name: "Mock Scale", type: "scale", state: "connected", isShotScale: true },
   ]);
 });
 
@@ -92,6 +92,7 @@ test.for(["disabled", "full"] as const)("in the mode %s there's nothing but a wa
   expect(connection.mode).toBe(mode);
   expect(station.devices).toEqual([]);
   expect(station.machine).toBeUndefined();
+  expect(station.scale).toBeUndefined();
   // Only when asked.
   expect(decaid.settings.service.state.gatewayMode).toBe(mode);
 
@@ -99,6 +100,7 @@ test.for(["disabled", "full"] as const)("in the mode %s there's nothing but a wa
   await connectionIs("ready");
   expect(decaid.settings.service.state.gatewayMode).toBe("tracking");
   await machineIs("mock-de1");
+  expect(station.scale?.id).toBe("mock-scale");
 });
 
 test("says why it couldn't switch", async () => {
@@ -137,6 +139,7 @@ test("while Decaid is gone there are no devices, and it all comes back", async (
   await connectionIs("lost");
   expect(station.devices).toEqual([]);
   expect(station.machine).toBeUndefined();
+  expect(station.scale).toBeUndefined();
 
   mock = await MockDecaid.start({ port });
   decaid = simulate(mock, { model: "Bengle" });
@@ -153,7 +156,9 @@ test("a device or a state from a newer Decaid is still listed", async () => {
   }));
   start();
   await until(() => station.devices.length > 0);
-  expect(station.devices).toEqual([{ id: "x", name: "Kettle", type: "other", state: "disconnected" }]);
+  expect(station.devices).toEqual([
+    { id: "x", name: "Kettle", type: "other", state: "disconnected", isShotScale: false },
+  ]);
 });
 
 test("a page only redraws what changed", async () => {

@@ -4,8 +4,8 @@ title: The Station
 
 # The Station
 
-**What's built:** the connection, the list of devices, the machine, and [the transport](#the-transport). The scale comes next.
-No screen uses the Station yet.
+**What's built:** the connection, the list of devices, the machine, the scale, and [the transport](#the-transport). No screen
+uses the Station yet.
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -40,6 +40,11 @@ interface Machine {
   readonly profile: Profile | undefined;
   readonly starting: Starting;
   stop(): Promise<CommandResult>; // and sleep() and wake()
+}
+
+interface Scale {
+  readonly readings: ScaleReadings | undefined; // weight, flow and battery
+  tare(): Promise<CommandResult>;
 }
 ```
 
@@ -169,11 +174,15 @@ comes down to this:
 
 ```ts
 const answer = await transport.request("PUT /api/v1/machine/state/{newState}", { params: { newState } });
-const problem = whyNot(answer); // refused or unreachable
-if (problem) return problem;
+return whyNot(answer) ?? readings.confirm(({ state }) => isDone(state)); // whyNot: refused or unreachable
+```
+
+`confirm` is in `live.ts`, and every device uses it:
+
+```ts
 const before = received;
 try {
-  await until(() => count() > before && isDone(told.readings.state), { timeout: 5_000 });
+  await until(() => count() > before && isDone(store.latest), { timeout: 5_000 });
   return { type: "done" };
 } catch {
   return { type: "unconfirmed" };
@@ -243,11 +252,28 @@ flag such as `isStale` beside the last values would be easy to miss.
 The 3 seconds are a first guess too. The mock sends a message every half a second when idle, but we haven't measured a real
 machine.
 
+**A scale gets 6 seconds**, because it can be slow with nothing going on. Decaid itself waits up to 5 seconds before it takes
+some scales for gone, such as newer Acaias. With less, their weight could blink while they're only resting. When Decaid says
+that a scale is gone, its weight goes at once.
+
 When a device comes back it's a new one, and its capabilities are read again, as they may have changed. The Station is made
 once, before any screen, and passed down with Solid's context. Whoever made it closes it.
 
 There's no way to ask a device to read something again. Readings arrive by themselves, and what doesn't, such as
 capabilities, is read again on each connection.
+
+## The scale
+
+`station.scale` is **the one scale that Decaid uses for a shot**. Others can be connected too, such as one for weighing beans.
+They're only in `devices`, where `isShotScale` tells them apart.
+
+- **It can be connected and have no readings.** Decaid holds back an Acaia's weight until the scale has said which unit it's
+  in, for example.
+- **`flow` is mostly worked out by Decaid** from the weight, because few scales measure it.
+- **`battery` can be missing or old.** Not every scale says, and Decaid only asks an Acaia until it knows its unit, so after
+  that it depends on the scale. Don't rely on it for more than a hint.
+- **`tare` is done when the scale is within 1 g of 0.** Not exactly 0, because coffee may already be dripping in. Decaid tares
+  by itself when a shot starts, and has a setting that refuses it during one.
 
 ## Ritual needs Decaid's tracking mode
 
@@ -313,22 +339,25 @@ is added.
 
 ## Where the code is
 
-| File in `src/station/` | What it has                                                           |
-| ---------------------- | --------------------------------------------------------------------- |
-| `station.ts`           | `createStation`, the connection, and when to ask for the mode         |
-| `machine.ts`           | `createMachine`, one connected machine: its channels and its commands |
-| `machine-messages.ts`  | Turns Decaid's messages about the machine into our types              |
-| `machine-state.ts`     | What the machine is doing                                             |
-| `keep-asking.ts`       | Asks something until there's an answer                                |
-| `devices.ts`           | Turns Decaid's list of devices into ours, and `DeviceId`              |
-| `gateway-mode.ts`      | Asks Decaid for its mode                                              |
-| `command.ts`           | `CommandResult`                                                       |
+| File in `src/station/` | What it has                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `station.ts`           | `createStation`, the connection, and when to ask for the mode                                                   |
+| `machine.ts`           | `createMachine`, one connected machine: its channels and its commands                                           |
+| `machine-messages.ts`  | Turns Decaid's messages about the machine into our types                                                        |
+| `machine-state.ts`     | What the machine is doing                                                                                       |
+| `scale.ts`             | `createScale`, the scale under the cup                                                                          |
+| `live.ts`              | What a device keeps telling us: noticing that it has gone quiet, and waiting until a command is seen to be done |
+| `keep-asking.ts`       | Asks something until there's an answer                                                                          |
+| `devices.ts`           | Turns Decaid's list of devices into ours, and `DeviceId`                                                        |
+| `gateway-mode.ts`      | Asks Decaid for its mode                                                                                        |
+| `command.ts`           | `CommandResult`                                                                                                 |
 
-`createStation` keeps a few plain variables beside its signals, such as `current` beside `machine`. **Solid applies a change
+`createStation` keeps a few plain variables beside its signals, such as `received` beside `count` in
+`live.ts`. **Solid applies a change
 to a signal a moment later**, so code that sets one and reads it straight away still gets the old value. What the Station
 decides by has to be up to date at once.
 
-There are two kinds of test. `station.test.tsx` and `machine.test.tsx` use the mock, and show that it works with Decaid's
+There are two kinds of test. Those named after one file, such as `scale.test.ts`, use the mock, and show that it works with Decaid's
 real messages. In the `…-timing.test.ts` files the test gives every answer and message itself, with `ScriptedTransport` from
 `test/`. That's for what depends on when something comes, such as an old answer that arrives after a new one.
 

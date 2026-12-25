@@ -13,6 +13,8 @@ export interface Device {
   /** `other` is one that we don't know, from a newer Decaid. */
   readonly type: DeviceInfoType | "other";
   readonly state: DeviceInfoState;
+  /** Whether it's the one scale that Decaid uses for a shot. There can be others, such as one for weighing beans. */
+  readonly isShotScale: boolean;
 }
 
 // With a Record, it doesn't compile when Decaid gets a new one and it's missing here.
@@ -28,11 +30,12 @@ const STATES: Readonly<Record<DeviceInfoState, true>> = {
 /** The devices in a message, or `undefined` if it isn't about that: the same channel also has the answers to commands. */
 export function devicesIn(message: Message<"ws/v1/devices">): Device[] | undefined {
   if (!("devices" in message) || !Array.isArray(message.devices)) return undefined;
-  return message.devices.map(({ id, name, type, state }: DeviceInfo) => ({
+  return message.devices.map(({ id, name, type, state, connectionRole }: DeviceInfo) => ({
     id: id as DeviceId,
     name,
     type: isOneOf(TYPES, type) ? type : "other",
     // We can't use a device in a state that we don't know.
     state: isOneOf(STATES, state) ? state : "disconnected",
+    isShotScale: connectionRole === "primary",
   }));
 }
