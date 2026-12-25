@@ -32,6 +32,10 @@ consistently.
 
 To settle with @zach.
 
+- **A component test can't start the mock yet.** In Vitest's simulated browser, `ws` loads the version meant for browsers,
+  which has no server: "WebSocketServer is not a constructor". Pointing `ws` at `node_modules/ws/wrapper.mjs` in
+  `vite.config.ts` fixed it in a trial.
+
 ## Links
 
 - Requires: [R00012: Generated API types](R00012-6t-generated-api-types.md)

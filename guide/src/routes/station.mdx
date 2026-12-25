@@ -1,0 +1,246 @@
+---
+title: The Station
+---
+
+# The Station
+
+**This is a draft, and none of it is built.** It's here to be decided on. Each of the five decisions below has a
+recommendation, and the code was tried on Solid 2.0.6 against [the mock](/mock).
+
+The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
+and never to Decaid:
+
+```text
+Decaid  ⇄  transport  ⇄  Station (machine, scale, …)  →  screens
+           requests,      live values and commands
+           channels
+```
+
+- The **transport** knows Decaid's addresses and messages, and connects again when it has to.
+- The **Station** turns messages into values that screens can show, and commands into requests.
+- **Screens** read those values, and Solid updates them. They don't know that there's a network.
+
+## What a screen sees
+
+This is most of it:
+
+```ts
+interface Station {
+  readonly connection: Connection; // to Decaid itself
+  readonly machine: Machine | undefined; // undefined when there isn't one
+  readonly scale: Scale | undefined;
+}
+
+interface Machine {
+  readonly readings: Readings | undefined; // undefined when it's gone quiet
+  readonly starting: Starting;
+  stop(): Promise<CommandResult>;
+}
+```
+
+They look like plain fields, but each is a **getter**: a function that runs when you read the field. It reads a signal or a
+store, so using it in JSX is enough for the page to follow it.
+
+```tsx
+<Show when={station.machine} fallback={<p>No machine</p>}>
+  {(machine) => (
+    <Show when={machine().readings} fallback={<p>The machine isn't responding</p>}>
+      {(readings) => <p>{readings().pressure.toFixed(1)} bar</p>}
+    </Show>
+  )}
+</Show>
+```
+
+`readings` has names and types of our own, not Decaid's. In Decaid's API every field of a message may be missing, and the
+Station deals with that in one place, as each message arrives.
+
+## Decision 1: functions or classes
+
+Here's the same small device both ways.
+
+**A function that returns an object.** What it doesn't return is private, because nothing outside can reach it:
+
+```ts
+function createMachine(transport: Transport): Machine {
+  const [data, setData] = createStore<Readings>(NOTHING_YET);
+  const [isLive, setIsLive] = createSignal(false);
+
+  return {
+    get readings() {
+      return isLive() ? data : undefined;
+    },
+    stop: () => transport.stop(),
+  };
+}
+```
+
+**A class.** `#` makes a field private:
+
+```ts
+class DecaidMachine implements Machine {
+  readonly #transport: Transport;
+  readonly #data: Store<Readings>;
+  readonly #setData: StoreSetter<Readings>;
+  readonly #isLive: Accessor<boolean>;
+  readonly #setIsLive: Setter<boolean>;
+
+  constructor(transport: Transport) {
+    this.#transport = transport;
+    [this.#data, this.#setData] = createStore<Readings>(NOTHING_YET);
+    [this.#isLive, this.#setIsLive] = createSignal(false);
+  }
+
+  get readings() {
+    return this.#isLive() ? this.#data : undefined;
+  }
+  stop() {
+    return this.#transport.stop();
+  }
+}
+```
+
+A screen can't tell which it has: both passed the same test, unchanged.
+
+|                                         | Function                        | Class                                                    |
+| --------------------------------------- | ------------------------------- | -------------------------------------------------------- |
+| Signals and stores                      | As in every Solid example       | Each needs two fields, with their types written out      |
+| Our Solid lint rules                    | Pass                            | Warn about the constructor, so we'd have to turn one off |
+| Put in a store by mistake               | Works                           | Throws as soon as a `#private` field is read             |
+| Passing a method on, `onClick={m.stop}` | Works                           | Breaks: `this` is lost                                   |
+| Looks like                              | A closure, which is new to some | Classes in other languages                               |
+
+**Recommended: functions.** The mock keeps its classes: it has no signals, so none of this applies to it.
+
+Either way, **screens depend on the `interface`**, never on what's behind it. It's what a trait is in Rust. The fake Station
+for component tests is then another implementation of it. A fake can't stand in for a class with `#private` fields: that
+doesn't compile.
+
+## Decision 2: how a message becomes a value on screen
+
+A device's readings go in a **store**, and each message is merged into it:
+
+```ts
+setData((d) => {
+  reconcile(toReadings(message), "id")(d);
+});
+```
+
+`reconcile` changes only what's different, so only that part of the page updates. This is how often each part of a page
+updated for 100 messages in which only the pressure changed, counting the first time it was shown:
+
+| Kept in                         | Flow | Pressure | State |
+| ------------------------------- | ---- | -------- | ----- |
+| A signal with the whole message | 101  | 101      | 101   |
+| A store, copied field by field  | 1    | 101      | 101   |
+| **A store, with `reconcile`**   | 1    | 101      | 1     |
+
+It also removes what a new message leaves out, so an old value can't linger.
+
+A device itself is kept in a **signal**, because it's replaced as a whole.
+
+### What freezes live readings
+
+Two things make Solid hold back **every** later reading, with no error and no warning:
+
+- **Fetching something that depends on a live value.** Here, when the state changes, the pressure on screen stops too, until
+  the answer comes. Pressure readings that arrived meanwhile are never shown:
+
+  ```ts
+  const profile = createMemo(() => fetchProfile(station.machine?.readings?.state)); // don't
+  ```
+
+- **Changing a live value inside one of Solid's `action`s.** Nothing moves until the action has finished.
+
+Solid does this on purpose, so that a page never shows half of a change. It suits a web shop, but not a pressure gauge.
+
+**Recommended:** two rules, which the Station follows so that screens needn't think about them.
+
+1. Only a device's own messages change its readings.
+2. Fetching happens in the Station, which stores the answer once it has come. A screen never fetches.
+
+The samples for a chart are collected in the Station too, as messages arrive. A chart that's hidden for a moment then
+doesn't lose any.
+
+## Decision 3: commands
+
+Decaid answering "OK" only means that it passed the request on. A command is **done when the machine's own messages say so**:
+
+```ts
+async stop(): Promise<CommandResult> {
+  const answer = await transport.stop();
+  if (answer.type !== "ok") return answer;
+  try {
+    await until(() => !isMaking(data.state), { timeout: 5000 });
+    return { type: "done" };
+  } catch {
+    return { type: "unconfirmed" };
+  }
+}
+```
+
+`until` is Solid's own: it waits until something is true. Commands are ordinary `async` functions, not `action`s, and change
+no readings themselves, so readings keep moving while one is under way.
+
+What can go wrong is part of the type, much like a `Result` in Rust:
+
+```ts
+type CommandResult =
+  | { type: "done" }
+  | { type: "refused"; reason: string } // Decaid said no
+  | { type: "unreachable" } // no answer from Decaid
+  | { type: "unconfirmed" }; // Decaid said OK, but the machine didn't do it
+```
+
+**Recommended: return what can be expected to go wrong, and throw only for bugs.** TypeScript's types don't say what a
+function throws, so a screen could forget. There's no `#[must_use]` either, though: a screen can still ignore the result.
+A shared button that takes a command, and always shows when it failed, would cover most of that.
+
+### What can't be started from the screen
+
+On a machine with a group head controller, only someone at the machine can start it. That's a type as well, so a Start
+button for one doesn't compile:
+
+```ts
+type Starting = { type: "fromScreen"; start(what: Operation): Promise<CommandResult> } | { type: "atGroupHead" }; // "Tap the group head to start"
+```
+
+Stopping always works, so `stop` is on every machine.
+
+## Decision 4: when something goes away
+
+Three different things can go, and Decaid tells us in different ways:
+
+| What's gone            | How we know                                           | What a screen sees                  |
+| ---------------------- | ----------------------------------------------------- | ----------------------------------- |
+| Decaid itself          | The channels close                                    | `connection` is `lost`, no devices  |
+| The machine or a scale | Decaid's list of devices, `ws/v1/devices`             | `machine` or `scale` is `undefined` |
+| Only its messages      | Nothing comes for a while. Its channel **stays open** | `readings` is `undefined`           |
+
+The last one is the dangerous one: without a time limit, the last pressure stays on screen and looks live.
+
+**Recommended: `readings` is `undefined` once they're too old.** Then a screen that forgets about it doesn't compile. The
+alternative is to keep the last values and add a flag such as `isStale`, which is easy to miss.
+
+The limit would be 3 seconds. The mock sends one every half a second when idle. We haven't measured a real machine, so
+that has to be checked on one.
+
+When a device comes back it's a new one, and its capabilities are read again, as they may have changed. The Station is made
+once, before any screen, and passed down with Solid's context. Whoever made it closes it.
+
+**There'd be no `refresh()`.** The plan had one, to read a device again. Readings arrive by themselves, and what doesn't,
+such as capabilities, is read again on each connection.
+
+## Decision 5: who stops the shot
+
+On a DE1, Decaid can stop a shot at the target weight. It's a setting in Decaid, called the gateway mode:
+
+| Mode                    | Who stops a DE1 at the weight | During a shot, the tablet shows |
+| ----------------------- | ----------------------------- | ------------------------------- |
+| `disabled`, the default | Decaid                        | **Decaid's own screen**         |
+| `tracking`              | Decaid                        | Ritual                          |
+| `full`                  | Nothing in Decaid does        | Ritual                          |
+
+**Recommended: `tracking`.** Decaid keeps the job of stopping, and Ritual stays on screen. Decaid's own settings describe it as "Used by most skins", and `disabled` as "Legacy".
+
+It's the user's setting, and it applies to every skin, so Ritual wouldn't change it silently. If it's anything else, Ritual
+says what will happen, and offers to change it with one tap.

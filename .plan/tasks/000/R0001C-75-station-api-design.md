@@ -2,9 +2,10 @@
 id: R0001C
 title: Station API design
 kind: task
-status: todo
+status: in-progress
 parent: R0001B
 labels: [station, docs]
+started: 2026-12-25
 ---
 
 # R0001C: Station API design
