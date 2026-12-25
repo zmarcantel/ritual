@@ -4,7 +4,8 @@ title: The Station
 
 # The Station
 
-**It isn't built yet.** This is the design it will follow, tried on Solid 2.0.6 against [the mock](/mock).
+**Only [the transport](#the-transport) is built.** The rest is the design it will follow, tried on Solid 2.0.6 against
+[the mock](/mock).
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -234,3 +235,59 @@ type Connection =
 
 Decaid doesn't tell skins when the setting changes. So the Station asks when it connects, when Ritual comes back on screen,
 and now and then in between.
+
+## The transport
+
+It's in `src/decaid/`, and only the Station uses it:
+
+| File           | What it does                                                         |
+| -------------- | -------------------------------------------------------------------- |
+| `transport.ts` | `createTransport`, which has everything below                        |
+| `address.ts`   | Works out where Decaid is                                            |
+| `request.ts`   | One request, and what can become of it                               |
+| `channel.ts`   | One live channel, and connecting again                               |
+| `api.ts`       | The types that let you only ask for what [Decaid's API](/decaid) has |
+
+```ts
+const transport = createTransport(decaidAddress(location, import.meta.env.DEV));
+
+const answer = await transport.request("PUT /api/v1/machine/state/{newState}", { params: { newState: "idle" } });
+
+const channel = transport.subscribe("ws/v1/machine/snapshot", {
+  onMessage: (message) => {}, // has the type of that channel's messages
+  onOpen: () => {},
+  onClose: () => {},
+});
+```
+
+A route that doesn't exist, or one without its name or body, doesn't compile.
+
+### Where Decaid is
+
+An installed skin has a port of its own, and Decaid's API is always on port 8080 of the same tablet. In development it's the
+page's own address, because [the dev server passes requests on](/#connect-to-decaid).
+
+### Requests
+
+A request never throws for something that can go wrong. It's in the answer:
+
+| `type`        | What happened                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `ok`          | Decaid did it. `body` can be `undefined`, because Decaid sometimes leaves out what it documents |
+| `refused`     | Decaid said no, or failed. `reason` is in Decaid's words, so log it rather than show it         |
+| `unreachable` | No answer within 10 seconds, or the connection dropped. **Decaid may still have done it**       |
+| `unreadable`  | Decaid said yes, but not in JSON                                                                |
+
+It doesn't try again by itself: asking twice for a shot could start two.
+
+### Channels
+
+When a connection is lost, it tries again after 250 ms, then more slowly, and then every 5 seconds for as long as it takes.
+Once a connection has lasted 5 seconds, the next loss starts from 250 ms again. `onClose` is called once, not for every try.
+
+**A silent channel counts as connected.** That's normal while there's no machine, so noticing old readings is up to the
+Station. It also means that the transport can't tell when a connection has died without being closed, as can happen when a
+tablet loses its Wi-Fi.
+
+A message that isn't a JSON object is logged and skipped. Beyond that, a message's type says what Decaid **documents**, and
+nothing checks it.

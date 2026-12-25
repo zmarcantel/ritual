@@ -24,6 +24,7 @@ test, only what they share, and the ones for the whole skin.
 | `index.html`                    | The page. It loads `src/index.tsx`                                        |
 | `src/index.tsx`                 | Starts Solid, and puts `App` on the page                                  |
 | `src/App.tsx`                   | The top component                                                         |
+| `src/decaid/`                   | Talks to Decaid. See [The Station](/station#the-transport)                |
 | `src/public/`                   | Files copied into the build as they are                                   |
 | `src/public/skin-manifest.json` | The id, name and version Decaid shows for the skin                        |
 | `test/mock/`                    | A stand-in for Decaid. See [The mock Decaid](/mock)                       |
@@ -64,7 +65,8 @@ sync.
 
 **A `tsconfig.json` in four places.** The skin runs in a browser, and the build runs in Node, so each has its own rules in
 its own folder: using a Node API in `src/` is a type error. The one in `scripts/` also covers the mock and the settings in
-the root. The one in `test/e2e/` is for the end-to-end tests, which use both. The one in the root only points to the others.
+the root. The one in `test/` is for tests, including those in `src/`, which can use both. The one in the root only points to
+the others.
 
 **`index.html` is in the root**, and not in `src/`, because that's where Vite looks for it.
 

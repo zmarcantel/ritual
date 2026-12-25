@@ -1,0 +1,24 @@
+{
+  // The skin's tests, their setup, and the end-to-end tests. They run in Node, and test what runs in a browser, so they can
+  // use both. The mock isn't here, because nothing about it is for a browser: scripts/tsconfig.json covers it.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client", "@testing-library/jest-dom/vitest"],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "allowImportingTsExtensions": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "../node_modules/.cache/tsconfig.test.tsbuildinfo"
+  },
+  "include": ["*", "e2e", "../src/**/*.test.*"]
+}

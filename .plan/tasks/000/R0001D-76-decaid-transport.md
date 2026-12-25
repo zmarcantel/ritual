@@ -2,11 +2,13 @@
 id: R0001D
 title: Decaid transport
 kind: task
-status: todo
+status: done
 parent: R0001B
 labels: [station]
 requires:
   - R00012
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R0001D: Decaid transport
@@ -26,15 +28,14 @@ consistently.
   sends `{"status":"disconnected"}`. So we learn whether the machine is there from `ws/v1/devices`, and drop
   readings after 3 seconds without a new one. Check that limit on a real machine: idle readings can be 500 ms apart or more.
 - **An installed skin isn't on the API's port.** Decaid serves each skin from a port of its own, 24800 or above, and the
-  API is on 8080. An address like `/api/...` works in development, but would fail once installed. Suggested: the built
+  API is on 8080. An address like `/api/...` works in development, but would fail once installed. So the built
   skin uses the page's host with port 8080.
 - **A successful answer can be `null`, or have no body at all** though it says it's JSON, as with a 202.
 
-To settle with @zach.
+## Decided
 
-- **A component test can't start the mock yet.** In Vitest's simulated browser, `ws` loads the version meant for browsers,
-  which has no server: "WebSocketServer is not a constructor". Pointing `ws` at `node_modules/ws/wrapper.mjs` in
-  `vite.config.ts` fixed it in a trial.
+@zach, 2026-12-25: port 8080 of the page's own host, and after losing a connection, trying again quickly at first, then every
+5 seconds, for as long as it takes.
 
 ## Links
 

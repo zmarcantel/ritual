@@ -5,7 +5,7 @@ Ritual guides you through making one drink on a [Decent Espresso](https://decent
 It's a skin for [Decaid](https://github.com/decentespresso/decaid), the app that connects a tablet to the machine. A
 skin is a web page that Decaid shows full-screen, in place of its own screens.
 
-**It isn't usable yet.** So far there's the project's setup, the types for Decaid's API, and part of a stand-in for
+**It isn't usable yet.** So far there's the project's setup, the code that talks to Decaid, and part of a stand-in for
 Decaid to test against. [The plan](.plan/README.md) says what comes next.
 
 ## Work on it

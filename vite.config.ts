@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import solid from "@solidjs/vite-plugin";
 import { loadEnv, type ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
@@ -63,6 +64,8 @@ export default defineConfig(({ mode }) => {
       // Only here to stop a test that hangs. How long a test takes depends on the computer, so it's never a reason to fail.
       testTimeout: 5 * 60_000,
       hookTimeout: 5 * 60_000,
+      // The mock needs the real one. In a simulated browser, ws would load as a stub with no server.
+      alias: { ws: join(import.meta.dirname, "node_modules/ws/wrapper.mjs") },
       setupFiles: ["test/setup.ts"],
       include: ["{src,scripts,test}/**/*.test.{ts,tsx}"],
       // Only shows what a test printed if it failed, such as a random fault's seed.

@@ -29,6 +29,12 @@ connecting, when Ritual comes back on screen, and now and then in between.
 - In each of the other modes, the connection is `wrongMode`. Switching to tracking makes it `ready`, and so does changing it
   in Decaid.
 
+## To settle
+
+A connection can die without being closed, such as when a tablet loses its Wi-Fi. Its channel then looks silent for good,
+and the transport doesn't try again. Suggested: when the Station's regular question about the gateway mode gets no answer,
+every channel is connected again.
+
 ## Links
 
 - Requires: [R0001C: Station API design](R0001C-75-station-api-design.md),

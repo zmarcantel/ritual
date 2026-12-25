@@ -59,7 +59,8 @@ Start a new one for each test, so that nothing carries over. Always `await mock.
 and so fails the test. That includes a bad command sent on a channel just before it. It doesn't include a request that's
 still on its way, so `await` every request first.
 
-The first line makes the test run in Node instead of a simulated browser, which a server needs.
+The first line makes the test run in Node, which is quicker. Leave it out for a test that also needs a page: the mock works
+from the simulated browser too.
 
 ## Its clock
 
