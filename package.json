@@ -25,6 +25,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "e2e": "playwright test --config test/e2e",
     "e2e:watch": "playwright test --config test/e2e --ui",
+    "e2e:report": "playwright show-report build/playwright-report",
     "decaid:sync": "node scripts/decaid-sync.ts",
     "decaid:manual": "node scripts/decaid-manual.ts",
     "predev": "npm run decaid:sync",
