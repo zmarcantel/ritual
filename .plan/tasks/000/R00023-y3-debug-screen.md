@@ -2,12 +2,14 @@
 id: R00023
 title: Debug screen
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [station]
 requires:
   - R0001F
   - R00020
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R00023: Debug screen

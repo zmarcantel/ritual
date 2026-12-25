@@ -1,0 +1,116 @@
+// All of Ritual, against the mock.
+
+import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { MachineOptions } from "../test/mock/devices/machine.ts";
+import type { GatewayMode } from "../test/mock/devices/shots.ts";
+import { MockDecaid } from "../test/mock/server/server.ts";
+import { simulate } from "../test/mock/simulate.ts";
+import { reachOnPage, stopRitualsClock } from "../test/simulation.ts";
+import { App } from "./App.tsx";
+import { createTransport, type Transport } from "./decaid/transport.ts";
+import { StationContext } from "./station/context.ts";
+import { createStation, type Station } from "./station/station.ts";
+
+let mock: MockDecaid;
+let transport: Transport;
+let station: Station;
+beforeEach(async () => {
+  stopRitualsClock();
+  mock = await MockDecaid.start();
+});
+afterEach(async () => {
+  station.close();
+  transport.close();
+  await mock.close();
+  vi.useRealTimers();
+});
+
+function open(gatewayMode: GatewayMode, options?: MachineOptions) {
+  const decaid = simulate(mock, options);
+  decaid.settings.service.state.gatewayMode = gatewayMode;
+  transport = createTransport({ http: `http://${mock.host}`, ws: `ws://${mock.host}` });
+  station = createStation(transport);
+  render(() => (
+    <StationContext value={station}>
+      <App />
+    </StationContext>
+  ));
+  return decaid;
+}
+const button = (name: string) => screen.queryByRole("button", { name });
+const status = () => screen.queryByRole("status")?.textContent;
+const reachStatus = (text: string) => reachOnPage(mock, () => status() === text);
+
+test("a shot from the screen, which stops at its weight", async () => {
+  open("tracking");
+  expect(status()).toBe("Looking for Decaid…");
+  await reachStatus("Ready");
+  await reachOnPage(mock, () => button("Start espresso") !== null);
+  fireEvent.click(button("Start espresso")!);
+  await reachStatus("Espresso: pouring");
+  // While it's making something, all there is to do is stop it.
+  expect(button("Stop")).toBeEnabled();
+  expect(button("Start espresso")).toBeNull();
+  await reachStatus("Ready");
+  const weight = screen.getByText("Weight").nextElementSibling?.textContent;
+  expect(weight).toMatch(/^3\d\.\d g$/);
+  expect(button("Start espresso")).not.toBeNull();
+});
+
+test("with a group head controller there's no Start button, but there's a Stop button", async () => {
+  const decaid = open("tracking", { groupHeadController: true });
+  await reachStatus("Ready");
+  expect(screen.getByText("Tap the group head to start.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
+  decaid.machine.service.tapGroupHead("espresso");
+  await reachStatus("Espresso: pouring");
+  // A shot that nobody stops ends too, but much later than this.
+  fireEvent.click(button("Stop")!);
+  await reachOnPage(mock, () => status() !== "Espresso: pouring");
+  expect(decaid.scale.service.weight).toBeLessThan(10);
+  await reachStatus("Ready");
+});
+
+test("a sleeping machine can be woken, and nothing else", async () => {
+  open("tracking");
+  await reachStatus("Ready");
+  fireEvent.click(button("Sleep")!);
+  await reachStatus("Asleep");
+  expect(button("Stop")).toBeNull();
+  fireEvent.click(button("Wake")!);
+  await reachStatus("Ready");
+});
+
+test("the battery is hidden for a scale that doesn't say", async () => {
+  const decaid = open("tracking");
+  await reachOnPage(mock, () => screen.queryByText("Battery")?.nextElementSibling?.textContent === "100%");
+  decaid.scale.service.state.battery = null;
+  await reachOnPage(mock, () => screen.queryByText("Battery") === null);
+  expect(screen.getByText("Weight")).toBeVisible();
+});
+
+test.for([
+  ["disabled", /its own screen would cover Ritual/],
+  ["full", /wouldn't stop a shot/],
+] as const)("in the mode %s there's only a way out of it", async ([mode, why]) => {
+  const decaid = open(mode);
+  await reachOnPage(
+    mock,
+    () => screen.queryByRole("heading", { name: "Ritual needs Decaid's tracking mode" }) !== null,
+  );
+  expect(screen.getByText(why)).toBeVisible();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  fireEvent.click(button("Switch to tracking")!);
+  await reachStatus("Ready");
+  expect(decaid.settings.service.state.gatewayMode).toBe("tracking");
+});
+
+test("when the connection is lost, it says so instead of showing old readings", async () => {
+  open("tracking");
+  await reachStatus("Ready");
+  await mock.close();
+  await reachStatus("The connection to Decaid was lost. Trying again…");
+  expect(screen.queryByText("Weight")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});

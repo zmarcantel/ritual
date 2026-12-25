@@ -4,8 +4,8 @@ title: The Station
 
 # The Station
 
-**What's built:** the connection, the list of devices, the machine, the scale, and [the transport](#the-transport). No screen
-uses the Station yet.
+**What's built:** the connection, the list of devices, the machine, the scale, and [the transport](#the-transport). Only
+[the debug screen](/layout) uses it so far.
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -274,6 +274,20 @@ They're only in `devices`, where `isShotScale` tells them apart.
   that it depends on the scale. Don't rely on it for more than a hint.
 - **`tare` is done when the scale is within 1 g of 0.** Not exactly 0, because coffee may already be dripping in. Decaid tares
   by itself when a shot starts, and has a setting that refuses it during one.
+
+## Using it in a screen
+
+There's one Station, made in `src/index.tsx`. `StationContext` hands it to every component, without passing it down:
+
+```tsx
+const station = useStation();
+return <Show when={station.scale}>{(scale) => <p>{scale().readings?.weight} g</p>}</Show>;
+```
+
+- **Don't write `const { scale } = useStation()`.** In React that's fine, because the component runs again. Here it runs once,
+  so `scale` would stay what it was at the start.
+- **`scale` is a function inside `<Show>`**, so that each part of the page asks for the latest value itself.
+- **`CommandButton`** runs a command and says when it didn't work, so no failure goes unnoticed.
 
 ## Ritual needs Decaid's tracking mode
 

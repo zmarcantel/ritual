@@ -85,6 +85,7 @@ slow computer a test could run into one. `test/simulation.ts` has what's needed 
 ```ts
 beforeEach(() => stopRitualsClock()); // and vi.useRealTimers() afterwards
 await reach(mock, () => station.machine?.readings?.state.type === "ready"); // moves the mock on until it's true
+await reachOnPage(mock, () => screen.queryByText("Ready") !== null); // the same, for what the page shows
 const result = await whileMoving(mock, machine.stop()); // the same, until a promise is settled
 ```
 

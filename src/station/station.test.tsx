@@ -2,12 +2,14 @@
 
 import { render, screen } from "@solidjs/testing-library";
 import { For, until } from "solid-js";
-import { afterEach, beforeEach, expect, expectTypeOf, test } from "vitest";
+import { afterEach, beforeEach, expect, expectTypeOf, test, vi } from "vitest";
+import { RETRY_AFTER_MS } from "../decaid/channel.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
 import { disconnect, status, tampered } from "../../test/mock/faults/outcome.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
 import { millis } from "../../test/mock/server/units.ts";
 import { simulate } from "../../test/mock/simulate.ts";
+import { stopRitualsClock } from "../../test/simulation.ts";
 import type { Machine } from "./machine.ts";
 import { createStation, type Connection, type Station } from "./station.ts";
 
@@ -16,6 +18,7 @@ let decaid: ReturnType<typeof simulate>;
 let transport: Transport;
 let station: Station;
 beforeEach(async () => {
+  stopRitualsClock();
   mock = await MockDecaid.start();
   decaid = simulate(mock);
   decaid.settings.service.state.gatewayMode = "tracking";
@@ -25,6 +28,7 @@ afterEach(async () => {
   station.close();
   transport.close();
   await mock.close();
+  vi.useRealTimers();
 });
 
 const start = () => (station = createStation(transport));
@@ -33,6 +37,7 @@ const machineIs = (id: string) => until(() => station.machine?.id === id && stat
 const isKnown = (machine: Machine) => until(() => machine.capabilities);
 /** Lets the mock send what has changed. */
 const tick = () => mock.advance(millis(100));
+
 test("connects, and lists the devices", async () => {
   start();
   expect(station.connection).toEqual({ type: "connecting" });
@@ -144,6 +149,7 @@ test("while Decaid is gone there are no devices, and it all comes back", async (
   mock = await MockDecaid.start({ port });
   decaid = simulate(mock, { model: "Bengle" });
   decaid.settings.service.state.gatewayMode = "tracking";
+  await vi.advanceTimersByTimeAsync(RETRY_AFTER_MS[0]);
   await connectionIs("ready");
   const after = await machineIs("mock-bengle");
   expect(after).not.toBe(before);

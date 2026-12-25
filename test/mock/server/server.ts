@@ -82,6 +82,8 @@ export class MockDecaid {
     this.#server = createServer((request, response) => {
       this.#answer(request, response).catch((error: unknown) => this.#fail(error, response));
     });
+    // Otherwise Node hangs up after 5 seconds without a request. On a slow computer that could be just as a test sends one.
+    this.#server.keepAliveTimeout = 0;
     // Not even HTTP.
     this.#server.on("clientError", (error, socket) => this.#fail(error, socket));
     // Without this, ws would answer a bad request to connect by itself.

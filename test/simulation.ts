@@ -25,3 +25,12 @@ export async function whileMoving<T>(mock: MockDecaid, promise: Promise<T>): Pro
 
 /** Moves the simulation on until something is true, and returns it. */
 export const reach = <T>(mock: MockDecaid, isTrue: () => T) => whileMoving(mock, until(isTrue));
+
+/** Moves the simulation on until something is true of the page. `reach` can't see that: Solid only notices its own values. */
+export async function reachOnPage(mock: MockDecaid, isTrue: () => boolean): Promise<void> {
+  while (!isTrue()) {
+    mock.advance(millis(100));
+    // Lets the network have a turn.
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}

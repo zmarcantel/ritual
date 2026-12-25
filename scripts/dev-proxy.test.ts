@@ -12,6 +12,8 @@ import { WebSocket, WebSocketServer } from "ws";
 
 const root = join(import.meta.dirname, "..");
 const DEV_PAGE = "http://localhost:5173";
+/** Another address of the dev page, as when it's opened on a phone. */
+const PHONE_PAGE = "https://phone.example:5173";
 const PATHS = ["/api/v1/machine/state", "/ws/v1/machine/snapshot"] as const;
 
 /** What reached the stand-in for Decaid. */
@@ -32,6 +34,7 @@ beforeEach(async () => {
   onTestFinished(() => void decaid.close());
 
   vi.stubEnv("DECAID_URL", `http://127.0.0.1:${(decaid.address() as AddressInfo).port}`);
+  vi.stubEnv("DEV_ORIGIN", PHONE_PAGE);
   const server = await createDevServer({
     root,
     configFile: join(root, "vite.config.ts"),
@@ -61,6 +64,12 @@ async function ask(path: (typeof PATHS)[number], origin: string): Promise<void> 
 
 test.for(PATHS)("passes on what the dev page sends to %s, without its origin", async (path) => {
   await ask(path, DEV_PAGE);
+  expect(reached.map(({ url }) => url)).toEqual([path]);
+  expect(reached[0]?.headers).not.toHaveProperty("origin");
+});
+
+test.for(PATHS)("passes on what the dev page sends to %s from the address in DEV_ORIGIN", async (path) => {
+  await ask(path, PHONE_PAGE);
   expect(reached.map(({ url }) => url)).toEqual([path]);
   expect(reached[0]?.headers).not.toHaveProperty("origin");
 });

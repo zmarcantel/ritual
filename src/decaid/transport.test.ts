@@ -8,8 +8,9 @@ import { MockSensors } from "../../test/mock/devices/sensors.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
 import { celsius, seconds } from "../../test/mock/server/units.ts";
 import { simulate } from "../../test/mock/simulate.ts";
+import { stopRitualsClock } from "../../test/simulation.ts";
 import type { Route } from "./api.ts";
-import type { ChannelListener } from "./channel.ts";
+import { RETRY_AFTER_MS, type ChannelListener } from "./channel.ts";
 import { ANSWER_LIMIT_MS } from "./request.ts";
 import { createTransport, type Transport } from "./transport.ts";
 
@@ -17,6 +18,7 @@ let mock: MockDecaid;
 let decaid: ReturnType<typeof simulate>;
 let transport: Transport;
 beforeEach(async () => {
+  stopRitualsClock();
   mock = await MockDecaid.start();
   decaid = simulate(mock);
   transport = createTransport({ http: `http://${mock.host}`, ws: `ws://${mock.host}` });
@@ -24,6 +26,7 @@ beforeEach(async () => {
 afterEach(async () => {
   transport.close();
   await mock.close();
+  vi.useRealTimers();
 });
 
 const STATE = "GET /api/v1/machine/state";
@@ -93,8 +96,6 @@ function refused(code: number, reason: string) {
 }
 
 test("gives up on an answer that takes too long", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  onTestFinished(() => void vi.useRealTimers());
   const asked = new Promise<void>((resolve) => {
     decaid.machine.use(() => ({
       onReply() {
@@ -148,6 +149,7 @@ test("a channel survives Decaid going away and coming back", async () => {
   mock = await MockDecaid.start({ port });
   const { machine } = simulate(mock);
   machine.service.state.groupTemperature = celsius(50);
+  await vi.advanceTimersByTimeAsync(RETRY_AFTER_MS[0]);
   expect(await next()).toBe("open");
   expect(await next()).toBe(50);
 });
@@ -162,7 +164,10 @@ test("a channel waits for a Decaid that isn't there yet", async () => {
     globalThis.WebSocket = class extends RealSocket {
       constructor(url: string | URL) {
         super(url);
+        const wait = RETRY_AFTER_MS[tries];
         if (++tries === 3) resolve();
+        // Once the channel has noticed too, it's time for the next try.
+        this.addEventListener("close", () => setImmediate(() => void vi.advanceTimersByTimeAsync(wait ?? 5_000)));
       }
     };
   });

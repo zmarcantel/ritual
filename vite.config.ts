@@ -5,7 +5,6 @@ import { defineConfig } from "vitest/config";
 import { onlyTheSkin } from "./scripts/only-the-skin.ts";
 
 const DEV_PORT = 5173;
-const DEV_ORIGINS = new Set([`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`]);
 
 /**
  * Passes the dev page's requests on to Decaid, and nobody else's.
@@ -15,25 +14,29 @@ const DEV_ORIGINS = new Set([`http://localhost:${DEV_PORT}`, `http://127.0.0.1:$
  * dropped. `Referer` and `Sec-Fetch-*` must go through unchanged: Decaid uses them to refuse cross-site requests that
  * carry no `Origin`.
  */
-const forwardDevPageOnly: ProxyOptions["configure"] = (proxy) => {
-  proxy.on("proxyReq", (proxyRequest, request) => {
-    if (isForeign(request.headers.origin)) proxyRequest.destroy();
-    else proxyRequest.removeHeader("origin");
-  });
-  proxy.on("proxyReqWs", (proxyRequest, request) => {
-    if (isForeign(request.headers.origin)) proxyRequest.destroy();
-    else proxyRequest.removeHeader("origin");
-  });
-};
-
-function isForeign(origin: string | undefined): boolean {
-  return origin !== undefined && !DEV_ORIGINS.has(origin);
+function forwardOnlyFrom(devOrigins: ReadonlySet<string>): ProxyOptions["configure"] {
+  const isForeign = (origin: string | undefined) => origin !== undefined && !devOrigins.has(origin);
+  return (proxy) => {
+    proxy.on("proxyReq", (proxyRequest, request) => {
+      if (isForeign(request.headers.origin)) proxyRequest.destroy();
+      else proxyRequest.removeHeader("origin");
+    });
+    proxy.on("proxyReqWs", (proxyRequest, request) => {
+      if (isForeign(request.headers.origin)) proxyRequest.destroy();
+      else proxyRequest.removeHeader("origin");
+    });
+  };
 }
 
 export default defineConfig(({ mode }) => {
   // From the shell, or from .env.local.
-  const decaid = loadEnv(mode, import.meta.dirname, "DECAID_").DECAID_URL ?? "http://localhost:8080";
-  const proxy: ProxyOptions = { target: decaid, changeOrigin: true, configure: forwardDevPageOnly };
+  const env = loadEnv(mode, import.meta.dirname, ["DECAID_", "DEV_"]);
+  const decaid = env.DECAID_URL ?? "http://localhost:8080";
+  // Another address that the dev page is opened at, such as through Tailscale on a phone.
+  const devOrigin = env.DEV_ORIGIN ? new URL(env.DEV_ORIGIN) : undefined;
+  const devOrigins = new Set([`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`]);
+  if (devOrigin) devOrigins.add(devOrigin.origin);
+  const proxy: ProxyOptions = { target: decaid, changeOrigin: true, configure: forwardOnlyFrom(devOrigins) };
 
   return {
     plugins: [solid(), onlyTheSkin()],
@@ -48,8 +51,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: DEV_PORT,
-      // On another port the page would no longer be one of DEV_ORIGINS, so fail instead of moving.
+      // On another port the page would no longer be one of `devOrigins`, so fail instead of moving.
       strictPort: true,
+      allowedHosts: devOrigin ? [devOrigin.hostname] : [],
       proxy: {
         "/api": proxy,
         "/ws": { ...proxy, ws: true },
