@@ -24,13 +24,13 @@ requests and live channels, which a test starts and controls.
 **`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
 
 | File               | What it does                                                                    |
-| ------------------ | ------------------------------------------------------------------------------- |
+| ------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `machine.ts`       | `MockMachine`                                                                   |
 | `machine-state.ts` | The states that Decaid really has, and which of them are in each spec           |
 | `espresso.ts`      | How water goes through a puck of coffee, following a profile                    |
 | `scale.ts`         | `MockScale`                                                                     |
 | `sensors.ts`       | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far |
-| `workflow.ts`      | `MockWorkflow`                                                                  |
+| `workflow.ts`      | `MockWorkflow`                                                                  | What to make next: the profile, the target weight and so on. It passes them on to the machine, and announces changes on `ws/v1/app/events` |
 | `shots.ts`         | `MockShots`                                                                     |
 | `MockSettings`     | Decaid's settings, of which it only has the gateway mode                        |
 | `MockDevices`      | Decaid's list of devices. It keeps listing those that are gone, as Decaid does  |
@@ -134,8 +134,7 @@ Some things that may surprise you, all from Decaid's source:
 
 A Bengle has a group head controller by default, and a DE1 doesn't: `simulate(mock, { groupHeadController: true })`
 changes that. To swap the machine for another while the mock runs, use
-`machine.service.replaceWith({ model: "Bengle" })`. With a group head controller, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. We only know
-that for certain about espresso, and assume it for steam, hot water and flush.
+`machine.service.replaceWith({ model: "Bengle" })`. With a group head controller, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. [The Station](/station#what-cant-be-started-from-the-screen) says why.
 
 The simulation is simple. Water soaks the puck, pressure builds up, and coffee drips into the cup a moment later. The
 numbers are chosen to look right, not measured on a machine. Only how the group heats up follows recordings, of a DE1Pro. Asking for something that isn't simulated, such as

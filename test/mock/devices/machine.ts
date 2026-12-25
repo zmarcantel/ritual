@@ -193,7 +193,7 @@ export class MockMachine implements Service<R, C> {
       case "steam":
       case "hotWater":
       case "flush":
-        // Decaid's source only says this for certain about espresso.
+        // Decaid's notes only name espresso. That it's all four comes from Decent's older app, de1app.
         if (!this.groupHeadController) this.#start(wanted);
         return;
       default:

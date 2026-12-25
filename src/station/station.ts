@@ -1,9 +1,10 @@
 import { createSignal, createStore, reconcile } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
-import type { CommandResult } from "./command.ts";
+import { whyNot, type CommandResult } from "./command.ts";
 import { devicesIn, type Device } from "./devices.ts";
 import { askGatewayMode, type GatewayMode } from "./gateway-mode.ts";
-import { ASK_AGAIN_MS, createMachine, type Machine } from "./machine.ts";
+import { ASK_AGAIN_MS } from "./keep-asking.ts";
+import { createMachine, type Machine } from "./machine.ts";
 
 /** The connection to Decaid itself, not to the machine. */
 export type Connection =
@@ -64,8 +65,8 @@ export function createStation(transport: Transport): Station {
 
   async function switchToTracking(): Promise<CommandResult> {
     const answer = await transport.request("POST /api/v1/settings", { body: { gatewayMode: "tracking" } });
-    if (answer.type === "refused") return { type: "refused", reason: answer.reason };
-    if (answer.type === "unreachable") return { type: "unreachable" };
+    const problem = whyNot(answer);
+    if (problem) return problem;
     if (!isOpen) return { type: "unconfirmed" };
     return { type: (await askMode()) === "tracking" ? "done" : "unconfirmed" };
   }

@@ -1,17 +1,20 @@
 import { createHash } from "node:crypto";
 import type { WorkflowContext, WorkflowRequest } from "../../../.decaid/rest.ts";
 import { DEFAULT_PROFILE, type MockMachine } from "./machine.ts";
+import type { AppEventEnvelope } from "../../../.decaid/websocket-schemas.ts";
+import type { VirtualClock } from "../server/clock.ts";
 import type { Service } from "../server/service.ts";
 import { grams, mlPerSecond } from "../server/units.ts";
 
 type R = "GET /api/v1/workflow" | "PUT /api/v1/workflow";
+type C = "ws/v1/app/events";
 type Workflow = Omit<Required<WorkflowRequest>, "machine" | "profileHash">;
 
 /** Below this, Decaid takes steam to be off. */
 const LEAST_STEAM_TEMPERATURE = 135;
 
 /** What Decaid is set to make next: the profile, the dose, the target weight and so on. It passes it on to the machine. */
-export class MockWorkflow implements Service<R, never> {
+export class MockWorkflow implements Service<R, C> {
   readonly state: { current: Workflow } = {
     current: {
       name: "Workflow",
@@ -23,25 +26,41 @@ export class MockWorkflow implements Service<R, never> {
       rinseData: { targetTemperature: 90, duration: 10, flow: 6 },
     },
   };
-  readonly channels = {};
+  /** Decaid announces all sorts of things on this channel. The mock only announces changes to the workflow. */
+  readonly channels: Service<R, C>["channels"] = {
+    "ws/v1/app/events": { greet: () => this.#announce("workflow.snapshot") },
+  };
+  readonly #clock: VirtualClock;
   readonly #machine: MockMachine;
+  #revision = 0;
+  #announced = 0;
 
-  constructor(machine: MockMachine) {
+  constructor(clock: VirtualClock, machine: MockMachine) {
+    this.#clock = clock;
     this.#machine = machine;
     this.#applyToMachine();
   }
 
-  readonly routes: Service<R, never>["routes"] = {
+  readonly routes: Service<R, C>["routes"] = {
     "GET /api/v1/workflow": () => ({ status: 200, body: this.#body }),
-    "PUT /api/v1/workflow": ({ body }) => {
+    "PUT /api/v1/workflow": ({ body }, publish) => {
       // `machine` is only for shots that are saved.
       const { machine: _, ...patch } = body;
       const merged = merge(this.state.current, patch) as Workflow;
       this.state.current = { ...merged, context: withoutNulls(merged.context) };
       this.#applyToMachine();
+      this.#revision++;
+      publish("ws/v1/app/events", this.#announce("workflow.updated"));
       return { status: 200, body: this.#body };
     },
   };
+
+  #announce(event: "workflow.snapshot" | "workflow.updated"): AppEventEnvelope {
+    const data = { revision: this.#revision, workflow: { ...this.#body } };
+    // A UUID, because Decaid's are, but the same ones each time.
+    const id = `00000000-0000-4000-8000-${String(++this.#announced).padStart(12, "0")}`;
+    return { version: 1, id, event, timestamp: this.#clock.timestamp, data };
+  }
 
   get #body(): WorkflowRequest {
     const { current } = this.state;

@@ -4,8 +4,8 @@ title: The Station
 
 # The Station
 
-**What's built:** the connection, the list of devices, the machine's capabilities, and [the transport](#the-transport). The
-rest of this page is the design for what comes next: readings, commands and the scale. No screen uses the Station yet.
+**What's built:** the connection, the list of devices, the machine, and [the transport](#the-transport). The scale comes next.
+No screen uses the Station yet.
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -35,8 +35,11 @@ interface Station {
 interface Machine {
   readonly capabilities: ReadonlySet<Capability> | undefined; // undefined until it has said
   readonly readings: Readings | undefined; // undefined when it's gone quiet
+  readonly water: Water | undefined;
+  readonly shotSettings: ShotSettings | undefined;
+  readonly profile: Profile | undefined;
   readonly starting: Starting;
-  stop(): Promise<CommandResult>;
+  stop(): Promise<CommandResult>; // and sleep() and wake()
 }
 ```
 
@@ -54,11 +57,35 @@ store, so using it in JSX is enough for the page to follow it.
 ```
 
 `readings` has names and types of our own, not Decaid's. In Decaid's API every field of a message may be missing, and the
-Station deals with that in one place, as each message arrives.
+Station deals with that in one place, `machine-messages.ts`, as each message arrives. A message that isn't complete is
+skipped, and logged if it's about the readings.
+
+### What the machine is doing
+
+Decaid has a state and a substate, both of them text. Ours is one type, like an enum in Rust whose variants have fields:
+
+```ts
+type MachineState =
+  | { type: "sleeping" }
+  | { type: "heating" }
+  | { type: "ready" }
+  | { type: "espresso" | "steam" | "hotWater" | "flush"; phase: Phase }
+  | { type: "needsWater" }
+  | { type: "error"; reason: string }
+  | { type: "busy"; task: string }; // anything else, such as descaling
+```
+
+Decaid says that a machine that's heating is `idle`. `toState` in `machine-state.ts` sorts that out, so nothing else has to
+know.
+
+### The profile
+
+There's no way to ask the machine which profile it has. But Decaid gives it the one in its **workflow**, which is what it's set
+to make next, and announces every change of that on `ws/v1/app/events`. So `profile` is what Decaid has given the machine.
 
 ## A device is a function, not a class
 
-Here's a small device. `createMachine` returns an object, and what isn't in that object is private, because nothing
+Here's `createMachine`, much shortened. It returns an object, and what isn't in that object is private, because nothing
 outside can reach it:
 
 ```ts
@@ -137,20 +164,27 @@ doesn't lose any.
 ## Commands
 
 A command is done **when the machine's own messages say so**. Decaid answering "OK" only means that it passed the request on.
-So `await machine.stop()` finishes once the machine has stopped:
+So `await machine.stop()` finishes once the machine has stopped. Every command goes through `request` in `machine.ts`, which
+comes down to this:
 
 ```ts
-async stop(): Promise<CommandResult> {
-  const answer = await transport.stop();
-  if (answer.type !== "ok") return answer;
-  try {
-    await until(() => !isMaking(data.state), { timeout: 5000 });
-    return { type: "done" };
-  } catch {
-    return { type: "unconfirmed" };
-  }
+const answer = await transport.request("PUT /api/v1/machine/state/{newState}", { params: { newState } });
+const problem = whyNot(answer); // refused or unreachable
+if (problem) return problem;
+const before = received;
+try {
+  await until(() => count() > before && isDone(told.readings.state), { timeout: 5_000 });
+  return { type: "done" };
+} catch {
+  return { type: "unconfirmed" };
 }
 ```
+
+It only believes readings that arrive **after** Decaid's answer. Otherwise, stopping a shot that has only just started would
+be `done` at once, because the last reading still says that nothing is being made.
+
+`stop` is done when the water has stopped, which is a little before the machine is `ready` again. It asks for the same state as
+`wake`, so it also wakes a machine that's asleep.
 
 `until` is Solid's own: it waits until something is true. Commands are ordinary `async` functions, not `action`s, and change
 no readings themselves, so readings keep moving while one is under way.
@@ -174,14 +208,22 @@ happened. The limit is a first guess, to be tuned on a real machine.
 
 ### What can't be started from the screen
 
-On a machine with a group head controller, only someone at the machine can start it. That's a type as well, so a Start
-button for one doesn't compile:
+On a machine with a group head controller, only someone at the machine can start it, by tapping the group head. It's a safety
+rule (UL) that the machine itself enforces: when an app asks it to start, it only gets ready, and waits for the tap. That's a
+type as well, so a Start button for one doesn't compile:
 
 ```ts
 type Starting = { type: "fromScreen"; start(what: Operation): Promise<CommandResult> } | { type: "atGroupHead" }; // "Tap the group head to start"
 ```
 
-Stopping always works, so `stop` is on every machine.
+It's one answer for the whole machine, and the same for espresso, steam, hot water and flush. Decaid's
+[notes on the DE1](https://github.com/decentespresso/decaid/blob/main/doc/device-notes/de1.md) only name espresso. Decent's
+older app [asks for a tap for all four](https://github.com/decentespresso/de1app/blob/main/de1plus/machine.tcl). We haven't
+tried it on a machine.
+
+Until the machine has said whether it has a controller, it's `atGroupHead`. A Start button that does nothing would be worse.
+
+Stopping, sleeping and waking always work, so those are on every machine.
 
 ## When something goes away
 
@@ -271,21 +313,24 @@ is added.
 
 ## Where the code is
 
-| File in `src/station/` | What it has                                                   |
-| ---------------------- | ------------------------------------------------------------- |
-| `station.ts`           | `createStation`, the connection, and when to ask for the mode |
-| `machine.ts`           | `createMachine`, one connected machine                        |
-| `devices.ts`           | Turns Decaid's list of devices into ours, and `DeviceId`      |
-| `gateway-mode.ts`      | Asks Decaid for its mode                                      |
-| `command.ts`           | `CommandResult`                                               |
+| File in `src/station/` | What it has                                                           |
+| ---------------------- | --------------------------------------------------------------------- |
+| `station.ts`           | `createStation`, the connection, and when to ask for the mode         |
+| `machine.ts`           | `createMachine`, one connected machine: its channels and its commands |
+| `machine-messages.ts`  | Turns Decaid's messages about the machine into our types              |
+| `machine-state.ts`     | What the machine is doing                                             |
+| `keep-asking.ts`       | Asks something until there's an answer                                |
+| `devices.ts`           | Turns Decaid's list of devices into ours, and `DeviceId`              |
+| `gateway-mode.ts`      | Asks Decaid for its mode                                              |
+| `command.ts`           | `CommandResult`                                                       |
 
 `createStation` keeps a few plain variables beside its signals, such as `current` beside `machine`. **Solid applies a change
 to a signal a moment later**, so code that sets one and reads it straight away still gets the old value. What the Station
 decides by has to be up to date at once.
 
-There are two kinds of test. `station.test.tsx` uses the mock, and shows that it works with Decaid's real messages. In
-`station-timing.test.ts` the test gives every answer itself, for what depends on when an answer comes, such as an old one that
-arrives after a new one.
+There are two kinds of test. `station.test.tsx` and `machine.test.tsx` use the mock, and show that it works with Decaid's
+real messages. In the `…-timing.test.ts` files the test gives every answer and message itself, with `ScriptedTransport` from
+`test/`. That's for what depends on when something comes, such as an old answer that arrives after a new one.
 
 ## The transport
 
