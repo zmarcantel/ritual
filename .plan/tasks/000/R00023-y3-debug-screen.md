@@ -17,16 +17,14 @@ to start and stop a shot. Not designed, and not kept once the real screens exist
 
 Start only shows on a machine that can be started remotely. Stop always shows.
 
+In any gateway mode but `tracking`, another screen takes the place of everything. It says that Ritual needs tracking mode and
+that the setting applies to every skin, and has a "Switch to tracking" button. This one is kept, and gets its look in v0.2.0.
+
 ## Done when
 
-On the mock, the screen shows live readings and runs a shot that stops at weight. With a group head controller there's
-no Start button.
-
-## From the audits
-
-Stopping at weight on a DE1 needs Decaid's `tracking` gateway mode, which isn't the default
-([R00017](R00017-3l-simulated-machine.md)). Suggested: check the mode on connecting, and ask before changing the user's
-setting. Say so when a shot won't stop by weight. To settle with @zach.
+- On the mock, the screen shows live readings and runs a shot that stops at weight. With a group head controller there's
+  no Start button.
+- In `disabled` and `full` there's only the screen about the mode, and its button leads to the debug screen.
 
 ## Links
 

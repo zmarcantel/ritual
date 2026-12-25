@@ -2,10 +2,11 @@
 id: R0001C
 title: Station API design
 kind: task
-status: in-progress
+status: done
 parent: R0001B
 labels: [station, docs]
 started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R0001C: Station API design
@@ -43,3 +44,15 @@ Tried by the Solid audit on 2.0.6. We haven't repeated these yet.
 - **A class with `#private` fields can't be faked** by an object of the same shape, which the fake Station
   ([R00022](R00022-t5-fake-station-for-component-tests.md)) needs, unless the screens depend on an `interface`.
 - **Who owns the Station**, and closes its connections, has to be decided too.
+
+## Outcome
+
+Settled with @zach on 2026-12-25. The guide's page on the Station has the whole design.
+
+- Devices are functions that return an object, behind an `interface`.
+- Readings are in a store, changed only by a device's own messages. Screens never fetch.
+- A command is done when the machine's messages say so, and returns what went wrong.
+- Readings are `undefined` after 3 seconds without a message.
+- Ritual only works in `tracking` mode. Otherwise a screen offers to switch to it. `full` can't pass for `tracking`: Decaid
+  doesn't stop at the weight, or follow and save the shot.
+- No `refresh()`: readings arrive by themselves, and the rest is read again on each connection.

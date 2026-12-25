@@ -23,8 +23,8 @@ consistently.
 
 - **When the machine disconnects, its channels stay open and go silent.** Decaid attaches them to the next machine. A
   closed channel means that Decaid itself is gone. Old readings would look live. The scale is different: its channel
-  sends `{"status":"disconnected"}`. Suggested: learn whether the machine is there from `ws/v1/devices`, and treat
-  readings as stale after a time limit. Idle readings can be 500 ms apart or more.
+  sends `{"status":"disconnected"}`. So we learn whether the machine is there from `ws/v1/devices`, and drop
+  readings after 3 seconds without a new one. Check that limit on a real machine: idle readings can be 500 ms apart or more.
 - **An installed skin isn't on the API's port.** Decaid serves each skin from a port of its own, 24800 or above, and the
   API is on 8080. An address like `/api/...` works in development, but would fail once installed. Suggested: the built
   skin uses the page's host with port 8080.

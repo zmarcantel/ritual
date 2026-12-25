@@ -37,7 +37,7 @@ export default defineConfig({
               items: [
                 { title: "How Solid works", link: "/solid" },
                 { title: "Decaid's API", link: "/decaid" },
-                { title: "The Station (draft)", link: "/station" },
+                { title: "The Station", link: "/station" },
                 { title: "Screens and sizes", link: "/screens" },
                 { title: "Testing", link: "/testing" },
                 { title: "The mock Decaid", link: "/mock" },

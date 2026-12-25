@@ -4,8 +4,7 @@ title: The Station
 
 # The Station
 
-**This is a draft, and none of it is built.** It's here to be decided on. Each of the five decisions below has a
-recommendation, and the code was tried on Solid 2.0.6 against [the mock](/mock).
+**It isn't built yet.** This is the design it will follow, tried on Solid 2.0.6 against [the mock](/mock).
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -54,11 +53,10 @@ store, so using it in JSX is enough for the page to follow it.
 `readings` has names and types of our own, not Decaid's. In Decaid's API every field of a message may be missing, and the
 Station deals with that in one place, as each message arrives.
 
-## Decision 1: functions or classes
+## A device is a function, not a class
 
-Here's the same small device both ways.
-
-**A function that returns an object.** What it doesn't return is private, because nothing outside can reach it:
+Here's a small device. `createMachine` returns an object, and what isn't in that object is private, because nothing
+outside can reach it:
 
 ```ts
 function createMachine(transport: Transport): Machine {
@@ -74,48 +72,20 @@ function createMachine(transport: Transport): Machine {
 }
 ```
 
-**A class.** `#` makes a field private:
+In many languages this would be a class with private fields. We tried one, and it behaved the same, but:
 
-```ts
-class DecaidMachine implements Machine {
-  readonly #transport: Transport;
-  readonly #data: Store<Readings>;
-  readonly #setData: StoreSetter<Readings>;
-  readonly #isLive: Accessor<boolean>;
-  readonly #setIsLive: Setter<boolean>;
+- Solid's own functions, such as `createSignal`, work like this, so anyone who knows Solid expects it.
+- Each signal or store would need two private fields, with their types written out.
+- Our Solid lint rules don't understand signals that are set up in a constructor.
+- A class with `#private` fields throws if it's put in a store by mistake, and its methods stop working when they're passed
+  on, as in `onClick={m.stop}`.
 
-  constructor(transport: Transport) {
-    this.#transport = transport;
-    [this.#data, this.#setData] = createStore<Readings>(NOTHING_YET);
-    [this.#isLive, this.#setIsLive] = createSignal(false);
-  }
+The mock does use classes. It has no signals, so none of this applies to it.
 
-  get readings() {
-    return this.#isLive() ? this.#data : undefined;
-  }
-  stop() {
-    return this.#transport.stop();
-  }
-}
-```
+**Screens depend on the `interface`**, never on what's behind it. It's what a trait is in Rust, and `createMachine` is like a
+function that returns `impl Machine`. The fake Station for component tests is another implementation of it.
 
-A screen can't tell which it has: both passed the same test, unchanged.
-
-|                                         | Function                        | Class                                                    |
-| --------------------------------------- | ------------------------------- | -------------------------------------------------------- |
-| Signals and stores                      | As in every Solid example       | Each needs two fields, with their types written out      |
-| Our Solid lint rules                    | Pass                            | Warn about the constructor, so we'd have to turn one off |
-| Put in a store by mistake               | Works                           | Throws as soon as a `#private` field is read             |
-| Passing a method on, `onClick={m.stop}` | Works                           | Breaks: `this` is lost                                   |
-| Looks like                              | A closure, which is new to some | Classes in other languages                               |
-
-**Recommended: functions.** The mock keeps its classes: it has no signals, so none of this applies to it.
-
-Either way, **screens depend on the `interface`**, never on what's behind it. It's what a trait is in Rust. The fake Station
-for component tests is then another implementation of it. A fake can't stand in for a class with `#private` fields: that
-doesn't compile.
-
-## Decision 2: how a message becomes a value on screen
+## How a message becomes a value on screen
 
 A device's readings go in a **store**, and each message is merged into it:
 
@@ -153,17 +123,18 @@ Two things make Solid hold back **every** later reading, with no error and no wa
 
 Solid does this on purpose, so that a page never shows half of a change. It suits a web shop, but not a pressure gauge.
 
-**Recommended:** two rules, which the Station follows so that screens needn't think about them.
+So there are two rules:
 
-1. Only a device's own messages change its readings.
-2. Fetching happens in the Station, which stores the answer once it has come. A screen never fetches.
+1. **Only a device's own messages change its readings.**
+2. **A screen never fetches.** The Station does, and stores the answer once it has come.
 
 The samples for a chart are collected in the Station too, as messages arrive. A chart that's hidden for a moment then
 doesn't lose any.
 
-## Decision 3: commands
+## Commands
 
-Decaid answering "OK" only means that it passed the request on. A command is **done when the machine's own messages say so**:
+A command is done **when the machine's own messages say so**. Decaid answering "OK" only means that it passed the request on.
+So `await machine.stop()` finishes once the machine has stopped:
 
 ```ts
 async stop(): Promise<CommandResult> {
@@ -191,9 +162,12 @@ type CommandResult =
   | { type: "unconfirmed" }; // Decaid said OK, but the machine didn't do it
 ```
 
-**Recommended: return what can be expected to go wrong, and throw only for bugs.** TypeScript's types don't say what a
-function throws, so a screen could forget. There's no `#[must_use]` either, though: a screen can still ignore the result.
-A shared button that takes a command, and always shows when it failed, would cover most of that.
+We return what can be expected to go wrong, and throw only for bugs, because TypeScript's types don't say what a function
+throws. There's no `#[must_use]` either, though, so a screen can still ignore the result. Use the shared button for
+commands, once it exists: it takes a command, and always shows when it failed.
+
+`unconfirmed` can be a false alarm, if a slow machine does it just after the time limit. The readings still show what really
+happened. The limit is a first guess, to be tuned on a real machine.
 
 ### What can't be started from the screen
 
@@ -206,7 +180,7 @@ type Starting = { type: "fromScreen"; start(what: Operation): Promise<CommandRes
 
 Stopping always works, so `stop` is on every machine.
 
-## Decision 4: when something goes away
+## When something goes away
 
 Three different things can go, and Decaid tells us in different ways:
 
@@ -218,29 +192,45 @@ Three different things can go, and Decaid tells us in different ways:
 
 The last one is the dangerous one: without a time limit, the last pressure stays on screen and looks live.
 
-**Recommended: `readings` is `undefined` once they're too old.** Then a screen that forgets about it doesn't compile. The
-alternative is to keep the last values and add a flag such as `isStale`, which is easy to miss.
+So `readings` becomes `undefined` after 3 seconds without a message, and a screen that forgets about that doesn't compile. A
+flag such as `isStale` beside the last values would be easy to miss.
 
-The limit would be 3 seconds. The mock sends one every half a second when idle. We haven't measured a real machine, so
-that has to be checked on one.
+The 3 seconds are a first guess too. The mock sends a message every half a second when idle, but we haven't measured a real
+machine.
 
 When a device comes back it's a new one, and its capabilities are read again, as they may have changed. The Station is made
 once, before any screen, and passed down with Solid's context. Whoever made it closes it.
 
-**There'd be no `refresh()`.** The plan had one, to read a device again. Readings arrive by themselves, and what doesn't,
-such as capabilities, is read again on each connection.
+There's no way to ask a device to read something again. Readings arrive by themselves, and what doesn't, such as
+capabilities, is read again on each connection.
 
-## Decision 5: who stops the shot
+## Ritual needs Decaid's tracking mode
 
-On a DE1, Decaid can stop a shot at the target weight. It's a setting in Decaid, called the gateway mode:
+Decaid has a setting for how much it leaves to a skin, called the gateway mode. Ritual only works in one of the three:
 
-| Mode                    | Who stops a DE1 at the weight | During a shot, the tablet shows |
-| ----------------------- | ----------------------------- | ------------------------------- |
-| `disabled`, the default | Decaid                        | **Decaid's own screen**         |
-| `tracking`              | Decaid                        | Ritual                          |
-| `full`                  | Nothing in Decaid does        | Ritual                          |
+| Mode                    | During a shot on a DE1                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| **`tracking`**          | Decaid follows the shot, stops it at the target weight and saves it. Ritual stays on screen |
+| `disabled`, the default | The same, but **Decaid's own screen** covers Ritual                                         |
+| `full`                  | Decaid leaves everything to the skin. It **doesn't stop at the weight**, or save the shot   |
 
-**Recommended: `tracking`.** Decaid keeps the job of stopping, and Ritual stays on screen. Decaid's own settings describe it as "Used by most skins", and `disabled` as "Legacy".
+In `full`, Decaid also doesn't stop hot water at a weight, and sends no shot progress. Treating it like `tracking` would let
+a shot run on past its target.
 
-It's the user's setting, and it applies to every skin, so Ritual wouldn't change it silently. If it's anything else, Ritual
-says what will happen, and offers to change it with one tap.
+So in either of the others, one screen takes the place of all of Ritual. It says that Ritual needs tracking mode, and has a
+**Switch to tracking** button. The setting applies to every skin, so the screen says that too, and Ritual never changes it
+without being asked. Decaid's own settings describe `tracking` as "Used by most skins".
+
+The mode is part of the connection. Until that's `ready`, `machine` and `scale` are `undefined`, so no other screen can work
+by accident:
+
+```ts
+type Connection =
+  | { type: "connecting" }
+  | { type: "lost" }
+  | { type: "wrongMode"; mode: "disabled" | "full"; switchToTracking(): Promise<CommandResult> }
+  | { type: "ready" };
+```
+
+Decaid doesn't tell skins when the setting changes. So the Station asks when it connects, when Ritual comes back on screen,
+and now and then in between.
