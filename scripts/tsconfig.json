@@ -1,0 +1,25 @@
+{
+  // The build's own code, and the mock Decaid, which run in Node.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "lib": ["ESNext"],
+    "types": ["node"],
+
+    // Node runs these files directly by stripping their types, so they can only use syntax that can be stripped.
+    "erasableSyntaxOnly": true,
+    // An import of a type has to say so, or Node looks for it when it runs, and fails.
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "../node_modules/.cache/tsconfig.scripts.tsbuildinfo"
+  },
+  "include": ["../*.config.ts", ".", "../test/mock", "../test/tags.d.ts"]
+}

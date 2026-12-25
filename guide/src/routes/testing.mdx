@@ -17,7 +17,7 @@ what broke.
 
 ## Component and logic tests
 
-`npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/`, `scripts/` and `mock/`, with [Vitest](https://vitest.dev). Components are
+`npm test` runs every `*.test.ts` and `*.test.tsx` file in `src/`, `scripts/` and `test/`, with [Vitest](https://vitest.dev). Components are
 rendered into a simulated browser, so there's no real one and no server.
 
 `src/example.test.tsx` is a small test to copy from.
@@ -89,17 +89,17 @@ test("keeps up with real time", { tags: "long" }, async () => { … });
 
 `npm test` and `npm run check` leave them out. `npm run test:long` runs only those, and CI runs both.
 
-The classes of test are listed in `vite.config.ts` and `test-tags.d.ts`. Using one that isn't there doesn't compile.
+The classes of test are listed in `vite.config.ts` and `test/tags.d.ts`. Using one that isn't there doesn't compile.
 
 ### Solid's warnings fail the test
 
 In development, Solid warns about likely mistakes, such as a value on screen that will never update. Lint doesn't find
-them all, and a warning in the console is easy to miss, so `src/test-setup.ts` makes a test fail if there was one. The
+them all, and a warning in the console is easy to miss, so `test/setup.ts` makes a test fail if there was one. The
 message says what's wrong, and in which component.
 
 ### Cleaning up
 
-`src/test-setup.ts` removes what each test rendered. Without it, one test's components would still be on the page, and
+`test/setup.ts` removes what each test rendered. Without it, one test's components would still be on the page, and
 still running, in the next.
 
 ### If something is odd
@@ -109,8 +109,8 @@ that makes no sense, it's worth suspecting.
 
 ## End-to-end tests
 
-`npm run e2e` builds the skin, serves it, and runs every `*.spec.ts` file in `e2e/` with
-[Playwright](https://playwright.dev). Each test runs once for each screen in `playwright.config.ts`, with touch.
+`npm run e2e` builds the skin, serves it, and runs every `*.spec.ts` file in `test/e2e/` with
+[Playwright](https://playwright.dev). Each test runs once for each screen in `playwright.config.ts` there, with touch.
 
 They aren't part of `npm run check`, because they need browsers to be installed.
 
@@ -133,7 +133,7 @@ To run the tests for one screen, use `npm run e2e -- --project=ipad-mini`.
 
 ### When one fails
 
-Playwright saves a screenshot, and a recording of each step. Open them with `npx playwright show-report`. To watch a
+Playwright saves a screenshot, and a recording of each step. Open them with `npx playwright show-report build/playwright-report`. To watch a
 test as it runs, use `npm run e2e:watch`.
 
 ### Testing a skin served somewhere else

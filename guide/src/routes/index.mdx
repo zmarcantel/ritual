@@ -34,7 +34,7 @@ Open [http://localhost:5173](http://localhost:5173). The page reloads as you edi
 | `npm run typecheck`     | Checks the types                                                        |
 | `npm run decaid:sync`   | Downloads Decaid's API specs. Runs by itself when it's needed           |
 | `npm run decaid:manual` | Lists what someone has to check on a real device before a release       |
-| `npm run build`         | Checks the types, builds the skin into `dist/`, and zips it             |
+| `npm run build`         | Checks the types, builds the skin into `build/`, and zips it            |
 | `npm run guide`         | Serves this guide at port 5174                                          |
 | `npm run guide:check`   | Checks the types in this guide's own code                               |
 | `npm run guide:build`   | Builds this guide into `guide/dist/client/`                             |
@@ -67,7 +67,7 @@ rules are in `vite.config.ts`.
 
 ## Install it in Decaid
 
-`npm run build` writes `release/ritual-v<version>.zip`. In Decaid, open **Launcher → Skins**, then the cogwheel menu,
+`npm run build` writes `build/ritual-v<version>.zip`. In Decaid, open **Launcher → Skins**, then the cogwheel menu,
 then **Install skin → ZIP file**.
 
-The version is in both `package.json` and `public/skin-manifest.json`, and the build fails if they differ.
+The version is in both `package.json` and `src/public/skin-manifest.json`, and the build fails if they differ.

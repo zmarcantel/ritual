@@ -13,7 +13,7 @@ requires:
 
 # R00045: Report the spec deviations to Decaid
 
-The mock lists every way we know of that Decaid differs from its specs, in `mock/deviations.ts`. Decaid's developers don't
+The mock lists every way we know of that Decaid differs from its specs, in `test/mock/faults/deviations.ts`. Decaid's developers don't
 know about them yet: each is still `unreported`. They'd fix either the spec or Decaid, and we could then delete ours.
 
 ## Scope

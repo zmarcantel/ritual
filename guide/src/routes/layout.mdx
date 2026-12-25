@@ -4,43 +4,69 @@ title: How the project is laid out
 
 # How the project is laid out
 
-| Path                         | What's in it                                                   |
-| ---------------------------- | -------------------------------------------------------------- |
-| `index.html`                 | The page. It loads `src/index.tsx`                             |
-| `src/index.tsx`              | Starts Solid, and puts `App` on the page                       |
-| `src/App.tsx`                | The top component                                              |
-| `src/*.test.tsx`             | Tests, next to what they test                                  |
-| `src/test-setup.ts`          | Runs before each test file                                     |
-| `public/`                    | Files copied into the build as they are                        |
-| `public/skin-manifest.json`  | The id, name and version Decaid shows for the skin             |
-| `scripts/zip.ts`             | Packages the build as the zip Decaid installs                  |
-| `decaid.lock.json`           | The Decaid release Ritual is built against                     |
-| `scripts/decaid-sync.ts`     | Downloads that release's API specs into `.decaid/`             |
-| `mock/`                      | A stand-in for Decaid, for tests. See [The mock Decaid](/mock) |
-| `scripts/never-ship-mock.ts` | Fails the build if the mock would be in the skin               |
-| `vite.config.ts`             | The dev server, its proxy to Decaid, the build, and the tests  |
-| `test-tags.d.ts`             | The classes of test, such as `long`                            |
-| `e2e/`                       | End-to-end tests                                               |
-| `playwright.config.ts`       | How the end-to-end tests run                                   |
-| `oxlint.config.ts`           | The lint rules                                                 |
-| `.prettierrc.json`           | The formatting settings                                        |
-| `guide/`                     | This guide                                                     |
-| `.plan/`                     | What's being built and why, one file per task                  |
+Four folders are written by hand, and one is made from them:
 
-`.decaid/`, `dist/`, `release/` and `node_modules/` are generated, and never committed.
+| Folder     | What's in it                                                                       |
+| ---------- | ---------------------------------------------------------------------------------- |
+| `src/`     | The skin: everything that ends up on the tablet, apart from `index.html`           |
+| `test/`    | What only tests use: the mock Decaid, the browser tests, and their setup           |
+| `scripts/` | What the `npm run` commands do                                                     |
+| `guide/`   | This guide                                                                         |
+| `build/`   | Everything the commands make. It's never committed, and you can delete it any time |
+
+A test for one file is next to that file, wherever it is, such as `src/example.test.tsx`. So `test/` doesn't have every
+test, only what they share, and the ones for the whole skin.
+
+## Where to find things
+
+| Path                            | What's in it                                                              |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| `index.html`                    | The page. It loads `src/index.tsx`                                        |
+| `src/index.tsx`                 | Starts Solid, and puts `App` on the page                                  |
+| `src/App.tsx`                   | The top component                                                         |
+| `src/public/`                   | Files copied into the build as they are                                   |
+| `src/public/skin-manifest.json` | The id, name and version Decaid shows for the skin                        |
+| `test/mock/`                    | A stand-in for Decaid. See [The mock Decaid](/mock)                       |
+| `test/e2e/`                     | End-to-end tests, and `playwright.config.ts`, which says how they run     |
+| `test/setup.ts`                 | Runs before each test file                                                |
+| `test/tags.d.ts`                | The classes of test, such as `long`                                       |
+| `scripts/zip.ts`                | Packages the build as the zip Decaid installs                             |
+| `scripts/decaid-sync.ts`        | Downloads the API specs of the pinned Decaid into `.decaid/`              |
+| `scripts/decaid-manual.ts`      | Lists what someone has to check on a real device                          |
+| `scripts/only-the-skin.ts`      | Fails the build if anything but the skin would be in it, such as the mock |
+| `decaid.lock.json`              | The Decaid release Ritual is built against                                |
+| `vite.config.ts`                | The dev server, its proxy to Decaid, the build, and the tests             |
+| `oxlint.config.ts`              | The lint rules                                                            |
+| `.prettierrc.json`              | The formatting settings                                                   |
+| `.plan/`                        | What's being built and why, one file per task                             |
+
+These are made for you, and never committed:
+
+| Path                                              | What makes it                               |
+| ------------------------------------------------- | ------------------------------------------- |
+| `build/skin/`                                     | `npm run build`: the skin, ready to serve   |
+| `build/ritual-v<version>.zip`                     | `npm run build`: the same, ready to install |
+| `build/test-results/`, `build/playwright-report/` | `npm run e2e`                               |
+| `.decaid/`                                        | `npm run decaid:sync`                       |
+| `node_modules/`                                   | `npm install`                               |
+
+`.decaid/` isn't in `build/` because the code imports its types, so deleting it would break the type check until the next
+sync.
 
 ## From source to tablet
 
 1. Solid's compiler turns the JSX in `src/` into code that updates the page directly.
-2. Vite bundles that into `dist/`, with `index.html` and everything from `public/`.
-3. `scripts/zip.ts` packages `dist/` as `release/ritual-v<version>.zip`.
+2. Vite bundles that into `build/skin/`, with `index.html` and everything from `src/public/`.
+3. `scripts/zip.ts` packages `build/skin/` as `build/ritual-v<version>.zip`.
 4. Decaid unpacks the zip and serves it to the tablet.
 
 ## Decisions that may surprise you
 
-**Four `tsconfig` files.** The skin runs in a browser, and the build runs in Node. `tsconfig.app.json` covers the skin and
-`tsconfig.node.json` covers the build, so using a Node API in the skin is a type error. `tsconfig.e2e.json` covers the
-end-to-end tests, which use both. `tsconfig.json` only points to the others.
+**A `tsconfig.json` in four places.** The skin runs in a browser, and the build runs in Node, so each has its own rules in
+its own folder: using a Node API in `src/` is a type error. The one in `scripts/` also covers the mock and the settings in
+the root. The one in `test/e2e/` is for the end-to-end tests, which use both. The one in the root only points to the others.
+
+**`index.html` is in the root**, and not in `src/`, because that's where Vite looks for it.
 
 **The build targets Chrome 91 and iPadOS 16.7.** Those are the oldest browsers it has to run in: Decaid's documentation
 mentions a Teclast tablet with a browser that old, and Decaid itself needs iPadOS 16.7. Newer JavaScript syntax is

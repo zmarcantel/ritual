@@ -9,7 +9,7 @@ export default defineConfig({
   categories: { correctness: "error" },
   // Some rules need to know types, such as which calls return a promise. oxlint-tsgolint works those out.
   options: { typeAware: true },
-  ignorePatterns: ["dist", "release", "guide/dist"],
+  ignorePatterns: ["build", "guide/dist"],
   settings: solid.settings,
   rules: {
     // Solid's own rules for version 2. They catch React habits, such as destructuring props.
@@ -27,12 +27,16 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { patterns: [{ group: ["**/mock/**"], message: "The mock is only for tests, and must never ship." }] },
+          {
+            patterns: [
+              { group: ["**/test/**", "**/scripts/**"], message: "This isn't part of the skin, and must never ship." },
+            ],
+          },
         ],
       },
     },
     {
-      files: ["**/*.test.{ts,tsx}", "e2e/**"],
+      files: ["**/*.test.{ts,tsx}", "test/e2e/**"],
       rules: {
         "typescript/no-explicit-any": "off",
         "typescript/ban-ts-comment": "off",

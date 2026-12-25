@@ -1,7 +1,7 @@
 import solid from "@solidjs/vite-plugin";
 import { loadEnv, type ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
-import { neverShipMock } from "./scripts/never-ship-mock.ts";
+import { onlyTheSkin } from "./scripts/only-the-skin.ts";
 
 const DEV_PORT = 5173;
 const DEV_ORIGINS = new Set([`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`]);
@@ -35,10 +35,12 @@ export default defineConfig(({ mode }) => {
   const proxy: ProxyOptions = { target: decaid, changeOrigin: true, configure: forwardDevPageOnly };
 
   return {
-    plugins: [solid(), neverShipMock()],
+    plugins: [solid(), onlyTheSkin()],
     // Relative asset paths, so the build doesn't depend on where it's served from.
     base: "./",
+    publicDir: "src/public",
     build: {
+      outDir: "build/skin",
       // The oldest browsers Ritual has to run in: a Teclast tablet with WebView 91, which Decaid's docs mention, and the
       // oldest iPadOS that Decaid supports. This converts newer syntax for them, but doesn't add missing browser APIs.
       target: ["chrome91", "ios16.7"],
@@ -61,8 +63,8 @@ export default defineConfig(({ mode }) => {
       // Only here to stop a test that hangs. How long a test takes depends on the computer, so it's never a reason to fail.
       testTimeout: 5 * 60_000,
       hookTimeout: 5 * 60_000,
-      setupFiles: ["src/test-setup.ts"],
-      include: ["{src,scripts,mock}/**/*.test.{ts,tsx}"],
+      setupFiles: ["test/setup.ts"],
+      include: ["{src,scripts,test}/**/*.test.{ts,tsx}"],
       // Only shows what a test printed if it failed, such as a random fault's seed.
       silent: "passed-only",
       tags: [

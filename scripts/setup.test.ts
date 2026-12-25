@@ -14,13 +14,16 @@ const configFile = join(root, "vite.config.ts");
 const readJson = async (path: string) => JSON.parse(await readFile(join(root, path), "utf8"));
 
 test("the skin has the same version everywhere", async () => {
-  const [{ version }, manifest] = await Promise.all([readJson("package.json"), readJson("public/skin-manifest.json")]);
+  const [{ version }, manifest] = await Promise.all([
+    readJson("package.json"),
+    readJson("src/public/skin-manifest.json"),
+  ]);
   expect(manifest.version).toBe(version);
 });
 
-test("the build refuses the mock, supports old tablets, and works from any address", async () => {
+test("the build refuses anything but the skin, supports old tablets, and works from any address", async () => {
   const config = await resolveConfig({ root, configFile, logLevel: "silent" }, "build");
-  expect(config.plugins.map(({ name }) => name)).toContain("never-ship-mock");
+  expect(config.plugins.map(({ name }) => name)).toContain("only-the-skin");
   expect(config.build.target).toEqual(["chrome91", "ios16.7"]);
   expect(config.base).toBe("./");
 });
@@ -32,7 +35,7 @@ async function list(...options: string[]): Promise<{ file: string }[]> {
 }
 
 test("every test file runs", async () => {
-  const files = globSync("**/*.test.{ts,tsx}", { cwd: root, exclude: ["node_modules", "guide", "dist", "release"] });
+  const files = globSync("**/*.test.{ts,tsx}", { cwd: root, exclude: ["node_modules", "guide", "build"] });
   const found = (await list("--filesOnly")).map(({ file }) => relative(root, file));
   expect(found.sort()).toEqual(files.sort());
 });

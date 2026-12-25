@@ -18,6 +18,15 @@ npm run dev    # shows the skin at http://localhost:5173, with or without a Deca
 npm run check  # everything a commit has to pass
 ```
 
+| Folder     | What's in it                                                       |
+| ---------- | ------------------------------------------------------------------ |
+| `src/`     | The skin itself                                                    |
+| `test/`    | The mock Decaid in `test/mock/`, and browser tests in `test/e2e/`  |
+| `scripts/` | What the `npm run` commands do                                     |
+| `guide/`   | The developer guide                                                |
+| `build/`   | Everything the commands make, such as the zip. Safe to delete      |
+| `.plan/`   | What's being built, and why                                        |
+
 - [Getting started](guide/src/routes/index.mdx) has every command, and how to connect to a Decaid.
 - [How the project is laid out](guide/src/routes/layout.mdx) says what each file is for.
 - [Contributing](CONTRIBUTING.md) covers the plan, commits and releases.

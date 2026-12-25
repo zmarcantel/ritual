@@ -3,8 +3,8 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import * as known from "../mock/deviations.ts";
-import { checklist, dueChecks } from "../mock/recheck.ts";
+import * as known from "../test/mock/faults/deviations.ts";
+import { checklist, dueChecks } from "../test/mock/faults/recheck.ts";
 import type { DecaidLock } from "./decaid/sync.ts";
 
 const lock: DecaidLock = JSON.parse(await readFile(join(import.meta.dirname, "..", "decaid.lock.json"), "utf8"));

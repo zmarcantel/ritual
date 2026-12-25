@@ -5,5 +5,5 @@
 *.md
 
 package-lock.json
-dist/
-release/
+/build/
+/guide/dist/

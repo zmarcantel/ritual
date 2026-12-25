@@ -1,12 +1,8 @@
 node_modules/
 
-# Built output: the skin, and the zip Decaid installs
-dist/
-release/
-
-# What end-to-end tests leave behind
-test-results/
-playwright-report/
+# Everything made here: the built skin, the zip Decaid installs, and what end-to-end tests leave behind
+/build/
+/guide/dist/
 
 # The pinned Decaid API specs and the types made from them, never committed
 .decaid/

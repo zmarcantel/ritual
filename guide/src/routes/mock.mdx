@@ -4,33 +4,44 @@ title: The mock Decaid
 
 # The mock Decaid
 
-`mock/` is a stand-in for Decaid, so that tests need neither a machine nor Decaid. It's a real server, with the same
+`test/mock/` is a stand-in for Decaid, so that tests need neither a machine nor Decaid. It's a real server, with the same
 requests and live channels, which a test starts and controls.
 
-So far it's only the core: the server, its clock, and the checks. It has no machine or scale of its own yet. Those are
-R00017 and R00018 in the plan.
+`simulate.ts` is the place to start: `simulate` adds all that a shot needs. The rest is in three folders.
 
-| File               | What it does                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| `server.ts`        | `MockDecaid`: listens, passes requests to services, and sends live data             |
-| `service.ts`       | The types for a service, one simulated part of Decaid                               |
-| `clock.ts`         | `VirtualClock`: the mock's time                                                     |
-| `spec.ts`          | `Spec`: checks what's sent and received against Decaid's API files                  |
-| `fault.ts`         | `Fault`, and the ways to combine them                                               |
-| `deviation.ts`     | What a deviation is, and how the mock applies them                                  |
-| `deviations.ts`    | Every way we know of that Decaid differs from its specs                             |
-| `recheck.ts`       | How we'd notice that Decaid no longer deviates                                      |
-| `outcome.ts`       | What a fault can ask for: a changed message, a dropped connection and so on         |
-| `units.ts`         | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
-| `simulate.ts`      | `simulate`, which adds all that a shot needs                                        |
-| `machine.ts`       | `MockMachine`                                                                       |
-| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec               |
-| `espresso.ts`      | How water goes through a puck of coffee, following a profile                        |
-| `scale.ts`         | `MockScale`                                                                         |
-| `workflow.ts`      | `MockWorkflow`                                                                      |
-| `shots.ts`         | `MockShots`                                                                         |
-| `sensors.ts`       | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far     |
-| `client.ts`        | What the mock's own tests use to talk to it                                         |
+**`server/`** is the mock itself, and knows nothing about coffee:
+
+| File         | What it does                                                                        |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data             |
+| `service.ts` | The types for a service, one simulated part of Decaid                               |
+| `clock.ts`   | `VirtualClock`: the mock's time                                                     |
+| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files                  |
+| `units.ts`   | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
+| `text.ts`    | Reads a WebSocket message as text                                                   |
+| `client.ts`  | What the mock's own tests use to talk to it                                         |
+
+**`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
+
+| File               | What it does                                                                    |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `machine.ts`       | `MockMachine`                                                                   |
+| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec           |
+| `espresso.ts`      | How water goes through a puck of coffee, following a profile                    |
+| `scale.ts`         | `MockScale`                                                                     |
+| `sensors.ts`       | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far |
+| `workflow.ts`      | `MockWorkflow`                                                                  |
+| `shots.ts`         | `MockShots`                                                                     |
+
+**`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
+
+| File            | What it does                                                                |
+| --------------- | --------------------------------------------------------------------------- |
+| `fault.ts`      | `Fault`, and the ways to combine them                                       |
+| `outcome.ts`    | What a fault can ask for: a changed message, a dropped connection and so on |
+| `deviation.ts`  | What a deviation is, and how the mock applies them                          |
+| `deviations.ts` | Every way we know of that Decaid differs from its specs                     |
+| `recheck.ts`    | How we'd notice that Decaid no longer deviates                              |
 
 ## Using it in a test
 
@@ -370,8 +381,9 @@ Tests run as if the computer were in Adelaide. On one that's in UTC, as CI is, a
 
 The mock must never end up in the skin. Two things stop it:
 
-1. Lint refuses an import from `mock/` anywhere in `src/`, except in tests.
-2. `scripts/never-ship-mock.ts` makes the build fail if anything from `mock/` is part of the skin, however it got there.
+1. Lint refuses an import from `test/` or `scripts/` anywhere in `src/`, except in tests.
+2. `scripts/only-the-skin.ts` makes the build fail if the skin uses a file from anywhere but `src/`, `.decaid/` and
+   `node_modules/`, however it got there. It lists what's allowed, so a folder that's moved or added later is refused too.
 
 ## Not there yet
 
