@@ -23,7 +23,9 @@ After a stop, Decaid keeps following the shot until the weight settles, for at m
 This is from reading the source, in 0.9.5 and on its main branch on 2026-12-25, and our mock does the same. It hasn't been
 seen on a real Decaid.
 
-## Suggested, to settle with @zach
+## How
+
+Agreed with @zach on 2026-12-25. We can't control the group head, so there we do what we can.
 
 - **Wait for Decaid, not for a fixed time.** `ws/v1/machine/shotState` says `stopping`, `finished` and `idle`, so the Station
   can tell when the last shot is done.
