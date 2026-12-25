@@ -5,7 +5,9 @@ kind: task
 status: todo
 parent: R0001B
 labels: [station]
-requires: [R0001C, R0001D]
+requires:
+  - R0001C
+  - R0001D
 ---
 
 # R0001E: Station, connection and capabilities

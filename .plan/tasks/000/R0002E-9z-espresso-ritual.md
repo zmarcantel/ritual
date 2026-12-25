@@ -4,7 +4,9 @@ title: Espresso ritual
 kind: task
 status: todo
 parent: R00003
-requires: [R0002C, R0003E]
+requires:
+  - R0002C
+  - R0003E
 ---
 
 # R0002E: Espresso ritual

@@ -4,7 +4,8 @@ title: Steam, hot water and flush
 kind: task
 status: todo
 parent: R00004
-requires: [R0003E]
+requires:
+  - R0003E
 ---
 
 # R00030: Steam, hot water and flush

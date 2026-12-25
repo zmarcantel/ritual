@@ -5,7 +5,8 @@ kind: task
 status: todo
 parent: R00014
 labels: [mock, testing]
-requires: [R00015]
+requires:
+  - R00015
 ---
 
 # R0001A: Recorded fixtures

@@ -5,7 +5,8 @@ kind: task
 status: todo
 parent: R00002
 labels: [design]
-requires: [R00026]
+requires:
+  - R00026
 ---
 
 # R0002A: Layout shell

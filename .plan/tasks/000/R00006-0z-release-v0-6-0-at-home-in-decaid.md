@@ -3,7 +3,8 @@ id: R00006
 title: "Release: v0.6.0 (At home in Decaid)"
 kind: milestone
 status: todo
-requires: [R00005]
+requires:
+  - R00005
 ---
 
 # R00006: Release: v0.6.0 (At home in Decaid)

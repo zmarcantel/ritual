@@ -5,7 +5,10 @@ kind: task
 status: todo
 parent: R00001
 labels: [testing, ci, decaid]
-requires: [R00023, R00010, R0000D]
+requires:
+  - R00023
+  - R00010
+  - R0000D
 ---
 
 # R00025: Smoke tests against real Decaid

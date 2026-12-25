@@ -6,7 +6,9 @@ status: done
 parent: R00014
 labels: [mock, decaid]
 assignees: [zach]
-requires: [R0003C, R00043]
+requires:
+  - R0003C
+  - R00043
 started: 2026-12-24
 finished: 2026-12-24
 ---

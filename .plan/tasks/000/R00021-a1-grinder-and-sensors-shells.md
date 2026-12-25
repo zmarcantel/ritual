@@ -5,7 +5,9 @@ kind: task
 status: todo
 parent: R0001B
 labels: [station]
-requires: [R0001E, R0003F]
+requires:
+  - R0001E
+  - R0003F
 ---
 
 # R00021: Grinder and sensors shells

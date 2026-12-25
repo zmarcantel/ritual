@@ -5,7 +5,8 @@ kind: task
 status: todo
 parent: R0001B
 labels: [station]
-requires: [R0001E]
+requires:
+  - R0001E
 ---
 
 # R00020: Scale

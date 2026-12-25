@@ -5,7 +5,8 @@ kind: task
 status: done
 parent: R00008
 labels: [infra, testing]
-requires: [R00009]
+requires:
+  - R00009
 finished: 2026-12-23
 ---
 

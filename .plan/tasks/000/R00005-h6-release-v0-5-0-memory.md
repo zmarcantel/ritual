@@ -3,7 +3,8 @@ id: R00005
 title: "Release: v0.5.0 (Memory)"
 kind: milestone
 status: todo
-requires: [R00004]
+requires:
+  - R00004
 ---
 
 # R00005: Release: v0.5.0 (Memory)

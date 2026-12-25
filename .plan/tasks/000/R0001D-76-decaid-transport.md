@@ -5,7 +5,8 @@ kind: task
 status: todo
 parent: R0001B
 labels: [station]
-requires: [R00012]
+requires:
+  - R00012
 ---
 
 # R0001D: Decaid transport

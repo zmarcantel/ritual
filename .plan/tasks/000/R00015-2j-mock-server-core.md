@@ -5,7 +5,8 @@ kind: task
 status: done
 parent: R00014
 labels: [mock]
-requires: [R00012]
+requires:
+  - R00012
 started: 2026-12-23
 finished: 2026-12-23
 ---

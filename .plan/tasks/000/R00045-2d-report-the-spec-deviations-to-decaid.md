@@ -5,7 +5,10 @@ kind: task
 status: todo
 parent: R0000F
 labels: [decaid]
-requires: [R00044, R00017, R00018]
+requires:
+  - R00044
+  - R00017
+  - R00018
 ---
 
 # R00045: Report the spec deviations to Decaid

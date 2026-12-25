@@ -5,7 +5,8 @@ kind: task
 status: done
 parent: R0000F
 labels: [decaid]
-requires: [R00011]
+requires:
+  - R00011
 finished: 2026-12-23
 ---
 

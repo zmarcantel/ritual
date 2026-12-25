@@ -5,7 +5,8 @@ kind: task
 status: todo
 parent: R00003
 labels: [design]
-requires: [R0001F]
+requires:
+  - R0001F
 ---
 
 # R0003E: The next thing to do

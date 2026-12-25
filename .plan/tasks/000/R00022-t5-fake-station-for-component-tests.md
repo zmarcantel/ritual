@@ -5,7 +5,9 @@ kind: task
 status: todo
 parent: R0001B
 labels: [station, testing]
-requires: [R0001F, R00020]
+requires:
+  - R0001F
+  - R00020
 ---
 
 # R00022: Fake Station for component tests

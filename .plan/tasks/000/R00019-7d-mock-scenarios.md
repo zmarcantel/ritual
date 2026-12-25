@@ -5,7 +5,10 @@ kind: task
 status: todo
 parent: R00014
 labels: [mock, testing]
-requires: [R00017, R00018, R0003C]
+requires:
+  - R00017
+  - R00018
+  - R0003C
 ---
 
 # R00019: Mock scenarios

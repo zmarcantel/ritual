@@ -5,7 +5,9 @@ kind: task
 status: todo
 parent: R00001
 labels: [station]
-requires: [R0001F, R00020]
+requires:
+  - R0001F
+  - R00020
 ---
 
 # R00023: Debug screen

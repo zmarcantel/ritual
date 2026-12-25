@@ -3,7 +3,8 @@ id: R00007
 title: "Release: v1.0.0"
 kind: milestone
 status: todo
-requires: [R00006]
+requires:
+  - R00006
 ---
 
 # R00007: Release: v1.0.0

@@ -5,7 +5,10 @@ kind: task
 status: done
 parent: R00008
 labels: [infra, ci]
-requires: [R0000A, R0000B, R0000C]
+requires:
+  - R0000A
+  - R0000B
+  - R0000C
 started: 2026-12-23
 finished: 2026-12-23
 ---

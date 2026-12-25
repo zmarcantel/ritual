@@ -3,7 +3,8 @@ id: R00004
 title: "Release: v0.4.0 (Milk and water)"
 kind: milestone
 status: todo
-requires: [R00003]
+requires:
+  - R00003
 ---
 
 # R00004: Release: v0.4.0 (Milk and water)

@@ -3,7 +3,8 @@ id: R00002
 title: "Release: v0.2.0 (The look)"
 kind: milestone
 status: todo
-requires: [R00001]
+requires:
+  - R00001
 ---
 
 # R00002: Release: v0.2.0 (The look)

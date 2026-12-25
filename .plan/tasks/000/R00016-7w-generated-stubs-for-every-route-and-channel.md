@@ -5,7 +5,8 @@ kind: task
 status: todo
 parent: R00014
 labels: [mock]
-requires: [R00015]
+requires:
+  - R00015
 ---
 
 # R00016: Generated stubs for every route and channel

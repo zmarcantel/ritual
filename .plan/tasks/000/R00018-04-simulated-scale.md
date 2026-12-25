@@ -5,7 +5,9 @@ kind: task
 status: todo
 parent: R00014
 labels: [mock]
-requires: [R00015, R00044]
+requires:
+  - R00015
+  - R00044
 ---
 
 # R00018: Simulated scale

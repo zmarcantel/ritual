@@ -5,7 +5,8 @@ kind: task
 status: done
 parent: R00001
 labels: [docs]
-requires: [R00009]
+requires:
+  - R00009
 started: 2026-12-23
 finished: 2026-12-23
 ---

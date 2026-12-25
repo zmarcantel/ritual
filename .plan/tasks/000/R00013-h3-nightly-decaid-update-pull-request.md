@@ -5,7 +5,9 @@ kind: task
 status: todo
 parent: R0000F
 labels: [decaid, ci]
-requires: [R00011, R0000D]
+requires:
+  - R00011
+  - R0000D
 ---
 
 # R00013: Nightly Decaid update pull request
