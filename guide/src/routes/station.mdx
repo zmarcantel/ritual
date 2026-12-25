@@ -4,8 +4,8 @@ title: The Station
 
 # The Station
 
-**Only [the transport](#the-transport) is built.** The rest is the design it will follow, tried on Solid 2.0.6 against
-[the mock](/mock).
+**What's built:** the connection, the list of devices, the machine's capabilities, and [the transport](#the-transport). The
+rest of this page is the design for what comes next: readings, commands and the scale. No screen uses the Station yet.
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -27,11 +27,13 @@ This is most of it:
 ```ts
 interface Station {
   readonly connection: Connection; // to Decaid itself
+  readonly devices: readonly Device[]; // all that Decaid knows, there or not
   readonly machine: Machine | undefined; // undefined when there isn't one
   readonly scale: Scale | undefined;
 }
 
 interface Machine {
+  readonly capabilities: ReadonlySet<Capability> | undefined; // undefined until it has said
   readonly readings: Readings | undefined; // undefined when it's gone quiet
   readonly starting: Starting;
   stop(): Promise<CommandResult>;
@@ -229,12 +231,61 @@ by accident:
 type Connection =
   | { type: "connecting" }
   | { type: "lost" }
-  | { type: "wrongMode"; mode: "disabled" | "full"; switchToTracking(): Promise<CommandResult> }
+  | { type: "wrongMode"; mode: "disabled" | "full" | "unknown"; switchToTracking(): Promise<CommandResult> }
   | { type: "ready" };
 ```
 
+`unknown` is a mode that we've never heard of, from a newer Decaid.
+
 Decaid doesn't tell skins when the setting changes. So the Station asks when it connects, when Ritual comes back on screen,
-and now and then in between.
+and every 30 seconds in between. If there's no answer, it asks again after a second, and nothing changes meanwhile.
+
+`switchToTracking` changes the setting, and then asks Decaid for it again. It's `done` only if that says `tracking`.
+
+## Capabilities
+
+A capability is [an extra that the machine itself has](/decaid#what-a-capability-is). Most machines have none, so there are
+three cases, and `undefined` isn't the same as an empty set:
+
+```tsx
+<Show when={station.machine?.capabilities?.has("cupWarmer")}>…</Show>
+```
+
+The Station asks once for each new `machine`, and again every second until there's an answer, because a machine that has only
+just connected may not be ready to say.
+
+## When Decaid is newer than Ritual
+
+The types of Decaid's API list what the pinned version sends. A newer one can send more, and the compiler can't know that. So
+what comes in is compared with the values we know, in `one-of.ts`:
+
+| What's unknown   | What becomes of it                                 |
+| ---------------- | -------------------------------------------------- |
+| A capability     | It's left out, because no screen could use it      |
+| A kind of device | It's listed, with the type `other`                 |
+| A device's state | It counts as `disconnected`, because we can't tell |
+| A gateway mode   | It's `wrongMode`, with the mode `unknown`          |
+
+The known values are the keys of a `Record`, so when we pin a Decaid that has more, the code **doesn't compile** until each
+is added.
+
+## Where the code is
+
+| File in `src/station/` | What it has                                                   |
+| ---------------------- | ------------------------------------------------------------- |
+| `station.ts`           | `createStation`, the connection, and when to ask for the mode |
+| `machine.ts`           | `createMachine`, one connected machine                        |
+| `devices.ts`           | Turns Decaid's list of devices into ours, and `DeviceId`      |
+| `gateway-mode.ts`      | Asks Decaid for its mode                                      |
+| `command.ts`           | `CommandResult`                                               |
+
+`createStation` keeps a few plain variables beside its signals, such as `current` beside `machine`. **Solid applies a change
+to a signal a moment later**, so code that sets one and reads it straight away still gets the old value. What the Station
+decides by has to be up to date at once.
+
+There are two kinds of test. `station.test.tsx` uses the mock, and shows that it works with Decaid's real messages. In
+`station-timing.test.ts` the test gives every answer itself, for what depends on when an answer comes, such as an old one that
+arrives after a new one.
 
 ## The transport
 

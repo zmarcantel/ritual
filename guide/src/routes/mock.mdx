@@ -32,6 +32,8 @@ requests and live channels, which a test starts and controls.
 | `sensors.ts`       | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far |
 | `workflow.ts`      | `MockWorkflow`                                                                  |
 | `shots.ts`         | `MockShots`                                                                     |
+| `MockSettings`     | Decaid's settings, of which it only has the gateway mode                        |
+| `MockDevices`      | Decaid's list of devices. It keeps listing those that are gone, as Decaid does  |
 
 **`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
 
@@ -99,12 +101,12 @@ the request between two moves.
 `simulate` adds everything that a shot needs, already working together:
 
 ```ts
-const { machine, scale, workflow, shots } = simulate(mock, { model: "Bengle" }); // or a DE1, the default
+const { machine, scale, workflow, shots, settings, devices } = simulate(mock, { model: "Bengle" }); // or a DE1, the default
 machine.service.state.puckResistance = 1.5; // a finer grind
 scale.use(() => new NullEveryThird());
 ```
 
-Each of the four is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
+Each of the six is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
 
 | Service        | What it is                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------------- |
@@ -114,7 +116,7 @@ Each of the four is what `mock.add` returned: `service` is the service itself, a
 | `MockShots`    | The part of Decaid that follows a shot                                                         |
 
 **Who stops a shot at the target weight** depends on the machine. A Bengle does it itself. A DE1 can't, so Decaid does
-it, and that depends on its gateway mode, `shots.service.state.gatewayMode`:
+it, and that depends on its gateway mode, `settings.service.state.gatewayMode`:
 
 | Gateway mode            | On a DE1                                                                         |
 | ----------------------- | -------------------------------------------------------------------------------- |
@@ -131,7 +133,8 @@ Some things that may surprise you, all from Decaid's source:
 - **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
 
 A Bengle has a group head controller by default, and a DE1 doesn't: `simulate(mock, { groupHeadController: true })`
-changes that. With one, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. We only know
+changes that. To swap the machine for another while the mock runs, use
+`machine.service.replaceWith({ model: "Bengle" })`. With a group head controller, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. We only know
 that for certain about espresso, and assume it for steam, hot water and flush.
 
 The simulation is simple. Water soaks the puck, pressure builds up, and coffee drips into the cup a moment later. The

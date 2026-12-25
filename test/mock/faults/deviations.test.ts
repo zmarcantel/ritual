@@ -143,6 +143,7 @@ const examples: Example[] = [
       "PUT /api/v1/scale/timer/start",
       "PUT /api/v1/scale/timer/stop",
       "PUT /api/v1/scale/timer/reset",
+      "POST /api/v1/settings",
     ] as const
   ).map((endpoint) => ({
     deviation: known.commandsAnswerNull,

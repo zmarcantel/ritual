@@ -164,7 +164,9 @@ export const shotTimesAreLocal = localTimes({
 const nothing = { change: () => null, schema: { type: "null" } };
 export const commandsAnswerNull = reshaped({
   recheck: simulated,
-  report: unreported("Commands to the machine and the scale answer `null`, where the spec has no body"),
+  report: unreported(
+    "Commands to the machine and the scale, and changing a setting, answer `null`, where the spec has no body",
+  ),
   replies: {
     "PUT /api/v1/machine/state/{newState}": { 200: nothing },
     "POST /api/v1/machine/profile": { 200: nothing },
@@ -174,6 +176,7 @@ export const commandsAnswerNull = reshaped({
     "PUT /api/v1/scale/timer/start": { 200: nothing },
     "PUT /api/v1/scale/timer/stop": { 200: nothing },
     "PUT /api/v1/scale/timer/reset": { 200: nothing },
+    "POST /api/v1/settings": { 200: nothing },
   },
 });
 

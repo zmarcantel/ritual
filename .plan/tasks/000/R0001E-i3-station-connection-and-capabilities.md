@@ -2,13 +2,14 @@
 id: R0001E
 title: Station, connection and capabilities
 kind: task
-status: in-progress
+status: done
 parent: R0001B
 labels: [station]
 requires:
   - R0001C
   - R0001D
 started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R0001E: Station, connection and capabilities

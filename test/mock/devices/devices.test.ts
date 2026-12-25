@@ -1,0 +1,58 @@
+// @vitest-environment node
+
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { listen, request } from "../server/client.ts";
+import { MockDecaid } from "../server/server.ts";
+import { millis } from "../server/units.ts";
+import { simulate } from "../simulate.ts";
+
+let mock: MockDecaid;
+let decaid: ReturnType<typeof simulate>;
+beforeEach(async () => {
+  mock = await MockDecaid.start();
+  decaid = simulate(mock);
+});
+afterEach(() => mock.close());
+
+const de1 = { id: "mock-de1", name: "DE1", type: "machine", state: "connected", available: true };
+const scale = { id: "mock-scale", type: "scale", state: "connected", available: true, connectionRole: "primary" };
+const gone = { state: "disconnected", available: false };
+
+test("the list of devices is sent when it changes, and still has those that are gone", async () => {
+  const { received } = await listen(mock, "ws/v1/devices");
+  expect(await received()).toMatchObject([{ devices: [de1, scale], connectionStatus: { phase: "ready" } }]);
+
+  decaid.scale.service.state.connected = false;
+  mock.advance(millis(1_000));
+  // Only one, because nothing else changed in that second.
+  expect(await received()).toMatchObject([{ devices: [de1, { id: "mock-scale", ...gone }] }]);
+
+  decaid.machine.service.replaceWith({ model: "Bengle" });
+  mock.advance(millis(100));
+  expect(await received()).toMatchObject([
+    { devices: [{ id: "mock-bengle", name: "Bengle", state: "connected" }, { ...de1, ...gone }, gone] },
+  ]);
+
+  decaid.machine.service.state.connected = false;
+  mock.advance(millis(100));
+  expect(await received()).toMatchObject([{ devices: [gone, gone, gone], connectionStatus: { phase: "idle" } }]);
+});
+
+test("the gateway mode can be read and changed", async () => {
+  expect(await request(mock, "GET", "/api/v1/settings")).toEqual({ status: 200, body: { gatewayMode: "disabled" } });
+  expect(await request(mock, "POST", "/api/v1/settings", { gatewayMode: "tracking" })).toEqual({
+    status: 200,
+    body: null,
+  });
+  expect(decaid.shots.service.state.gatewayMode).toBe("tracking");
+  expect(await request(mock, "GET", "/api/v1/settings")).toMatchObject({ body: { gatewayMode: "tracking" } });
+});
+
+test.for([
+  [{ gatewayMode: "tracking", keepAwake: true }, "setting keepAwake"],
+  [{ gatewayMode: null }, "without a gateway mode"],
+] as const)("a setting that isn't simulated fails the test: %o", async ([body, error]) => {
+  await expect(request(mock, "POST", "/api/v1/settings", body)).rejects.toThrow("fetch failed");
+  await expect(mock.close()).rejects.toThrow(error);
+  mock = await MockDecaid.start();
+});

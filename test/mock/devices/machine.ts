@@ -82,8 +82,9 @@ const STEAM_PUFFS = millis(1_500);
 
 /** A DE1 or a Bengle, that's switched on, warm and full of water. */
 export class MockMachine implements Service<R, C> {
-  readonly model: MachineModel;
-  readonly groupHeadController: boolean;
+  // Both set by `replaceWith`.
+  model!: MachineModel;
+  groupHeadController!: boolean;
   readonly state = {
     connected: true,
     activity: { type: "idle" } as Activity,
@@ -112,8 +113,18 @@ export class MockMachine implements Service<R, C> {
   #reportedSettings: string | undefined;
   readonly #clock: VirtualClock;
 
-  constructor(clock: VirtualClock, { model = "DE1", groupHeadController = model === "Bengle" }: MachineOptions = {}) {
+  constructor(clock: VirtualClock, options?: MachineOptions) {
     this.#clock = clock;
+    this.replaceWith(options);
+  }
+
+  /** What Decaid calls it, such as `mock-de1`. */
+  get id(): string {
+    return `mock-${this.model.toLowerCase()}`;
+  }
+
+  /** Puts another machine in its place, in the same condition. Decaid sees it as another device. */
+  replaceWith({ model = "DE1", groupHeadController = model === "Bengle" }: MachineOptions = {}): void {
     this.model = model;
     this.groupHeadController = groupHeadController;
   }
