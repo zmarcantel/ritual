@@ -282,12 +282,16 @@ It doesn't try again by itself: asking twice for a shot could start two.
 
 ### Channels
 
-When a connection is lost, it tries again after 250 ms, then more slowly, and then every 5 seconds for as long as it takes.
+When a connection is lost, it tries again after 250 ms, then more slowly, and then every 5 seconds. **It never gives up.** A
+single try that hangs is dropped after 5 seconds, so that it can't hold up the next one.
 Once a connection has lasted 5 seconds, the next loss starts from 250 ms again. `onClose` is called once, not for every try.
 
+This is only about the connection to Decaid. When the machine restarts, or its Bluetooth drops, Decaid finds it again, and
+the channel stays open.
+
 **A silent channel counts as connected.** That's normal while there's no machine, so noticing old readings is up to the
-Station. It also means that the transport can't tell when a connection has died without being closed, as can happen when a
-tablet loses its Wi-Fi.
+Station. It also means that the transport can't tell when a connection has died without being closed. That can't happen on
+the tablet that Decaid runs on, where nothing goes over the network. It can on another device that loses its Wi-Fi.
 
 A message that isn't a JSON object is logged and skipped. Beyond that, a message's type says what Decaid **documents**, and
 nothing checks it.

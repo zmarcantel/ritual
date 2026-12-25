@@ -18,7 +18,10 @@ export interface Subscription<C extends Channel> {
 /** How long to wait before each try. The last one is for every try after it. */
 export const RETRY_AFTER_MS = [250, 500, 1_000, 2_000, 5_000] as const;
 const LONGEST_WAIT_MS = 5_000;
-/** How long connecting can take. Without this, an address that doesn't answer can take minutes to fail. */
+/**
+ * How long one try can take, before it's dropped for the next. It never stops trying. Without this, a try that gets no
+ * answer could hold up the others for minutes.
+ */
 export const CONNECT_LIMIT_MS = 5_000;
 
 /**

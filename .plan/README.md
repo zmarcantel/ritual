@@ -37,7 +37,9 @@ Ritual is released in small steps, one milestone per version. Each milestone req
 6. **[v0.6.0, At home in Decaid](tasks/000/R00006-0z-release-v0-6-0-at-home-in-decaid.md)** makes Ritual a
    good everyday skin, and packages it for release.
 7. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Companion views, for
-   phones and tablets held upright, come after it.
+   phones and tablets held upright, come after it. They're on other devices than Decaid, so they need one thing more:
+   noticing that a connection has died without being closed, as when Wi-Fi drops. On Decaid's own tablet that can't
+   happen.
 
 ## How detailed the plan is
 

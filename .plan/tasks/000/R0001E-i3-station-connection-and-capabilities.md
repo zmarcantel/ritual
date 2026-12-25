@@ -2,12 +2,13 @@
 id: R0001E
 title: Station, connection and capabilities
 kind: task
-status: todo
+status: in-progress
 parent: R0001B
 labels: [station]
 requires:
   - R0001C
   - R0001D
+started: 2026-12-25
 ---
 
 # R0001E: Station, connection and capabilities
@@ -28,12 +29,6 @@ connecting, when Ritual comes back on screen, and now and then in between.
   a Bengle.
 - In each of the other modes, the connection is `wrongMode`. Switching to tracking makes it `ready`, and so does changing it
   in Decaid.
-
-## To settle
-
-A connection can die without being closed, such as when a tablet loses its Wi-Fi. Its channel then looks silent for good,
-and the transport doesn't try again. Suggested: when the Station's regular question about the gateway mode gets no answer,
-every channel is connected again.
 
 ## Links
 
