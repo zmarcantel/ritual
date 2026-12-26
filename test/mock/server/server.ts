@@ -20,6 +20,11 @@ interface Options {
   /** Those to leave out, to see how Ritual does with a Decaid that follows its specs. */
   readonly without?: readonly SpecDeviation[];
   /**
+   * Whether to answer what no service covers with an example from the spec. Otherwise that's an error, so that Ritual can't
+   * come to rely on something that isn't simulated.
+   */
+  readonly stubs?: boolean;
+  /**
    * Where the skin that it serves is, such as `http://192.0.2.1:24800`. With this, it's as strict as Decaid about which
    * pages may use it. Without, any may, but a browser only lets a page from the same port read the answers.
    */
@@ -71,6 +76,8 @@ export class MockDecaid {
   readonly #server: Server;
   readonly #sockets = new WebSocketServer({ noServer: true });
   readonly #attached: Attached[] = [];
+  /** Covers every channel, for those that no service does. */
+  readonly #stubs: Attached | undefined;
   #stopRunning = () => {};
 
   /** Starts listening, on this computer only. */
@@ -78,19 +85,21 @@ export class MockDecaid {
     port = 0,
     deviations = DEVIATIONS,
     without = [],
+    stubs = false,
     skinOrigin,
   }: Options = {}): Promise<MockDecaid> {
-    const mock = new MockDecaid(await Spec.load(), new Deviations(deviations, without), skinOrigin);
+    const mock = new MockDecaid(await Spec.load(), new Deviations(deviations, without), stubs, skinOrigin);
     await new Promise<void>((resolve, reject) => {
       mock.#server.once("error", reject).listen(port, "127.0.0.1", resolve);
     });
     return mock;
   }
 
-  private constructor(spec: Spec, deviations: Deviations, skinOrigin: string | undefined) {
+  private constructor(spec: Spec, deviations: Deviations, stubs: boolean, skinOrigin: string | undefined) {
     this.#spec = spec;
     this.#deviations = deviations;
     this.#skinOrigin = skinOrigin;
+    if (stubs) this.#stubs = { service: stubChannels(spec), faults: new Set(), listeners: new Set() };
     this.#server = createServer((request, response) => {
       if (this.#isForeign(request)) return void response.writeHead(403, JSON_TYPE).end(FOREIGN);
       if (skinOrigin && request.headers.origin) {
@@ -157,7 +166,8 @@ export class MockDecaid {
   /** Stops, and throws whatever went wrong while it was running. That includes anything a channel's listener sent just before, but not a request that nobody waited for. */
   async close(): Promise<void> {
     this.#stopRunning();
-    const sockets = this.#attached.flatMap(({ listeners }) => [...listeners].map(({ socket }) => socket));
+    const attached = this.#stubs ? [...this.#attached, this.#stubs] : this.#attached;
+    const sockets = attached.flatMap(({ listeners }) => [...listeners].map(({ socket }) => socket));
     await Promise.all(sockets.map((socket) => this.#hearOut(socket)));
     for (const socket of sockets) socket.terminate();
     const closed = new Promise((resolve) => this.#server.close(resolve));
@@ -213,12 +223,18 @@ export class MockDecaid {
     if (!match) throw new Error(`Decaid has no route ${request.method} ${url.pathname}.`);
     const route = match.name;
     const attached = this.#attached.find(({ service }) => route in service.routes);
-    if (!attached) throw new Error(`Nothing in this mock answers ${route}.`);
+    if (!attached && !this.#stubs) throw new Error(`Nothing in this mock answers ${route}.`);
 
+    const [type] = (request.headers["content-type"] ?? "").split(";");
+    if (!attached && this.#spec.takesFile(route, type)) {
+      request.resume();
+      return this.#respondWithStub(response, route);
+    }
     const body = await readJson(request);
     this.#spec.checkParams(route, match.params);
     const query = this.#spec.readQuery(route, url.searchParams);
     this.#spec.checkRequest(route, body);
+    if (!attached) return this.#respondWithStub(response, route);
 
     // The spec found the route and checked the rest, so they belong together, which the compiler can't see.
     const handle = attached.service.routes[route] as (
@@ -228,6 +244,15 @@ export class MockDecaid {
     const reply = handle({ params: match.params, query, body } as Request<Route>, this.#publisher(attached));
     const content = reply instanceof Unspecified ? { unspecified: reply } : reply;
     this.#respond(response, attached.faults, { route, ...content } as Reply, match.params);
+  }
+
+  /** With what the spec says. Deviations are for what's simulated. */
+  #respondWithStub(response: ServerResponse, route: Route): void {
+    const { status, type, body } = this.#spec.sampleReply(route);
+    const isJson = type === undefined || type === JSON_TYPE["Content-Type"];
+    // Anything else can't be checked.
+    if (isJson) this.#spec.checkReply(route, status, body);
+    response.writeHead(status, type === undefined ? {} : { "Content-Type": type }).end(isJson ? toJson(body) : body);
   }
 
   #respond(response: ServerResponse, faults: Set<Fault>, original: Reply, params: object): void {
@@ -269,7 +294,7 @@ export class MockDecaid {
     const { pathname, searchParams } = new URL(request.url ?? "/", "http://mock");
     const match = this.#spec.findChannel(pathname);
     if (!match) throw new Error(`Decaid has no channel ${pathname}.`);
-    const attached = this.#attached.find(({ service }) => match.name in service.channels);
+    const attached = this.#attached.find(({ service }) => match.name in service.channels) ?? this.#stubs;
     if (!attached) throw new Error(`Nothing in this mock covers ${match.name}.`);
     this.#spec.checkChannelQuery(match.name, searchParams);
 
@@ -320,6 +345,7 @@ export class MockDecaid {
   /** The faults run even when nobody is listening, so that what they do never depends on who connected when. */
   #push(attached: Attached, original: Push, only?: Listener): void {
     this.#checkPush(original);
+    if (attached === this.#stubs) return this.#sendText(toJson(original.body), only ? [only] : [], {});
     const { message, instead, ...options } = applyFaults(
       original,
       [...attached.faults].map((fault) => (push: Push) => fault.onPush?.(push) ?? send(push)),
@@ -377,6 +403,12 @@ export class MockDecaid {
     if (delay > 0) this.clock.after(delay, run);
     else run();
   }
+}
+
+/** Sends each new listener an example, and does nothing with what it's sent. */
+function stubChannels(spec: Spec): Service {
+  const channels = spec.channels.map((name) => [name, { greet: () => spec.samplePush(name), receive: () => {} }]);
+  return { state: {}, routes: {}, channels: Object.fromEntries(channels) } as unknown as Service;
 }
 
 const JSON_TYPE = { "Content-Type": "application/json" };

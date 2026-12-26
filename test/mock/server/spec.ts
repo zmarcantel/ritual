@@ -5,6 +5,7 @@ import formats from "ajv-formats";
 import { parse } from "yaml";
 import { correctRestSpec } from "../../../scripts/decaid/corrections.ts";
 import type { AsyncApi } from "../../../scripts/decaid/generate.ts";
+import { sample, type Schema } from "./sample.ts";
 import type { Channel, Route } from "./service.ts";
 
 const DECAID = join(import.meta.dirname, "../../../.decaid");
@@ -23,12 +24,20 @@ interface Parameter {
   in: "path" | "query" | "header" | "cookie";
   name: string;
   required?: boolean;
-  schema: { type?: string };
+  schema: Schema;
 }
+/** What a body is, by its type, such as `application/json`. */
+type Content = Record<string, { schema: Schema }>;
 interface RestOperation {
   parameters?: Parameter[];
-  requestBody?: { required?: boolean; content: Record<string, object> };
-  responses: Record<string, { content?: Record<string, object> }>;
+  requestBody?: { required?: boolean; content: Content };
+  responses: Record<string, { content?: Content }>;
+}
+
+/** A body made from the spec. `body` is undefined when there's none, and only JSON is an object. */
+interface Sample {
+  readonly type: string | undefined;
+  readonly body: unknown;
 }
 
 /** Something was sent that the spec doesn't allow. */
@@ -47,6 +56,7 @@ export class Spec {
   readonly #routes: Path<Route>[] = [];
   readonly #channels: (Path<Channel> & { readonly key: string })[] = [];
   readonly #websocket: AsyncApi;
+  readonly #documents: { readonly rest: object; readonly websocket: object };
 
   static async load(): Promise<Spec> {
     const read = async (name: string) => parse(await readFile(join(DECAID, name), "utf8"));
@@ -56,8 +66,12 @@ export class Spec {
   private constructor(rest: object, websocket: AsyncApi) {
     formats.default(this.#ajv);
     formats.default(this.#textAjv);
-    this.#ajv.addSchema(refuseUnlisted(toJsonSchema(rest) as object), "rest");
-    this.#ajv.addSchema(refuseUnlisted(toJsonSchema(websocket) as object), "websocket");
+    this.#documents = {
+      rest: refuseUnlisted(toJsonSchema(rest) as object),
+      websocket: refuseUnlisted(toJsonSchema(websocket) as object),
+    };
+    this.#ajv.addSchema(this.#documents.rest, "rest");
+    this.#ajv.addSchema(this.#documents.websocket, "websocket");
     this.#textAjv.addSchema(toJsonSchema(rest) as object, "rest");
     this.#websocket = websocket;
 
@@ -78,6 +92,14 @@ export class Spec {
     const byParams = (a: Path<string>, b: Path<string>) => countParams(a.name) - countParams(b.name);
     this.#routes.sort(byParams);
     this.#channels.sort(byParams);
+  }
+
+  /** Every one that there is. */
+  get routes(): Route[] {
+    return this.#routes.map(({ name }) => name);
+  }
+  get channels(): Channel[] {
+    return this.#channels.map(({ name }) => name);
   }
 
   findRoute(method: string, path: string): Match<Route> | undefined {
@@ -104,6 +126,12 @@ export class Spec {
     }
     this.#checkText(`The query of ${route}`, route, "query", query);
     return parameters.length > 0 ? query : undefined;
+  }
+
+  /** Whether the route takes something that isn't JSON, such as a file. There's no checking that. */
+  takesFile(route: Route, type: string | undefined): boolean {
+    const { content = {} } = this.#operation(route).requestBody ?? {};
+    return type !== undefined && type !== JSON_TYPE && type in content;
   }
 
   checkRequest(route: Route, body: unknown): void {
@@ -146,21 +174,78 @@ export class Spec {
     this.#checkMessage(channel, "send", body);
   }
 
-  #checkMessage(channel: Channel, action: "send" | "receive", body: unknown): void {
-    const key = this.#channels.find((each) => each.name === channel)?.key;
-    const messages = Object.values(this.#websocket.operations)
-      .filter((operation) => operation.action === action && lastPart(operation.channel.$ref) === key)
-      .flatMap(
-        (operation) =>
-          operation.messages?.map((message) => lastPart(message.$ref)) ??
-          Object.keys(this.#websocket.channels[key ?? ""]?.messages ?? {}),
+  /** A request that the spec allows, to try the route with. */
+  sampleRequest(route: Route): Sample & { readonly path: string } {
+    const { parameters = [], requestBody } = this.#operation(route);
+    const path = parameters
+      .filter((parameter) => parameter.in === "path")
+      .reduce(
+        (filled, { name, schema }) =>
+          filled.replace(`{${name}}`, encodeURIComponent(String(this.#sample("rest", schema)))),
+        route.slice(route.indexOf(" ") + 1),
       );
-    if (!key || messages.length === 0) throw new SpecError(`Nothing can be sent to ${channel}.`);
+    return { path, ...this.#sampleContent(requestBody?.content, [...pointerTo(route), "requestBody"]) };
+  }
+
+  /** An answer that the spec allows. It's a success, if the route has one. */
+  sampleReply(route: Route): Sample & { readonly status: number } {
+    const statuses = Object.keys(this.#operation(route).responses);
+    // Decaid lists what's wrong with a request before what's wrong with itself, so the last one always applies.
+    const documented =
+      statuses.find((status) => status.startsWith("2")) ?? statuses.find((s) => s === "default") ?? statuses.at(-1);
+    if (!documented) throw new SpecError(`${route} has no answers.`);
+    const { content } = this.#operation(route).responses[documented] ?? {};
+    return {
+      status: documented === "default" ? 200 : Number(documented),
+      ...this.#sampleContent(content, [...pointerTo(route), "responses", documented]),
+    };
+  }
+
+  /** A message that the channel can carry. */
+  samplePush(channel: Channel): unknown {
+    const [first] = this.#componentsOf(channel, "receive");
+    if (!first) throw new SpecError(`Nothing comes from ${channel}.`);
+    return this.#sample("websocket", { $ref: `#/components/messages/${first}/payload` });
+  }
+
+  #sampleContent(content: Content | undefined, pointer: string[]): Sample {
+    const types = Object.keys(content ?? {});
+    const type = types.find((each) => each === JSON_TYPE) ?? types[0];
+    if (type === undefined) return { type, body: undefined };
+    // Looked up in the converted document, which is what it's checked against.
+    const body = this.#sample("rest", {
+      $ref: `#/${[...pointer, "content", type, "schema"].map(escapePart).join("/")}`,
+    });
+    if (type === JSON_TYPE) return { type, body };
+    if (type === LINES_TYPE) {
+      this.#check(`A line of ${type}`, body, "rest", [...pointer, "content", type, "schema"]);
+      return { type, body: `${JSON.stringify(body)}\n` };
+    }
+    // A file. The spec doesn't say more about those, so it's an empty one.
+    return { type, body: type === "application/zip" ? EMPTY_ZIP : "" };
+  }
+
+  #sample(document: "rest" | "websocket", schema: Schema): unknown {
+    return sample(schema, (reference) => lookUp(this.#documents[document], reference));
+  }
+
+  /** The kinds of message that a channel can carry. */
+  #componentsOf(channel: Channel, action: "send" | "receive"): string[] {
+    const key = this.#channels.find((each) => each.name === channel)?.key ?? "";
+    const { messages = {} } = this.#websocket.channels[key] ?? {};
+    return Object.values(this.#websocket.operations)
+      .filter((operation) => operation.action === action && lastPart(operation.channel.$ref) === key)
+      .flatMap((operation) => operation.messages?.map((message) => lastPart(message.$ref)) ?? Object.keys(messages))
+      .map((message) => lastPart(messages[message]?.$ref ?? ""));
+  }
+
+  #checkMessage(channel: Channel, action: "send" | "receive", body: unknown): void {
+    const components = this.#componentsOf(channel, action);
+    if (components.length === 0) throw new SpecError(`Nothing can be sent to ${channel}.`);
 
     // A channel can carry several kinds of message. It's enough to be one of them.
     const problems: string[] = [];
-    for (const message of messages) {
-      const component = lastPart(this.#websocket.channels[key]?.messages[message]?.$ref ?? "");
+    for (const component of components) {
       const check = this.#validator("websocket", ["components", "messages", component, "payload"]);
       if (check(body)) return;
       problems.push(`  as ${component}: ${describe(check.errors)}`);
@@ -213,11 +298,28 @@ export class Spec {
   }
 }
 
-const JSON_SCHEMA = ["content", "application/json", "schema"];
+const JSON_TYPE = "application/json";
+const JSON_SCHEMA = ["content", JSON_TYPE, "schema"];
+/** JSON with an object on each line, which Decaid sends one at a time. */
+const LINES_TYPE = "application/x-ndjson";
+/** A zip file with nothing in it is only the end of one. */
+const EMPTY_ZIP = Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]);
 
 function referTo(spec: string, pointer: string[]): string {
-  const escaped = pointer.map((part) => encodeURIComponent(part.replaceAll("~", "~0").replaceAll("/", "~1")));
-  return `${spec}#/${escaped.join("/")}`;
+  return `${spec}#/${pointer.map((part) => encodeURIComponent(escapePart(part))).join("/")}`;
+}
+
+const escapePart = (part: string): string => part.replaceAll("~", "~0").replaceAll("/", "~1");
+
+/** What a reference such as `#/components/schemas/Bean` is to. */
+function lookUp(document: object, reference: string): Schema {
+  const parts = reference.replace(/^#\//, "").split("/");
+  const found = parts.reduce<unknown>(
+    (node, part) => (node as Record<string, unknown> | undefined)?.[part.replaceAll("~1", "/").replaceAll("~0", "~")],
+    document,
+  );
+  if (!isObject(found)) throw new Error(`There's no schema at ${reference}.`);
+  return found;
 }
 
 /** ajv's own text says that there's an unknown field, but not which. */
@@ -279,7 +381,7 @@ function toJsonSchema(node: unknown): unknown {
   return { anyOf: [converted, { type: "null" }] };
 }
 
-type Schema = Record<string, unknown>;
+type Node = Record<string, unknown>;
 
 /**
  * Makes every object that lists its fields refuse any others, so that a misspelt field is noticed. The specs hardly ever
@@ -289,20 +391,11 @@ type Schema = Record<string, unknown>;
  * would refuse the other parts' fields.
  */
 function refuseUnlisted(document: object): object {
-  const resolve = (reference: string): Schema => {
-    const parts = reference.replace(/^#\//, "").split("/");
-    const found = parts.reduce<unknown>(
-      (node, part) => (node as Schema | undefined)?.[part.replaceAll("~1", "/").replaceAll("~0", "~")],
-      document,
-    );
-    if (!isObject(found)) throw new Error(`There's no schema at ${reference}.`);
-    return found;
-  };
-  const partsOf = (schema: Schema): Schema[] => [
-    ...(typeof schema.$ref === "string" ? [resolve(schema.$ref)] : []),
+  const partsOf = (schema: Node): Node[] => [
+    ...(typeof schema.$ref === "string" ? [lookUp(document, schema.$ref) as Node] : []),
     ...["allOf", "anyOf", "oneOf"].flatMap((key) => (Array.isArray(schema[key]) ? schema[key].filter(isObject) : [])),
   ];
-  const listsFields = (schema: Schema): boolean => isObject(schema.properties) || partsOf(schema).some(listsFields);
+  const listsFields = (schema: Node): boolean => isObject(schema.properties) || partsOf(schema).some(listsFields);
   const close = (schema: unknown) => {
     if (isObject(schema) && listsFields(schema)) schema.unevaluatedProperties = false;
   };
@@ -319,6 +412,6 @@ function refuseUnlisted(document: object): object {
   return document;
 }
 
-function isObject(node: unknown): node is Schema {
+function isObject(node: unknown): node is Node {
   return typeof node === "object" && node !== null && !Array.isArray(node);
 }

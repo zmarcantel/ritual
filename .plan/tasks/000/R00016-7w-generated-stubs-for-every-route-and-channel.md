@@ -2,11 +2,13 @@
 id: R00016
 title: Generated stubs for every route and channel
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock]
 requires:
   - R00015
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R00016: Generated stubs for every route and channel

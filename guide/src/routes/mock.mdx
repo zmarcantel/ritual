@@ -18,6 +18,7 @@ requests and live channels, which a test starts and controls.
 | `service.ts` | The types for a service, one simulated part of Decaid                               |
 | `clock.ts`   | `VirtualClock`: the mock's time                                                     |
 | `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files                  |
+| `sample.ts`  | Makes an example from a schema, for [the stubs](#stubs-for-everything-else)         |
 | `units.ts`   | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
 | `text.ts`    | Reads a WebSocket message as text                                                   |
 | `client.ts`  | What the mock's own tests use to talk to it                                         |
@@ -181,6 +182,28 @@ grinder there's `grinder.service.connect(id)`, and `grinder.service.addRecord(id
 
 A basket reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
 old it is. To disconnect a sensor, use `sensors.service.state.baskets.delete("basket")`.
+
+## Stubs for everything else
+
+Decaid has about 175 routes, and Ritual uses a few. For the others, the mock can answer with **a stub**: the spec's own
+example, or the simplest thing that fits its schema.
+
+```ts
+const mock = await MockDecaid.start({ stubs: true });
+```
+
+- **They're off unless you ask for them.** Otherwise, a request that no service covers fails the test. That's on purpose: Ritual
+  would get made-up data, and a test could pass with something that was never simulated. When Ritual starts to use a route,
+  give it a service.
+- `npm run mock` always has them, so that you can try any route or channel.
+- A service always goes before a stub.
+- A stub is as strict about requests as a service, and answers the same each time. It changes nothing: what's added with `POST` isn't
+  in the next `GET`.
+- A channel sends each new listener one example, and nothing after that.
+- They follow the spec and not [Decaid's deviations](#where-decaid-differs-from-its-specs). A test checks that whatever is known
+  to differ has a service.
+
+`sample.ts` makes the examples. If a newer spec has a pattern that it can't make text for, it says so.
 
 ## Writing a service
 
@@ -421,5 +444,5 @@ The mock must never end up in the skin. Two things stop it:
 
 ## Not there yet
 
-It can't answer with anything but JSON, and it only applies Decaid's rules about which pages may call it when it's
+A service can't answer with anything but JSON, and the mock only applies Decaid's rules about which pages may call it when it's
 told where its skin is, with `MockDecaid.start({ skinOrigin })`.

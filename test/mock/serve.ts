@@ -24,7 +24,7 @@ if (!isScenario(scenario)) {
   process.exit(1);
 }
 
-const mock = await MockDecaid.start({ port: Number(values.port) });
+const mock = await MockDecaid.start({ port: Number(values.port), stubs: true });
 const { machine } = play(mock, scenario, {
   model: values.bengle ? "Bengle" : "DE1",
   groupHeadController: values["group-head-controller"],
