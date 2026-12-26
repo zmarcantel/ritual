@@ -74,6 +74,35 @@ Solid applies changes a moment after they're made, and `flush()` applies them no
 
 Put real timers back after each test, with `vi.useRealTimers()` in `afterEach`.
 
+### With a fake Station
+
+A screen only talks to the [Station](/station), so a test can hand it a fake one, and say what's going on. `src/screens/Debug.test.tsx`
+does:
+
+```tsx
+const station = createFakeStation(); // a DE1 that's ready, and a scale
+render(() => (
+  <StationContext value={station}>
+    <Debug />
+  </StationContext>
+));
+
+station.change({ machine: { readings: { pressure: 9 } } }); // everything else stays as it was
+station.change({ scale: undefined }); // it's gone, and `{ scale: {} }` brings one back
+
+station.commands.stop.mockResolvedValue({ type: "unreachable" }); // otherwise a command says that it's done
+fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+expect(station.commands.stop).toHaveBeenCalledOnce();
+```
+
+- **It has no logic.** `stop` doesn't stop anything: the test says what happens next, with another `change`. So it's good for what a
+  screen shows, above all what's hard to get a machine to do, such as an error. Whether Ritual works with Decaid is for the
+  mock to show.
+- **`change` applies at once**, so there's no need for `flush()`.
+- **What comes in variants is given as a whole**, such as `state: { type: "espresso", phase: "pouring" }`, and so are lists.
+- Its type is worked out from the real Station's. When the Station gets something new, `test/fake-station.ts` doesn't compile
+  until it has that too.
+
 ### When it needs a Decaid
 
 [The mock Decaid](/mock) is a server that a test controls. Its clock works in the same way: a test moves it, so a

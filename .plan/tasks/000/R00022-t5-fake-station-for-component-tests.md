@@ -2,12 +2,14 @@
 id: R00022
 title: Fake Station for component tests
 kind: task
-status: todo
+status: done
 parent: R0001B
 labels: [station, testing]
 requires:
   - R0001F
   - R00020
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R00022: Fake Station for component tests

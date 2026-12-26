@@ -80,6 +80,10 @@ test("the same records again don't count as a change", async () => {
   await records.ask();
   flush();
   expect(records.all).toEqual([{ id: "one", brand: "Niche", model: "Duo" }]);
+  decaid.list = [{ id: "one", model: "Fellow Duo", extras: { ritual: { brand: "Fellow" } } }];
+  await records.ask();
+  flush();
+  expect(records.all).toEqual([{ id: "one", brand: "Fellow", model: "Duo" }]);
 });
 
 test.for([

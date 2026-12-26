@@ -1,0 +1,187 @@
+import { createStore, flush, reconcile } from "solid-js";
+import { vi } from "vitest";
+import type { CommandResult } from "../src/station/command.ts";
+import type { DeviceId, ScaleId } from "../src/station/devices.ts";
+import type { Operation } from "../src/station/machine-state.ts";
+import type { Starting } from "../src/station/machine.ts";
+import type { Connection, Station } from "../src/station/station.ts";
+
+type AnyFunction = (...args: never[]) => unknown;
+/** Has a `type` that says which of several variants it is, like an enum in Rust. */
+type Variant = { readonly type: string };
+/** Has no parts of its own to change. An id is text too. */
+type Whole = string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown>;
+
+/** What there is to know in `T`, so without its commands. */
+type Data<T> = T extends Whole
+  ? T
+  : T extends readonly (infer Item)[]
+    ? readonly Data<Item>[]
+    : { readonly [Name in keyof T as T[Name] extends AnyFunction ? never : Name]: Data<T[Name]> };
+
+/** Some of `T`. A variant or a list is always given as a whole, because half of one means nothing. */
+type Some<T> = T extends Whole | Variant | readonly unknown[] ? T : { readonly [Name in keyof T]?: Some<T[Name]> };
+
+/** Everything that a Station can say. It follows from the real one's type, so it can't fall behind. */
+export type StationData = Data<Station>;
+type Change = Some<StationData>;
+
+const DEFAULTS = {
+  connection: { type: "ready" },
+  devices: [],
+  machine: {
+    id: "machine" as DeviceId,
+    capabilities: new Set(),
+    readings: {
+      state: { type: "ready" },
+      pressure: 0,
+      targetPressure: 0,
+      flow: 0,
+      targetFlow: 0,
+      groupTemperature: 93,
+      targetGroupTemperature: 93,
+      mixTemperature: 93,
+      targetMixTemperature: 93,
+      steamTemperature: 150,
+      profileStep: 0,
+    },
+    water: { level: 30, refillLevel: 5 },
+    shotSettings: {
+      steam: { temperature: 150, duration: 50 },
+      hotWater: { temperature: 75, volume: 50, duration: 30 },
+    },
+    profile: { title: "A profile", steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
+    starting: { type: "atGroupHead" },
+  },
+  scale: { id: "scale" as ScaleId, readings: { weight: 0, flow: 0, battery: undefined } },
+  sensors: [],
+  grinder: {
+    connected: undefined,
+    records: [],
+  },
+} as const satisfies StationData;
+
+/** Every command, which does nothing but say that it's done. A test can have one say something else. */
+function createCommands() {
+  const command = <Args extends unknown[] = []>() =>
+    vi.fn<(...args: Args) => Promise<CommandResult>>(async () => ({ type: "done" }));
+  return {
+    start: command<[what: Operation]>(),
+    stop: command(),
+    sleep: command(),
+    wake: command(),
+    tare: command(),
+    switchToTracking: command(),
+  };
+}
+
+export interface FakeStation extends Station {
+  /** What the screen asked for. */
+  readonly commands: ReturnType<typeof createCommands>;
+  /**
+   * Changes what it says, at once, and leaves alone what isn't mentioned. `{ scale: undefined }` takes the scale away, and
+   * `{ scale: {} }` brings back one as it was at first.
+   */
+  change(change: Change): void;
+}
+
+/**
+ * A Station that says whatever a test tells it to, for tests of what's on screen. There's no Decaid, no time and no logic
+ * behind it, so a command changes nothing by itself. It starts with a DE1 that's ready, and a scale.
+ */
+export function createFakeStation(change: Change = {}): FakeStation {
+  let now = merge(DEFAULTS, change, DEFAULTS) as StationData;
+  const [data, setData] = createStore<{ now: StationData }>({ now });
+  const commands = createCommands();
+  const { start, stop, sleep, wake, tare, switchToTracking } = commands;
+
+  // The rules below are the real Station's too, so that a test can't show a screen what it would never get.
+  const isReady = () => data.now.connection.type === "ready";
+
+  const machine: Station["machine"] = {
+    get id() {
+      return data.now.machine?.id ?? DEFAULTS.machine.id;
+    },
+    get capabilities() {
+      return data.now.machine?.capabilities;
+    },
+    get readings() {
+      return data.now.machine?.readings;
+    },
+    get water() {
+      return data.now.machine?.readings && data.now.machine.water;
+    },
+    get shotSettings() {
+      return data.now.machine?.shotSettings;
+    },
+    get profile() {
+      return data.now.machine?.profile;
+    },
+    get starting(): Starting {
+      return data.now.machine?.starting.type === "fromScreen" ? { type: "fromScreen", start } : { type: "atGroupHead" };
+    },
+    stop,
+    sleep,
+    wake,
+  };
+  const scale: Station["scale"] = {
+    get id() {
+      return data.now.scale?.id ?? DEFAULTS.scale.id;
+    },
+    get readings() {
+      return data.now.scale?.readings;
+    },
+    tare,
+  };
+
+  return {
+    get connection(): Connection {
+      const { connection } = data.now;
+      return connection.type === "wrongMode"
+        ? { type: "wrongMode", mode: connection.mode, switchToTracking }
+        : { type: connection.type };
+    },
+    get devices() {
+      return isReady() ? data.now.devices : [];
+    },
+    get machine() {
+      return isReady() && data.now.machine ? machine : undefined;
+    },
+    get scale() {
+      return isReady() && data.now.scale ? scale : undefined;
+    },
+    get sensors() {
+      return isReady() ? data.now.sensors : [];
+    },
+    grinder: {
+      get connected() {
+        return isReady() ? data.now.grinder.connected : undefined;
+      },
+      get records() {
+        return isReady() ? data.now.grinder.records : [];
+      },
+    },
+    close() {},
+    commands,
+    change(change) {
+      now = merge(now, change, DEFAULTS) as StationData;
+      setData((draft) => {
+        reconcile({ now }, "id")(draft);
+      });
+      flush();
+    },
+  };
+}
+
+type Parts = Readonly<Record<string, unknown>>;
+const hasParts = (value: unknown): value is Parts =>
+  typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Set) && !("type" in value);
+
+/** `before` with `change` made to it. What wasn't there before starts from `first`. */
+function merge(before: unknown, change: unknown, first: unknown): unknown {
+  if (!hasParts(change)) return change;
+  const base = hasParts(before) ? before : hasParts(first) ? first : {};
+  const firstParts = hasParts(first) ? first : {};
+  const changed = Object.entries(change).map(([name, part]) => [name, merge(base[name], part, firstParts[name])]);
+  return { ...base, ...Object.fromEntries(changed) };
+}
