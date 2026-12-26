@@ -44,8 +44,10 @@ with the scale or otherwise. If Decaid watches the scale too, that's the fallbac
 - **Decaid's fallback** is its setting `blockOnNoScale`, which is off in a new Decaid. With it, Decaid refuses to start without
   a scale, and stops a shot that began at the group head. It doesn't help while the last shot is settling. It applies to every
   skin, so Ritual says that when it turns it on.
-- **It's an option, and on by default**, chosen when Ritual is first set up. Someone might turn it off because Ritual is wrong
-  about whether a shot is watched, or in a cafe with several portafilters.
+- **One switch for both safeties, on by default**, chosen when Ritual is first set up. Off turns both off: with only Ritual's
+  own off, Decaid would still refuse to start.
+- **Turning it off is for emergencies**, such as a scale with an empty battery, and Ritual warns about that first: nothing
+  will stop a shot at its weight, so you have to.
 - Steam, hot water and flush don't need any of this: Decaid only follows espresso this way.
 
 ## Ritual needs a scale
@@ -60,8 +62,8 @@ volume of water that the machine says went through:
 
 ## To settle with @zach
 
-- **One switch for both safeties?** Suggested: yes. It's also the way out when the scale's battery is empty: turn it off, and
-  stop the shot by hand. With only Ritual's own turned off, Decaid would still refuse to start.
+- **How it gets turned on again.** Suggested: while it's off, the espresso screen keeps saying so, with a button to turn it back
+  on. Otherwise an emergency quietly becomes the normal way.
 
 To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
@@ -69,7 +71,7 @@ To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that'
 
 - Against the mock, in both cases, espresso can't be started from the screen, and can as soon as Decaid is ready.
 - A shot that's started at the group head in either case is stopped, and the screen says why.
-- With the option off, nothing is stopped or held back.
+- Turning the switch off gives a warning first. Then nothing is stopped or held back, by Ritual or by Decaid.
 - The guide explains both safeties.
 
 ## Links
