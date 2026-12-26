@@ -19,7 +19,8 @@ This is where a record is first written, unless v0.3.0 needs it sooner. How it's
 
 The screen for updating a grinder is also where these are settled:
 
-- **A record that something else changed.** It shows each field that differs, with Ritual's value and Decaid's, and the person picks. Saving
+- **A record that something else changed.** Ritual opens the screen by itself, and nags for as long as it isn't settled, but never
+  blocks making coffee. It shows each field that differs, with Ritual's value and Decaid's, and the person picks. Saving
   writes both, so that they agree again.
 - **A record that Ritual didn't make.** It has nothing in `extras.ritual`, so it starts from Decaid's fields, with all of `model` as the
   model, and the person fills in the brand and the rest.

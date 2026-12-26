@@ -110,13 +110,18 @@ test("the records of grinders are there without one that's connected, and are as
   open();
   await until(() => station.grinder.records.length === 1);
   const before = station.grinder.records;
-  expect(before).toEqual([{ id: "one", brand: undefined, model: "Niche Zero" }]);
+  expect(before).toEqual([{ id: "one", brand: undefined, model: "Niche Zero", changedElsewhere: undefined }]);
   expect(station.grinder.connected).toBeUndefined();
 
   decaid.grinder.service.addRecord("two", "DF64");
   comeBack();
   await until(() => station.grinder.records.length === 2);
-  expect(station.grinder.records[1]).toEqual({ id: "two", brand: undefined, model: "DF64" });
+  expect(station.grinder.records[1]).toEqual({
+    id: "two",
+    brand: undefined,
+    model: "DF64",
+    changedElsewhere: undefined,
+  });
 });
 
 test("without a connection, or in the wrong mode, there are none", async () => {

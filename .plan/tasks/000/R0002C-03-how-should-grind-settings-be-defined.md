@@ -39,10 +39,11 @@ How it's stored, agreed with @zach:
 - `toDecaid` makes Decaid's fields from it, for other skins: the brand and model joined with a space, the burrs, the steps and so on.
   Both are always saved together, so nothing has to be parsed. This replaces the brand that Ritual now takes off the front of `model`.
 - If `toDecaid` of ours no longer gives what's in Decaid's fields, something else changed the record. That's rare: Decaid 0.9.5
-  has no screen for it, so it takes another skin or program. Ritual doesn't pick a side. It says which fields differ, and
-  brings the person to the screen for updating a grinder (R00035) to settle it.
-
-Still open: what Ritual shows and uses until that's settled. It shouldn't hold up making a coffee.
+  has no screen for it, so it takes another skin or program. Ritual doesn't pick a side: only the person knows which is right.
+  - It opens the screen for updating a grinder (R00035) by itself, which says which fields differ.
+  - If they leave that without settling it, an obvious and annoying nag stays until they do. It opens the screen again.
+  - Until then Ritual uses its own values. **None of this ever blocks making coffee.**
+- Reading this is done for the brand and the model, with `changedElsewhere` for a record that no longer matches.
 
 ## Recommendation
 

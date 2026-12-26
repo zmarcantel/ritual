@@ -3,7 +3,7 @@
 import { flush } from "solid-js";
 import { expect, test, vi } from "vitest";
 import type { Transport } from "../decaid/transport.ts";
-import { createGrinderRecords } from "./grinder.ts";
+import { createGrinderRecords, type GrinderRecord } from "./grinder.ts";
 import { createSensors } from "./sensors.ts";
 
 /** Decaid, which gives `list` for every question. */
@@ -75,31 +75,62 @@ test("the same records again don't count as a change", async () => {
   decaid.list = [{ id: "one", model: "Niche Duo" }];
   await records.ask();
   flush();
-  expect(records.all).toEqual([{ id: "one", brand: undefined, model: "Niche Duo" }]);
-  decaid.list = [{ id: "one", model: "Niche Duo", extras: { ritual: { brand: "Niche" } } }];
+  expect(records.all).toMatchObject([{ id: "one", brand: undefined, model: "Niche Duo" }]);
+
+  // Each of these differs from the one before in a single thing.
+  const saved = (model: string, brand: string, ourModel: string) => [
+    { id: "one", model, extras: { ritual: { version: 1, brand, model: ourModel } } },
+  ];
+  decaid.list = saved("Niche Duo", "Niche", "Duo");
   await records.ask();
   flush();
-  expect(records.all).toEqual([{ id: "one", brand: "Niche", model: "Duo" }]);
-  decaid.list = [{ id: "one", model: "Fellow Duo", extras: { ritual: { brand: "Fellow" } } }];
+  expect(records.all).toMatchObject([{ brand: "Niche", model: "Duo", changedElsewhere: undefined }]);
+  decaid.list = saved("Fellow Duo", "Niche", "Duo");
   await records.ask();
   flush();
-  expect(records.all).toEqual([{ id: "one", brand: "Fellow", model: "Duo" }]);
+  expect(records.all).toMatchObject([{ brand: "Niche", model: "Duo", changedElsewhere: { model: "Fellow Duo" } }]);
+  decaid.list = saved("Fellow Duo", "Mazzer", "Duo");
+  await records.ask();
+  flush();
+  expect(records.all).toMatchObject([{ brand: "Mazzer", model: "Duo", changedElsewhere: { model: "Fellow Duo" } }]);
+  decaid.list = saved("Fellow Duo", "Fellow", "Duo");
+  await records.ask();
+  flush();
+  expect(records.all).toMatchObject([{ brand: "Fellow", model: "Duo", changedElsewhere: undefined }]);
 });
 
-test.for([
-  ["Ritual's own", "Mahlkönig X54", { ritual: { brand: "Mahlkönig" } }, "Mahlkönig", "X54"],
-  ["one with a model of two words", "Fellow Ode Gen 2", { ritual: { brand: "Fellow" } }, "Fellow", "Ode Gen 2"],
-  ["one from elsewhere", "Niche Zero", null, undefined, "Niche Zero"],
-  ["one with another skin's extras", "Niche Zero", { brand: "Niche" }, undefined, "Niche Zero"],
-  ["one whose model was changed since", "Eureka Mignon", { ritual: { brand: "Niche" } }, undefined, "Eureka Mignon"],
-  ["one that only starts the same", "Nichelle Zero", { ritual: { brand: "Niche" } }, undefined, "Nichelle Zero"],
-  ["one with nothing after the brand", "Niche ", { ritual: { brand: "Niche" } }, undefined, "Niche "],
-  ["one with something odd", "Niche Zero", { ritual: { brand: 5 } }, undefined, "Niche Zero"],
-  ["one with nothing of ours", "Niche Zero", { ritual: null }, undefined, "Niche Zero"],
-] as const)("the brand of a grinder record: %s", async ([, whole, extras, brand, model]) => {
-  const { transport } = decaidWith([{ id: "one", model: whole, extras }]);
+test.for<[string, { model: string; extras: unknown }, Omit<GrinderRecord, "id">]>([
+  [
+    "Ritual's own",
+    { model: "Fellow Ode Gen 2", extras: { ritual: { version: 1, brand: "Fellow", model: "Ode Gen 2" } } },
+    { brand: "Fellow", model: "Ode Gen 2", changedElsewhere: undefined },
+  ],
+  [
+    "Ritual's own, without a brand",
+    { model: "Zero", extras: { ritual: { version: 1, model: "Zero" } } },
+    { brand: undefined, model: "Zero", changedElsewhere: undefined },
+  ],
+  [
+    "Ritual's own, changed by something else since",
+    { model: "Eureka Mignon", extras: { ritual: { version: 1, brand: "Niche", model: "Zero" } } },
+    { brand: "Niche", model: "Zero", changedElsewhere: { model: "Eureka Mignon" } },
+  ],
+  ...[
+    null,
+    {},
+    { brand: "Niche" },
+    { ritual: null },
+    { ritual: { version: 1, model: 5 } },
+    { ritual: { version: 2, brand: "Niche", model: "Zero" } },
+  ].map((extras): [string, { model: string; extras: unknown }, Omit<GrinderRecord, "id">] => [
+    `one with ${JSON.stringify(extras)}, which isn't ours`,
+    { model: "Niche Zero", extras },
+    { brand: undefined, model: "Niche Zero", changedElsewhere: undefined },
+  ]),
+])("a grinder record: %s", async ([, record, expected]) => {
+  const { transport } = decaidWith([{ id: "one", ...record }]);
   const records = createGrinderRecords(transport);
   await records.ask();
   flush();
-  expect(records.all).toEqual([{ id: "one", brand, model }]);
+  expect(records.all).toEqual([{ id: "one", ...expected }]);
 });

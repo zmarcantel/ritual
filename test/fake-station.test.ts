@@ -13,7 +13,7 @@ test("it starts with a machine that's ready, and a scale", () => {
 
 test("without a connection there's nothing, and afterwards it's all back", () => {
   const station = createFakeStation({
-    grinder: { records: [{ id: "one" as never, brand: undefined, model: "Zero" }] },
+    grinder: { records: [{ id: "one" as never, brand: undefined, model: "Zero", changedElsewhere: undefined }] },
   });
   station.change({ connection: { type: "lost" } });
   expect(station).toMatchObject({ machine: undefined, scale: undefined, devices: [], sensors: [] });

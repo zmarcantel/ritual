@@ -5,6 +5,7 @@ import { CommandButton } from "../components/CommandButton.tsx";
 import { Contained } from "../components/Contained.tsx";
 import { Section } from "../components/Section.tsx";
 import { useStation } from "../station/context.ts";
+import { toDecaid } from "../station/grinder.ts";
 import type { Readings } from "../station/machine-messages.ts";
 import { isMaking, type MachineState, type Operation } from "../station/machine-state.ts";
 import type { Machine } from "../station/machine.ts";
@@ -52,7 +53,12 @@ export function Debug() {
         <p>{station.grinder.connected?.state ?? "No grinder connected."}</p>
         <ul>
           <For each={station.grinder.records}>
-            {(record) => <li>{[record.brand, record.model].filter(Boolean).join(" ")}</li>}
+            {(record) => (
+              <li>
+                {toDecaid(record).model}
+                <Show when={record.changedElsewhere}> (changed elsewhere)</Show>
+              </li>
+            )}
           </For>
         </ul>
       </Section>

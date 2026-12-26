@@ -289,10 +289,24 @@ Both are only a **shell**: the Station has them, with what they say, but nothing
   notes about grinders, which is all there is for a manual one. How a grinder is set isn't there yet: that's a decision in
   the plan, R0002C.
 
-Decaid's record only has a `model`, such as "Niche Zero", and nothing for the brand. Ritual keeps the brand in the record's `extras`,
-which is there for skins, as `{ ritual: { brand: "Niche" } }`, and takes it off the front of the model. **The model in Decaid stays
-whole**, because other skins show it. A record without that has no `brand`: we don't guess, since the first word isn't always it.
-Nothing writes a record yet, so for now every record is like that.
+**Ritual's own grinder is stored whole inside Decaid's record**, and it's what counts. The record has a map for skins, `extras`, and
+ours is `ritual` in there:
+
+```json
+{
+  "model": "Niche Zero",
+  "extras": { "ritual": { "version": 1, "brand": "Niche", "model": "Zero" } }
+}
+```
+
+Decaid has no field for the brand, and other skins show its `model`. So `toDecaid` in `grinder.ts` makes Decaid's fields from ours, and
+both are to be saved together. Nothing is ever worked out from Decaid's text.
+
+- **If they don't match**, another skin or program changed the record. Ritual keeps its own values, and `changedElsewhere` has
+  Decaid's. Only a person can say which is right.
+- **A record that Ritual didn't make** has no brand, and all of Decaid's `model` as its model.
+
+Nothing writes a record yet. That comes with the screen for updating a grinder.
 
 Decaid doesn't announce when its list of sensors or records changes, so the Station **asks**: every 30 seconds and when Ritual is
 back on screen, together with the gateway mode, and for the sensors also whenever the list of devices changes. A milk probe

@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import type { Grinder as DecaidGrinder } from "../../.decaid/rest.ts";
 import type { GrinderSnapshotState } from "../../.decaid/websocket-schemas.ts";
 import type { Transport } from "../decaid/transport.ts";
 import type { GrinderId } from "./devices.ts";
@@ -25,12 +26,29 @@ declare const isGrinderRecordId: unique symbol;
 /** Which record it is. That's not the id of a device. */
 export type GrinderRecordId = string & { readonly [isGrinderRecordId]: true };
 
-export interface GrinderRecord {
-  readonly id: GrinderRecordId;
-  /** Such as "Niche". `undefined` when we can't tell, and then it may be part of the model. */
+/** What Ritual itself knows about a grinder. It's kept whole in the record, and it's what counts. */
+export interface RitualGrinder {
+  /** Such as "Niche". `undefined` when nobody has said, and then it may be part of the model. */
   readonly brand: string | undefined;
   /** Such as "Zero". */
   readonly model: string;
+}
+
+/** The part of Decaid's own record that's made from ours. Other skins show that. */
+type DecaidFields = Pick<DecaidGrinder, "model">;
+
+export interface GrinderRecord extends RitualGrinder {
+  readonly id: GrinderRecordId;
+  /**
+   * What Decaid has, where that's no longer what Ritual saved. So another skin or program changed it, and only a person can
+   * say which is right. `undefined` when they agree.
+   */
+  readonly changedElsewhere: Partial<DecaidFields> | undefined;
+}
+
+/** What Decaid's own fields should be for this grinder. */
+export function toDecaid({ brand, model }: RitualGrinder): DecaidFields {
+  return { model: brand ? `${brand} ${model}` : model };
 }
 
 // With a Record, it doesn't compile when Decaid gets a new one and it's missing here.
@@ -78,28 +96,32 @@ async function askRecords(transport: Transport): Promise<GrinderRecord[] | undef
 
 function toRecord({ id, model, extras }: Partial<Record<string, unknown>>): GrinderRecord | undefined {
   if (typeof id !== "string" || typeof model !== "string") return undefined;
-  return { id: id as GrinderRecordId, ...splitModel(model, brandIn(extras)) };
+  const ours = ritualIn(extras);
+  // One that Ritual didn't make has only what Decaid knows.
+  const grinder = ours ?? { brand: undefined, model };
+  const changedElsewhere = toDecaid(grinder).model === model ? undefined : { model };
+  return { id: id as GrinderRecordId, ...grinder, changedElsewhere };
 }
 
 /**
- * Decaid only has a model, such as "Niche Zero". Other skins show that, so it stays whole, and Ritual's part of `extras`
- * says how much of it is the brand. If someone has since changed the model to another brand's, that no longer counts.
+ * Our grinder, which is `ritual` in the record's `extras`. That's a map where a skin can keep what it wants. The version is
+ * for a later Ritual that keeps it in another way: one that we don't know doesn't count.
  */
-function splitModel(whole: string, brand: string | undefined): Pick<GrinderRecord, "brand" | "model"> {
-  const model = brand && whole.startsWith(`${brand} `) ? whole.slice(brand.length).trim() : "";
-  return model ? { brand, model } : { brand: undefined, model: whole };
-}
-
-/** `extras` is for whatever a skin wants to keep. Ritual's part is `ritual`. */
-function brandIn(extras: unknown): string | undefined {
-  const { ritual } = (extras ?? {}) as { ritual?: { brand?: unknown } | null };
-  return typeof ritual?.brand === "string" ? ritual.brand : undefined;
+function ritualIn(extras: unknown): RitualGrinder | undefined {
+  const { ritual } = (extras ?? {}) as { ritual?: Partial<Record<string, unknown>> | null };
+  if (ritual?.version !== 1 || typeof ritual.model !== "string") return undefined;
+  return { brand: typeof ritual.brand === "string" ? ritual.brand : undefined, model: ritual.model };
 }
 
 /** So that asking again doesn't redraw anything when nothing changed. */
 const isSame = (a: readonly GrinderRecord[], b: readonly GrinderRecord[]): boolean =>
   a.length === b.length &&
-  a.every(({ id, brand, model }, index) => {
+  a.every(({ id, brand, model, changedElsewhere }, index) => {
     const other = b[index];
-    return id === other?.id && brand === other.brand && model === other.model;
+    return (
+      id === other?.id &&
+      brand === other.brand &&
+      model === other.model &&
+      changedElsewhere?.model === other.changedElsewhere?.model
+    );
   });
