@@ -421,4 +421,5 @@ The mock must never end up in the skin. Two things stop it:
 
 ## Not there yet
 
-It can't answer with anything but JSON, and doesn't copy Decaid's rules about which origins may call it.
+It can't answer with anything but JSON, and it only applies Decaid's rules about which pages may call it when it's
+told where its skin is, with `MockDecaid.start({ skinOrigin })`.

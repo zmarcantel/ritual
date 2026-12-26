@@ -2,7 +2,7 @@
 
 import { once } from "node:events";
 import { connect, type Socket } from "node:net";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { WebSocket } from "ws";
 import type { Fault } from "../faults/fault.ts";
 import { answer, disconnect, raw, send, silence, status, tampered } from "../faults/outcome.ts";
@@ -557,4 +557,43 @@ test("a fault can drop the connection between messages", async () => {
   mock.advance(millis(300));
   await once(socket, "close");
   expect(received).toEqual([`{"pressure":1}`]);
+});
+
+describe("with a skin of its own", () => {
+  const skinOrigin = "http://192.0.2.1:24800";
+  const elsewhere = "http://192.0.2.1:3000";
+  beforeEach(async () => {
+    await mock.close();
+    mock = await MockDecaid.start({ deviations: [], skinOrigin });
+    mock.add(machine);
+  });
+  const ask = (method: string, headers: Record<string, string>) =>
+    fetch(`http://${mock.host}/api/v1/machine/state`, { method, headers });
+
+  test("the skin may read the answers, and is told so when it asks first", async () => {
+    const answers = await Promise.all([ask("GET", { Origin: skinOrigin }), ask("OPTIONS", { Origin: skinOrigin })]);
+    for (const { status, headers } of answers) {
+      expect(status).toBe(200);
+      expect(headers.get("Access-Control-Allow-Origin")).toBe(skinOrigin);
+      expect(headers.get("Access-Control-Allow-Methods")).toContain("PUT");
+    }
+  });
+
+  test("a page from elsewhere is refused, and what isn't a page isn't", async () => {
+    expect((await ask("GET", { Origin: elsewhere })).status).toBe(403);
+    expect((await ask("GET", {})).status).toBe(200);
+  });
+
+  test.for([
+    [skinOrigin, "open"],
+    [elsewhere, "refused"],
+  ] as const)("a channel for a page at %s is %s", async ([origin, expected]) => {
+    const socket = new WebSocket(`ws://${mock.host}/ws/v1/display`, { origin });
+    const result = await new Promise((resolve) => {
+      socket.once("open", () => resolve("open"));
+      socket.once("error", ({ message }) => resolve(message.includes("403") ? "refused" : message));
+    });
+    expect(result).toBe(expected);
+    socket.terminate();
+  });
 });

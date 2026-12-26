@@ -19,6 +19,11 @@ interface Options {
   readonly deviations?: readonly SpecDeviation[];
   /** Those to leave out, to see how Ritual does with a Decaid that follows its specs. */
   readonly without?: readonly SpecDeviation[];
+  /**
+   * Where the skin that it serves is, such as `http://192.0.2.1:24800`. With this, it's as strict as Decaid about which
+   * pages may use it. Without, any may, but a browser only lets a page from the same port read the answers.
+   */
+  readonly skinOrigin?: string;
 }
 
 /** A service in the mock, for giving it faults. */
@@ -62,24 +67,37 @@ export class MockDecaid {
   readonly failures: unknown[] = [];
   readonly #spec: Spec;
   readonly #deviations: Deviations;
+  readonly #skinOrigin: string | undefined;
   readonly #server: Server;
   readonly #sockets = new WebSocketServer({ noServer: true });
   readonly #attached: Attached[] = [];
   #stopRunning = () => {};
 
   /** Starts listening, on this computer only. */
-  static async start({ port = 0, deviations = DEVIATIONS, without = [] }: Options = {}): Promise<MockDecaid> {
-    const mock = new MockDecaid(await Spec.load(), new Deviations(deviations, without));
+  static async start({
+    port = 0,
+    deviations = DEVIATIONS,
+    without = [],
+    skinOrigin,
+  }: Options = {}): Promise<MockDecaid> {
+    const mock = new MockDecaid(await Spec.load(), new Deviations(deviations, without), skinOrigin);
     await new Promise<void>((resolve, reject) => {
       mock.#server.once("error", reject).listen(port, "127.0.0.1", resolve);
     });
     return mock;
   }
 
-  private constructor(spec: Spec, deviations: Deviations) {
+  private constructor(spec: Spec, deviations: Deviations, skinOrigin: string | undefined) {
     this.#spec = spec;
     this.#deviations = deviations;
+    this.#skinOrigin = skinOrigin;
     this.#server = createServer((request, response) => {
+      if (this.#isForeign(request)) return void response.writeHead(403, JSON_TYPE).end(FOREIGN);
+      if (skinOrigin && request.headers.origin) {
+        for (const [name, value] of Object.entries(corsFor(skinOrigin))) response.setHeader(name, value);
+        // The browser asks first whether it may send the real request.
+        if (request.method === "OPTIONS") return void response.end();
+      }
       this.#answer(request, response).catch((error: unknown) => this.#fail(error, response));
     });
     // Otherwise Node hangs up after 5 seconds without a request. On a slow computer that could be just as a test sends one.
@@ -89,6 +107,7 @@ export class MockDecaid {
     // Without this, ws would answer a bad request to connect by itself.
     this.#sockets.on("wsClientError", (error, socket) => this.#fail(error, socket));
     this.#server.on("upgrade", (request, socket, head) => {
+      if (this.#isForeign(request)) return void socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       try {
         this.#connect(request, socket, head);
       } catch (error) {
@@ -179,6 +198,11 @@ export class MockDecaid {
       }
     }
     for (const attached of this.#attached) attached.service.emit?.(now, this.#publisher(attached));
+  }
+
+  /** Whether it's from a page that Decaid doesn't serve. Something that isn't a browser doesn't say where it's from. */
+  #isForeign({ headers: { origin } }: IncomingMessage): boolean {
+    return this.#skinOrigin !== undefined && origin !== undefined && origin !== this.#skinOrigin;
   }
 
   // Requests
@@ -355,6 +379,21 @@ export class MockDecaid {
   }
 }
 
+const JSON_TYPE = { "Content-Type": "application/json" };
+
+// Which pages may use it: lib/src/services/webserver/browser_admission.dart
+const FOREIGN = JSON.stringify({ error: "This API does not accept requests from this browser origin" });
+const corsFor = (origin: string) => ({
+  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Credentials": "true",
+  "Access-Control-Allow-Methods": "DELETE, GET, OPTIONS, PATCH, POST, PUT",
+  "Access-Control-Allow-Headers":
+    "Accept, Accept-Encoding, Authorization, Content-Type, DNT, Origin, User-Agent, If-None-Match",
+  "Access-Control-Expose-Headers": "ETag, Location, Content-Disposition, Retry-After, X-Request-Id",
+  "Access-Control-Max-Age": "86400",
+  Vary: "Origin",
+});
+
 /** The channel, its message and its names belong together, which the compiler can't see once they're apart. */
 function toPush(channel: Channel, message: unknown, params?: unknown): Push {
   const content = message instanceof Unspecified ? { unspecified: message } : { body: message };
@@ -389,6 +428,6 @@ function toJson(body: unknown): string {
 function writer(response: ServerResponse, status: number, text: string): () => void {
   return () => {
     if (response.destroyed) return;
-    response.writeHead(status, text === "" ? {} : { "Content-Type": "application/json" }).end(text);
+    response.writeHead(status, text === "" ? {} : JSON_TYPE).end(text);
   };
 }

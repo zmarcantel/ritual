@@ -2,13 +2,14 @@
 id: R00024
 title: End-to-end tests against the mock
 kind: task
-status: todo
+status: in-progress
 parent: R00001
 labels: [testing]
 requires:
   - R00023
   - R00019
   - R0000D
+started: 2026-12-25
 ---
 
 # R00024: End-to-end tests against the mock

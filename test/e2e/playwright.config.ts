@@ -1,12 +1,11 @@
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
+import { BUILT_SKIN, SKIN_ORIGIN } from "./addresses.ts";
 
 const root = join(import.meta.dirname, "../..");
 
-// Where the skin is already being served, such as by a Decaid it's installed in. Without one, the tests build the skin
-// and serve it themselves.
+// Without one, the tests build the skin and serve it themselves.
 const skinUrl = process.env.SKIN_URL;
-const LOCAL_URL = "http://localhost:4173";
 
 const touch = { isMobile: true, hasTouch: true };
 
@@ -20,7 +19,7 @@ export default defineConfig({
   expect: { timeout: 60_000 },
   reporter: [["list"], ["html", { open: "never", outputFolder: join(root, "build/playwright-report") }]],
   use: {
-    baseURL: skinUrl ?? LOCAL_URL,
+    baseURL: SKIN_ORIGIN,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -37,7 +36,7 @@ export default defineConfig({
     : {
         command: "npx vite build && npx vite preview",
         cwd: root,
-        url: LOCAL_URL,
+        url: BUILT_SKIN,
         // A server that's already there could be serving an older build.
         reuseExistingServer: false,
         timeout: 5 * 60_000,

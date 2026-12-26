@@ -156,11 +156,29 @@ that makes no sense, it's worth suspecting.
 They aren't part of `npm run check`, because they need browsers to be installed.
 
 ```ts
-test("shows the name", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Ritual" })).toBeVisible();
+import { expect, test } from "./fixtures.ts";
+
+test("a shot can be stopped", async ({ page, tablet }) => {
+  const decaid = await tablet.open("normalShot"); // a scenario of the mock's
+  await tablet.reachStatus("Ready");
+  decaid.machine.service.tapGroupHead("espresso");
+  await tablet.reachStatus("Espresso: pouring");
+  await tablet.press("Stop");
+  await tablet.reachStatus("Ready");
 });
 ```
+
+**Each test has [a mock](/mock) of its own**, and a browser that believes it's on a tablet, at an address that nothing real can have.
+`network.ts` is a proxy that knows what's there: the skin on port 24800, and the mock on 8080, as with a real Decaid. So:
+
+- They're on different ports, and the browser and the mock apply the same rules to that as in real life. A request that Decaid wouldn't
+  let a skin make fails here too.
+- A test can't reach a Decaid that's running on your computer, and start your machine.
+
+**Time only passes in `reach`** and what's made from it, `reachStatus` and `reachText`. They move the mock on until it's true, so a
+shot takes a second or two. The page's own clock stands still. A test also fails if the page logged an error.
+
+`scenarios.spec.ts` has a test for **every scenario** in `test/mock/scenarios.ts`. A new one doesn't compile until it has a test there.
 
 `expect(...)` keeps trying until it's true, so there's no need to wait for something to appear. It gives up after a
 minute, only to stop a test that hangs.
@@ -185,6 +203,8 @@ Decaid on this computer is showing:
 ```sh
 SKIN_URL=http://localhost:3000 npm run e2e
 ```
+
+Only the skin comes from there. The machine is still the mock's.
 
 ## Against a real Decaid
 
