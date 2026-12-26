@@ -116,11 +116,12 @@ Fixes: R00012
 Ritual is released in versions, each one a milestone in the plan named `Release: vX.Y.Z`. Before 1.0, a minor version
 (`0.2.0`) is a milestone, and a patch version (`0.2.1`) is a fix to one.
 
-A release is one commit and one tag:
+A release's notes are the message of its tag, and in no file here. `git show v0.2.0` prints them, and they're what its page
+on GitHub says.
 
 1. Every item under the release's milestone is done or dropped, and the milestone's `Done when` test passes.
 2. `npm run decaid:manual` has nothing left to check by hand. CI fails a release commit if it does.
-3. A commit sets the version in `package.json` and `skin-manifest.json`, and closes the milestone:
+3. `npm run release:version -- 0.2.0` sets the version. Commit that, closing the milestone:
 
    ```text
    release: v0.2.0
@@ -131,12 +132,16 @@ A release is one commit and one tag:
    Fixes: R00002
    ```
 
-4. That commit is tagged with the version, `v0.2.0`, as an annotated tag whose message says what's in the release,
-   and the tag is pushed.
+4. Write the notes in a file outside the repository, starting from `hark since last-release`. They're for people who use
+   Ritual: what they can do now, and what's fixed, under `##` headings. Leave out what changes nothing for them. The title is
+   put in for you.
+5. Once CI passes on that commit, `npm run release:tag -- notes.md` makes the tag. A tag made by hand loses its headings,
+   since git takes a line that starts with `#` for a comment.
+6. `git push origin v0.2.0` makes the release on GitHub. It stops if the tag isn't the version, or has no notes.
 
-The tag must match the version in `package.json`. Building the skin and publishing it as a GitHub release, from the
-tag, is automated once [packaging](.plan/tasks/000/R00039-6d-packaging-and-self-updating-releases.md) is done; until
-then, a release is the commit and the tag.
+A release has nothing to install yet. That comes with
+[packaging](.plan/tasks/000/R00039-6d-packaging-and-self-updating-releases.md), and until then each is marked as a
+pre-release.
 
 ## Pull requests
 
