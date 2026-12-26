@@ -7,7 +7,8 @@ title: The mock Decaid
 `test/mock/` is a stand-in for Decaid, so that tests need neither a machine nor Decaid. It's a real server, with the same
 requests and live channels, which a test starts and controls.
 
-`simulate.ts` is the place to start: `simulate` adds all that a shot needs. The rest is in three folders.
+`simulate.ts` is the place to start: `simulate` adds all that a shot needs, and `play`, in
+`scenarios.ts`, does the same but with something going wrong. The rest is in three folders.
 
 **`server/`** is the mock itself, and knows nothing about coffee:
 
@@ -141,6 +142,29 @@ Both have a group head controller, as nearly all machines do. For an older one, 
 The simulation is simple. Water soaks the puck, pressure builds up, and coffee drips into the cup a moment later. The
 numbers are chosen to look right, not measured on a machine. Only how the group heats up follows recordings, of a DE1Pro. Asking for something that isn't simulated, such as
 descaling, fails the test. To see another state, set it: `machine.service.state.activity = { type: "other", status }`.
+
+### Scenarios
+
+`play` does the same as `simulate`, but something happens during each shot, always at the same moment:
+
+```ts
+const { machine, scale } = play(mock, "scaleDropsOut"); // from test/mock/scenarios.ts
+```
+
+| Scenario             | What happens                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `normalShot`         | Nothing goes wrong                                                                        |
+| `channeling`         | Halfway, the water finds a way through the coffee, and it flows much faster               |
+| `scaleDropsOut`      | Halfway, the scale is gone, so nothing stops the shot at its weight. It's back afterwards |
+| `tankRunsEmpty`      | There's water for one shot. Then the machine asks for more, and gets it 15 seconds later  |
+| `machineDisconnects` | Halfway, Decaid loses the machine, which carries on. It's back 5 seconds after the shot   |
+
+To see how Ritual reacts, use one with the mock by itself: `npm run mock -- --scenario scaleDropsOut`. With a name that
+doesn't exist, it lists them all.
+
+**To add one**, add it to `SCENARIOS`. Its `begin` is what's different from the start, and its `steps` are what happens and
+when, one after the other. After the last it goes on with the first, so that the next shot goes the same way. A situation
+that only one test needs is simpler in that test, by changing a service's `state`.
 
 ### Sensors
 

@@ -2,13 +2,15 @@
 id: R00019
 title: Mock scenarios
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock, testing]
 requires:
   - R00017
   - R00018
   - R0003C
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R00019: Mock scenarios
