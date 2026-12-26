@@ -5,7 +5,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { syncSpecs, type DecaidLock } from "./sync.ts";
+import { syncApp, syncSpecs, type DecaidLock } from "./sync.ts";
 
 const SPEC = "openapi: 3.0.0\n";
 const lock: DecaidLock = {
@@ -13,7 +13,10 @@ const lock: DecaidLock = {
   tag: "v1.2.3",
   commit: "abc123",
   specs: { "assets/api/rest_v1.yml": createHash("sha256").update(SPEC).digest("hex") },
-  appImage: { name: "", sha256: "" },
+  apps: {
+    "linux-x64": { name: "decaid.AppImage", sha256: createHash("sha256").update("app").digest("hex") },
+    "darwin-arm64": { name: "decaid.zip", sha256: "" },
+  },
 };
 
 let directory: string;
@@ -63,4 +66,21 @@ test("says what it couldn't download", async () => {
 
   const offline = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
   await expect(syncSpecs(lock, directory, offline)).rejects.toThrow(/needs an internet connection/);
+});
+
+test("downloads the app from the pinned release, once", async () => {
+  const download = serving("app");
+
+  const path = await syncApp(lock, "linux-x64", directory, download);
+  await syncApp(lock, "linux-x64", directory, download);
+
+  expect(await readFile(path, "utf8")).toBe("app");
+  expect(download).toHaveBeenCalledExactlyOnceWith(
+    "https://github.com/decentespresso/decaid/releases/download/v1.2.3/decaid.AppImage",
+  );
+});
+
+test("refuses an app with the wrong hash, and keeps none of it", async () => {
+  await expect(syncApp(lock, "darwin-arm64", directory, serving("app"))).rejects.toThrow(/isn't the file that .* pins/);
+  expect(await readdir(directory)).toEqual([]);
 });

@@ -13,9 +13,11 @@ See R0004B for what happens and why. On 2026-12-25 we found no report of it. The
 [decaid#1479](https://github.com/decentespresso/decaid/issues/1479): the same effect, but because Decaid's own shot screen was
 left open, and not in tracking mode.
 
-- First see it happen on a real Decaid with its simulated machine and scale: stop a shot, and start another within 4 seconds.
+- Seen on a real Decaid 0.9.5 on 2026-12-25, with its simulated machine and scale. A shot started 0.4 seconds after the last
+  one ended. Decaid went to `idle` while the machine was pouring, and the shot ran to 122 g, with a target of 36 g, until it
+  was stopped by hand. It wasn't saved. `npm run real` repeats this.
 - Then draft an issue. @zach approves the text before it's posted.
 
 ## Done when
 
-It's confirmed and reported, or shown not to happen. If it doesn't, the mock is corrected and R0004B is dropped.
+It's reported.

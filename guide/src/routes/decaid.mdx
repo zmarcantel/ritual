@@ -11,13 +11,13 @@ Ritual talks to the machine through Decaid's API. Decaid describes it in two fil
 
 `decaid.lock.json` says which release:
 
-| Field      | What it holds                                                                                 |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| `track`    | Which releases to follow when looking for a newer one: `stable`, or `beta`                    |
-| `tag`      | The release                                                                                   |
-| `commit`   | The commit that was tagged. Files are downloaded by commit, because a tag can be moved        |
-| `specs`    | Each API file, and its sha256                                                                 |
-| `appImage` | Decaid's Linux app from that release, and its sha256. Tests against a real Decaid will use it |
+| Field    | What it holds                                                                                                                    |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `track`  | Which releases to follow when looking for a newer one: `stable`, or `beta`                                                       |
+| `tag`    | The release                                                                                                                      |
+| `commit` | The commit that was tagged. Files are downloaded by commit, because a tag can be moved                                           |
+| `specs`  | Each API file, and its sha256                                                                                                    |
+| `apps`   | The app itself, for Linux and for the Mac, with its sha256. [Tests against a real Decaid](/testing#against-a-real-decaid) use it |
 
 A sha256 is a fingerprint of a file's contents: if one byte changes, so does the fingerprint.
 
@@ -105,12 +105,13 @@ woken on a schedule, through `/api/v1/presence/schedules`. Use a capability only
 
 ## Move to another release
 
-1. Find the release's commit, and put it in `commit`. Update `tag`, and the version in `appImage.name`.
+1. Find the release's commit, and put it in `commit`. Update `tag`, and the version in each name in `apps`.
 2. Run `npm run decaid:sync`. If a file changed, it fails, and prints the new sha256.
 3. Compare the file with the old one, then put the new sha256 in `specs`.
-4. Copy the AppImage's sha256 from the release's `SHA256SUMS.txt`.
+4. Copy the sha256 of each app from the release's `SHA256SUMS.txt`.
 5. Run `npm run check`. If the API changed in a way that affects Ritual, the type check shows where.
-6. Run `npm run decaid:manual` to see [what to check by hand](/mock#checking-one-by-hand). It can wait until Ritual's next
+6. Run `npm run real`, to see whether Decaid itself acts differently.
+7. Run `npm run decaid:manual` to see [what to check by hand](/mock#checking-one-by-hand). It can wait until Ritual's next
    release.
 
 A nightly job will do this and open a pull request. The plan has it as R00013.

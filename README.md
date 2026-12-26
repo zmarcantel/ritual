@@ -21,7 +21,7 @@ npm run check  # everything a commit has to pass
 | Folder     | What's in it                                                       |
 | ---------- | ------------------------------------------------------------------ |
 | `src/`     | The skin itself                                                    |
-| `test/`    | The mock Decaid in `test/mock/`, and browser tests in `test/e2e/`  |
+| `test/`    | The mock Decaid in `test/mock/`, and browser tests in `test/e2e/` and `test/real/` |
 | `scripts/` | What the `npm run` commands do                                     |
 | `guide/`   | The developer guide                                                |
 | `build/`   | Everything the commands make, such as the zip. Safe to delete      |

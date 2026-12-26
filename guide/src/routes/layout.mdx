@@ -35,6 +35,8 @@ test, only what they share, and the ones for the whole skin.
 | `test/mock/serve.ts`            | Runs the mock by itself: `npm run mock`                                                          |
 | `test/simulation.ts`            | Moves the mock on in tests                                                                       |
 | `test/e2e/`                     | End-to-end tests, and `playwright.config.ts`, which says how they run                            |
+| `test/real/`                    | Tests against a real Decaid, and how it's started                                                |
+| `scripts/decaid/app.ts`         | Gets and starts the Decaid that `decaid.lock.json` pins                                          |
 | `test/setup.ts`                 | Runs before each test file                                                                       |
 | `test/tags.d.ts`                | The classes of test, such as `long`                                                              |
 | `scripts/zip.ts`                | Packages the build as the zip Decaid installs                                                    |

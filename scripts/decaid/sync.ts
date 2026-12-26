@@ -4,6 +4,9 @@ import { basename, join } from "node:path";
 
 const REPOSITORY = "decentespresso/decaid";
 
+/** The computers that a real Decaid can be tested on, by Node's names for them. */
+export type Computer = "linux-x64" | "darwin-arm64";
+
 /** What decaid.lock.json holds. The developer guide's page on Decaid's API describes each field. */
 export interface DecaidLock {
   track: "stable" | "beta";
@@ -11,7 +14,8 @@ export interface DecaidLock {
   commit: string;
   /** The sha256 of each spec, by its path in Decaid's repository. */
   specs: Record<string, string>;
-  appImage: { name: string; sha256: string };
+  /** The app itself, for the tests against a real Decaid. */
+  apps: Record<Computer, { name: string; sha256: string }>;
 }
 
 /**
@@ -22,28 +26,47 @@ export interface DecaidLock {
 export async function syncSpecs(lock: DecaidLock, directory: string, download = fetch): Promise<string[]> {
   const downloaded: string[] = [];
   for (const [path, expected] of Object.entries(lock.specs)) {
-    const target = join(directory, basename(path));
-    if ((await hashOf(target)) === expected) continue;
-
     // By commit rather than tag, because a tag can be moved.
     const url = `https://raw.githubusercontent.com/${REPOSITORY}/${lock.commit}/${path}`;
-    const content = await get(url, download);
-    const actual = sha256(content);
-    if (actual !== expected) {
-      throw new Error(
-        `${path} from Decaid ${lock.tag} isn't the file that decaid.lock.json pins.\n` +
-          `  expected sha256 ${expected}\n  but got         ${actual}\n  from ${url}`,
-      );
-    }
-
-    // Written under another name first, so that stopping halfway, or two syncs at once, can't leave half a file.
-    await mkdir(directory, { recursive: true });
-    const partial = `${target}.${process.pid}.partial`;
-    await writeFile(partial, content);
-    await rename(partial, target);
-    downloaded.push(basename(path));
+    const file = { url, name: basename(path), sha256: expected };
+    if (await fetchPinned(file, lock, directory, download)) downloaded.push(file.name);
   }
   return downloaded;
+}
+
+/** Makes `directory` hold the app that `lock` pins for a computer, and returns where it is. */
+export async function syncApp(lock: DecaidLock, computer: Computer, directory: string, download = fetch) {
+  const { name, sha256 } = lock.apps[computer];
+  const url = `https://github.com/${REPOSITORY}/releases/download/${lock.tag}/${name}`;
+  await fetchPinned({ url, name, sha256 }, lock, directory, download);
+  return join(directory, name);
+}
+
+/** Whether it had to be downloaded. Whatever isn't the file that's pinned is never written. */
+async function fetchPinned(
+  file: { url: string; name: string; sha256: string },
+  lock: DecaidLock,
+  directory: string,
+  download: typeof fetch,
+): Promise<boolean> {
+  const target = join(directory, file.name);
+  if ((await hashOf(target)) === file.sha256) return false;
+
+  const content = await get(file.url, download);
+  const actual = sha256(content);
+  if (actual !== file.sha256) {
+    throw new Error(
+      `${file.name} from Decaid ${lock.tag} isn't the file that decaid.lock.json pins.\n` +
+        `  expected sha256 ${file.sha256}\n  but got         ${actual}\n  from ${file.url}`,
+    );
+  }
+
+  // Written under another name first, so that stopping halfway, or two syncs at once, can't leave half a file.
+  await mkdir(directory, { recursive: true });
+  const partial = `${target}.${process.pid}.partial`;
+  await writeFile(partial, content);
+  await rename(partial, target);
+  return true;
 }
 
 async function get(url: string, download: typeof fetch): Promise<Uint8Array> {

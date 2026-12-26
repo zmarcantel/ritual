@@ -4,7 +4,7 @@ title: Testing
 
 # Testing
 
-Ritual has two kinds of test:
+Ritual has two kinds of test, and a third that checks them [against a real Decaid](#against-a-real-decaid):
 
 |               | Component and logic tests, `npm test` | End-to-end tests, `npm run e2e`                  |
 | ------------- | ------------------------------------- | ------------------------------------------------ |
@@ -156,3 +156,33 @@ Decaid on this computer is showing:
 ```sh
 SKIN_URL=http://localhost:3000 npm run e2e
 ```
+
+## Against a real Decaid
+
+`npm run real` builds the skin, installs it in a real Decaid, and tests it there with Decaid's own simulated machine and
+scale. It takes about two minutes, because those run in real time. GitHub runs it every night, and it should pass before a
+release: start "Real Decaid" there by hand.
+
+Everything else tests Ritual against [our mock](/mock), so this is how we find out whether the mock is right. Two of its files
+aren't about Ritual, but about Decaid:
+
+- **`deviations.ts`** has a way to see each deviation from the spec that a simulated device shows. When such a test fails,
+  Decaid has changed: read what it says, and remove or correct the deviation.
+- **One test in `skin.spec.ts`** shows a mistake of Decaid's that Ritual has to allow for: it misses a shot that starts while
+  the last one is settling. When that fails, Decaid has fixed it.
+
+### What it does on your computer
+
+- It downloads the Decaid that `decaid.lock.json` pins into `.decaid/`, about 80 MB, and checks its sha256.
+- **It never looks for a machine over Bluetooth**, and stops if any device is connected that isn't simulated. These tests start
+  shots, so they must never reach a real machine.
+- On Linux, Decaid needs a few libraries and a screen. `.github/workflows/real-decaid.yml` lists them. It runs on Linux with an
+  Intel or AMD processor, and on a Mac with an Apple one.
+- It needs port 8080, and says so if something else has it. Decaid can't use another. While it runs, Decaid answers your whole
+  network there.
+- A Decaid window appears. Leave it alone until the tests are done.
+- **On a Mac, Decaid keeps everything in one place**, so if you use it there yourself, it's the same one. The tests put your
+  settings and profile back, delete the shots that they made, and stop if you've installed Ritual in it yourself. If they're interrupted,
+  look at Decaid's simulated devices and gateway mode. On Linux it starts empty each time.
+
+When one fails, `npx playwright show-report build/real-report` opens the report, and what Decaid said is in `build/decaid.log`.

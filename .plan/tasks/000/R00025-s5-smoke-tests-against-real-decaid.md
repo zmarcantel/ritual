@@ -2,13 +2,14 @@
 id: R00025
 title: Smoke tests against real Decaid
 kind: task
-status: todo
+status: in-progress
 parent: R00001
 labels: [testing, ci, decaid]
 requires:
   - R00023
   - R00010
   - R0000D
+started: 2026-12-25
 ---
 
 # R00025: Smoke tests against real Decaid
@@ -32,6 +33,15 @@ Turning on the simulated devices isn't enough. According to Decaid's source, the
 
 It should also check each spec deviation ([R00044](R00044-1t-spec-deviations-in-the-mock.md)) whose `recheck` is
 `simulated`, and fail when one is gone. The others need a real device ([R00047](R00047-2y-deviations-that-only-a-real-device-can-check.md)).
+
+## Notes
+
+Built on 2026-12-25 as `npm run real`. It passes on @zach's Mac, and in a Linux container with an ARM processor. The GitHub
+job itself (`real-decaid.yml`) hasn't run yet, because it has to be pushed first. This task is done once it has passed there.
+
+Found on the way: when the machine goes to sleep, Decaid disconnects the scale, unless `scalePowerMode` says otherwise. It
+took more than 3 seconds to come back after waking. A shot started before that has no weight to stop at. The mock doesn't do
+this yet.
 
 ## Links
 

@@ -20,5 +20,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "../node_modules/.cache/tsconfig.test.tsbuildinfo"
   },
-  "include": ["*", "e2e", "../src/**/*.test.*"]
+  "include": ["*", "e2e", "real", "../src/**/*.test.*"]
 }

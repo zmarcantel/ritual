@@ -350,7 +350,8 @@ what Decaid sends. When it fails, Decaid has fixed its spec, and the deviation c
 `unreported(…)` to `reported(issue)`.
 
 `recheck` says how we'd notice that Decaid itself has changed. It's `simulated` if Decaid's simulated devices show the
-deviation too, so an automatic test can find out. Otherwise it's a `realDevice`, and someone has to look.
+deviation too, so [the tests against a real Decaid](/testing#against-a-real-decaid) can find out: add how to see it to
+`test/real/deviations.ts`. Otherwise it's a `realDevice`, and someone has to look.
 
 A service sends a gap by returning `unspecified(theGap, data)`. It's like returning an `Err` in Rust: the compiler checks
 that the gap is for that route or channel, and that the data is what it needs. With the gap turned off, the test fails,
