@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+  # For the nightly Decaid update: GitHub doesn't run this by itself for a pull request that a workflow made.
+  workflow_dispatch:
 
 permissions:
   contents: read

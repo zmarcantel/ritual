@@ -2,12 +2,13 @@
 id: R00013
 title: Nightly Decaid update pull request
 kind: task
-status: todo
+status: in-progress
 parent: R0000F
 labels: [decaid, ci]
 requires:
   - R00011
   - R0000D
+started: 2026-12-25
 ---
 
 # R00013: Nightly Decaid update pull request
@@ -24,6 +25,13 @@ The description also lists the deviations that have to be checked by hand for th
 
 The job has run on a schedule, opened a pull request for a newer release (or a simulated one), and
 updated that same pull request on a later run.
+
+## Notes
+
+Built, and tested here against a git repository in a folder and a made-up `gh`. What's left is to see it run on GitHub, which
+needs the workflow to be on `main` there, and the setting "Allow GitHub Actions to create and approve pull requests". Until
+there's a newer stable release than v0.9.5, it finds nothing to do, so opening a pull request has to be tried with a lock
+that pins an older release.
 
 ## Links
 

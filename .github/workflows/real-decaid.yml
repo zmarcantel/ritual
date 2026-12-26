@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: real-decaid
+  group: real-decaid-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

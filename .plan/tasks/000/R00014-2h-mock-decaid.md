@@ -2,9 +2,10 @@
 id: R00014
 title: Mock Decaid
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [mock, testing]
+finished: 2026-12-25
 ---
 
 # R00014: Mock Decaid

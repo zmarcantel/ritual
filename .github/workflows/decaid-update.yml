@@ -1,0 +1,46 @@
+name: Decaid update
+
+# Looks for a newer Decaid, and keeps one pull request that moves Ritual to it. The developer guide's page on Decaid's API
+# says how.
+on:
+  schedule:
+    - cron: "47 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  # To start the checks, which GitHub doesn't do for a pull request that a workflow made.
+  actions: write
+
+concurrency:
+  group: decaid-update
+
+jobs:
+  update:
+    name: Look for a newer Decaid
+    # Not in someone's fork.
+    if: github.repository == 'zmarcantel/ritual'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          # All of it, to tell whose commits are on the update's branch.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # This job may write to the repository, so packages don't get to run anything as they're installed.
+      - run: npm ci --ignore-scripts
+
+      # Only this step has the token.
+      - name: Update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          npm run decaid:update -- --pull-request

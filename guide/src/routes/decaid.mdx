@@ -105,14 +105,41 @@ woken on a schedule, through `/api/v1/presence/schedules`. Use a capability only
 
 ## Move to another release
 
-1. Find the release's commit, and put it in `commit`. Update `tag`, and the version in each name in `apps`.
-2. Run `npm run decaid:sync`. If a file changed, it fails, and prints the new sha256.
-3. Compare the file with the old one, then put the new sha256 in `specs`.
-4. Copy the sha256 of each app from the release's `SHA256SUMS.txt`.
-5. Run `npm run check`. If the API changed in a way that affects Ritual, the type check shows where.
-6. Run `npm run real`, to see whether Decaid itself acts differently.
-7. Look for [new sensors in Decaid's source](/devices#the-rule). Neither the types nor the tests can show them.
-8. Run `npm run decaid:manual` to see [what to check by hand](/mock#checking-one-by-hand). It can wait until Ritual's next
-   release.
+Each night, `.github/workflows/decaid-update.yml` looks for a newer release on the lock file's `track`. If there is one, it opens a
+pull request that changes `decaid.lock.json`, and says what changed in the API and what to check by hand.
 
-A nightly job will do this and open a pull request. The plan has it as R00013.
+To move to it:
+
+1. See whether the checks passed. If the API changed in a way that affects Ritual, the type check shows where, and the
+   [tests against a real Decaid](/testing#against-a-real-decaid) show whether Decaid itself acts differently.
+2. Commit what has to change in Ritual to the same branch, `chore/decaid-update`. From then on the job leaves it alone.
+3. Look for [new sensors in Decaid's source](/devices#the-rule). Neither the types nor the tests can show them.
+4. [Check by hand](/mock#checking-one-by-hand) what only a real device shows. It can wait until Ritual's next release.
+
+To do it without the pull request, run `npm run decaid:update`. It only changes the lock file, and writes the description to
+`build/decaid-update.md`. With `-- --track beta`, it shows what's coming in the next beta.
+
+### What the job does
+
+There's never more than one pull request, always from the same branch:
+
+| When                                             | What it does                             |
+| ------------------------------------------------ | ---------------------------------------- |
+| There's a newer release                          | Opens one                                |
+| There's an even newer one, or `main` has changed | Makes the branch again, on top of `main` |
+| The branch has a commit from someone else        | Nothing. It's theirs now                 |
+| There's nothing newer any more                   | Closes it, and deletes the branch        |
+| Someone closed it                                | Nothing, until there's another release   |
+
+The description is only written again for another release, so what you tick off in it stays.
+
+The code is in `scripts/decaid-update.ts`, and in `scripts/decaid/`: `release.ts` finds and pins a release, `api-changes.ts`
+compares the APIs, and `propose.ts` keeps the pull request.
+
+### On GitHub
+
+- **It needs a setting**: under Settings, Actions, General, turn on "Allow GitHub Actions to create and approve pull requests".
+  Without it, the job pushes the branch and then fails.
+- GitHub doesn't run any checks for a pull request that a workflow made, so the job starts them itself.
+- It may write to the repository, so it installs packages without letting them run anything, and only its last step has the
+  token.

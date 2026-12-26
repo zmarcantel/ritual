@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
-const REPOSITORY = "decentespresso/decaid";
+export const REPOSITORY = "decentespresso/decaid";
 
 /** The computers that a real Decaid can be tested on, by Node's names for them. */
 export type Computer = "linux-x64" | "darwin-arm64";
@@ -69,7 +69,7 @@ async function fetchPinned(
   return true;
 }
 
-async function get(url: string, download: typeof fetch): Promise<Uint8Array> {
+export async function get(url: string, download: typeof fetch): Promise<Uint8Array> {
   let response: Response;
   try {
     response = await download(url);
@@ -90,6 +90,6 @@ async function hashOf(path: string): Promise<string | undefined> {
   }
 }
 
-function sha256(content: Uint8Array): string {
+export function sha256(content: Uint8Array | string): string {
   return createHash("sha256").update(content).digest("hex");
 }
