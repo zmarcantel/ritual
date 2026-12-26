@@ -75,6 +75,26 @@ There are two ways to lose it, from Decaid 0.9.5's source (`shot_sequencer.dart`
 - Ritual only takes a scale for quiet after 6 seconds (`SCALE_QUIET_AFTER_MS`). During a shot the rule above counts instead. Outside
   one, 6 seconds stays, because some scales are slow when nothing changes.
 
+### Estimating the weight meanwhile
+
+Agreed with @zach on 2026-12-25. During those 2 seconds, Ritual works out the weight from the last one and the flow, averaged
+over 1 second, and stops the shot if that gets to the target. It's never used for longer than that.
+
+Tried on the original recordings of 15 espresso shots that come with Decaid's source, by hiding the weight at 838 moments of
+2 seconds. The flow is the average over some time before that:
+
+| Flow | Typically off by | 95% within | Worst |
+| --- | --- | --- | --- |
+| No estimate | 4.2 g | 6.6 g | 9.0 g |
+| Average over 1 second | 0.4 g | 1.7 g | 3.6 g |
+| Average over 2 seconds | 0.4 g | 2.1 g | 3.9 g |
+| Average over 4 seconds | 0.5 g | 2.7 g | 5.5 g |
+
+A longer average is worse, because the flow changes during a shot. After 5 seconds without a weight, even the best is 6.5 g
+off in 1 of 20.
+
+The flow that Decaid sends is smoothed already. Use that if it does as well as the average over 1 second.
+
 ## Ritual needs a scale
 
 Decided with @zach on 2026-12-25, because there's no reliable alternative. Without a scale, Decaid can only stop a shot by the
@@ -84,24 +104,6 @@ volume of water that the machine says went through:
   others, the shot runs until the profile ends.
 - Some of that water stays in the puck, so it isn't what's in the cup.
 - It doesn't work while the last shot is settling either.
-
-## To settle with @zach
-
-- **When the target is reached during those 2 seconds.** Suggested: work out the weight from the last one and its flow, and stop
-  if that gets to the target. At 2 g/s, 2 seconds without a weight is 4 g too much.
-
-  Tried on the original recordings of 15 espresso shots that come with Decaid's source, by hiding the weight at 838 moments of
-  2 seconds. The flow is the average over some time before that:
-
-  | Flow | Typically off by | 95% within | Worst |
-  | --- | --- | --- | --- |
-  | No estimate | 4.2 g | 6.6 g | 9.0 g |
-  | Average over 1 second | 0.4 g | 1.7 g | 3.6 g |
-  | Average over 2 seconds | 0.4 g | 2.1 g | 3.9 g |
-  | Average over 4 seconds | 0.5 g | 2.7 g | 5.5 g |
-
-  A longer average is worse, because the flow changes during a shot. After 5 seconds without a weight, even the best is 6.5 g
-  off in 1 of 20.
 
 To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
@@ -113,6 +115,7 @@ To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that'
 - Against the mock, a shot whose scale is gone for longer than 2 seconds is stopped. One whose scale is back sooner stops at its
   weight, for both ways to lose it. The mock gets a scenario for each blip.
 - A scale that was lost during a shot gives a warning.
+- Against the mock, a shot that gets to its target while the scale is gone is stopped by the estimate.
 - The guide explains both safeties.
 
 ## Links
