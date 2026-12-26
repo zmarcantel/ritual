@@ -35,7 +35,7 @@ test("weight and flow follow a shot", async () => {
   expect(scale.id).toBe("mock-scale");
   expect(scale.readings).toEqual({ weight: 0, flow: 0, battery: 100 });
 
-  decaid.machine.service.request("espresso");
+  decaid.machine.service.tapGroupHead("espresso");
   await reach(mock, () => (scale.readings?.weight ?? 0) > 20);
   expect(scale.readings?.flow).toBeGreaterThan(0.5);
   await reach(mock, () => station.machine?.readings?.state.type === "ready");

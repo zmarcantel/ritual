@@ -43,9 +43,9 @@ test("sends a body, and fills in the names in a path", async () => {
   expect(settings).toEqual({ type: "ok", body: undefined });
   expect(decaid.machine.service.state.shotSettings).toEqual({ targetSteamTemp: 140 });
 
-  const start = await transport.request("PUT /api/v1/machine/state/{newState}", { params: { newState: "espresso" } });
-  expect(start).toEqual({ type: "ok", body: undefined });
-  expect(decaid.machine.service.status.state).toBe("espresso");
+  const sleep = await transport.request("PUT /api/v1/machine/state/{newState}", { params: { newState: "sleeping" } });
+  expect(sleep).toEqual({ type: "ok", body: undefined });
+  expect(decaid.machine.service.status.state).toBe("sleeping");
 });
 
 test("a name can have any characters in it, such as a plugin's", async () => {

@@ -376,7 +376,7 @@ test("a deviation can't change a service", async () => {
 });
 
 test("the machine and the scale do what Decaid's do", async () => {
-  const { machine, scale } = simulate(mock);
+  const { machine, scale } = simulate(mock, { groupHeadController: false });
   const snapshots = await listen(mock, "ws/v1/machine/snapshot");
   expect(await snapshots.received()).toMatchObject([{ timestamp: "2026-01-01T18:30:00.000", flow: 0 }]);
   expect(await request(mock, "PUT", "/api/v1/machine/state/espresso")).toEqual({ status: 200, body: null });

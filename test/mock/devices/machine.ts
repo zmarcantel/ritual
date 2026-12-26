@@ -37,7 +37,7 @@ type C = "ws/v1/machine/snapshot" | "ws/v1/machine/shotSettings" | "ws/v1/machin
 export type MachineModel = "DE1" | "Bengle";
 export interface MachineOptions {
   readonly model?: MachineModel;
-  /** With one, it can only be started at the group head. A Bengle has one unless this says otherwise, and a DE1 doesn't. */
+  /** With one, it can only be started at the group head. It has one unless this says otherwise, as nearly all machines do. */
   readonly groupHeadController?: boolean;
 }
 
@@ -124,7 +124,7 @@ export class MockMachine implements Service<R, C> {
   }
 
   /** Puts another machine in its place, in the same condition. Decaid sees it as another device. */
-  replaceWith({ model = "DE1", groupHeadController = model === "Bengle" }: MachineOptions = {}): void {
+  replaceWith({ model = "DE1", groupHeadController = true }: MachineOptions = {}): void {
     this.model = model;
     this.groupHeadController = groupHeadController;
   }

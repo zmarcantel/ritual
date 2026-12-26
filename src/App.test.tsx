@@ -44,7 +44,7 @@ const status = () => screen.queryByRole("status")?.textContent;
 const reachStatus = (text: string) => reachOnPage(mock, () => status() === text);
 
 test("a shot from the screen, which stops at its weight", async () => {
-  open("tracking");
+  open("tracking", { groupHeadController: false });
   expect(status()).toBe("Looking for Decaid…");
   await reachStatus("Ready");
   await reachOnPage(mock, () => button("Start espresso") !== null);
@@ -60,7 +60,7 @@ test("a shot from the screen, which stops at its weight", async () => {
 });
 
 test("with a group head controller there's no Start button, but there's a Stop button", async () => {
-  const decaid = open("tracking", { groupHeadController: true });
+  const decaid = open("tracking");
   await reachStatus("Ready");
   expect(screen.getByText("Tap the group head to start.")).toBeVisible();
   expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
@@ -149,7 +149,7 @@ test("one number that can't be shown leaves the others live", async () => {
 
 test("when a whole section can't be shown, the weight stays live and Stop works", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const decaid = open("tracking", { groupHeadController: true }, withoutWater);
+  const decaid = open("tracking", {}, withoutWater);
   await reachOnPage(mock, () => screen.queryByText("Tap the group head to start.") !== null);
   expect(screen.getByLabelText("Machine")).toHaveTextContent("MachineUnavailable");
   decaid.machine.service.tapGroupHead("espresso");
@@ -163,7 +163,7 @@ test("when a whole section can't be shown, the weight stays live and Stop works"
 
 test("an error that nothing else catches still leaves a way to stop the machine", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const decaid = open("tracking", { groupHeadController: true }, (real) => withGetter(real, "connection", mistake));
+  const decaid = open("tracking", {}, (real) => withGetter(real, "connection", mistake));
   expect(screen.getByRole("heading")).toHaveTextContent("Something went wrong in Ritual");
   expect(button("Restart Ritual")).toBeEnabled();
   expect(log).toHaveBeenCalledWith("Ritual failed:", new Error("a mistake"));

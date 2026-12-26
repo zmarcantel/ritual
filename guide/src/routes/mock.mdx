@@ -134,8 +134,8 @@ Some things that may surprise you, all from Decaid's source:
   disconnects it. A shot that starts in between doesn't stop at its weight.
 - **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
 
-A Bengle has a group head controller by default, and a DE1 doesn't: `simulate(mock, { groupHeadController: true })`
-changes that. To swap the machine for another while the mock runs, use
+Both have a group head controller, as nearly all machines do. For an older one, use
+`simulate(mock, { groupHeadController: false })`. To swap the machine for another while the mock runs, use
 `machine.service.replaceWith({ model: "Bengle" })`. With a group head controller, a remote start does nothing: use `machine.service.tapGroupHead("espresso")`. [The Station](/station#what-cant-be-started-from-the-screen) says why.
 
 The simulation is simple. Water soaks the puck, pressure builds up, and coffee drips into the cup a moment later. The

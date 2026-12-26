@@ -40,7 +40,7 @@ test("says that it's connected, and then what it weighs", async () => {
 test("follows the machine during a shot, and shows its flow", async () => {
   scale().state.load = grams(250);
   const { received } = await listen(mock, SCALE);
-  await request(mock, "PUT", "/api/v1/machine/state/espresso");
+  decaid.machine.service.tapGroupHead("espresso");
   mock.advance(seconds(60));
   const readings = ((await received()) as ScaleSnapshot[]).slice(1);
   const weights = readings.map(({ weight = 0 }) => weight);
@@ -132,7 +132,7 @@ test("a shot that starts before the scale is back doesn't stop at its weight", a
   mock.advance(seconds(1));
   await request(mock, "PUT", "/api/v1/machine/state/idle");
   mock.advance(seconds(1));
-  await request(mock, "PUT", "/api/v1/machine/state/espresso");
+  decaid.machine.service.tapGroupHead("espresso");
   mock.advance(seconds(120));
   // The target is 36 g.
   expect(scale().state.load).toBeGreaterThan(50);

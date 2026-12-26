@@ -5,19 +5,20 @@ import { MockDecaid } from "./server/server.ts";
 import { simulate } from "./simulate.ts";
 
 const { values } = parseArgs({
+  // For `--no-group-head-controller`.
+  allowNegative: true,
   options: {
     port: { type: "string", default: "8090" },
     bengle: { type: "boolean", default: false },
     /** With one, tap it by pressing Enter here. */
-    "group-head-controller": { type: "boolean" },
+    "group-head-controller": { type: "boolean", default: true },
   },
 });
 
 const mock = await MockDecaid.start({ port: Number(values.port) });
-const groupHeadController = values["group-head-controller"];
 const { machine } = simulate(mock, {
   model: values.bengle ? "Bengle" : "DE1",
-  ...(groupHeadController === undefined ? {} : { groupHeadController }),
+  groupHeadController: values["group-head-controller"],
 });
 mock.run();
 console.log(`A simulated ${machine.service.model} is at http://${mock.host}`);

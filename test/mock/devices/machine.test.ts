@@ -37,8 +37,7 @@ const changes = <T>(all: T[]) => all.filter((each, index) => each !== all[index 
 async function shot(duration = seconds(60)) {
   const snapshots = await listen(mock, SNAPSHOT);
   const events = await listen(mock, SHOT_STATE);
-  if (machine().groupHeadController) machine().tapGroupHead("espresso");
-  else await ask("espresso");
+  machine().tapGroupHead("espresso");
   mock.advance(duration);
   return {
     snapshots: (await snapshots.received()) as MachineSnapshot[],
@@ -226,7 +225,7 @@ test("with a group head controller, it starts at the group head, and can still b
 test("steam gets ready, steams, and puffs", async () => {
   await request(mock, "PUT", "/api/v1/workflow", { steamSettings: { duration: 5 } });
   const { received } = await listen(mock, SNAPSHOT);
-  await ask("steam");
+  machine().tapGroupHead("steam");
   mock.advance(seconds(8));
   const steaming = ((await received()) as MachineSnapshot[]).map(statusOf);
   expect(changes(steaming)).toEqual([
@@ -243,7 +242,7 @@ test("hot water stops at its volume, and lands on the scale", async () => {
   await request(mock, "PUT", "/api/v1/workflow", {
     hotWaterData: { targetTemperature: 80, duration: 30, volume: 100, flow: 5 },
   });
-  await ask("hotWater");
+  machine().tapGroupHead("hotWater");
   mock.advance(seconds(19));
   expect(machine().status.state).toBe("hotWater");
   mock.advance(seconds(10));
@@ -252,7 +251,7 @@ test("hot water stops at its volume, and lands on the scale", async () => {
 });
 
 test("a flush takes as long as it's set to, and nothing lands on the scale", async () => {
-  await ask("flush");
+  machine().tapGroupHead("flush");
   mock.advance(seconds(9));
   expect(machine().status.state).toBe("flush");
   mock.advance(seconds(1));
@@ -301,7 +300,7 @@ test.each([
 
 test("a shot that's started while it's heating waits until it's ready", async () => {
   machine().state.groupTemperature = celsius(77);
-  await ask("espresso");
+  machine().tapGroupHead("espresso");
   mock.advance(seconds(9));
   expect(machine().status).toEqual({ state: "espresso", substate: "preparingForShot" });
   mock.advance(seconds(2));
@@ -314,6 +313,8 @@ test("a machine that's hotter than it has to be is ready", () => {
 });
 
 test("it cools down asleep, and heats up once it's woken", async () => {
+  // Without a group head controller, or it would refuse to start for that reason.
+  await start({ groupHeadController: false });
   await ask("sleeping");
   mock.advance(seconds(120));
   expect(machine().status.state).toBe("sleeping");
@@ -326,20 +327,21 @@ test("it cools down asleep, and heats up once it's woken", async () => {
   expect(machine().status).toEqual({ state: "idle", substate: "idle" });
 });
 
-test("a Bengle has a group head controller unless it's told not to, and a DE1 doesn't", async () => {
-  expect(machine().groupHeadController).toBe(false);
-  await start({ model: "Bengle" });
+test.each(["DE1", "Bengle"] as const)("a %s has a group head controller unless it's told not to", async (model) => {
+  await start({ model });
   expect(machine().groupHeadController).toBe(true);
-  await start({ model: "Bengle", groupHeadController: false });
+  await start({ model, groupHeadController: false });
   expect(machine().groupHeadController).toBe(false);
+  await ask("espresso");
+  expect(machine().status.state).toBe("espresso");
 });
 
 test("an empty tank has to be filled first", async () => {
   machine().state.waterLevel = millimetres(5.5);
-  await ask("flush");
+  machine().tapGroupHead("flush");
   mock.advance(seconds(11));
   expect(machine().status.state).toBe("needsWater");
-  await ask("espresso");
+  machine().tapGroupHead("espresso");
   await ask("idle");
   expect(machine().status.state).toBe("needsWater");
   machine().state.waterLevel = millimetres(40);
