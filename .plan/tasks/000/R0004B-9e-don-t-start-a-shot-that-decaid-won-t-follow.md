@@ -48,7 +48,10 @@ with the scale or otherwise. If Decaid watches the scale too, that's the fallbac
   own off, Decaid would still refuse to start.
 - **Turning it off is for emergencies**, such as a scale with an empty battery, and Ritual warns about that first: nothing
   will stop a shot at its weight, so you have to.
-- Steam, hot water and flush don't need any of this: Decaid only follows espresso this way.
+- **While it's off, the espresso and hot water screens keep saying so**, with a button to turn it back on. Steam and flush don't,
+  because they don't use the scale. Otherwise an emergency quietly becomes the normal way.
+- **Only espresso is held back or stopped.** Without a scale, hot water still stops by itself, at the machine's own volume or
+  time. That's less exact, so its screen says that instead of refusing. Decaid's `blockOnNoScale` isn't about hot water either.
 
 ## Ritual needs a scale
 
@@ -59,11 +62,6 @@ volume of water that the machine says went through:
   others, the shot runs until the profile ends.
 - Some of that water stays in the puck, so it isn't what's in the cup.
 - It doesn't work while the last shot is settling either.
-
-## To settle with @zach
-
-- **How it gets turned on again.** Suggested: while it's off, the espresso screen keeps saying so, with a button to turn it back
-  on. Otherwise an emergency quietly becomes the normal way.
 
 To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
