@@ -33,6 +33,17 @@ Questions to settle:
   something for the burrs it was used with.
 - What is the catch cup for: only a note, or does it change a step, such as whether to move the coffee to the portafilter?
 
+How it's stored, agreed with @zach:
+
+- Ritual's whole grinder is an object of its own in `extras.ritual`, with a version number. It's the source of truth.
+- `toDecaid` makes Decaid's fields from it, for other skins: the brand and model joined with a space, the burrs, the steps and so on.
+  Both are always saved together, so nothing has to be parsed. This replaces the brand that Ritual now takes off the front of `model`.
+- If `toDecaid` of ours no longer gives what's in Decaid's fields, something else changed the record. That's rare: Decaid 0.9.5
+  has no screen for it, so it takes another skin or program. Ritual doesn't pick a side. It says which fields differ, and
+  brings the person to the screen for updating a grinder (R00035) to settle it.
+
+Still open: what Ritual shows and uses until that's settled. It shouldn't hold up making a coffee.
+
 ## Recommendation
 
 None yet.

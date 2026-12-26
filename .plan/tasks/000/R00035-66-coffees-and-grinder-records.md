@@ -12,5 +12,14 @@ Beans, batches and grinder records.
 
 ## Notes
 
-This is where a record is first written, unless v0.3.0 needs it sooner. Write the whole name in Decaid's `model`, such as "Niche
-Zero", and the brand in `extras.ritual.brand`. Keep whatever else is in `extras`, because it can be another skin's.
+This is where a record is first written, unless v0.3.0 needs it sooner. How it's stored is in
+[R0002C](R0002C-03-how-should-grind-settings-be-defined.md): Ritual's whole grinder in `extras.ritual`, and Decaid's own fields made from it.
+
+**An update replaces all of `extras`** (Decaid 0.9.5), so send back whatever else is in there: it can be another skin's.
+
+The screen for updating a grinder is also where these are settled:
+
+- **A record that something else changed.** It shows each field that differs, with Ritual's value and Decaid's, and the person picks. Saving
+  writes both, so that they agree again.
+- **A record that Ritual didn't make.** It has nothing in `extras.ritual`, so it starts from Decaid's fields, with all of `model` as the
+  model, and the person fills in the brand and the rest.
