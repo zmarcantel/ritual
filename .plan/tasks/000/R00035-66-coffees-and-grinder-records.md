@@ -24,3 +24,5 @@ The screen for updating a grinder is also where these are settled:
   writes both, so that they agree again.
 - **A record that Ritual didn't make.** It has nothing in `extras.ritual`, so it starts from Decaid's fields, with all of `model` as the
   model, and the person fills in the brand and the rest.
+
+It never opens by itself while the machine is doing something: that has the screen (R0002D). It waits until the machine is done.

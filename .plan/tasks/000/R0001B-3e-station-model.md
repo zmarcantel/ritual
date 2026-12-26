@@ -2,9 +2,10 @@
 id: R0001B
 title: Station model
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [station]
+finished: 2026-12-25
 ---
 
 # R0001B: Station model
