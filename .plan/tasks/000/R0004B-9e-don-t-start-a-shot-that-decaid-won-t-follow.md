@@ -53,6 +53,24 @@ with the scale or otherwise. If Decaid watches the scale too, that's the fallbac
 - **Only espresso is held back or stopped.** Without a scale, hot water still stops by itself, at the machine's own volume or
   time. That's less exact, so its screen says that instead of refusing. Decaid's `blockOnNoScale` isn't about hot water either.
 
+## When the scale is lost during a shot
+
+Agreed with @zach on 2026-12-25. The mock's scenario `scaleDropsOut` shows it: today, the shot runs to 109 g instead of 36 g.
+
+- **It gets 2 seconds to come back.** After that, Ritual stops the shot, and says why.
+- **If it's back in time, the shot goes on**, and Ritual itself stops it at the target weight if Decaid doesn't any more.
+- **Either way, the screen warns that the scale is flaky**, so that a weak battery or a bad connection gets noticed.
+
+There are two ways to lose it, from Decaid 0.9.5's source (`shot_sequencer.dart`, `acaia_scale.dart`):
+
+| | It goes quiet, but stays connected | It's disconnected |
+| --- | --- | --- |
+| What Decaid does | After 2 seconds without a weight, it stops looking at the weight. It does again once the next one comes | It doesn't look at the weight again in this shot, even if the scale comes back |
+| Who stops the shot, if it's back in time | Decaid, with Ritual as well | Only Ritual |
+
+- An Acaia that's quiet for 5 seconds is disconnected by Decaid. So a short blip is most likely the first kind.
+- Ritual only takes a scale for quiet after 6 seconds (`SCALE_QUIET_AFTER_MS`). During a shot that's too long.
+
 ## Ritual needs a scale
 
 Decided with @zach on 2026-12-25, because there's no reliable alternative. Without a scale, Decaid can only stop a shot by the
@@ -63,6 +81,11 @@ volume of water that the machine says went through:
 - Some of that water stays in the puck, so it isn't what's in the cup.
 - It doesn't work while the last shot is settling either.
 
+## To settle with @zach
+
+- **When the target is reached during those 2 seconds.** Suggested: work out the weight from the last one and its flow, and stop
+  if that gets to the target. At 2 g/s, 2 seconds without a weight is 4 g too much.
+
 To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
 ## Done when
@@ -70,6 +93,9 @@ To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that'
 - Against the mock, in both cases, espresso can't be started from the screen, and can as soon as Decaid is ready.
 - A shot that's started at the group head in either case is stopped, and the screen says why.
 - Turning the switch off gives a warning first. Then nothing is stopped or held back, by Ritual or by Decaid.
+- Against the mock, a shot whose scale is gone for longer than 2 seconds is stopped. One whose scale is back sooner stops at its
+  weight, for both ways to lose it. The mock gets a scenario for each blip.
+- A scale that was lost during a shot gives a warning.
 - The guide explains both safeties.
 
 ## Links
