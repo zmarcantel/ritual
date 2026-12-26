@@ -27,7 +27,12 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            guide/package-lock.json
       - run: npm ci
+      # The lint checks the guide's code too, and needs its types.
+      - run: npm ci --prefix guide
 
       # Only saves downloading them again. The sync checks their hashes either way.
       - name: Cache Decaid's API specs
