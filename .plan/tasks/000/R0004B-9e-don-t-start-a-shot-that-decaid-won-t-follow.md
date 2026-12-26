@@ -40,26 +40,36 @@ with the scale or otherwise. If Decaid watches the scale too, that's the fallbac
 - **Not ready:** the screen says so, and why, such as "Not ready: waiting for the scale". It takes the place of the Start
   button, or of "Tap the group head to start". It waits for what Decaid says, not for a fixed time.
 - **A shot that starts anyway**, at the group head, is stopped at once, and the screen says why.
-- **Decaid's fallback** is its setting `blockOnNoScale`, which is off by default. With it, Decaid refuses to start without a
-  scale, and stops a shot that began at the group head. It doesn't help while the last shot is settling. It applies to every
-  skin.
+- **That includes when water is already flowing.** It wastes the puck, but a shot that nobody watches is worse.
+- **Decaid's fallback** is its setting `blockOnNoScale`, which is off in a new Decaid. With it, Decaid refuses to start without
+  a scale, and stops a shot that began at the group head. It doesn't help while the last shot is settling. It applies to every
+  skin, so Ritual says that when it turns it on.
+- **It's an option, and on by default**, chosen when Ritual is first set up. Someone might turn it off because Ritual is wrong
+  about whether a shot is watched, or in a cafe with several portafilters.
 - Steam, hot water and flush don't need any of this: Decaid only follows espresso this way.
+
+## Ritual needs a scale
+
+Decided with @zach on 2026-12-25, because there's no reliable alternative. Without a scale, Decaid can only stop a shot by the
+volume of water that the machine says went through:
+
+- It only does that if there's a volume to stop at. Of the 60 espresso profiles that come with Decaid 0.9.5, 29 have one. With the
+  others, the shot runs until the profile ends.
+- Some of that water stays in the puck, so it isn't what's in the cup.
+- It doesn't work while the last shot is settling either.
 
 ## To settle with @zach
 
-- **When water is already flowing.** Stopping then wastes the coffee, because the puck is wet. Suggested: only stop before
-  that, and afterwards say "This shot won't stop by itself", with a big Stop button.
-- **Who has a scale.** Suggested: wait for one if Decaid has a `preferredScaleId`, and offer "Brew without the scale" for when
-  its battery is empty. With `blockOnNoScale` on, Decaid would refuse that.
-- **Whether Ritual offers to turn `blockOnNoScale` on**, or leaves it to Decaid's settings.
+- **One switch for both safeties?** Suggested: yes. It's also the way out when the scale's battery is empty: turn it off, and
+  stop the shot by hand. With only Ritual's own turned off, Decaid would still refuse to start.
 
-To check on @zach's DE1: how long `preparingForShot` lasts, because that's the time there is to stop a shot before the water.
+To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
 ## Done when
 
 - Against the mock, in both cases, espresso can't be started from the screen, and can as soon as Decaid is ready.
 - A shot that's started at the group head in either case is stopped, and the screen says why.
-- Someone without a scale can make espresso.
+- With the option off, nothing is stopped or held back.
 - The guide explains both safeties.
 
 ## Links
