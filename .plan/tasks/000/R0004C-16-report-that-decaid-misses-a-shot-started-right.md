@@ -3,7 +3,7 @@ id: R0004C
 title: Report that Decaid misses a shot started right after another
 kind: task
 status: todo
-parent: R0000F
+parent: R0004F
 labels: [decaid]
 ---
 

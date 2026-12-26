@@ -3,7 +3,7 @@ id: R00045
 title: Report the spec deviations to Decaid
 kind: task
 status: todo
-parent: R0000F
+parent: R0004F
 labels: [decaid]
 requires:
   - R00044
