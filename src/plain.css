@@ -54,6 +54,16 @@ dd {
   margin: 0.5rem 0;
 }
 
+.unavailable {
+  color: #b45309;
+}
+
+@media (prefers-color-scheme: dark) {
+  .unavailable {
+    color: #fbbf24;
+  }
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

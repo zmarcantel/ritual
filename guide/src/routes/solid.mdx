@@ -168,8 +168,9 @@ where they happen.
 
 ### What Ritual does about it
 
-- **Put each part of a screen in a `<Section title="…">`** (`src/components/Section.tsx`). If it fails, it says so in place of
-  what it showed, so that old readings are never taken for live ones, and the rest carries on.
+- **Put each part of a screen in a `<Section title="…">`, and each number in a `<Contained what="…">`** (both in
+  `src/components/`). What fails says "Unavailable", so that an old number is never taken for a live one, and the rest
+  carries on.
 - **Give what someone needs in an emergency a section of its own.** Stop isn't in the same one as the machine's readings: if
   those can't be shown, it still has to be there.
 - **`App` has one around everything**, for what no section catches. It shows `src/screens/Failed.tsx`, which can stop the

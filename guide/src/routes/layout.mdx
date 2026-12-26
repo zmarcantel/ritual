@@ -19,35 +19,35 @@ test, only what they share, and the ones for the whole skin.
 
 ## Where to find things
 
-| Path                            | What's in it                                                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                    | The page. It loads `src/index.tsx`                                                                                                |
-| `src/index.tsx`                 | Starts Solid, and puts `App` on the page                                                                                          |
-| `src/App.tsx`                   | The top component                                                                                                                 |
-| `src/screens/`                  | What takes up the whole screen. `Debug.tsx` stands in for Ritual until it has screens of its own                                  |
-| `src/components/`               | What screens are made of, such as `CommandButton`, which says when a command didn't work, and `Section`, which can fail by itself |
-| `src/plain.css`                 | Just enough styling to be usable                                                                                                  |
-| `src/station/`                  | Everything Ritual knows about the machine and the other devices. See [The Station](/station)                                      |
-| `src/decaid/`                   | Talks to Decaid. See [The Station](/station#the-transport)                                                                        |
-| `src/public/`                   | Files copied into the build as they are                                                                                           |
-| `src/public/skin-manifest.json` | The id, name and version Decaid shows for the skin                                                                                |
-| `test/mock/`                    | A stand-in for Decaid. See [The mock Decaid](/mock)                                                                               |
-| `test/mock/serve.ts`            | Runs the mock by itself: `npm run mock`                                                                                           |
-| `test/simulation.ts`            | Moves the mock on in tests                                                                                                        |
-| `test/e2e/`                     | End-to-end tests, and `playwright.config.ts`, which says how they run                                                             |
-| `test/real/`                    | Tests against a real Decaid, and how it's started                                                                                 |
-| `scripts/decaid/app.ts`         | Gets and starts the Decaid that `decaid.lock.json` pins                                                                           |
-| `test/setup.ts`                 | Runs before each test file                                                                                                        |
-| `test/tags.d.ts`                | The classes of test, such as `long`                                                                                               |
-| `scripts/zip.ts`                | Packages the build as the zip Decaid installs                                                                                     |
-| `scripts/decaid-sync.ts`        | Downloads the API specs of the pinned Decaid into `.decaid/`                                                                      |
-| `scripts/decaid-manual.ts`      | Lists what someone has to check on a real device                                                                                  |
-| `scripts/only-the-skin.ts`      | Fails the build if anything but the skin would be in it, such as the mock                                                         |
-| `decaid.lock.json`              | The Decaid release Ritual is built against                                                                                        |
-| `vite.config.ts`                | The dev server, its proxy to Decaid, the build, and the tests                                                                     |
-| `oxlint.config.ts`              | The lint rules                                                                                                                    |
-| `.prettierrc.json`              | The formatting settings                                                                                                           |
-| `.plan/`                        | What's being built and why, one file per task                                                                                     |
+| Path                            | What's in it                                                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                    | The page. It loads `src/index.tsx`                                                                                                                    |
+| `src/index.tsx`                 | Starts Solid, and puts `App` on the page                                                                                                              |
+| `src/App.tsx`                   | The top component                                                                                                                                     |
+| `src/screens/`                  | What takes up the whole screen. `Debug.tsx` stands in for Ritual until it has screens of its own                                                      |
+| `src/components/`               | What screens are made of, such as `CommandButton`, which says when a command didn't work, and `Section` and `Contained`, which can fail by themselves |
+| `src/plain.css`                 | Just enough styling to be usable                                                                                                                      |
+| `src/station/`                  | Everything Ritual knows about the machine and the other devices. See [The Station](/station)                                                          |
+| `src/decaid/`                   | Talks to Decaid. See [The Station](/station#the-transport)                                                                                            |
+| `src/public/`                   | Files copied into the build as they are                                                                                                               |
+| `src/public/skin-manifest.json` | The id, name and version Decaid shows for the skin                                                                                                    |
+| `test/mock/`                    | A stand-in for Decaid. See [The mock Decaid](/mock)                                                                                                   |
+| `test/mock/serve.ts`            | Runs the mock by itself: `npm run mock`                                                                                                               |
+| `test/simulation.ts`            | Moves the mock on in tests                                                                                                                            |
+| `test/e2e/`                     | End-to-end tests, and `playwright.config.ts`, which says how they run                                                                                 |
+| `test/real/`                    | Tests against a real Decaid, and how it's started                                                                                                     |
+| `scripts/decaid/app.ts`         | Gets and starts the Decaid that `decaid.lock.json` pins                                                                                               |
+| `test/setup.ts`                 | Runs before each test file                                                                                                                            |
+| `test/tags.d.ts`                | The classes of test, such as `long`                                                                                                                   |
+| `scripts/zip.ts`                | Packages the build as the zip Decaid installs                                                                                                         |
+| `scripts/decaid-sync.ts`        | Downloads the API specs of the pinned Decaid into `.decaid/`                                                                                          |
+| `scripts/decaid-manual.ts`      | Lists what someone has to check on a real device                                                                                                      |
+| `scripts/only-the-skin.ts`      | Fails the build if anything but the skin would be in it, such as the mock                                                                             |
+| `decaid.lock.json`              | The Decaid release Ritual is built against                                                                                                            |
+| `vite.config.ts`                | The dev server, its proxy to Decaid, the build, and the tests                                                                                         |
+| `oxlint.config.ts`              | The lint rules                                                                                                                                        |
+| `.prettierrc.json`              | The formatting settings                                                                                                                               |
+| `.plan/`                        | What's being built and why, one file per task                                                                                                         |
 
 These are made for you, and never committed:
 

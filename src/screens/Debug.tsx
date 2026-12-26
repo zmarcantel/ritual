@@ -2,6 +2,7 @@
 
 import { For, Show, type ParentProps } from "solid-js";
 import { CommandButton } from "../components/CommandButton.tsx";
+import { Contained } from "../components/Contained.tsx";
 import { Section } from "../components/Section.tsx";
 import { useStation } from "../station/context.ts";
 import type { Readings } from "../station/machine-messages.ts";
@@ -175,7 +176,9 @@ function Row(props: ParentProps<{ readonly name: string }>) {
   return (
     <div>
       <dt>{props.name}</dt>
-      <dd>{props.children}</dd>
+      <dd>
+        <Contained what={props.name}>{props.children}</Contained>
+      </dd>
     </div>
   );
 }

@@ -27,7 +27,7 @@ test("one that fails leaves the others live, and recovers when its data is good 
   setWeight(undefined);
   flush();
   // The old weight is gone, so that nobody takes it for live.
-  expect(screen.getByLabelText("Scale")).toHaveTextContent("ScaleRitual can't show this right now.");
+  expect(screen.getByLabelText("Scale")).toHaveTextContent("ScaleUnavailable");
   expect(log).toHaveBeenCalledExactlyOnceWith("Scale can't be shown:", expect.any(TypeError));
 
   setPressure(9);

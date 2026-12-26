@@ -124,9 +124,14 @@ const mistake = (): never => {
   throw new Error("a mistake");
 };
 
-test("when the readings can't be shown, the weight stays live and Stop works", async () => {
+/** The Station, but with a machine whose water level is broken. */
+const withoutWater = (real: Station) =>
+  withGetter(real, "machine", () => real.machine && withGetter(real.machine, "water", mistake));
+const row = (name: string) => screen.queryByText(name)?.nextElementSibling?.textContent ?? "";
+
+test("one number that can't be shown leaves the others live", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const decaid = open("tracking", {}, (real) =>
+  open("tracking", {}, (real) =>
     withGetter(real, "machine", () => {
       const { machine } = real;
       return (
@@ -135,13 +140,22 @@ test("when the readings can't be shown, the weight stays live and Stop works", a
       );
     }),
   );
-  const weight = () => parseFloat(screen.queryByText("Weight")?.nextElementSibling?.textContent ?? "");
-  await reachOnPage(mock, () => button("Start espresso") !== null);
-  expect(screen.getByLabelText("Machine")).toHaveTextContent("Ritual can't show this right now.");
-  fireEvent.click(button("Start espresso")!);
-  await reachOnPage(mock, () => weight() > 2);
+  await reachStatus("Ready");
+  expect(row("Pressure")).toBe("Unavailable");
+  expect(row("Group")).toMatch(/°C/);
+  expect(log).toHaveBeenCalledWith("Pressure can't be shown:", new Error("a mistake"));
+  log.mockRestore();
+});
+
+test("when a whole section can't be shown, the weight stays live and Stop works", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const decaid = open("tracking", { groupHeadController: true }, withoutWater);
+  await reachOnPage(mock, () => screen.queryByText("Tap the group head to start.") !== null);
+  expect(screen.getByLabelText("Machine")).toHaveTextContent("MachineUnavailable");
+  decaid.machine.service.tapGroupHead("espresso");
+  await reachOnPage(mock, () => parseFloat(row("Weight")) > 2);
   fireEvent.click(button("Stop")!);
-  await reachOnPage(mock, () => button("Start espresso") !== null);
+  await reachOnPage(mock, () => screen.queryByText("Tap the group head to start.") !== null);
   expect(decaid.scale.service.weight).toBeLessThan(10);
   expect(log).toHaveBeenCalledWith("Machine can't be shown:", new Error("a mistake"));
   log.mockRestore();
