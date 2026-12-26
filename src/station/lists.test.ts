@@ -75,5 +75,27 @@ test("the same records again don't count as a change", async () => {
   decaid.list = [{ id: "one", model: "Niche Duo" }];
   await records.ask();
   flush();
-  expect(records.all).toEqual([{ id: "one", model: "Niche Duo" }]);
+  expect(records.all).toEqual([{ id: "one", brand: undefined, model: "Niche Duo" }]);
+  decaid.list = [{ id: "one", model: "Niche Duo", extras: { ritual: { brand: "Niche" } } }];
+  await records.ask();
+  flush();
+  expect(records.all).toEqual([{ id: "one", brand: "Niche", model: "Duo" }]);
+});
+
+test.for([
+  ["Ritual's own", "Mahlkönig X54", { ritual: { brand: "Mahlkönig" } }, "Mahlkönig", "X54"],
+  ["one with a model of two words", "Fellow Ode Gen 2", { ritual: { brand: "Fellow" } }, "Fellow", "Ode Gen 2"],
+  ["one from elsewhere", "Niche Zero", null, undefined, "Niche Zero"],
+  ["one with another skin's extras", "Niche Zero", { brand: "Niche" }, undefined, "Niche Zero"],
+  ["one whose model was changed since", "Eureka Mignon", { ritual: { brand: "Niche" } }, undefined, "Eureka Mignon"],
+  ["one that only starts the same", "Nichelle Zero", { ritual: { brand: "Niche" } }, undefined, "Nichelle Zero"],
+  ["one with nothing after the brand", "Niche ", { ritual: { brand: "Niche" } }, undefined, "Niche "],
+  ["one with something odd", "Niche Zero", { ritual: { brand: 5 } }, undefined, "Niche Zero"],
+  ["one with nothing of ours", "Niche Zero", { ritual: null }, undefined, "Niche Zero"],
+] as const)("the brand of a grinder record: %s", async ([, whole, extras, brand, model]) => {
+  const { transport } = decaidWith([{ id: "one", model: whole, extras }]);
+  const records = createGrinderRecords(transport);
+  await records.ask();
+  flush();
+  expect(records.all).toEqual([{ id: "one", brand, model }]);
 });

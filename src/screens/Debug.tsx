@@ -51,7 +51,9 @@ export function Debug() {
       <Section title="Grinder">
         <p>{station.grinder.connected?.state ?? "No grinder connected."}</p>
         <ul>
-          <For each={station.grinder.records}>{(record) => <li>{record.model}</li>}</For>
+          <For each={station.grinder.records}>
+            {(record) => <li>{[record.brand, record.model].filter(Boolean).join(" ")}</li>}
+          </For>
         </ul>
       </Section>
       <Section title="Devices">

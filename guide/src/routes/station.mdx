@@ -289,6 +289,11 @@ Both are only a **shell**: the Station has them, with what they say, but nothing
   notes about grinders, which is all there is for a manual one. How a grinder is set isn't there yet: that's a decision in
   the plan, R0002C.
 
+Decaid's record only has a `model`, such as "Niche Zero", and nothing for the brand. Ritual keeps the brand in the record's `extras`,
+which is there for skins, as `{ ritual: { brand: "Niche" } }`, and takes it off the front of the model. **The model in Decaid stays
+whole**, because other skins show it. A record without that has no `brand`: we don't guess, since the first word isn't always it.
+Nothing writes a record yet, so for now every record is like that.
+
 Decaid doesn't announce when its list of sensors or records changes, so the Station **asks**: every 30 seconds and when Ritual is
 back on screen, together with the gateway mode, and for the sensors also whenever the list of devices changes. A milk probe
 isn't in that list, so it can take 30 seconds to appear. `question.ts` ignores an answer that has been overtaken by a newer one.

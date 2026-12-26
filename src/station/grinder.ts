@@ -27,6 +27,9 @@ export type GrinderRecordId = string & { readonly [isGrinderRecordId]: true };
 
 export interface GrinderRecord {
   readonly id: GrinderRecordId;
+  /** Such as "Niche". `undefined` when we can't tell, and then it may be part of the model. */
+  readonly brand: string | undefined;
+  /** Such as "Zero". */
   readonly model: string;
 }
 
@@ -70,11 +73,33 @@ async function askRecords(transport: Transport): Promise<GrinderRecord[] | undef
   const answer = await transport.request("GET /api/v1/grinders");
   const body: unknown = answer.type === "ok" ? answer.body : undefined;
   if (!Array.isArray(body)) return undefined;
-  return body.flatMap(({ id, model }: Partial<Record<string, unknown>>) =>
-    typeof id === "string" && typeof model === "string" ? { id: id as GrinderRecordId, model } : [],
-  );
+  return body.flatMap((record: Partial<Record<string, unknown>>) => toRecord(record) ?? []);
+}
+
+function toRecord({ id, model, extras }: Partial<Record<string, unknown>>): GrinderRecord | undefined {
+  if (typeof id !== "string" || typeof model !== "string") return undefined;
+  return { id: id as GrinderRecordId, ...splitModel(model, brandIn(extras)) };
+}
+
+/**
+ * Decaid only has a model, such as "Niche Zero". Other skins show that, so it stays whole, and Ritual's part of `extras`
+ * says how much of it is the brand. If someone has since changed the model to another brand's, that no longer counts.
+ */
+function splitModel(whole: string, brand: string | undefined): Pick<GrinderRecord, "brand" | "model"> {
+  const model = brand && whole.startsWith(`${brand} `) ? whole.slice(brand.length).trim() : "";
+  return model ? { brand, model } : { brand: undefined, model: whole };
+}
+
+/** `extras` is for whatever a skin wants to keep. Ritual's part is `ritual`. */
+function brandIn(extras: unknown): string | undefined {
+  const { ritual } = (extras ?? {}) as { ritual?: { brand?: unknown } | null };
+  return typeof ritual?.brand === "string" ? ritual.brand : undefined;
 }
 
 /** So that asking again doesn't redraw anything when nothing changed. */
 const isSame = (a: readonly GrinderRecord[], b: readonly GrinderRecord[]): boolean =>
-  a.length === b.length && a.every(({ id, model }, index) => id === b[index]?.id && model === b[index]?.model);
+  a.length === b.length &&
+  a.every(({ id, brand, model }, index) => {
+    const other = b[index];
+    return id === other?.id && brand === other.brand && model === other.model;
+  });
