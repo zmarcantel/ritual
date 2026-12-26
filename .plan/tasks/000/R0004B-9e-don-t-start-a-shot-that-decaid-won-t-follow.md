@@ -57,9 +57,12 @@ with the scale or otherwise. If Decaid watches the scale too, that's the fallbac
 
 Agreed with @zach on 2026-12-25. The mock's scenario `scaleDropsOut` shows it: today, the shot runs to 109 g instead of 36 g.
 
-- **It gets 2 seconds to come back.** After that, Ritual stops the shot, and says why.
+- **During a shot, count from the last weight that arrived**, whatever the reason it stopped. Decaid only disconnects an Acaia
+  after 5 silent seconds, so counting from that would leave the shot unwatched for 7.
+- **After about 1 second without a weight, the screen warns that the scale is flaky**, so that a weak battery or a bad
+  connection gets noticed.
+- **After 2 seconds, Ritual stops the shot**, and says why.
 - **If it's back in time, the shot goes on**, and Ritual itself stops it at the target weight if Decaid doesn't any more.
-- **Either way, the screen warns that the scale is flaky**, so that a weak battery or a bad connection gets noticed.
 
 There are two ways to lose it, from Decaid 0.9.5's source (`shot_sequencer.dart`, `acaia_scale.dart`):
 
@@ -69,7 +72,8 @@ There are two ways to lose it, from Decaid 0.9.5's source (`shot_sequencer.dart`
 | Who stops the shot, if it's back in time | Decaid, with Ritual as well | Only Ritual |
 
 - An Acaia that's quiet for 5 seconds is disconnected by Decaid. So a short blip is most likely the first kind.
-- Ritual only takes a scale for quiet after 6 seconds (`SCALE_QUIET_AFTER_MS`). During a shot that's too long.
+- Ritual only takes a scale for quiet after 6 seconds (`SCALE_QUIET_AFTER_MS`). During a shot the rule above counts instead. Outside
+  one, 6 seconds stays, because some scales are slow when nothing changes.
 
 ## Ritual needs a scale
 
@@ -85,6 +89,19 @@ volume of water that the machine says went through:
 
 - **When the target is reached during those 2 seconds.** Suggested: work out the weight from the last one and its flow, and stop
   if that gets to the target. At 2 g/s, 2 seconds without a weight is 4 g too much.
+
+  Tried on the original recordings of 15 espresso shots that come with Decaid's source, by hiding the weight at 838 moments of
+  2 seconds. The flow is the average over some time before that:
+
+  | Flow | Typically off by | 95% within | Worst |
+  | --- | --- | --- | --- |
+  | No estimate | 4.2 g | 6.6 g | 9.0 g |
+  | Average over 1 second | 0.4 g | 1.7 g | 3.6 g |
+  | Average over 2 seconds | 0.4 g | 2.1 g | 3.9 g |
+  | Average over 4 seconds | 0.5 g | 2.7 g | 5.5 g |
+
+  A longer average is worse, because the flow changes during a shot. After 5 seconds without a weight, even the best is 6.5 g
+  off in 1 of 20.
 
 To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
