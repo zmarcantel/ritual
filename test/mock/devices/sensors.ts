@@ -3,8 +3,9 @@ import type { SensorSnapshot } from "../../../.decaid/websocket-schemas.ts";
 import type { VirtualClock } from "../server/clock.ts";
 import { unspecified } from "../faults/deviation.ts";
 import { sensorCommandFailed, unknownSensorsChannel } from "../faults/deviations.ts";
-import type { Service } from "../server/service.ts";
+import type { Publish, Service } from "../server/service.ts";
 import {
+  celsius,
   grams,
   millis,
   type Bar,
@@ -42,9 +43,14 @@ export class Basket {
   }
 }
 
+/** A Bengle's thermometer for milk. Decaid has it in its list of sensors, but not in its list of devices. */
+export class MilkProbe {
+  temperature = celsius(20);
+}
+
 /** The sensors that Decaid has found, by the ids it gives them. */
 export class MockSensors implements Service<R, C> {
-  readonly state = { baskets: new Map<string, Basket>() };
+  readonly state = { baskets: new Map<string, Basket>(), milkProbes: new Map<string, MilkProbe>() };
   /** Decaid sends a new listener the last reading again, however old it is. */
   readonly #lastReadings = new Map<string, SensorSnapshot>();
   readonly #clock: VirtualClock;
@@ -60,15 +66,35 @@ export class MockSensors implements Service<R, C> {
     return basket;
   }
 
+  /** Connects a milk probe. To disconnect it, delete it from `state.milkProbes`. */
+  addMilkProbe(id: string): MilkProbe {
+    const probe = new MilkProbe();
+    this.state.milkProbes.set(id, probe);
+    return probe;
+  }
+
+  /** What each says about itself, by id. */
+  get #manifests(): ReadonlyMap<string, Omit<SensorManifest, "id">> {
+    const { baskets, milkProbes } = this.state;
+    return new Map([
+      ...[...baskets.keys()].map((id) => [id, BASKET] as const),
+      ...[...milkProbes.keys()].map((id) => [id, MILK_PROBE] as const),
+    ]);
+  }
+
   readonly routes: Service<R, C>["routes"] = {
     "GET /api/v1/sensors": () => ({
       status: 200,
-      body: [...this.state.baskets.keys()].map((id) => ({ name: BASKET.name, info: { id, ...BASKET } })),
+      body: [...this.#manifests].map(([id, manifest]) => ({ name: manifest.name ?? id, info: { id, ...manifest } })),
     }),
-    "GET /api/v1/sensors/{id}": ({ params: { id } }) =>
-      this.state.baskets.has(id) ? { status: 200, body: { id, ...BASKET } } : { status: 404, body: undefined },
+    "GET /api/v1/sensors/{id}": ({ params: { id } }) => {
+      const manifest = this.#manifests.get(id);
+      return manifest ? { status: 200, body: { id, ...manifest } } : { status: 404, body: undefined };
+    },
     "POST /api/v1/sensors/{id}/execute": ({ params: { id }, body: { commandId } }) => {
       const basket = this.state.baskets.get(id);
+      // A probe has no commands, and Decaid does nothing for any.
+      if (this.state.milkProbes.has(id)) return { status: 200, body: { timestamp: this.#clock.timestamp, result: {} } };
       if (!basket) return { status: 404, body: undefined };
       if (basket.failure !== undefined) return unspecified(sensorCommandFailed, basket.failure);
       // A real basket ignores a command that it doesn't know.
@@ -81,7 +107,7 @@ export class MockSensors implements Service<R, C> {
   readonly channels: Service<R, C>["channels"] = {
     "ws/v1/sensors/{id}/snapshot": {
       greet: ({ id }) => {
-        if (!this.state.baskets.has(id)) return unspecified(unknownSensorsChannel);
+        if (!this.#manifests.has(id)) return unspecified(unknownSensorsChannel);
         return this.#lastReadings.get(id);
       },
     },
@@ -90,12 +116,16 @@ export class MockSensors implements Service<R, C> {
   emit: Service<R, C>["emit"] = (now: Millis, publish) => {
     if (now % REPORTS_EVERY !== 0) return;
     for (const [id, { temperature, pressure, weight, weightFlow }] of this.state.baskets) {
-      const values = { temperature, pressure, weight, weightFlow };
-      const reading = { id, timestamp: this.#clock.timestamp, values };
-      this.#lastReadings.set(id, reading);
-      publish("ws/v1/sensors/{id}/snapshot", reading, { id });
+      this.#report(id, { temperature, pressure, weight, weightFlow }, publish);
     }
+    for (const [id, { temperature }] of this.state.milkProbes) this.#report(id, { temperature }, publish);
   };
+
+  #report(id: string, values: Record<string, number | null>, publish: Publish<C>): void {
+    const reading = { id, timestamp: this.#clock.timestamp, values };
+    this.#lastReadings.set(id, reading);
+    publish("ws/v1/sensors/{id}/snapshot", reading, { id });
+  }
 }
 
 const BASKET = {
@@ -109,4 +139,14 @@ const BASKET = {
     { key: "weightFlow", type: "number", unit: "g/s" },
   ],
   commands: [{ id: "tare", name: "Tare", description: "Tare sensor scale" }],
+} satisfies Omit<SensorManifest, "id">;
+
+const MILK_PROBE = {
+  name: "Bengle Milk Probe",
+  vendor: "DecentEspresso",
+  dataChannels: [
+    { key: "timestamp", type: "string" },
+    { key: "temperature", type: "number", unit: "°C" },
+  ],
+  commands: [],
 } satisfies Omit<SensorManifest, "id">;

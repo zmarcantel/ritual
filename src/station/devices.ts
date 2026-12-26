@@ -53,6 +53,6 @@ function toDevice({ id, name, type, state, connectionRole }: DeviceInfo): Device
     state: isOneOf(STATES, state) ? state : "disconnected",
     isShotScale: connectionRole === "primary",
   } as const;
-  // The only place where text becomes an id. The id's type follows from the device's, which TypeScript can't work out.
+  // One of the two places where text becomes an id. The id's type follows from the device's, which TypeScript can't work out.
   return device as Device;
 }

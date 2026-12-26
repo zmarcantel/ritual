@@ -72,7 +72,8 @@ test("the machine sleeps and wakes up, and the scale with it", async ({ page }) 
   await expect(page.getByText("No scale.")).toBeVisible();
   await press(page, "Wake");
   await expect(status(page)).toHaveText("Ready");
-  await expect(page.getByText("Weight")).toBeVisible();
+  // A sensor has a weight too, but writes it in lower case.
+  await expect(page.getByText("Weight", { exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 

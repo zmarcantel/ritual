@@ -24,17 +24,18 @@ requests and live channels, which a test starts and controls.
 
 **`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
 
-| File               | What it does                                                                    |
-| ------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `machine.ts`       | `MockMachine`                                                                   |
-| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec           |
-| `espresso.ts`      | How water goes through a puck of coffee, following a profile                    |
-| `scale.ts`         | `MockScale`                                                                     |
-| `sensors.ts`       | `MockSensors`: the sensors that Decaid has found. Only the basket sensor so far |
-| `workflow.ts`      | `MockWorkflow`                                                                  | What to make next: the profile, the target weight and so on. It passes them on to the machine, and announces changes on `ws/v1/app/events` |
-| `shots.ts`         | `MockShots`                                                                     |
-| `MockSettings`     | Decaid's settings, of which it only has the gateway mode                        |
-| `MockDevices`      | Decaid's list of devices. It keeps listing those that are gone, as Decaid does  |
+| File               | What it does                                                                   |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `machine.ts`       | `MockMachine`                                                                  |
+| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec          |
+| `espresso.ts`      | How water goes through a puck of coffee, following a profile                   |
+| `scale.ts`         | `MockScale`                                                                    |
+| `sensors.ts`       | `MockSensors`: baskets and milk probes                                         |
+| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`             |
+| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records                |
+| `shots.ts`         | `MockShots`                                                                    |
+| `settings.ts`      | Decaid's settings, of which it only has the gateway mode                       |
+| `devices.ts`       | Decaid's list of devices. It keeps listing those that are gone, as Decaid does |
 
 **`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
 
@@ -102,12 +103,12 @@ the request between two moves.
 `simulate` adds everything that a shot needs, already working together:
 
 ```ts
-const { machine, scale, workflow, shots, settings, devices } = simulate(mock, { model: "Bengle" }); // or a DE1, the default
+const { machine, scale, workflow, shots, settings, sensors, grinder, devices } = simulate(mock, { model: "Bengle" }); // or a DE1, the default
 machine.service.state.puckResistance = 1.5; // a finer grind
 scale.use(() => new NullEveryThird());
 ```
 
-Each of the six is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
+Each of the eight is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
 
 | Service        | What it is                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------------- |
@@ -166,17 +167,20 @@ doesn't exist, it lists them all.
 when, one after the other. After the last it goes on with the first, so that the next shot goes the same way. A situation
 that only one test needs is simpler in that test, by changing a service's `state`.
 
-### Sensors
+### Sensors and grinders
 
 ```ts
-const { service: sensors } = mock.add(new MockSensors(mock.clock));
-const basket = sensors.addBasket("basket");
+const { sensors, grinder } = simulate(mock); // none of either until you add them
+const basket = sensors.service.addBasket("basket");
 basket.temperature = celsius(93);
 basket.load = grams(18); // null, the default, is a reading that Decaid couldn't make out
 ```
 
-It reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
-old it is. To disconnect a sensor, use `sensors.state.baskets.delete("basket")`.
+`sensors.service.addMilkProbe("probe")` adds a Bengle's milk probe, which isn't in the list of devices, as in Decaid. For a
+grinder there's `grinder.service.connect(id)`, and `grinder.service.addRecord(id, model)` for a note about one.
+
+A basket reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
+old it is. To disconnect a sensor, use `sensors.service.state.baskets.delete("basket")`.
 
 ## Writing a service
 

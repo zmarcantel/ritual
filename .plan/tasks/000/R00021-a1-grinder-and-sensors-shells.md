@@ -2,12 +2,14 @@
 id: R00021
 title: Grinder and sensors shells
 kind: task
-status: todo
+status: done
 parent: R0001B
 labels: [station]
 requires:
   - R0001E
   - R0003F
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R00021: Grinder and sensors shells

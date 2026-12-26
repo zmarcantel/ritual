@@ -5,7 +5,7 @@ import type {
   SensorManifest,
   WorkflowRequest,
 } from "../../../.decaid/rest.ts";
-import { gap, localTimes, reshaped, unreported, type SpecDeviation } from "./deviation.ts";
+import { gap, localTimes, toLocal, reshaped, unreported, type SpecDeviation } from "./deviation.ts";
 import type { MachineStatus } from "../devices/machine-state.ts";
 import { realDevice, simulated } from "./recheck.ts";
 
@@ -69,7 +69,7 @@ export const sensorsAreDescribedDifferently = reshaped({
   },
 });
 
-/** lib/src/models/device/impl/sensor/sensor_basket.dart. Other kinds of sensor each need a schema too. */
+/** lib/src/models/device/impl: sensor/sensor_basket.dart and bengle/bengle_milk_probe.dart. Others each need a schema too. */
 const measured = { type: ["number", "null"] };
 const basketReading = object({
   timestamp: { type: "string", format: "date-time" },
@@ -77,6 +77,10 @@ const basketReading = object({
   pressure: measured,
   weight: measured,
   weightFlow: measured,
+});
+const milkProbeReading = object({
+  timestamp: { type: "string", format: "date-time" },
+  temperature: { type: "number" },
 });
 
 export const sensorReadingIsBare = reshaped({
@@ -87,7 +91,7 @@ export const sensorReadingIsBare = reshaped({
   pushes: {
     "ws/v1/sensors/{id}/snapshot": {
       change: ({ timestamp, values }) => ({ timestamp, ...values }),
-      schema: basketReading,
+      schema: { anyOf: [basketReading, milkProbeReading] },
     },
   },
 });
@@ -358,6 +362,34 @@ export const workflowHasMore = reshaped({
   },
 });
 
+// Grinders: lib/src/models/data/grinder.dart
+
+const localTime = { type: "string", pattern: "T[\\d:.]+$" };
+export const grinderRecordTimesAreLocal = reshaped({
+  recheck: simulated,
+  report: unreported("When a grinder was created and updated is in local time, without a time zone"),
+  replies: {
+    "GET /api/v1/grinders": {
+      200: {
+        change: (grinders) =>
+          grinders.map((grinder) => ({
+            ...grinder,
+            createdAt: toLocal(grinder.createdAt),
+            updatedAt: toLocal(grinder.updatedAt),
+          })),
+        schema: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { createdAt: localTime, updatedAt: localTime },
+            required: ["createdAt", "updatedAt"],
+          },
+        },
+      },
+    },
+  },
+});
+
 /** Every deviation. Each has a test in deviations.test.ts that Decaid's spec still needs it. */
 export const DEVIATIONS: readonly SpecDeviation[] = [
   sensorsAreDescribedDifferently,
@@ -380,4 +412,5 @@ export const DEVIATIONS: readonly SpecDeviation[] = [
   unknownScaleSaysSo,
   unknownScalesChannel,
   workflowHasMore,
+  grinderRecordTimesAreLocal,
 ];

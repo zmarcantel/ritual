@@ -36,6 +36,24 @@ export function Debug() {
       <Show when={station.scale} fallback={<p>No scale.</p>}>
         {(scale) => <ScalePanel scale={scale()} />}
       </Show>
+      <Section title="Sensors">
+        <For each={station.sensors} fallback={<p>No sensors.</p>}>
+          {(sensor) => (
+            <dl>
+              <Row name={sensor.name}>{sensor.kind.type}</Row>
+              <For each={Object.entries(sensor.lastReading ?? {})}>
+                {([name, value]) => <Row name={name}>{String(value)}</Row>}
+              </For>
+            </dl>
+          )}
+        </For>
+      </Section>
+      <Section title="Grinder">
+        <p>{station.grinder.connected?.state ?? "No grinder connected."}</p>
+        <ul>
+          <For each={station.grinder.records}>{(record) => <li>{record.model}</li>}</For>
+        </ul>
+      </Section>
       <Section title="Devices">
         <ul>
           <For each={station.devices}>

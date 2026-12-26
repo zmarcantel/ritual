@@ -145,6 +145,18 @@ export const SIGHTINGS: readonly Sighting[] = [
     deviation: known.workflowHasMore,
     look: () => reply("PUT /api/v1/workflow", "/workflow", { profile: DEFAULT_PROFILE }),
   },
+  {
+    name: "grinderRecordTimesAreLocal",
+    deviation: known.grinderRecordTimesAreLocal,
+    async look() {
+      const { id } = await ask<{ id: string }>("POST", "/grinders", { model: "Ritual's test" });
+      try {
+        return await reply("GET /api/v1/grinders", "/grinders");
+      } finally {
+        await ask("DELETE", `/grinders/${id}`);
+      }
+    },
+  },
 ];
 
 const spec = await Spec.load();

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { MachineOptions } from "../test/mock/devices/machine.ts";
 import type { GatewayMode } from "../test/mock/devices/shots.ts";
 import { MockDecaid } from "../test/mock/server/server.ts";
+import { celsius } from "../test/mock/server/units.ts";
 import { simulate } from "../test/mock/simulate.ts";
 import { reach, reachOnPage, stopRitualsClock } from "../test/simulation.ts";
 import { App } from "./App.tsx";
@@ -123,6 +124,17 @@ function withGetter<T extends object, K extends keyof T>(real: T, name: K, get: 
 const mistake = (): never => {
   throw new Error("a mistake");
 };
+
+test("sensors and grinders are listed, with what they last said", async () => {
+  const decaid = open("tracking");
+  await reachStatus("Ready");
+  expect(screen.getByText("No sensors.")).toBeVisible();
+  decaid.sensors.service.addBasket("basket").temperature = celsius(93);
+  decaid.grinder.service.connect("grinder").state = "grinding";
+  await reachOnPage(mock, () => row("temperature") === "93" && screen.queryByText("grinding") !== null);
+  decaid.sensors.service.state.baskets.get("basket")!.temperature = celsius(94);
+  await reachOnPage(mock, () => row("temperature") === "94");
+});
 
 /** The Station, but with a machine whose water level is broken. */
 const withoutWater = (real: Station) =>

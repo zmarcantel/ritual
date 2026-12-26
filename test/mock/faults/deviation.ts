@@ -184,7 +184,7 @@ export class Deviations {
 }
 
 /** The way Dart writes a local time: the same as in UTC, but without the Z. */
-function toLocal(time: string): string {
+export function toLocal(time: string): string {
   const date = new Date(time);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, -1);
 }

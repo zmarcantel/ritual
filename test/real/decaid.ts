@@ -26,7 +26,8 @@ export async function request(method: string, path: string, body?: unknown): Pro
 /** The same, for when anything but yes is a mistake. */
 export async function ask<Body>(method: string, path: string, body?: unknown): Promise<Body> {
   const reply = await request(method, path, body);
-  if (reply.status !== 200) throw new Error(`${method} ${path}: ${reply.status} ${JSON.stringify(reply.body)}`);
+  if (reply.status !== 200 && reply.status !== 201)
+    throw new Error(`${method} ${path}: ${reply.status} ${JSON.stringify(reply.body)}`);
   return reply.body as Body;
 }
 

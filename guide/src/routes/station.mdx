@@ -30,6 +30,8 @@ interface Station {
   readonly devices: readonly Device[]; // all that Decaid knows, there or not
   readonly machine: Machine | undefined; // undefined when there isn't one
   readonly scale: Scale | undefined;
+  readonly sensors: readonly Sensor[]; // all that Decaid has found
+  readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
 }
 
 interface Machine {
@@ -275,6 +277,22 @@ They're only in `devices`, where `isShotScale` tells them apart.
 - **`tare` is done when the scale is within 1 g of 0.** Not exactly 0, because coffee may already be dripping in. Decaid tares
   by itself when a shot starts, and has a setting that refuses it during one.
 
+## Sensors and grinders
+
+Both are only a **shell**: the Station has them, with what they say, but nothing in Ritual uses them yet.
+
+- **`station.sensors`** has every sensor, with its [kind](/devices#which-sensor-it-is) and its `lastReading`. One that measures
+  a temperature in °C also has a `thermometer`. It's called _last_ because it can be old: a DiFluid R2, say, measures when
+  it's asked to, so there's no telling a quiet sensor from a broken one. Whatever uses a sensor has to decide how old is
+  too old.
+- **`station.grinder.connected`** is a grinder that's connected, and what it's doing. **`station.grinder.records`** are Decaid's
+  notes about grinders, which is all there is for a manual one. How a grinder is set isn't there yet: that's a decision in
+  the plan, R0002C.
+
+Decaid doesn't announce when its list of sensors or records changes, so the Station **asks**: every 30 seconds and when Ritual is
+back on screen, together with the gateway mode, and for the sensors also whenever the list of devices changes. A milk probe
+isn't in that list, so it can take 30 seconds to appear. `question.ts` ignores an answer that has been overtaken by a newer one.
+
 ## Using it in a screen
 
 There's one Station, made in `src/index.tsx`. `StationContext` hands it to every component, without passing it down:
@@ -354,19 +372,21 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 
 ## Where the code is
 
-| File in `src/station/` | What it has                                                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `station.ts`           | `createStation`, the connection, and when to ask for the mode                                                   |
-| `machine.ts`           | `createMachine`, one connected machine: its channels and its commands                                           |
-| `machine-messages.ts`  | Turns Decaid's messages about the machine into our types                                                        |
-| `machine-state.ts`     | What the machine is doing                                                                                       |
-| `scale.ts`             | `createScale`, the scale under the cup                                                                          |
-| `live.ts`              | What a device keeps telling us: noticing that it has gone quiet, and waiting until a command is seen to be done |
-| `keep-asking.ts`       | Asks something until there's an answer                                                                          |
-| `devices.ts`           | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
-| `sensor-kind.ts`       | [Which sensor it is](/devices#which-sensor-it-is). Nothing uses it yet                                          |
-| `gateway-mode.ts`      | Asks Decaid for its mode                                                                                        |
-| `command.ts`           | `CommandResult`                                                                                                 |
+| File in `src/station/`     | What it has                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `station.ts`               | `createStation`, the connection, and when to ask for the mode                                                   |
+| `machine.ts`               | `createMachine`, one connected machine: its channels and its commands                                           |
+| `machine-messages.ts`      | Turns Decaid's messages about the machine into our types                                                        |
+| `machine-state.ts`         | What the machine is doing                                                                                       |
+| `scale.ts`                 | `createScale`, the scale under the cup                                                                          |
+| `live.ts`                  | What a device keeps telling us: noticing that it has gone quiet, and waiting until a command is seen to be done |
+| `keep-asking.ts`           | Asks something until there's an answer                                                                          |
+| `devices.ts`               | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
+| `sensors.ts`, `grinder.ts` | [Sensors and grinders](#sensors-and-grinders)                                                                   |
+| `question.ts`              | Asks for something that can change                                                                              |
+| `sensor-kind.ts`           | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
+| `gateway-mode.ts`          | Asks Decaid for its mode                                                                                        |
+| `command.ts`               | `CommandResult`                                                                                                 |
 
 `createStation` keeps a few plain variables beside its signals, such as `received` beside `count` in
 `live.ts`. **Solid applies a change

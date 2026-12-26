@@ -67,7 +67,17 @@ interface Example {
   /** Its schema allows what Decaid sends, so nothing tells us when this is fixed. */
   readonly specOnlySaysSoInWords?: boolean;
 }
+const grinder = { id: "one", model: "Niche Zero", archived: false, settingType: "numeric" };
 const examples: Example[] = [
+  {
+    deviation: known.grinderRecordTimesAreLocal,
+    endpoint: "GET /api/v1/grinders",
+    sent: { status: 200, body: [{ ...grinder, createdAt: reading.timestamp, updatedAt: reading.timestamp }] },
+    real: {
+      status: 200,
+      body: [{ ...grinder, createdAt: "2026-01-01T18:30:00.000", updatedAt: "2026-01-01T18:30:00.000" }],
+    },
+  },
   {
     deviation: known.sensorsAreDescribedDifferently,
     endpoint: LIST,
@@ -376,6 +386,8 @@ test("a deviation can't change a service", async () => {
 });
 
 test("the machine and the scale do what Decaid's do", async () => {
+  await mock.close();
+  mock = await MockDecaid.start();
   const { machine, scale } = simulate(mock, { groupHeadController: false });
   const snapshots = await listen(mock, "ws/v1/machine/snapshot");
   expect(await snapshots.received()).toMatchObject([{ timestamp: "2026-01-01T18:30:00.000", flow: 0 }]);

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, expectTypeOf, onTestFinished, test, vi }
 import type { MachineSnapshot as RestSnapshot } from "../../.decaid/rest.ts";
 import type { MachineSnapshot } from "../../.decaid/websocket-schemas.ts";
 import { disconnect, raw, silence, status, type ReplyOutcome } from "../../test/mock/faults/outcome.ts";
-import { MockSensors } from "../../test/mock/devices/sensors.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
 import { celsius, seconds } from "../../test/mock/server/units.ts";
 import { simulate } from "../../test/mock/simulate.ts";
@@ -49,7 +48,7 @@ test("sends a body, and fills in the names in a path", async () => {
 });
 
 test("a name can have any characters in it, such as a plugin's", async () => {
-  mock.add(new MockSensors(mock.clock)).service.addBasket("plugin:a/b?c d");
+  decaid.sensors.service.addBasket("plugin:a/b?c d");
   const answer = await transport.request("GET /api/v1/sensors/{id}", { params: { id: "plugin:a/b?c d" } });
   expect(answer.type).toBe("ok");
 });

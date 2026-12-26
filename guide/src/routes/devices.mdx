@@ -13,8 +13,8 @@ know about them is still a type.
 | --------- | ---------------------------------- | -------------------------------------- |
 | `machine` | One                                | Decaid itself                          |
 | `scale`   | One for the shot, and maybe others | Decaid itself, or a [plugin](#plugins) |
-| `sensor`  | None yet                           | Decaid itself, or a plugin             |
-| `grinder` | None yet                           | Always a plugin, in the release we pin |
+| `sensor`  | It lists them all                  | Decaid itself, or a plugin             |
+| `grinder` | It shows the one that's connected  | Always a plugin, in the release we pin |
 
 `ws/v1/devices` lists them, there or not. **It doesn't have every sensor**: a Bengle's milk probe is only in
 `GET /api/v1/sensors`. Decaid also keeps records of grinders, including ones that can't connect to anything. Those are
@@ -26,8 +26,8 @@ An id is text, such as a Bluetooth address, but in Ritual each type of device ha
 `GrinderId`. They're like newtypes in Rust, with no cost when it runs. Passing a scale's id where a sensor's is needed
 doesn't compile, and neither does text written by hand. Each of them is also a `DeviceId`, for code that takes any device.
 
-**An id only ever comes from Decaid**, or from storage where we saved one that did. So text becomes an id in one place,
-where Decaid's list is read: `toDevice` in `src/station/devices.ts`. Tests make their own, with `as SensorId`.
+**An id only ever comes from Decaid**, or from storage where we saved one that did. So text becomes an id only where Decaid's
+lists are read: `toDevice` in `src/station/devices.ts`, and `toFound` in `sensors.ts`, because the first list doesn't have every sensor. Tests make their own, with `as SensorId`.
 
 ## Which sensor it is
 

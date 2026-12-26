@@ -8,6 +8,8 @@ import { ASK_MODE_EVERY_MS, createStation, type Station } from "./station.ts";
 const MODE = "GET /api/v1/settings";
 const SWITCH = "POST /api/v1/settings";
 const CAPABILITIES = "GET /api/v1/machine/capabilities";
+const SENSORS = "GET /api/v1/sensors";
+const RECORDS = "GET /api/v1/grinders";
 const DEVICES = "ws/v1/devices";
 
 let decaid: ScriptedTransport;
@@ -242,4 +244,34 @@ test("closing it stops everything", async () => {
   document.dispatchEvent(new Event("visibilitychange"));
   await settle();
   expect(decaid.asking(MODE)).toBe(0);
+});
+
+test("asks for sensors and grinder records when it's connected, and now and then, but only in tracking mode", async () => {
+  await decaid.open(DEVICES);
+  expect([decaid.asking(SENSORS), decaid.asking(RECORDS)]).toEqual([0, 0]);
+  await decaid.answer(MODE, mode("tracking"));
+  expect([decaid.asking(SENSORS), decaid.asking(RECORDS)]).toEqual([1, 1]);
+  await sendMachine("one");
+  expect([decaid.asking(SENSORS), decaid.asking(RECORDS)]).toEqual([2, 1]);
+  await vi.advanceTimersByTimeAsync(ASK_MODE_EVERY_MS);
+  await decaid.answer(MODE, mode("tracking"));
+  expect([decaid.asking(SENSORS), decaid.asking(RECORDS)]).toEqual([3, 2]);
+  await vi.advanceTimersByTimeAsync(ASK_MODE_EVERY_MS);
+  await decaid.answer(MODE, mode("full"));
+  expect([decaid.asking(SENSORS), decaid.asking(RECORDS)]).toEqual([3, 2]);
+});
+
+test("forgets the grinder records when the connection is lost, and an answer that's late", async () => {
+  await connect();
+  const time = "2026-01-01T08:00:00.000Z";
+  const record = { archived: false, settingType: "numeric", createdAt: time, updatedAt: time } as const;
+  const answer = (id: string) => decaid.answer(RECORDS, { type: "ok", body: [{ id, model: id, ...record }] });
+  await answer("one");
+  expect(station.grinder.records).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(ASK_MODE_EVERY_MS);
+  await decaid.answer(MODE, mode("tracking"));
+  await decaid.lose(DEVICES);
+  await answer("late");
+  await connect();
+  expect(station.grinder.records).toEqual([]);
 });

@@ -1,11 +1,13 @@
 import { createSignal, createStore, reconcile } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
-import { devicesIn, type Device, type DeviceId, type ScaleId } from "./devices.ts";
+import { devicesIn, type Device, type DeviceId, type GrinderId, type ScaleId } from "./devices.ts";
 import { askGatewayMode, type GatewayMode } from "./gateway-mode.ts";
+import { createConnectedGrinder, createGrinderRecords, type Grinder } from "./grinder.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
 import { createMachine, type Machine } from "./machine.ts";
 import { createScale, type Scale } from "./scale.ts";
+import { createSensors, type Sensor } from "./sensors.ts";
 
 /** The connection to Decaid itself, not to the machine. */
 export type Connection =
@@ -31,20 +33,27 @@ export interface Station {
   readonly machine: Machine | undefined;
   /** The scale under the cup, `undefined` in the same cases. */
   readonly scale: Scale | undefined;
+  /** Every sensor that Decaid has found, whatever it measures. There are none in the same cases. */
+  readonly sensors: readonly Sensor[];
+  readonly grinder: Grinder;
   /** Stops listening, for good. */
   close(): void;
 }
 
-/** Decaid doesn't tell us when its gateway mode changes, so we ask this often. */
+/** Decaid doesn't tell us when its gateway mode, sensors or grinder records change, so we ask this often. */
 export const ASK_MODE_EVERY_MS = 30_000;
 
 const NO_DEVICES: readonly Device[] = [];
+const NONE: readonly never[] = [];
 
 export function createStation(transport: Transport): Station {
   const [connection, setConnection] = createSignal<Connection>({ type: "connecting" }, { equals: isSame });
   const [known, setKnown] = createStore<{ devices: readonly Device[] }>({ devices: [] });
   const machine = createPlace((id: DeviceId) => createMachine(transport, id));
   const scale = createPlace((id: ScaleId) => createScale(transport, id));
+  const connectedGrinder = createPlace((id: GrinderId) => createConnectedGrinder(transport, id));
+  const grinderRecords = createGrinderRecords(transport);
+  const sensors = createSensors(transport);
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -60,8 +69,11 @@ export function createStation(transport: Transport): Station {
     const mode = await askGatewayMode(transport);
     // Another question, or losing the connection, has made this answer old.
     if (question !== lastQuestion) return mode;
-    if (mode === "tracking") setConnection({ type: "ready" });
-    else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
+    if (mode === "tracking") {
+      setConnection({ type: "ready" });
+      void sensors.ask();
+      void grinderRecords.ask();
+    } else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
     timer = setTimeout(() => void askMode(), mode ? ASK_MODE_EVERY_MS : ASK_AGAIN_MS);
     return mode;
   }
@@ -81,6 +93,7 @@ export function createStation(transport: Transport): Station {
     const connected = devices.filter(({ state }) => state === "connected");
     machine.put(connected.find(({ type }) => type === "machine")?.id);
     scale.put(connected.filter((device) => device.type === "scale").find(({ isShotScale }) => isShotScale)?.id);
+    connectedGrinder.put(connected.find((device) => device.type === "grinder")?.id);
   }
 
   function stopAsking(): void {
@@ -89,6 +102,20 @@ export function createStation(transport: Transport): Station {
     clearTimeout(timer);
   }
 
+  function forgetLists(): void {
+    sensors.forget();
+    grinderRecords.forget();
+  }
+
+  const grinder: Grinder = {
+    get connected() {
+      return isReady() ? connectedGrinder.device : undefined;
+    },
+    get records() {
+      return isReady() ? grinderRecords.all : NONE;
+    },
+  };
+
   const channel = transport.subscribe("ws/v1/devices", {
     onOpen() {
       isOpen = true;
@@ -96,13 +123,17 @@ export function createStation(transport: Transport): Station {
     },
     onMessage(message) {
       const devices = devicesIn(message);
-      if (devices) showDevices(devices);
+      if (!devices) return;
+      showDevices(devices);
+      // This is the soonest that we can tell that there may be another.
+      void sensors.ask();
     },
     onClose() {
       stopAsking();
       setConnection({ type: "lost" });
       // They may have changed by the time that it's back.
       showDevices(NO_DEVICES);
+      forgetLists();
     },
   });
 
@@ -124,12 +155,18 @@ export function createStation(transport: Transport): Station {
     get scale() {
       return isReady() ? scale.device : undefined;
     },
+    get sensors() {
+      return isReady() ? sensors.all : NONE;
+    },
+    grinder,
     close() {
       document.removeEventListener("visibilitychange", onVisible);
       channel.close();
       stopAsking();
       machine.put(undefined);
       scale.put(undefined);
+      connectedGrinder.put(undefined);
+      forgetLists();
     },
   };
 }
