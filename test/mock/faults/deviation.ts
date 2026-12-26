@@ -158,6 +158,17 @@ export class Deviations {
     return { status, body: this.#withLocalTime(endpoint, real), thenClose: false };
   }
 
+  /** Checks what a real Decaid sent: it's either as in the spec, which `checkSpec` checks, or one of the deviations. */
+  checkReal(channel: Channel, body: unknown, checkSpec: (body: unknown) => void): void {
+    const zoned = this.#localTimes.has(channel) ? withZone(body) : body;
+    const schemas = [...this.#active].flatMap((deviation) =>
+      deviation.type === "gap" && deviation.covers.includes(channel) ? [deviation.schema] : [],
+    );
+    const shape = this.#shapes.get(channel);
+    if (shape) schemas.push(shape.schema);
+    if (!schemas.some((schema) => this.#validator(schema)(zoned))) checkSpec(zoned);
+  }
+
   #reshape(message: string, shape: Shape<never, never>): void {
     if (this.#shapes.has(message)) throw new Error(`Two deviations both reshape ${message}.`);
     this.#shapes.set(message, shape);
@@ -181,6 +192,13 @@ export class Deviations {
     if (typeof body !== "object" || body === null || !("timestamp" in body)) return body;
     return { ...body, timestamp: toLocal(String(body.timestamp)) };
   }
+}
+
+/** The opposite, but for the time itself: that it's written as a time is all that matters here. */
+function withZone(body: unknown): unknown {
+  if (typeof body !== "object" || body === null || !("timestamp" in body)) return body;
+  const time = String(body.timestamp);
+  return { ...body, timestamp: time.endsWith("Z") ? time : `${time}Z` };
 }
 
 /** The way Dart writes a local time: the same as in UTC, but without the Z. */

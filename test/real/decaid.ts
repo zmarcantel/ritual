@@ -6,7 +6,7 @@ import { text } from "node:stream/consumers";
 import { WebSocket } from "ws";
 import type { DeviceInfo } from "../../.decaid/websocket-schemas.ts";
 
-const HOST = "localhost:8080";
+export const HOST = "localhost:8080";
 
 export interface Reply {
   readonly status: number;

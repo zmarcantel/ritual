@@ -2,11 +2,13 @@
 id: R0001A
 title: Recorded fixtures
 kind: task
-status: todo
+status: done
 parent: R00014
 labels: [mock, testing]
 requires:
   - R00015
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R0001A: Recorded fixtures

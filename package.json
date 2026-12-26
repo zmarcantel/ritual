@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "vite",
     "mock": "node test/mock/serve.ts",
+    "record": "node test/mock/record.ts",
     "premock": "npm run decaid:sync",
     "typecheck": "tsc --build",
     "build": "npm run typecheck && vite build && npm run zip",

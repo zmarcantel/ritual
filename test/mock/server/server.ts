@@ -7,6 +7,7 @@ import { Deviations, Unspecified, type Real, type SpecDeviation } from "../fault
 import { DEVIATIONS } from "../faults/deviations.ts";
 import { applyFaults, type Connection, type Fault } from "../faults/fault.ts";
 import { answer, send, unreachable, type Broken, type Tampered } from "../faults/outcome.ts";
+import type { Recording } from "../recording.ts";
 import type { Channel, Publish, Push, Reply, Request, Route, Service } from "./service.ts";
 import { Spec } from "./spec.ts";
 import { toText } from "./text.ts";
@@ -47,6 +48,12 @@ interface Attached {
   readonly faults: Set<Fault>;
   readonly listeners: Set<Listener>;
 }
+/** A recording that's being replayed. */
+interface Replay {
+  readonly listeners: Set<Listener>;
+  /** The last message on each channel that's in it, or `undefined` before the first. */
+  readonly last: Map<Channel, string | undefined>;
+}
 /** How a message is sent: perhaps late, or more than once. */
 interface Sending {
   readonly delay?: Millis | undefined;
@@ -73,6 +80,7 @@ export class MockDecaid {
   readonly #spec: Spec;
   readonly #deviations: Deviations;
   readonly #skinOrigin: string | undefined;
+  #replay: Replay | undefined;
   readonly #server: Server;
   readonly #sockets = new WebSocketServer({ noServer: true });
   readonly #attached: Attached[] = [];
@@ -150,6 +158,27 @@ export class MockDecaid {
     };
   }
 
+  /**
+   * Sends what was recorded, each message when it came. Those channels no longer have anything from the services, which
+   * still answer requests, and nothing that they're told changes the recording. After its end, there's only silence.
+   */
+  replay({ messages }: Recording): void {
+    if (this.#attached.some(({ listeners }) => listeners.size > 0)) {
+      throw new Error("Start the replay before anything is listening.");
+    }
+    const replay: Replay = { listeners: new Set(), last: new Map(messages.map(({ channel }) => [channel, undefined])) };
+    for (const { at, channel, message } of messages) {
+      this.#deviations.checkReal(channel, message, (body) => this.#spec.checkPush(channel, body));
+      this.clock.after(millis(at), () => {
+        const text = toJson(message);
+        replay.last.set(channel, text);
+        const listeners = [...replay.listeners].filter((listener) => listener.channel === channel);
+        this.#sendText(text, listeners, {});
+      });
+    }
+    this.#replay = replay;
+  }
+
   /** Moves time forward. Throws if anything goes wrong on the way, or already had. */
   advance(duration: Millis): void {
     this.#throwFailures();
@@ -167,7 +196,8 @@ export class MockDecaid {
   async close(): Promise<void> {
     this.#stopRunning();
     const attached = this.#stubs ? [...this.#attached, this.#stubs] : this.#attached;
-    const sockets = attached.flatMap(({ listeners }) => [...listeners].map(({ socket }) => socket));
+    const listeners = [...attached, ...(this.#replay ? [this.#replay] : [])].flatMap((each) => [...each.listeners]);
+    const sockets = listeners.map(({ socket }) => socket);
     await Promise.all(sockets.map((socket) => this.#hearOut(socket)));
     for (const socket of sockets) socket.terminate();
     const closed = new Promise((resolve) => this.#server.close(resolve));
@@ -294,6 +324,8 @@ export class MockDecaid {
     const { pathname, searchParams } = new URL(request.url ?? "/", "http://mock");
     const match = this.#spec.findChannel(pathname);
     if (!match) throw new Error(`Decaid has no channel ${pathname}.`);
+    const { name: channel } = match;
+    if (this.#replay?.last.has(channel)) return this.#joinReplay(this.#replay, channel, request, stream, head);
     const attached = this.#attached.find(({ service }) => match.name in service.channels) ?? this.#stubs;
     if (!attached) throw new Error(`Nothing in this mock covers ${match.name}.`);
     this.#spec.checkChannelQuery(match.name, searchParams);
@@ -317,6 +349,18 @@ export class MockDecaid {
           this.#push(attached, toPush(match.name, greeting, match.params), listener);
         }
       });
+    });
+  }
+
+  /** A new listener first gets the last message, as from Decaid. */
+  #joinReplay({ listeners, last }: Replay, channel: Channel, ...connection: [IncomingMessage, Duplex, Buffer]): void {
+    this.#sockets.handleUpgrade(...connection, (socket) => {
+      const listener: Listener = { socket, channel, params: {} };
+      listeners.add(listener);
+      socket.on("close", () => listeners.delete(listener));
+      socket.on("error", (error) => this.#fail(error, { destroy: () => socket.terminate() }));
+      const text = last.get(channel);
+      if (text !== undefined) socket.send(text);
     });
   }
 

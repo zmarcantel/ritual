@@ -7,7 +7,7 @@ title: The mock Decaid
 `test/mock/` is a stand-in for Decaid, so that tests need neither a machine nor Decaid. It's a real server, with the same
 requests and live channels, which a test starts and controls.
 
-`simulate.ts` is the place to start: `simulate` adds all that a shot needs, and `play`, in
+`recording.ts` has [recordings](#recordings-of-a-real-decaid). `simulate.ts` is the place to start: `simulate` adds all that a shot needs, and `play`, in
 `scenarios.ts`, does the same but with something going wrong. The rest is in three folders.
 
 **`server/`** is the mock itself, and knows nothing about coffee:
@@ -182,6 +182,42 @@ grinder there's `grinder.service.connect(id)`, and `grinder.service.addRecord(id
 
 A basket reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
 old it is. To disconnect a sensor, use `sensors.service.state.baskets.delete("basket")`.
+
+## Recordings of a real Decaid
+
+The mock is only as good as our idea of a machine. A recording is what a Decaid really sent, and when:
+
+```ts
+simulate(mock); // answers the requests
+mock.replay(await loadRecording("simulated-shot")); // before anything is listening
+```
+
+From then on, the channels in the recording have only what was recorded, at its own times by the mock's clock. A
+command is answered, but changes nothing in the recording: it stops when it stopped. After its end there's only silence, as from
+a machine that's gone.
+
+Each message is checked when the replay starts. It has to match the spec, or a [deviation](#where-decaid-differs-from-its-specs) that
+we know of. If one from a new device doesn't, that's something to learn from.
+
+### Making one
+
+```sh
+npm run record -- lunar-shot --about "A shot on a DE1 with an Acaia Lunar" --host 192.168.1.20:8080
+```
+
+It records until you press Enter, into `build/recordings/`. **It only listens, and never sends anything**, so it's safe with a real
+machine: make the coffee as you always do. Without `--host`, it's the Decaid on this computer.
+
+To use it in tests, move it to `test/recordings/`. **Everything there can be read by anyone**, so look through it first. What's personal is
+taken out as it's recorded:
+
+- Devices are called `scale 1` and so on, instead of their names and Bluetooth addresses.
+- Of the workflow, only the profile is kept. That has its own title, author and notes, so check those.
+- The times are the real ones, so it says when you made the coffee.
+
+It has every channel that Ritual listens to, except for those of sensors. `createCleaners` in `recording.ts` lists them, and what's taken out.
+
+`simulated-shot` is from Decaid's own simulated machine and scale. `npm run real` makes a new one each time, in `build/recordings/`, and checks it.
 
 ## Stubs for everything else
 
