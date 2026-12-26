@@ -114,3 +114,36 @@ test("only has a battery level if the scale says so", async () => {
 test("an unknown scale isn't found", async () => {
   expect(await request(mock, "PUT", "/api/v1/scales/other/tare")).toEqual({ status: 404, body: undefined });
 });
+
+test("is gone while the machine sleeps, and comes back a while after", async () => {
+  mock.advance(seconds(1));
+  await request(mock, "PUT", "/api/v1/machine/state/sleeping");
+  mock.advance(seconds(60));
+  expect(scale().state.connected).toBe(false);
+  await request(mock, "PUT", "/api/v1/machine/state/idle");
+  mock.advance(seconds(3));
+  expect(scale().state.connected).toBe(false);
+  mock.advance(millis(500));
+  expect(scale().state.connected).toBe(true);
+});
+
+test("a shot that starts before the scale is back doesn't stop at its weight", async () => {
+  await request(mock, "PUT", "/api/v1/machine/state/sleeping");
+  mock.advance(seconds(1));
+  await request(mock, "PUT", "/api/v1/machine/state/idle");
+  mock.advance(seconds(1));
+  await request(mock, "PUT", "/api/v1/machine/state/espresso");
+  mock.advance(seconds(120));
+  // The target is 36 g.
+  expect(scale().state.load).toBeGreaterThan(50);
+});
+
+test("one that was gone already doesn't come back because the machine wakes up", async () => {
+  scale().state.connected = false;
+  mock.advance(seconds(1));
+  await request(mock, "PUT", "/api/v1/machine/state/sleeping");
+  mock.advance(seconds(1));
+  await request(mock, "PUT", "/api/v1/machine/state/idle");
+  mock.advance(seconds(10));
+  expect(scale().state.connected).toBe(false);
+});

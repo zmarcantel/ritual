@@ -130,6 +130,8 @@ Some things that may surprise you, all from Decaid's source:
   it's in the specs, so that's the deviation `heatingLooksIdle`.
 - **It's ready about 10 °C below its target**, and takes about two minutes from cold.
 - **If the scale is lost during a shot**, that shot no longer stops at the weight, even if the scale comes back.
+- **The scale is gone while a DE1 sleeps**, and comes back a little over 3 seconds after it wakes up, because Decaid
+  disconnects it. A shot that starts in between doesn't stop at its weight.
 - **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
 
 A Bengle has a group head controller by default, and a DE1 doesn't: `simulate(mock, { groupHeadController: true })`

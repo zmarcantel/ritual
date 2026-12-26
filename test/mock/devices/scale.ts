@@ -20,6 +20,9 @@ const REPORTS_EVERY = millis(200);
 /** The flow is how much heavier it got in this time. */
 const FLOW_WINDOW = millis(600);
 
+/** After waking up, Decaid waits 3 seconds before it looks for the scale. With finding it, it was this long in a real one. */
+const BACK_AFTER = millis(3_200);
+
 const NO_SCALE = { status: 500, body: { error: "DeviceNotConnectedException: scale not connected" } } as const;
 
 /** The scale under the cup. */
@@ -37,6 +40,8 @@ export class MockScale implements Service<R, C> {
   #tare = grams(0);
   #history: { readonly at: Millis; readonly weight: Grams }[] = [];
   #wasConnected = true;
+  /** Why it's gone, if that's because Decaid disconnected it. It only brings back what it sent away. */
+  #away: { readonly type: "asleep" } | { readonly type: "awakeSince"; readonly at: Millis } | undefined;
   readonly #clock: VirtualClock;
   readonly #machine: MockMachine;
 
@@ -74,12 +79,29 @@ export class MockScale implements Service<R, C> {
   }
 
   tick(now: Millis): void {
+    this.#followSleep(now);
     const { state } = this;
     state.load = grams(state.load + this.#machine.state.intoCup * TICK_SECONDS);
     if (state.timer.isRunning) state.timer.elapsed = millis((state.timer.elapsed ?? 0) + TICK);
     if (now % REPORTS_EVERY !== 0) return;
     this.#history.push({ at: now, weight: this.weight });
     this.#history = this.#history.filter(({ at }) => now - at <= FLOW_WINDOW);
+  }
+
+  /** Decaid disconnects the scale while the machine is asleep, to save its battery. That's `scalePowerMode`'s default. */
+  #followSleep(now: Millis): void {
+    // A Bengle has a scale of its own, and Decaid treats that in another way.
+    if (this.#machine.model === "Bengle") return;
+    const isAsleep = this.#machine.status.state === "sleeping";
+    if (isAsleep && (this.state.connected || this.#away)) {
+      this.state.connected = false;
+      this.#away = { type: "asleep" };
+    } else if (this.#away?.type === "asleep") {
+      this.#away = { type: "awakeSince", at: now };
+    } else if (this.#away?.type === "awakeSince" && now - this.#away.at >= BACK_AFTER) {
+      this.state.connected = true;
+      this.#away = undefined;
+    }
   }
 
   #command(run: () => void) {
