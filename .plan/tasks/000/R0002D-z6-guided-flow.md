@@ -16,4 +16,5 @@ A general rule, from @zach: when something is actively happening, such as a shot
 active one**, whatever was on screen before and however it was started.
 
 It follows that nothing else opens by itself meanwhile. A screen that would, such as the one for a grinder that was changed
-elsewhere (R00035), waits until the machine is done.
+elsewhere (R00035), waits until the machine is done. The exception is what can't wait, such as a screen for an emergency or a serious
+error. Those have a priority of their own, and Stop has to stay within reach on them.
