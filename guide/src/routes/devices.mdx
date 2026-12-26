@@ -1,0 +1,81 @@
+---
+title: Devices and sensors
+---
+
+# Devices and sensors
+
+Decaid finds devices as it runs, over Bluetooth, USB and the network, so we can't list them all when we compile. What we do
+know about them is still a type.
+
+## Four types of device
+
+| Type      | How many Ritual uses               | Where it comes from                    |
+| --------- | ---------------------------------- | -------------------------------------- |
+| `machine` | One                                | Decaid itself                          |
+| `scale`   | One for the shot, and maybe others | Decaid itself, or a [plugin](#plugins) |
+| `sensor`  | None yet                           | Decaid itself, or a plugin             |
+| `grinder` | None yet                           | Always a plugin, in the release we pin |
+
+`ws/v1/devices` lists them, there or not. **It doesn't have every sensor**: a Bengle's milk probe is only in
+`GET /api/v1/sensors`. Decaid also keeps records of grinders, including ones that can't connect to anything. Those are
+notes about a grinder, not devices, and their ids are of another sort.
+
+## Ids
+
+An id is text, such as a Bluetooth address, but in Ritual each type of device has a type of id: `SensorId`, `ScaleId` and
+`GrinderId`. They're like newtypes in Rust, with no cost when it runs. Passing a scale's id where a sensor's is needed
+doesn't compile, and neither does text written by hand. Each of them is also a `DeviceId`, for code that takes any device.
+
+**An id only ever comes from Decaid**, or from storage where we saved one that did. So text becomes an id in one place,
+where Decaid's list is read: `toDevice` in `src/station/devices.ts`. Tests make their own, with `as SensorId`.
+
+## Which sensor it is
+
+A machine or a scale always tells us the same things. Sensors are all different: one sends a temperature, another only
+text. `toSensorKind` in `src/station/sensor-kind.ts` works out which one it is:
+
+| `SensorKind`        | What it is                                                                 |
+| ------------------- | -------------------------------------------------------------------------- |
+| `bengle-milk-probe` | A thermometer for milk, attached to a Bengle                               |
+| `decent-temp`       | Decent's Bluetooth thermometer                                             |
+| `difluid-r2`        | DiFluid's refractometer, which measures how strong a coffee is             |
+| `sensor-basket`     | A basket that measures temperature, pressure, weight and flow              |
+| `debug-port`        | Text for developers, over USB                                              |
+| `bengle-ebus-tap`   | Raw data from inside a Bengle, for developers                              |
+| `plugin`            | One from a plugin, with the `name` and `vendor` that the plugin gives it   |
+| `other`             | One that we don't know, from a newer Decaid, also with `name` and `vendor` |
+
+A `switch` over the kinds that misses one doesn't compile, if the function has to return something.
+
+### Decaid's own
+
+Decaid doesn't say which kind a sensor is, so we go by its **name and vendor together**. They're only in Decaid's source, and
+not consistent: Decent is `Decent Espresso` for some and `DecentEspresso` for others. The debug port that Decaid simulates
+has another name and vendor than the real one, and both are `debug-port`.
+
+### Plugins
+
+A plugin is an extra that someone adds to Decaid, and it can bring devices. Their ids start with `plugin:`, as in
+`plugin:<plugin>:<driver>:<device>`. That's checked **first**, because a plugin chooses its sensor's name and vendor, and can
+pick those of a built-in one.
+
+### A kind doesn't say what it's for
+
+The milk probe, the thermometer, the refractometer and the basket all report a `temperature`, and so may a plugin. Only the
+first is sure to be in the milk. So code that wants the milk's temperature **can't take the first sensor that has one**: it
+could be the coffee's.
+
+## The rule
+
+**When Decaid defines a sensor, we define it too, and there's always a fallback for those we can't know.**
+
+Decaid's API files don't list its sensors, so the compiler can't tell us about a new one. Look for them when
+[moving to another release](/decaid#move-to-another-release):
+
+1. In Decaid's source, search `lib/src/` for `implements Sensor`, and look at the `info` of each.
+2. Add a new one to `SensorKind`. The code doesn't compile until its name and vendor are in `BUILT_IN`, and every `switch`
+   handles it.
+3. Check that the names and vendors of the others are still the same. If one has changed, that sensor becomes `other`.
+4. Update `sensor-kind.test.ts`, and the table above.
+
+Until then, a new sensor is `other`, so Ritual can still show its name.

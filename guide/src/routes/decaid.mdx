@@ -111,7 +111,8 @@ woken on a schedule, through `/api/v1/presence/schedules`. Use a capability only
 4. Copy the sha256 of each app from the release's `SHA256SUMS.txt`.
 5. Run `npm run check`. If the API changed in a way that affects Ritual, the type check shows where.
 6. Run `npm run real`, to see whether Decaid itself acts differently.
-7. Run `npm run decaid:manual` to see [what to check by hand](/mock#checking-one-by-hand). It can wait until Ritual's next
+7. Look for [new sensors in Decaid's source](/devices#the-rule). Neither the types nor the tests can show them.
+8. Run `npm run decaid:manual` to see [what to check by hand](/mock#checking-one-by-hand). It can wait until Ritual's next
    release.
 
 A nightly job will do this and open a pull request. The plan has it as R00013.

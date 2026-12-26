@@ -2,9 +2,11 @@
 id: R0003F
 title: Types for sensors and other devices
 kind: task
-status: todo
+status: done
 parent: R0001B
 labels: [station, docs]
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R0003F: Types for sensors and other devices

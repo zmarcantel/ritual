@@ -345,11 +345,12 @@ what comes in is compared with the values we know, in `one-of.ts`:
 | ---------------- | -------------------------------------------------- |
 | A capability     | It's left out, because no screen could use it      |
 | A kind of device | It's listed, with the type `other`                 |
+| A sensor         | Its kind is [`other`](/devices#which-sensor-it-is) |
 | A device's state | It counts as `disconnected`, because we can't tell |
 | A gateway mode   | It's `wrongMode`, with the mode `unknown`          |
 
 The known values are the keys of a `Record`, so when we pin a Decaid that has more, the code **doesn't compile** until each
-is added.
+is added. Sensors are different: Decaid's API files don't list them, so [we have to look](/devices#the-rule).
 
 ## Where the code is
 
@@ -362,7 +363,8 @@ is added.
 | `scale.ts`             | `createScale`, the scale under the cup                                                                          |
 | `live.ts`              | What a device keeps telling us: noticing that it has gone quiet, and waiting until a command is seen to be done |
 | `keep-asking.ts`       | Asks something until there's an answer                                                                          |
-| `devices.ts`           | Turns Decaid's list of devices into ours, and `DeviceId`                                                        |
+| `devices.ts`           | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
+| `sensor-kind.ts`       | [Which sensor it is](/devices#which-sensor-it-is). Nothing uses it yet                                          |
 | `gateway-mode.ts`      | Asks Decaid for its mode                                                                                        |
 | `command.ts`           | `CommandResult`                                                                                                 |
 

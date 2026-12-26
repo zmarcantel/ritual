@@ -1,7 +1,7 @@
 import { createSignal, createStore, reconcile } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
-import { devicesIn, type Device, type DeviceId } from "./devices.ts";
+import { devicesIn, type Device, type DeviceId, type ScaleId } from "./devices.ts";
 import { askGatewayMode, type GatewayMode } from "./gateway-mode.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
 import { createMachine, type Machine } from "./machine.ts";
@@ -43,8 +43,8 @@ const NO_DEVICES: readonly Device[] = [];
 export function createStation(transport: Transport): Station {
   const [connection, setConnection] = createSignal<Connection>({ type: "connecting" }, { equals: isSame });
   const [known, setKnown] = createStore<{ devices: readonly Device[] }>({ devices: [] });
-  const machine = createPlace((id) => createMachine(transport, id));
-  const scale = createPlace((id) => createScale(transport, id));
+  const machine = createPlace((id: DeviceId) => createMachine(transport, id));
+  const scale = createPlace((id: ScaleId) => createScale(transport, id));
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -80,7 +80,7 @@ export function createStation(transport: Transport): Station {
     });
     const connected = devices.filter(({ state }) => state === "connected");
     machine.put(connected.find(({ type }) => type === "machine")?.id);
-    scale.put(connected.find(({ isShotScale }) => isShotScale)?.id);
+    scale.put(connected.filter((device) => device.type === "scale").find(({ isShotScale }) => isShotScale)?.id);
   }
 
   function stopAsking(): void {
@@ -135,7 +135,7 @@ export function createStation(transport: Transport): Station {
 }
 
 /** Where there can be one device at a time. Another one, or the same one after it was gone, is made anew. */
-function createPlace<D extends { readonly id: DeviceId; close(): void }>(create: (id: DeviceId) => D) {
+function createPlace<Id extends DeviceId, D extends { readonly id: Id; close(): void }>(create: (id: Id) => D) {
   const [device, setDevice] = createSignal<D>();
   // The same as `device`, but up to date at once.
   let current: D | undefined;
@@ -143,7 +143,7 @@ function createPlace<D extends { readonly id: DeviceId; close(): void }>(create:
     get device() {
       return device();
     },
-    put(id: DeviceId | undefined): void {
+    put(id: Id | undefined): void {
       if (id === current?.id) return;
       current?.close();
       current = id && create(id);

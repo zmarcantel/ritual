@@ -1,7 +1,7 @@
 import type { ScaleSnapshot, ScaleStatus } from "../../.decaid/websocket-schemas.ts";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
-import type { DeviceId } from "./devices.ts";
+import type { ScaleId } from "./devices.ts";
 import { createLive } from "./live.ts";
 
 /** What the scale measures, several times a second. */
@@ -16,7 +16,7 @@ export interface ScaleReadings {
 
 /** The scale under the cup. When it comes back after being gone, it's a new one. */
 export interface Scale {
-  readonly id: DeviceId;
+  readonly id: ScaleId;
   /** `undefined` when the scale has gone quiet, so that an old weight never looks live. */
   readonly readings: ScaleReadings | undefined;
   /** Makes what's on it now count as nothing. */
@@ -31,7 +31,7 @@ export const SCALE_QUIET_AFTER_MS = 6_000;
 /** A tare has worked when the scale is this close to 0, in grams. Coffee may already be dripping in. */
 const NEARLY_NOTHING = 1;
 
-export function createScale(transport: Transport, id: DeviceId): Scale & { close(): void } {
+export function createScale(transport: Transport, id: ScaleId): Scale & { close(): void } {
   const live = createLive<ScaleReadings>(SCALE_QUIET_AFTER_MS);
 
   const channel = transport.subscribe("ws/v1/scale/snapshot", {

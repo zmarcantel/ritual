@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ScriptedTransport } from "../../test/scripted-transport.ts";
-import type { DeviceId } from "./devices.ts";
+import type { ScaleId } from "./devices.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
 import { createScale, SCALE_QUIET_AFTER_MS } from "./scale.ts";
 
@@ -15,7 +15,7 @@ let scale: ReturnType<typeof createScale>;
 beforeEach(() => {
   vi.useFakeTimers();
   decaid = new ScriptedTransport();
-  scale = createScale(decaid, "one" as DeviceId);
+  scale = createScale(decaid, "one" as ScaleId);
 });
 afterEach(() => {
   scale.close();

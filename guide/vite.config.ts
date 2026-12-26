@@ -33,6 +33,10 @@ export default defineConfig({
               ],
             },
             {
+              title: "Understanding Decaid",
+              items: [{ title: "Devices and sensors", link: "/devices" }],
+            },
+            {
               title: "Working on Ritual",
               items: [
                 { title: "How Solid works", link: "/solid" },

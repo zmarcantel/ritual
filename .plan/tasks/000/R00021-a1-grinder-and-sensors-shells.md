@@ -24,6 +24,10 @@ How grind settings are defined; that is designed with @zach in v0.3.0.
 
 `station.grinder` and `station.sensors` exist, report what the mock says, and are documented as shells.
 
+## Notes
+
+From R0003F, in Decaid 0.9.5: a Bengle's milk probe isn't in `ws/v1/devices`, only in `GET /api/v1/sensors`. So a `SensorId` has to come from that list too, and the guide's page on devices says that there's only one place that makes ids.
+
 ## Links
 
 - Requires: [R0001E: Station, connection and capabilities](R0001E-i3-station-connection-and-capabilities.md),
