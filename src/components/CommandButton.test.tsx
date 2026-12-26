@@ -5,14 +5,14 @@ import { CommandButton } from "./CommandButton.tsx";
 
 /** A button, and what ends its command, one press at a time. */
 function show(canRepeat?: boolean) {
-  const ends: ((result: CommandResult) => void)[] = [];
+  const ends: ((result: CommandResult | Promise<never>) => void)[] = [];
   const command = vi.fn<() => Promise<CommandResult>>(() => new Promise((resolve) => ends.push(resolve)));
   render(() => (
     <CommandButton command={command} canRepeat={canRepeat ?? false}>
       Go
     </CommandButton>
   ));
-  const end = async (press: number, result: CommandResult) => {
+  const end = async (press: number, result: CommandResult | Promise<never>) => {
     ends[press]?.(result);
     // Lets the promise, and then Solid, have a turn.
     await new Promise((resolve) => setImmediate(resolve));
@@ -61,4 +61,15 @@ test("one that can repeat sends every press, and only the last one counts", asyn
   expect(button).toHaveAttribute("aria-busy", "true");
   await end(1, { type: "done" });
   expect(button).toHaveAttribute("aria-busy", "false");
+});
+
+test("a mistake in a command is logged, and it can be pressed again", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { button, end, press } = show();
+  await press();
+  await end(0, Promise.reject(new Error("a mistake")));
+  expect(screen.getByRole("alert")).toHaveTextContent("It doesn't seem to have worked.");
+  expect(button).toBeEnabled();
+  expect(log).toHaveBeenCalledWith("A command failed:", new Error("a mistake"));
+  log.mockRestore();
 });

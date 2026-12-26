@@ -2,6 +2,7 @@
 
 import { For, Show, type ParentProps } from "solid-js";
 import { CommandButton } from "../components/CommandButton.tsx";
+import { Section } from "../components/Section.tsx";
 import { useStation } from "../station/context.ts";
 import type { Readings } from "../station/machine-messages.ts";
 import { isMaking, type MachineState, type Operation } from "../station/machine-state.ts";
@@ -21,13 +22,20 @@ export function Debug() {
     <main class="debug">
       <h1>Ritual</h1>
       <Show when={station.machine} fallback={<p>No machine.</p>}>
-        {(machine) => <MachinePanel machine={machine()} />}
+        {(machine) => (
+          <>
+            <MachinePanel machine={machine()} />
+            {/* By themselves, so that Stop is still there if the readings can't be shown. */}
+            <Section title="Controls">
+              <MachineControls machine={machine()} />
+            </Section>
+          </>
+        )}
       </Show>
       <Show when={station.scale} fallback={<p>No scale.</p>}>
         {(scale) => <ScalePanel scale={scale()} />}
       </Show>
-      <section aria-label="Devices">
-        <h2>Devices</h2>
+      <Section title="Devices">
         <ul>
           <For each={station.devices}>
             {(device) => (
@@ -37,19 +45,17 @@ export function Debug() {
             )}
           </For>
         </ul>
-      </section>
+      </Section>
     </main>
   );
 }
 
 function MachinePanel(props: { readonly machine: Machine }) {
   return (
-    <section aria-label="Machine">
-      <h2>Machine</h2>
+    <Section title="Machine">
       <Show when={props.machine.readings} fallback={<p>The machine isn't responding.</p>}>
         {(readings) => <MachineReadings readings={readings()} />}
       </Show>
-      <MachineControls machine={props.machine} />
       <dl>
         <Show when={props.machine.water}>
           {(water) => (
@@ -81,7 +87,7 @@ function MachinePanel(props: { readonly machine: Machine }) {
           {(capabilities) => <Row name="Capabilities">{[...capabilities()].join(", ") || "none"}</Row>}
         </Show>
       </dl>
-    </section>
+    </Section>
   );
 }
 
@@ -146,8 +152,7 @@ function MachineControls(props: { readonly machine: Machine }) {
 
 function ScalePanel(props: { readonly scale: Scale }) {
   return (
-    <section aria-label="Scale">
-      <h2>Scale</h2>
+    <Section title="Scale">
       <Show when={props.scale.readings} fallback={<p>The scale isn't responding.</p>}>
         {(readings) => (
           <dl>
@@ -162,7 +167,7 @@ function ScalePanel(props: { readonly scale: Scale }) {
       <div class="controls">
         <CommandButton command={() => props.scale.tare()}>Tare</CommandButton>
       </div>
-    </section>
+    </Section>
   );
 }
 

@@ -6,7 +6,7 @@ import type { MachineOptions } from "../test/mock/devices/machine.ts";
 import type { GatewayMode } from "../test/mock/devices/shots.ts";
 import { MockDecaid } from "../test/mock/server/server.ts";
 import { simulate } from "../test/mock/simulate.ts";
-import { reachOnPage, stopRitualsClock } from "../test/simulation.ts";
+import { reach, reachOnPage, stopRitualsClock } from "../test/simulation.ts";
 import { App } from "./App.tsx";
 import { createTransport, type Transport } from "./decaid/transport.ts";
 import { StationContext } from "./station/context.ts";
@@ -26,13 +26,14 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-function open(gatewayMode: GatewayMode, options?: MachineOptions) {
+/** `broken` changes the Station before the screen gets it. */
+function open(gatewayMode: GatewayMode, options?: MachineOptions, broken = (real: Station) => real) {
   const decaid = simulate(mock, options);
   decaid.settings.service.state.gatewayMode = gatewayMode;
   transport = createTransport({ http: `http://${mock.host}`, ws: `ws://${mock.host}` });
   station = createStation(transport);
   render(() => (
-    <StationContext value={station}>
+    <StationContext value={broken(station)}>
       <App />
     </StationContext>
   ));
@@ -113,4 +114,51 @@ test("when the connection is lost, it says so instead of showing old readings", 
   await reachStatus("The connection to Decaid was lost. Trying again…");
   expect(screen.queryByText("Weight")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+/** `real`, but with `name` read through `get`. Everything else stays live. */
+function withGetter<T extends object, K extends keyof T>(real: T, name: K, get: () => T[K]): T {
+  return Object.create(real, { [name]: { get } }) as T;
+}
+const mistake = (): never => {
+  throw new Error("a mistake");
+};
+
+test("when the readings can't be shown, the weight stays live and Stop works", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const decaid = open("tracking", {}, (real) =>
+    withGetter(real, "machine", () => {
+      const { machine } = real;
+      return (
+        machine &&
+        withGetter(machine, "readings", () => machine.readings && withGetter(machine.readings, "pressure", mistake))
+      );
+    }),
+  );
+  const weight = () => parseFloat(screen.queryByText("Weight")?.nextElementSibling?.textContent ?? "");
+  await reachOnPage(mock, () => button("Start espresso") !== null);
+  expect(screen.getByLabelText("Machine")).toHaveTextContent("Ritual can't show this right now.");
+  fireEvent.click(button("Start espresso")!);
+  await reachOnPage(mock, () => weight() > 2);
+  fireEvent.click(button("Stop")!);
+  await reachOnPage(mock, () => button("Start espresso") !== null);
+  expect(decaid.scale.service.weight).toBeLessThan(10);
+  expect(log).toHaveBeenCalledWith("Machine can't be shown:", new Error("a mistake"));
+  log.mockRestore();
+});
+
+test("an error that nothing else catches still leaves a way to stop the machine", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const decaid = open("tracking", { groupHeadController: true }, (real) => withGetter(real, "connection", mistake));
+  expect(screen.getByRole("heading")).toHaveTextContent("Something went wrong in Ritual");
+  expect(button("Restart Ritual")).toBeEnabled();
+  expect(log).toHaveBeenCalledWith("Ritual failed:", new Error("a mistake"));
+
+  await reach(mock, () => station.machine?.readings);
+  decaid.machine.service.tapGroupHead("espresso");
+  await reach(mock, () => (station.scale?.readings?.weight ?? 0) > 2);
+  fireEvent.click(button("Stop the machine")!);
+  await reach(mock, () => station.machine?.readings?.state.type === "ready");
+  expect(decaid.scale.service.weight).toBeLessThan(10);
+  log.mockRestore();
 });

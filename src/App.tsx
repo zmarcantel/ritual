@@ -1,9 +1,18 @@
-import { Match, Switch } from "solid-js";
+import { Errored, Match, Switch } from "solid-js";
 import { Debug } from "./screens/Debug.tsx";
+import { Failed } from "./screens/Failed.tsx";
 import { WrongMode } from "./screens/WrongMode.tsx";
 import { useStation } from "./station/context.ts";
 
 export function App() {
+  return (
+    <Errored fallback={(error) => <Failed error={error()} />}>
+      <Screen />
+    </Errored>
+  );
+}
+
+function Screen() {
   const station = useStation();
   /** Narrowed to the kind that has a way out. */
   const wrongMode = () => (station.connection.type === "wrongMode" ? station.connection : undefined);

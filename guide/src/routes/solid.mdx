@@ -166,4 +166,14 @@ It doesn't catch everything:
 The last two don't freeze anything, but nothing on screen says that something went wrong either. Handle those errors
 where they happen.
 
-Ritual doesn't have any of this in place yet: the plan has a task for it, R0003A.
+### What Ritual does about it
+
+- **Put each part of a screen in a `<Section title="…">`** (`src/components/Section.tsx`). If it fails, it says so in place of
+  what it showed, so that old readings are never taken for live ones, and the rest carries on.
+- **Give what someone needs in an emergency a section of its own.** Stop isn't in the same one as the machine's readings: if
+  those can't be shown, it still has to be there.
+- **`App` has one around everything**, for what no section catches. It shows `src/screens/Failed.tsx`, which can stop the
+  machine and restart Ritual. That uses as little as possible, because anything it relied on could be what failed.
+- **`CommandButton` catches errors in its command**, because `<Errored>` doesn't.
+
+Each logs the error to the console. When Decaid shows Ritual itself, it keeps what's in the console in its logs.

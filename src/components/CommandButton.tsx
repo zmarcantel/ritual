@@ -18,7 +18,14 @@ export function CommandButton(props: Props) {
     const thisPress = ++lastPress;
     setIsBusy(true);
     setProblem(undefined);
-    const result = await props.command();
+    let result: CommandResult;
+    try {
+      result = await props.command();
+    } catch (error) {
+      // A mistake of ours. Whoever pressed it still has to know that it may not have worked.
+      console.error("A command failed:", error);
+      result = { type: "unconfirmed" };
+    }
     if (result.type === "refused") console.error("Decaid refused:", result.reason);
     // Only the last one counts.
     if (thisPress !== lastPress) return;

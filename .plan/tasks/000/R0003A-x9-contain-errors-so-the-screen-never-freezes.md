@@ -2,9 +2,11 @@
 id: R0003A
 title: Contain errors so the screen never freezes
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [station]
+started: 2026-12-25
+finished: 2026-12-25
 ---
 
 # R0003A: Contain errors so the screen never freezes
