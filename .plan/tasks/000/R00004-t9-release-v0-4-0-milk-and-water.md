@@ -5,6 +5,7 @@ kind: milestone
 status: todo
 requires:
   - R00003
+  - R00045
 ---
 
 # R00004: Release: v0.4.0 (Milk and water)
@@ -20,4 +21,5 @@ You can make a guided flat white from start to finish.
 
 ## Links
 
-- Requires: [R00003: Release: v0.3.0 (First ritual)](R00003-1h-release-v0-3-0-first-ritual.md)
+- Requires: [R00003: Release: v0.3.0 (First ritual)](R00003-1h-release-v0-3-0-first-ritual.md),
+  [R00045: Report the spec deviations to Decaid](R00045-2d-report-the-spec-deviations-to-decaid.md)

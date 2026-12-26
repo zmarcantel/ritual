@@ -5,6 +5,7 @@ kind: milestone
 status: todo
 requires:
   - R00002
+  - R0004C
 ---
 
 # R00003: Release: v0.3.0 (First ritual)
@@ -20,4 +21,5 @@ You can pull a guided espresso on the simulated DE1 and on a real machine.
 
 ## Links
 
-- Requires: [R00002: Release: v0.2.0 (The look)](R00002-50-release-v0-2-0-the-look.md)
+- Requires: [R00002: Release: v0.2.0 (The look)](R00002-50-release-v0-2-0-the-look.md),
+  [R0004C: Report that Decaid misses a shot started right after another](R0004C-16-report-that-decaid-misses-a-shot-started-right.md)

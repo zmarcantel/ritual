@@ -25,3 +25,9 @@ None yet.
 ## Notes
 
 Sketch at 1133 × 744, the size of the tablet design. See the developer guide's page on screens and sizes.
+
+From @zach, 2026-12-25:
+
+- Layout: a distinct tab each for brewing, steam, hot water and cleaning, and a home screen for making a drink, step by step.
+- Modern, and not skeuomorphic. Colours and textures are open.
+- Light and dark, with a switch. Dark comes first.
