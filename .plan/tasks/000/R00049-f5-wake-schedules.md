@@ -24,3 +24,9 @@ machine can keep the schedule itself. Otherwise Decaid wakes it, and so has to b
 
 - A schedule made in Ritual wakes the mock's sleeping machine at its time, on a machine with no capabilities.
 - The machine stays awake for as long as the schedule says, and then goes to sleep.
+
+## Notes
+
+- After `keepAwakeFor`, Decaid's normal sleep timer still has to run out, so the machine sleeps later than that. The screen has to
+  say so. To be checked against Decaid.
+- Touches count too, through the heartbeat (R00037): somebody who's using Ritual shouldn't have the machine go to sleep.

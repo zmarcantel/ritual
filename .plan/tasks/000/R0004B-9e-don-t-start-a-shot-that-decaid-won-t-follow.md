@@ -107,6 +107,15 @@ volume of water that the machine says went through:
 
 To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that's stopped before the water flows costs nothing.
 
+**Cleaning is the exception.** Profiles whose `beverage_type` is `cleaning` or `calibrate` also run as `espresso`, but have no
+weight to stop at. None of the safeties here are for them. Decaid's `blockOnNoScale` leaves them alone too
+(`_startShotSequencer`). See R00050.
+
+**Not decided: a limit on the volume, as a third safety.** `context.targetWaterVolume` in the workflow sets one for any profile.
+Decaid looks at it only when there's no scale, or once it's lost (`shot_sequencer.dart`), so it also works if Ritual itself is gone.
+It would have to be generous: too tight, and it ends a good shot during a short blip. It doesn't help while the last shot is
+settling.
+
 ## Done when
 
 - Against the mock, in both cases, espresso can't be started from the screen, and can as soon as Decaid is ready.
@@ -117,6 +126,8 @@ To check on @zach's DE1: how long `preparingForShot` lasts, because a shot that'
 - A scale that was lost during a shot gives a warning.
 - Against the mock, a shot that gets to its target while the scale is gone is stopped by the estimate.
 - The guide explains both safeties.
+
+- Against the mock, a cleaning profile runs without a scale, and isn't held back or stopped.
 
 ## Links
 
