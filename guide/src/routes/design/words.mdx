@@ -1,0 +1,61 @@
+---
+title: Words and numbers
+---
+
+import { Screen } from "../../design/Screen";
+
+# Words and numbers
+
+Ritual writes the way someone who knows the machine would talk to you while you're busy: short, plain and exact.
+
+## How it sounds
+
+| Do                                          | Not                                           | Why                                                                    |
+| ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
+| Empty jug on the scale                      | Please place your empty milk jug on the scale | It's read at a glance                                                  |
+| Grind changed from 2.4                      | Set the grinder to 2.3                        | You turned it yourself. Telling you to do it again reads like an order |
+| **Set the grinder to 2.2.** It was at 2.4.  | Grind: 2.2                                    | Here the coffee changed, and the grinder does have to be turned        |
+| Unavailable                                 | Ritual can't show this right now              | It stands where a number was                                           |
+| Finer, hotter or more yield can help.       | Grind finer                                   | Grind isn't the only thing that helps                                  |
+| First time on the DF64. 24 is only a guess. | Recommended grind: 24                         | It isn't known, so it says so                                          |
+| Flat White                                  | Flat white done                               | You can see that it's done                                             |
+
+- **Sentence case** everywhere, except **drink names, which are in Title Case**: Flat White, Hot Chocolate.
+- A button says what it does, and what happens next: **Next: brew**, **Back to milk**, **Another Flat White**.
+- A question has its answers on the buttons: **Keep going** and **Start over**, never Yes and No alone.
+- The two parts are called **Setup** and **Brew**. Weighing and grinding are both in Setup.
+- **Don't teach unless asked.** What to do with your hands is only in [the guide](/design/guided). In particular, wiping the
+  steam wand is mentioned there and nowhere else.
+- Nothing is praised or celebrated, and nothing alarms. "20g over" is enough.
+
+## Units
+
+**No space between a number and its unit:** 36g, 14s, 10oz, 93°, 0.8ml/s. Not "36 g".
+
+| What                       | Shown as        | Decimals                                       |
+| -------------------------- | --------------- | ---------------------------------------------- |
+| A weight that's set        | 18g, 18.1g      | One, if it isn't zero. Never 18.0g             |
+| A live weight on the scale | 0.0g, 17.4g     | Always one, so the number doesn't change width |
+| Milk on the scale          | 133g            | None. A tenth of a gram of milk means nothing  |
+| Grind                      | 2.4, or 24      | As the grinder counts. No unit                 |
+| Temperature                | 93°, 92.5°      | One, if it isn't zero. Always Celsius          |
+| Time                       | 28s             | None                                           |
+| Steeping                   | 2:00            | Minutes and seconds                            |
+| Water                      | 6.5oz, or 190ml | Whichever is chosen on the mug sheet           |
+| Ratio                      | 1:2, 1:2.4      | One, if it isn't zero                          |
+| Pressure and flow          | 7.7bar, 1.6ml/s | Always one while live                          |
+
+Live and set are told apart by place and size too: the live number is large, with "of 18g" smaller below it.
+
+## Changes
+
+- What you changed is a **notice**: "Dose changed from 18g". One change for each line, and one **Reset** for all of them.
+- In a list, a change is `18 → 18.1g`, with an arrow. "To" could mean a range.
+- Each change starts with the step it belongs to: "**Setup:** grind 2.4 → 2.3".
+- Beside a dial, "was 25" takes you back when it's tapped.
+- A value that's back where it began isn't a change. The notice goes away.
+
+<Screen
+  name="part-notice"
+  alt="Two lines, dose changed from 18g and grind changed from 2.4, with a Reset button at the right"
+/>

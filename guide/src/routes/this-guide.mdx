@@ -27,9 +27,17 @@ name is its address, so `testing.mdx` is `/testing`.
    ```
 
 3. Add a new page to the sidebar, in `guide/vite.config.ts`. It isn't added by itself.
-4. Run `npm run guide:build` to check that it builds. If you changed its code, also run `npm run guide:check`.
+4. Run `npm run check` for broken links, and `npm run guide:build` to check that it builds. If you changed its code, also run `npm run guide:check`.
 
 In MDX, `{` and `<` start code. To show them as text, put them in backticks.
+
+## The design guide
+
+[The design guide](/design) says what Ritual should look like and do. When a screen changes, its page changes with it.
+[Keeping it right](/design#keeping-it-right) says how its pictures are taken.
+
+A component that throws while a page is built doesn't fail `guide:build`: the page only comes out broken. So
+`scripts/design/pages.test.ts` checks the names of pictures and marks, and every link between this guide's pages.
 
 ## Warnings you can ignore
 

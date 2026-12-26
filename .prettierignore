@@ -7,3 +7,7 @@
 package-lock.json
 /build/
 /guide/dist/
+
+# The prototype of the look, kept only to be used and photographed, and what was measured on it
+/guide/public/prototype/
+/guide/src/design/measured.json

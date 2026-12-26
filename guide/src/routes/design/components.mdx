@@ -1,0 +1,209 @@
+---
+title: Components
+---
+
+import { Screen } from "../../design/Screen";
+
+# Components
+
+Every part that's used more than once. **They look and behave the same everywhere**, on a phone too. If a screen seems to need
+a different one, change the component or ask, but don't make a second version.
+
+## Ring
+
+<Screen name="part-ring" alt="The dose ring at 10.8g of 18g, with a Zero button at its bottom" />
+
+Shows a live number on its way to a target. Used for the dose, the cup, milk, timers and water.
+
+- An arc of 275°, open at the bottom, 8 thick with round ends, 10 from the edge. A raised disc fills the middle.
+- The unfilled part is `track`, and the filled part is the colour of the step.
+- The number is in the middle, with "of 18g" below it, smaller and quiet.
+- Sizes: 190 for the scale on Setup and Brew, 192 on Milk, 370 for the steam timer, 300 for other timers. With the guide on, they
+  shrink to make room: 154 and 330.
+- **Zero** sits on the opening at the bottom, because that's what you do to a scale.
+- Without a reading: "Unavailable" in orange, an empty ring, and no Zero.
+
+## Dial
+
+<Screen name="part-dial" alt="The yield dial at 36g, with a minus and a plus beside it" />
+
+A ring that can be set. It has a round handle in the colour of text, so white on dark, and − and + beside or under it.
+
+- Drag the handle, or tap − and +, or hold them. All three do the same.
+- The ring's own numbers never change size while it's dragged.
+- Sizes: 126 on Brew, 160 in milk's settings, 200 to 240 on the tabs.
+- The label is above it. A ratio belongs in the label: "Yield, 1:2".
+
+<Screen name="part-dial-extra" alt="The steam dial at 29s, with extra time in yellow and a small mark where 25s is" />
+
+The steam dial has two extras: **yellow** after the handle for the extra time, and a **small mark** where the usual time is, when the
+time was fitted to the milk.
+
+## Minus and plus
+
+<Screen
+  name="part-was"
+  alt="Dose, grind, yield and temperature in a row, each with minus and plus. Grind says was 2.4 between them"
+/>
+
+Two round buttons, 56 wide, with something between them:
+
+- **the number**, when no dial shows it: `− 18g +`
+- **"was 2.4"**, when it was changed. Tap it to go back.
+- **nothing**, when a dial shows the number and nothing was changed. The space stays, so − and + never move.
+
+One tap is one step of that value. [How it behaves](/design/behaviour#ranges-and-steps) lists the steps.
+
+## Choice button
+
+<Screen name="part-choices" alt="Two buttons, Huila with a coffee bean and Whole with a jug, each with a small arrow" />
+
+What's chosen, with an icon in its own colour and an arrow that says there's more. It opens a [sheet](#sheet). Used for the
+person, coffee, milk and mug, always in that order.
+
+- 264 × 58, fully round, on the raised colour.
+- **Locked**, it loses its background and arrow, and stays readable. It looks like information, not like a broken button.
+
+<Screen name="part-grinder" alt="Niche Zero, 63mm conical, with a small arrow" />
+
+The grinder has two lines, its name and its burrs. With only one grinder it isn't a button, so it has no background or arrow.
+
+## Row of choices
+
+<Screen name="part-drinks" alt="Six drinks, each with a small drawing of a cup. Flat White has an outline" />
+
+One row for drinks, teas and cleaning. They're the same component, at different heights.
+
+- Equal widths. **What's chosen has an outline** and bright text. The rest are quiet.
+- 58 tall, or 48 once the drink is under way, or 70 when each has a second line, as on Clean.
+- It scrolls sideways when there are too many, as teas can have.
+- While the machine runs, it fades to 35% and can't be used.
+
+## Steps
+
+<Screen name="part-path" alt="Setup and Brew are done, and Milk is step 3. Start over is at the right" />
+
+Where you are in the drink. Each step has a circle, its name, and what it came to.
+
+| Circle                       | Means                                          |
+| ---------------------------- | ---------------------------------------------- |
+| A number, with a grey ring   | Still to come                                  |
+| A number, with a colour ring | Now                                            |
+| ✓, filled                    | Done                                           |
+| =                            | Passed without being touched, so it's as usual |
+| –                            | Skipped                                        |
+
+- Beside each name is **what's planned, and then what happened**: "Brew 36g" becomes "Brew 36.3g in 28s".
+- Tap a step to look back at it, or ahead to Brew. Not while the machine runs.
+- **Start over** is at the right once there's something to start over from. It becomes **Undo** just after.
+
+:::warning[Build it differently]
+
+- **Mark the step you're looking at.** When you look back, only the current step has a ring, so nothing says which one is open.
+- **Keep the row in one place.** It moves up by 14 when a shot starts, because the drinks above it get shorter.
+  :::
+
+## The one thing to do next
+
+At the bottom, in the middle, on every screen that makes something. It's always one of these:
+
+<Screen name="part-next" alt="A tan button that says Next: brew" />
+
+**A button**, when the next thing happens on the tablet. It has the colour of the step it's on. A quiet version, on the raised
+colour, is for a second choice beside it, and for Done.
+
+<Screen name="part-tap" alt="A hand icon and the words Tap espresso on the group head" />
+
+**What to tap**, when the next thing happens at the machine. **It must not look like a button**: no background, no outline. On a machine
+without a group head controller, a Start button takes its place.
+
+<Screen name="part-stop" alt="A wide red Stop button with a square in it" />
+
+**Stop**, while the machine runs. It's red, the widest and tallest button there is, and it's always there. Nothing covers it.
+
+**What's in the way**, in orange with a warning icon, when it can't start: "Heating, 86 of 93°", "Scale unavailable" with **Reconnect**,
+"Detergent inside: rinse first" with **Rinse**. If there's something you can do about it, the button is right there.
+
+## Pill
+
+A small round button for everything else: Zero, Reset, All settings, Edit. 44 tall, with an outline and no fill. The one that
+matters most in its group is filled with the step's colour, and there's at most one.
+
+**A pill never shrinks to fit.** Its text stays on one line, with 20 at each side.
+
+## Switch and segments
+
+<Screen name="part-switches" alt="Stop automatically is on, and extra time is 4s with minus and plus" />
+
+A switch is for something that's on or off, and it works at once. Its label says what's true when it's on.
+
+<Screen name="part-segments" alt="Bags and Shots side by side, with Bags outlined" />
+
+Segments are for two to five short choices that belong together: Bags or Shots, oz or ml.
+
+## Words
+
+<Screen name="part-notice" alt="Two lines about what changed, with Reset at the right" />
+
+Two lines above the main button, for notices, tips and what's left in the bag.
+
+- **Its height is always kept**, 66, so text that comes or goes moves nothing.
+- Each line has its own place. If only the grind changed, the line for the dose stays empty above it.
+- Buttons that belong to it are at its ends: Reset at the right, others at the left.
+- What has to be done is bold. The rest is quiet.
+
+## Strip
+
+<Screen name="part-strip" alt="Rate the last Flat White, with five stars, Later and a cross" />
+
+A raised bar across the page for something that isn't part of the step: rating the last drink, or an offer to change the
+steam time. It can always be dismissed.
+
+## Sheet
+
+<Screen name="sheet-milk" alt="A sheet with four kinds of milk over a darkened page" />
+
+For choosing from a list, and for small forms. It's 600 wide, in the middle, over a page darkened to 38%.
+
+- Title and × at the top. In a form, buttons are at the bottom right, with the main one last.
+- In a list, tapping a row chooses it and closes the sheet. There's no Save.
+- A row has its name in bold and one quiet line below it, with one number at the right. "Your usual" is a caption beside the name.
+- **When the machine starts, sheets close.** What's happening comes first.
+- Nothing opens a sheet but a tap. Never by itself.
+
+## Chart
+
+<Screen name="brew-look-back" alt="Pressure, flow and weight over 28 seconds" />
+
+Pressure, flow and weight over time, in their own colours, on one grid.
+
+- Each name stands **at the end of its line**, so there's no legend. Names stay 20 apart, so they never overlap.
+- While pouring, the last shot is **behind it, faint**, at 28%. The names move along with the new lines.
+- The time axis fits the longer of the two shots, and doesn't rescale while pouring.
+- Only the names carry the meaning besides colour, so they're never left out.
+
+## Number with a label
+
+<Screen name="part-numbers" alt="Six numbers from a flat white: in the cup, ratio, time, milk, steamed and grind" />
+
+In the summary: a quiet label, the number, and a quiet line that compares it, "last 36g" or "same as last".
+
+## Stars
+
+<Screen name="part-stars" alt="Three of five stars filled in" />
+
+Five, 52 wide each. A tap rates at once, and another tap changes it.
+
+:::warning[Build it differently]
+Empty stars are too faint, about 1.8 to 1, and they're the first thing to tap on the summary. Draw their outline in `dim`, and line the
+first one up with the heading.
+:::
+
+## Shot list
+
+<Screen
+  name="part-shots"
+  alt="Five shots in rows, newest first, with grind, dose, temperature, grams, seconds, stars and tastes"
+/>
+
+One row for each shot. [Coffee](/design/coffee#shots) says how it's read.

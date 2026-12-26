@@ -1,0 +1,129 @@
+---
+title: How it behaves
+---
+
+# How it behaves
+
+The rules behind the screens. A screen can look right and still be wrong if one of these is missing, so each deserves a test.
+
+## Where a value belongs
+
+Every value has **one place**, and every screen that shows it shows that one.
+
+| Belongs to | What                                                                   |
+| ---------- | ---------------------------------------------------------------------- |
+| The coffee | Dose, grind for each grinder, ratio, temperature, its bags and shots   |
+| The milk   | How hot, seconds for each gram, flow, steam temperature, calibration   |
+| The drink  | How much milk or water, how much chocolate, a steam time of its own    |
+| The tea    | Temperature, steeping time, leaf                                       |
+| The mug    | How much water                                                         |
+| The person | Their usual coffee and milk, and how much milk they like in each drink |
+| Ritual     | Extra steam time, automatic stop, ounces or millilitres, dark or light |
+
+## What follows what
+
+Some values are kept as a ratio, so changing one moves the other:
+
+- **The yield follows the dose.** 18g at 1:2 is 36g, and 19g is 38g.
+- **The steam time follows the milk.** Twice the milk takes twice as long.
+- **The extra time follows the steam time**, at a sixth of it. That's 4s for a flat white.
+- **The chocolate follows the milk**, at 12g for 100g.
+- **The leaf follows the mug.** The steeping time doesn't.
+
+## Steam time
+
+```txt
+time = grams of milk × the milk's seconds for each gram
+```
+
+It starts at 0.19s for each gram from 4° to 60°. A milk with another target gets its share: oat, to 57°, takes 53/56 of that. A calibration replaces the
+estimate.
+
+**When it's fitted:** the milk was weighed, fitting is on, and the weight is more than 5% from the target. Closer than that, the usual time is as good.
+
+**What isn't counted:** flow, steam temperature and the jug. They matter. There are no measurements yet that would make a correction better than a warning.
+
+## Knowing what's on the scale
+
+| What happens                                                     | What Ritual takes it for               |
+| ---------------------------------------------------------------- | -------------------------------------- |
+| More than 20g appears before the milk was zeroed                 | The empty jug                          |
+| It's steady, and then rises                                      | Milk. The jug is zeroed by itself      |
+| 1 second without more                                            | Poured. The time is fitted             |
+| Another steady weight above 30g, at least 2g different, for 0.6s | Milk added or poured out. Fitted again |
+| 2g or less for 1 second                                          | The jug was lifted. The timer opens    |
+| Milk's weight back for 0.6s                                      | The jug is back. The weighing returns  |
+
+**The scale may be zeroed while the jug is off.** Then putting it back shows jug and milk together, and the jug's weight, known from before, comes off again.
+
+## What's kept, and for how long
+
+| When                               | Coffee and milk        | Dose, grind and so on | The drink under way         |
+| ---------------------------------- | ---------------------- | --------------------- | --------------------------- |
+| Going to another tab               | Stay                   | Stay                  | Stays                       |
+| Changing the drink                 | Stay                   | Stay                  | Keeps its shot and its milk |
+| Another drink                      | **The last ones stay** | The last ones stay    | A new one                   |
+| A coffee chosen for the next drink | That one               | That coffee's         | A new one                   |
+| After a guest                      | Yours                  | Yours                 | A new one                   |
+| 15 minutes without use             | **Your usual**         | Stay                  | Ends, and asks to be rated  |
+
+- "Last" is what was really used. What you changed stays changed for the next shot, but **the saved recipe only changes when you say so**.
+- Another milk after some steaming starts from 0, with an empty jug.
+
+## Grinders
+
+- Each grinder keeps its own grind for each coffee, and its own shots to compare with.
+- A coffee new to a grinder gets a converted number, called a guess.
+- "Set the grinder to 2.2. It was at 2.4." appears when the coffee needs another number than the grinder was last used at.
+
+## A shot
+
+- **It stops at the yield.** Ritual keeps an eye on it, and Decaid does too.
+- Below 85% of the yield, a stop by hand is a shot stopped early. The puck is spent.
+- Without a reading for 2 seconds, it stops, and says that the scale was gone.
+- Its dose comes off the open bag, also if it was stopped early.
+- Every shot keeps what it was made with, so changing a recipe later doesn't change its history.
+
+## Ratings
+
+- A star is saved when it's tapped. So are tastes and notes, as you type.
+- Rating is never required, and never in the way.
+- A drink that wasn't rated is asked about once more.
+- The last shot's tastes are said on the next Setup **with that coffee**.
+- A guest is never asked.
+
+## Undo
+
+| What                               | How to take it back                                  |
+| ---------------------------------- | ---------------------------------------------------- |
+| A changed value                    | Reset, or "was 2.4", until the next shot             |
+| Starting over                      | Undo, in the same place, until you do something else |
+| Changing the drink after a shot    | Undo, in the same place                              |
+| Finishing a bag, removing a coffee | Undo below it, until the next shot or bag change     |
+
+**Nothing fades by itself.** A message that disappears after a few seconds is one that somebody misses.
+
+## Ranges and steps
+
+| Value             | From    | To                    | Step              |
+| ----------------- | ------- | --------------------- | ----------------- |
+| Dose              | 7g      | 25g                   | 0.1g              |
+| Grind             | 0       | The grinder's highest | The grinder's own |
+| Yield             | 15g     | 120g                  | 1g                |
+| Brew temperature  | 80°     | 98°                   | 0.5°              |
+| Milk              | 50g     | 300g                  | 5g                |
+| Steam time        | 5s      | 90s                   | 1s                |
+| Extra time        | 0s      | 20s                   | 1s                |
+| Steam flow        | 0.4ml/s | 2.5ml/s               | 0.1ml/s           |
+| Steam temperature | 135°    | 170°                  | 1°                |
+| Milk's target     | 40°     | 70°                   | 1°                |
+| Water in a drink  | 20ml    | 250ml                 | 10ml, or 0.5oz    |
+| Water in a mug    | 60ml    | 700ml                 | 10ml, or 0.5oz    |
+| Water temperature | 60°     | 98°                   | 1°                |
+| Water flow        | 2ml/s   | 10ml/s                | 0.5ml/s           |
+| Steeping          | 0:00    | 10:00                 | 0:15              |
+| Leaf              | 0.5g    | 20g for 100ml         | 0.5g              |
+| Chocolate         | 5g      | 80g                   | 1g                |
+| Flush             | 2s      | 30s                   | 1s                |
+
+These are the prototype's. Check them against what the machine accepts before they're used.

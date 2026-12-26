@@ -1,0 +1,187 @@
+---
+title: Coffee
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# Coffee
+
+Every coffee you have, what's left of it, and how its shots went. In a drink you only choose a coffee. **Here you look after them.**
+
+<Screen name="tab-coffee" alt="Three coffees at the left. Kieni at the right, with its recipe and two bags">
+  <Mark at="coffees">
+
+Roaster, name, and what's left. The outline is the one you're looking at.
+
+  </Mark>
+  <Mark at="in use">
+
+The one in the drink you're making. Another one can say **Next**.
+
+  </Mark>
+  <Mark at="bag level">
+
+How full the open bag is.
+
+  </Mark>
+  <Mark at="about it">
+
+Name, roaster, where it's from, and what the roaster says it tastes of.
+
+  </Mark>
+  <Mark at="recipe">
+
+Dose, grind, yield and temperature, with the last shot below.
+
+  </Mark>
+  <Mark at="views">
+
+Bags, or its last shots.
+
+  </Mark>
+  <Mark at="bags">
+
+Each open bag. The first one is in use, and every shot takes its dose from it.
+
+  </Mark>
+  <Mark at="tracking">
+
+Off for someone who doesn't care about bags. Then nothing here mentions grams.
+
+  </Mark>
+  <Mark at="usual">
+
+Drinks start with your usual coffee after a break.
+
+  </Mark>
+  <Mark at="brew with it">
+
+Puts it into the drink. After the shot is pulled it says **Use for the next drink**.
+
+  </Mark>
+  <Mark at="dye2">
+
+Only when DYE2 is installed. It opens this coffee there.
+
+  </Mark>
+</Screen>
+
+:::warning[Build it differently]
+
+- **Recipe is the saved recipe.** The prototype shows the last values that were used, which aren't always the same.
+- An older bag's row is too full. Move **Finished** into its Edit sheet.
+  :::
+
+## Shots
+
+<Screen name="tab-coffee-shots" alt="Five shots, newest first">
+  <Mark at="what changed">
+
+**Bright and bold is what changed** since the shot before it. So you read a dial-in from the bottom up.
+
+  </Mark>
+  <Mark at="results">
+
+What came out is always bright, because that's what you compare.
+
+  </Mark>
+  <Mark at="good rating">
+
+"5★", bold and golden.
+
+  </Mark>
+  <Mark at="weak rating">
+
+**Weak shots fade**: 4 is paler, 3 is muted, and 1 and 2 are grey. The good shot finds you.
+
+  </Mark>
+</Screen>
+
+- The last five shots. Tastes come first, then the note in quotes.
+- A shot from another grinder says which. Its grind isn't compared with this one's.
+- A guest's shots aren't in it.
+
+:::warning[Build it differently]
+
+- A long note is cut at one line, with "…". Tap to read it. The prototype lets the row grow.
+- Shots belong to the coffee, not to its name. In the prototype, a new coffee with an old name gets the old one's shots.
+- In light, 5, 4 and 3 stars are too much alike. Make 5 and 4 bold.
+  :::
+
+## Undo
+
+<Screen name="tab-coffee-undo" alt="Finished a bag of Huila, 162g left. Undo">
+  <Mark at="undo">
+
+After finishing a bag or removing a coffee. **It doesn't fade away**: it stays until the next shot, or the next change to a bag.
+
+  </Mark>
+  <Mark at="no bag">
+
+A coffee without an open bag still works. Nothing is counted.
+
+  </Mark>
+</Screen>
+
+:::warning[Build it differently]
+Undo puts back **that coffee or bag, and nothing else**. The prototype also takes back a usual coffee, or one for the next drink, that was chosen in between.
+:::
+
+## For the next drink
+
+<Screen name="tab-coffee-next" alt="Huila is in use, and Kieni says Next">
+  <Mark at="next">
+
+This drink's shot is already pulled, so the coffee waits for the next one. The summary's button then says "Another Flat White, with Kieni".
+
+  </Mark>
+</Screen>
+
+## Bags and coffees
+
+<Screen name="sheet-bag-new" alt="New bag of Huila: 250g, roasted on, and what to do with the old bag">
+  <Mark at="roast date">
+
+"If you know". It never guesses a date.
+
+  </Mark>
+  <Mark at="shortcuts">
+
+Most people know it roughly.
+
+  </Mark>
+  <Mark at="old bag">
+
+If there's still a dose in the old bag, it stays open unless you say otherwise.
+
+  </Mark>
+</Screen>
+
+A new bag says so on Setup, once: "New bag: the grind may need a change."
+
+<Screen name="sheet-bag-correct" alt="Correct this bag: 162g left, roasted on 14 December" />
+
+Ritual counts what its own shots used. Coffee that was spilled or given away is corrected here.
+
+<Screen name="sheet-coffee-add" alt="Add a coffee: roaster, name, grams, roast date, and the recipe to start with">
+  <Mark at="start from">
+
+A new coffee needs a recipe. Starting with one you know is better than starting with nothing. It has no shots to compare with, and says so.
+
+  </Mark>
+</Screen>
+
+Two roasters can have a coffee with the same name. Then the roaster is added: "Huila, Harbour". The same name from the same roaster isn't possible.
+
+<Screen name="sheet-coffee-edit" alt="Edit Huila, with Remove. Its shots stay in the history">
+  <Mark at="remove">
+
+It says what happens to the shots, because that's what you'd worry about.
+
+  </Mark>
+</Screen>
+
+## Where it's kept
+
+Coffees and bags are Decaid's own records, so other skins and DYE2 see the same ones. Recipes are saved in DYE2 when it's installed. Decaid doesn't count
+down a bag by itself, so Ritual does.

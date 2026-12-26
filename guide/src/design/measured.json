@@ -1,0 +1,2023 @@
+{
+  "colours": {
+    "dark": {
+      "bg": "#0a0b0d",
+      "page": "#181b1f",
+      "raise": "#22262b",
+      "tab": "#121518",
+      "line": "#2c3036",
+      "ink": "#eceef0",
+      "dim": "#98a0a8",
+      "on": "#101214",
+      "stop": "#ef5350",
+      "home": "#dcb394",
+      "brew": "#dcb394",
+      "steam": "#7fc4b4",
+      "water": "#86b4e2",
+      "clean": "#b1a8ea",
+      "p": "#93d17f",
+      "f": "#5cb2ff",
+      "w": "#eceef0",
+      "track": "#454c55",
+      "warn": "#ffc53d",
+      "fault": "#ff9a62",
+      "near": "#ffc53d",
+      "good": "#93d17f",
+      "coffee": "#d8b56c"
+    },
+    "light": {
+      "bg": "#dfe2e4",
+      "page": "#f8f9f9",
+      "raise": "#e9ecee",
+      "tab": "#eceff1",
+      "line": "#d0d5d9",
+      "ink": "#191c1f",
+      "dim": "#5a636b",
+      "on": "#fff",
+      "stop": "#c62828",
+      "home": "#8a4b12",
+      "brew": "#8a4b12",
+      "steam": "#11705d",
+      "water": "#205f9e",
+      "clean": "#5a4bb0",
+      "p": "#2f7d1f",
+      "f": "#0b66b8",
+      "w": "#191c1f",
+      "track": "#aab2b9",
+      "warn": "#ffc53d",
+      "fault": "#a84300",
+      "near": "#a86400",
+      "good": "#2f7d1f",
+      "coffee": "#7d560c"
+    }
+  },
+  "pictures": {
+    "shell": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "side tabs": [
+          0.0106,
+          0.3441,
+          0.0724,
+          0.3118
+        ],
+        "open tab": [
+          0.0106,
+          0.0161,
+          0.083,
+          0.3118
+        ],
+        "top bar": [
+          0.3268,
+          0.0403,
+          0.3271,
+          0.0565
+        ],
+        "sleep": [
+          0.1183,
+          0.0376,
+          0.0812,
+          0.0618
+        ],
+        "guide": [
+          0.7811,
+          0.0376,
+          0.0459,
+          0.0618
+        ],
+        "theme": [
+          0.8341,
+          0.0376,
+          0.0477,
+          0.0618
+        ],
+        "drinks": [
+          0.1183,
+          0.1237,
+          0.7635,
+          0.078
+        ],
+        "path": [
+          0.1183,
+          0.2231,
+          0.6593,
+          0.0884
+        ],
+        "main button": [
+          0.3941,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "bar-ready": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-milk": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-heating": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-low": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-lost": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-timer": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-tea-ready": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "bar-guiding": {
+      "width": 893,
+      "height": 74,
+      "marks": {}
+    },
+    "setup": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "dose": [
+          0.1564,
+          0.3802,
+          0.1677,
+          0.2554
+        ],
+        "zero": [
+          0.2074,
+          0.5845,
+          0.0659,
+          0.0591
+        ],
+        "dose buttons": [
+          0.1529,
+          0.6598,
+          0.1748,
+          0.0753
+        ],
+        "coffee": [
+          0.3835,
+          0.4219,
+          0.233,
+          0.078
+        ],
+        "milk": [
+          0.3835,
+          0.516,
+          0.233,
+          0.078
+        ],
+        "grind": [
+          0.6609,
+          0.4703,
+          0.1977,
+          0.0753
+        ],
+        "grinder": [
+          0.6907,
+          0.6598,
+          0.138,
+          0.0753
+        ],
+        "words": [
+          0.2793,
+          0.7762,
+          0.4413,
+          0.0336
+        ],
+        "next": [
+          0.3941,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "setup-weighing": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "ring": [
+          0.1529,
+          0.3802,
+          0.1748,
+          0.2554
+        ]
+      }
+    },
+    "setup-changed": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what changed": [
+          0.2793,
+          0.7594,
+          0.4413,
+          0.0672
+        ],
+        "reset": [
+          0.7348,
+          0.7634,
+          0.0761,
+          0.0591
+        ]
+      }
+    },
+    "setup-turn-grinder": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "the new grind": [
+          0.7138,
+          0.4739,
+          0.0918,
+          0.068
+        ],
+        "what to do": [
+          0.2793,
+          0.7594,
+          0.4413,
+          0.0672
+        ]
+      }
+    },
+    "setup-last-taste": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what may help": [
+          0.2793,
+          0.7762,
+          0.4413,
+          0.0336
+        ]
+      }
+    },
+    "setup-low-bag": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "low bag": [
+          0.2297,
+          0.7594,
+          0.5567,
+          0.0672
+        ],
+        "new bag": [
+          0.1183,
+          0.7634,
+          0.0973,
+          0.0591
+        ]
+      }
+    },
+    "setup-another-grinder": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "only a guess": [
+          0.2793,
+          0.7594,
+          0.4413,
+          0.0672
+        ],
+        "grinder": [
+          0.7014,
+          0.6598,
+          0.1166,
+          0.0753
+        ]
+      }
+    },
+    "setup-use-last-shot": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "use the last shot": [
+          0.1183,
+          0.7634,
+          0.1538,
+          0.0591
+        ]
+      }
+    },
+    "setup-smart-grinder": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "grind now": [
+          0.7965,
+          0.6679,
+          0.0732,
+          0.0591
+        ]
+      }
+    },
+    "setup-two-people": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "person": [
+          0.3835,
+          0.3749,
+          0.233,
+          0.078
+        ]
+      }
+    },
+    "setup-look-back": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "plain numbers": [
+          0.2125,
+          0.3224,
+          0.0555,
+          0.4032
+        ],
+        "locked coffee": [
+          0.3835,
+          0.4125,
+          0.233,
+          0.078
+        ],
+        "open milk": [
+          0.3835,
+          0.5066,
+          0.233,
+          0.078
+        ],
+        "back to milk": [
+          0.3941,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "setup-rate-last": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "rate the last one": [
+          0.1183,
+          0.3277,
+          0.7635,
+          0.0833
+        ]
+      }
+    },
+    "setup-chocolate": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "chocolate": [
+          0.1476,
+          0.4111,
+          0.1853,
+          0.2823
+        ],
+        "chocolate buttons": [
+          0.1529,
+          0.7176,
+          0.1748,
+          0.0753
+        ],
+        "milk amount": [
+          0.6609,
+          0.4111,
+          0.1977,
+          0.2823
+        ]
+      }
+    },
+    "setup-guided": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what to do": [
+          0.1183,
+          0.3116,
+          0.7635,
+          0.0408
+        ],
+        "end guiding": [
+          0.7177,
+          0.0376,
+          0.1093,
+          0.0618
+        ]
+      }
+    },
+    "sheet-coffee": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "coffee": [
+          0.2776,
+          0.3645,
+          0.1079,
+          0.0667
+        ],
+        "what's left": [
+          0.656,
+          0.3809,
+          0.0665,
+          0.0339
+        ],
+        "manage": [
+          0.2617,
+          0.6653,
+          0.1577,
+          0.0699
+        ]
+      }
+    },
+    "sheet-milk": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "milk": [
+          0.2776,
+          0.3148,
+          0.1181,
+          0.0667
+        ],
+        "steam time": [
+          0.622,
+          0.3312,
+          0.0273,
+          0.0339
+        ],
+        "edit": [
+          0.6758,
+          0.3185,
+          0.0625,
+          0.0591
+        ],
+        "add": [
+          0.2617,
+          0.7151,
+          0.12,
+          0.0699
+        ]
+      }
+    },
+    "sheet-milk-edit": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "name": [
+          0.2617,
+          0.3313,
+          0.4766,
+          0.0661
+        ],
+        "temperature": [
+          0.5635,
+          0.4216,
+          0.1748,
+          0.0753
+        ],
+        "calibration": [
+          0.2617,
+          0.5211,
+          0.4766,
+          0.097
+        ],
+        "usual": [
+          0.2617,
+          0.6423,
+          0.1531,
+          0.0591
+        ],
+        "remove": [
+          0.4272,
+          0.6423,
+          0.092,
+          0.0591
+        ]
+      }
+    },
+    "sheet-milk-add": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "common names": [
+          0.2617,
+          0.4094,
+          0.4766,
+          0.0591
+        ],
+        "start from": [
+          0.2617,
+          0.547,
+          0.2644,
+          0.0672
+        ],
+        "temperature": [
+          0.5635,
+          0.6384,
+          0.1748,
+          0.0753
+        ]
+      }
+    },
+    "sheet-grinder": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "sheet-person": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "sheet-changed": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "changes": [
+          0.2617,
+          0.4261,
+          0.4766,
+          0.1231
+        ],
+        "choices": [
+          0.2617,
+          0.5734,
+          0.4766,
+          0.0699
+        ]
+      }
+    },
+    "sheet-start-over": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "brew": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "cup": [
+          0.1564,
+          0.3802,
+          0.1677,
+          0.2554
+        ],
+        "what's loaded": [
+          0.4232,
+          0.4305,
+          0.1535,
+          0.2059
+        ],
+        "temperature": [
+          0.6459,
+          0.3184,
+          0.2277,
+          0.207
+        ],
+        "yield": [
+          0.6459,
+          0.5415,
+          0.2277,
+          0.207
+        ],
+        "words": [
+          0.2793,
+          0.7594,
+          0.4413,
+          0.0672
+        ],
+        "what to tap": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ],
+        "start over": [
+          0.7829,
+          0.2151,
+          0.0989,
+          0.0645
+        ]
+      }
+    },
+    "brew-not-weighed": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "dose": [
+          0.1564,
+          0.3802,
+          0.1677,
+          0.2554
+        ]
+      }
+    },
+    "brew-changed": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what changed": [
+          0.2793,
+          0.7594,
+          0.4413,
+          0.0672
+        ],
+        "reset": [
+          0.7348,
+          0.7634,
+          0.0761,
+          0.0591
+        ],
+        "changed from the recipe": [
+          0.4508,
+          0.5773,
+          0.0984,
+          0.0591
+        ]
+      }
+    },
+    "brew-pouring": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "weight": [
+          0.1183,
+          0.3116,
+          0.173,
+          0.1129
+        ],
+        "time": [
+          0.3336,
+          0.3116,
+          0.1147,
+          0.1129
+        ],
+        "pressure and flow": [
+          0.6558,
+          0.3586,
+          0.0847,
+          0.0565
+        ],
+        "chart": [
+          0.1183,
+          0.4771,
+          0.7635,
+          0.336
+        ],
+        "stop": [
+          0.3147,
+          0.8548,
+          0.3707,
+          0.0968
+        ]
+      }
+    },
+    "brew-pouring-rate": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "rate the last one": [
+          0.1183,
+          0.1156,
+          0.7635,
+          0.0833
+        ]
+      }
+    },
+    "brew-settling": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "brew-stopped": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "again": [
+          0.2765,
+          0.8656,
+          0.2118,
+          0.086
+        ],
+        "anyway": [
+          0.5007,
+          0.8656,
+          0.2228,
+          0.086
+        ]
+      }
+    },
+    "brew-spent": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "brew-look-back": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "result": [
+          0.1183,
+          0.3089,
+          0.7635,
+          0.0806
+        ],
+        "chart": [
+          0.1183,
+          0.4083,
+          0.7635,
+          0.4032
+        ],
+        "back": [
+          0.3941,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "brew-heating": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "not ready": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ],
+        "warning": [
+          0.3545,
+          0.0403,
+          0.2715,
+          0.0565
+        ]
+      }
+    },
+    "brew-no-scale": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "unavailable": [
+          0.1564,
+          0.3802,
+          0.1677,
+          0.2554
+        ],
+        "reconnect": [
+          0.5466,
+          0.879,
+          0.1107,
+          0.0591
+        ]
+      }
+    },
+    "brew-guided": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what to do": [
+          0.1183,
+          0.3116,
+          0.7635,
+          0.0408
+        ]
+      }
+    },
+    "milk": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "milk dial": [
+          0.1412,
+          0.305,
+          0.1695,
+          0.2581
+        ],
+        "milk heading": [
+          0.3425,
+          0.3638,
+          0.3751,
+          0.0464
+        ],
+        "milk target": [
+          0.3425,
+          0.429,
+          0.1748,
+          0.0753
+        ],
+        "which milk": [
+          0.5296,
+          0.4316,
+          0.15,
+          0.0699
+        ],
+        "time dial": [
+          0.1412,
+          0.5818,
+          0.1695,
+          0.2581
+        ],
+        "extra time": [
+          0.3425,
+          0.6406,
+          0.3751,
+          0.0464
+        ],
+        "fit to milk": [
+          0.5278,
+          0.7112,
+          0.1197,
+          0.0645
+        ],
+        "all settings": [
+          0.7679,
+          0.6813,
+          0.1138,
+          0.0591
+        ],
+        "what to tap": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ],
+        "skip": [
+          0.7812,
+          0.879,
+          0.1005,
+          0.0591
+        ]
+      }
+    },
+    "milk-jug": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "question": [
+          0.3425,
+          0.3638,
+          0.3751,
+          0.0464
+        ],
+        "zero": [
+          0.5296,
+          0.437,
+          0.1101,
+          0.0591
+        ]
+      }
+    },
+    "milk-pouring": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "how much more": [
+          0.3425,
+          0.3638,
+          0.3751,
+          0.0464
+        ]
+      }
+    },
+    "milk-on-target": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "on target": [
+          0.3425,
+          0.3638,
+          0.3751,
+          0.0464
+        ],
+        "weigh again": [
+          0.7603,
+          0.4044,
+          0.1214,
+          0.0591
+        ]
+      }
+    },
+    "milk-fitted": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "over": [
+          0.3425,
+          0.3638,
+          0.3751,
+          0.0464
+        ],
+        "fitted time": [
+          0.3425,
+          0.6285,
+          0.2751,
+          0.0706
+        ],
+        "usual time": [
+          0.1412,
+          0.5818,
+          0.1695,
+          0.2581
+        ]
+      }
+    },
+    "milk-every-drink": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "which drinks": [
+          0.3425,
+          0.7609,
+          0.3751,
+          0.0591
+        ]
+      }
+    },
+    "milk-one-drink": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "which drinks": [
+          0.3425,
+          0.7609,
+          0.3751,
+          0.0591
+        ]
+      }
+    },
+    "milk-lifted": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "timer": [
+          0.3367,
+          0.2929,
+          0.3266,
+          0.4973
+        ],
+        "less and more": [
+          0.7127,
+          0.4904,
+          0.0671,
+          0.1022
+        ],
+        "what's in the jug": [
+          0.1183,
+          0.7903,
+          0.7635,
+          0.0591
+        ]
+      }
+    },
+    "milk-settings": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "dials": [
+          0.1183,
+          0.2927,
+          0.7635,
+          0.3573
+        ],
+        "switches": [
+          0.1183,
+          0.7064,
+          0.7635,
+          0.1667
+        ],
+        "done": [
+          0.3941,
+          0.8946,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "milk-calibration-warning": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "warning": [
+          0.1183,
+          0.65,
+          0.7635,
+          0.0565
+        ]
+      }
+    },
+    "milk-not-weighed": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "milk-no-scale": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "no scale": [
+          0.3425,
+          0.3638,
+          0.3751,
+          0.0464
+        ],
+        "reconnect": [
+          0.771,
+          0.4044,
+          0.1107,
+          0.0591
+        ]
+      }
+    },
+    "steaming": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "time": [
+          0.3367,
+          0.293,
+          0.3266,
+          0.4973
+        ],
+        "when it stops": [
+          0.1183,
+          0.8065,
+          0.7635,
+          0.0376
+        ],
+        "stop": [
+          0.3147,
+          0.8548,
+          0.3707,
+          0.0968
+        ]
+      }
+    },
+    "steaming-on-time": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "steaming-over": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "steaming-purge": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "milk-stopped": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "more": [
+          0.282,
+          0.8656,
+          0.2118,
+          0.086
+        ],
+        "finish": [
+          0.5062,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "milk-guided": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "milk": [
+          0.3425,
+          0.4026,
+          0.3751,
+          0.0339
+        ],
+        "steam": [
+          0.3425,
+          0.6626,
+          0.3751,
+          0.0677
+        ]
+      }
+    },
+    "steaming-guided": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "water-step": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "amount": [
+          0.1946,
+          0.3841,
+          0.2118,
+          0.3226
+        ],
+        "settings": [
+          0.4523,
+          0.5113,
+          0.353,
+          0.1142
+        ],
+        "skip": [
+          0.7712,
+          0.879,
+          0.1105,
+          0.0591
+        ]
+      }
+    },
+    "water-step-settings": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "water-step-pouring": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "calibrate-jug": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "calibrate-milk": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "starting temperature": [
+          0.2617,
+          0.6739,
+          0.4766,
+          0.0753
+        ]
+      }
+    },
+    "calibrate-ready": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "calibrate-steaming": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "stop": [
+          0.3147,
+          0.7492,
+          0.3707,
+          0.0968
+        ]
+      }
+    },
+    "calibrate-result": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "highest temperature": [
+          0.2617,
+          0.3581,
+          0.4766,
+          0.1613
+        ],
+        "before and after": [
+          0.2617,
+          0.5435,
+          0.4766,
+          0.0699
+        ],
+        "other milks": [
+          0.2617,
+          0.6376,
+          0.4766,
+          0.0645
+        ]
+      }
+    },
+    "summary": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "numbers": [
+          0.1183,
+          0.2204,
+          0.3756,
+          0.3871
+        ],
+        "stars": [
+          0.5238,
+          0.2995,
+          0.3402,
+          0.0645
+        ],
+        "tastes": [
+          0.5238,
+          0.3801,
+          0.3402,
+          0.0591
+        ],
+        "notes": [
+          0.5238,
+          0.4554,
+          0.3402,
+          0.0591
+        ],
+        "chart": [
+          0.1183,
+          0.6237,
+          0.7635,
+          0.2204
+        ],
+        "another": [
+          0.3817,
+          0.8656,
+          0.2366,
+          0.086
+        ]
+      }
+    },
+    "summary-rated": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what may help": [
+          0.5238,
+          0.5306,
+          0.3402,
+          0.0301
+        ]
+      }
+    },
+    "summary-save": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "save as my recipe": [
+          0.5238,
+          0.5306,
+          0.3402,
+          0.0591
+        ]
+      }
+    },
+    "summary-learn": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "offer": [
+          0.1183,
+          0.6237,
+          0.7635,
+          0.0892
+        ]
+      }
+    },
+    "summary-espresso": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "summary-americano": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "summary-chocolate": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "summary-guided": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "enjoy": [
+          0.5062,
+          0.2204,
+          0.3756,
+          0.3871
+        ]
+      }
+    },
+    "tab-brew": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "coffee": [
+          0.1183,
+          0.1156,
+          0.7635,
+          0.0806
+        ],
+        "last shot": [
+          0.1183,
+          0.2151,
+          0.7635,
+          0.3978
+        ],
+        "numbers": [
+          0.1183,
+          0.6696,
+          0.7635,
+          0.1745
+        ],
+        "what to tap": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ]
+      }
+    },
+    "tab-brew-pouring": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-brew-next": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what's next": [
+          0.1183,
+          0.1156,
+          0.7635,
+          0.0806
+        ]
+      }
+    },
+    "tab-steam": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "dials": [
+          0.1183,
+          0.1806,
+          0.7635,
+          0.5936
+        ],
+        "switches": [
+          0.1183,
+          0.7742,
+          0.7635,
+          0.0699
+        ],
+        "what to tap": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ]
+      }
+    },
+    "tab-steam-drink": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "which drink": [
+          0.1183,
+          0.0995,
+          0.7635,
+          0.0812
+        ]
+      }
+    },
+    "tab-steam-steaming": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-water": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "drinks": [
+          0.1183,
+          0.1237,
+          0.7635,
+          0.078
+        ],
+        "mug": [
+          0.3676,
+          0.2177,
+          0.2648,
+          0.078
+        ],
+        "temperature": [
+          0.1911,
+          0.3321,
+          0.1801,
+          0.4164
+        ],
+        "amount": [
+          0.41,
+          0.3321,
+          0.1801,
+          0.4164
+        ],
+        "steep": [
+          0.6289,
+          0.3321,
+          0.1801,
+          0.4164
+        ],
+        "leaf": [
+          0.2507,
+          0.7919,
+          0.4987,
+          0.0452
+        ],
+        "all settings": [
+          0.7679,
+          0.7849,
+          0.1138,
+          0.0591
+        ]
+      }
+    },
+    "tab-water-plain": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-water-amount": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "only this pour": [
+          0.41,
+          0.3321,
+          0.1801,
+          0.4164
+        ],
+        "save as a mug": [
+          0.4854,
+          0.7849,
+          0.1366,
+          0.0591
+        ]
+      }
+    },
+    "tab-water-settings": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "kind of leaf": [
+          0.3817,
+          0.4247,
+          0.3113,
+          0.0672
+        ],
+        "one bag": [
+          0.3817,
+          0.5215,
+          0.459,
+          0.0699
+        ],
+        "room for milk": [
+          0.3817,
+          0.621,
+          0.459,
+          0.0645
+        ]
+      }
+    },
+    "tab-water-loose": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "weigh the leaf": [
+          0.2507,
+          0.7849,
+          0.4987,
+          0.0591
+        ]
+      }
+    },
+    "tab-water-pouring": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-water-part": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "to go": [
+          0.47,
+          0.4802,
+          0.353,
+          0.0464
+        ],
+        "choices": [
+          0.47,
+          0.6005,
+          0.353,
+          0.0591
+        ]
+      }
+    },
+    "tab-water-no-scale": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "no scale": [
+          0.1183,
+          0.7444,
+          0.1324,
+          0.0997
+        ]
+      }
+    },
+    "tab-water-steeping": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "timer": [
+          0.3676,
+          0.3293,
+          0.2648,
+          0.4812
+        ],
+        "out": [
+          0.4294,
+          0.7513,
+          0.1412,
+          0.0591
+        ],
+        "another": [
+          0.3941,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "tab-water-two-timers": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-water-guided": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what to do": [
+          0.1183,
+          0.2957,
+          0.7635,
+          0.0435
+        ]
+      }
+    },
+    "sheet-mug": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "mug": [
+          0.2776,
+          0.4143,
+          0.1441,
+          0.0667
+        ],
+        "water it gets": [
+          0.6314,
+          0.4307,
+          0.091,
+          0.0339
+        ],
+        "add": [
+          0.2617,
+          0.7151,
+          0.1206,
+          0.0699
+        ],
+        "unit": [
+          0.648,
+          0.7164,
+          0.0903,
+          0.0672
+        ]
+      }
+    },
+    "sheet-mug-add": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "shapes": [
+          0.2617,
+          0.4177,
+          0.4766,
+          0.078
+        ],
+        "amount": [
+          0.5635,
+          0.5199,
+          0.1748,
+          0.0753
+        ],
+        "measure": [
+          0.2617,
+          0.6193,
+          0.4766,
+          0.086
+        ]
+      }
+    },
+    "sheet-tea-add": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-clean": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "jobs": [
+          0.1183,
+          0.1237,
+          0.7635,
+          0.0941
+        ],
+        "dials": [
+          0.1183,
+          0.2177,
+          0.7635,
+          0.6263
+        ],
+        "what to tap": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ]
+      }
+    },
+    "tab-clean-flushing": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-clean-step": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "steps": [
+          0.1183,
+          0.2392,
+          0.7635,
+          0.0831
+        ],
+        "what to do": [
+          0.2529,
+          0.4794,
+          0.4943,
+          0.1524
+        ],
+        "next": [
+          0.3941,
+          0.8656,
+          0.2118,
+          0.086
+        ]
+      }
+    },
+    "tab-clean-run": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-clean-running": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-clean-stopped": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "tab-clean-done": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "brew-detergent": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "rinse first": [
+          0.1183,
+          0.8656,
+          0.7635,
+          0.086
+        ]
+      }
+    },
+    "tab-coffee": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "coffees": [
+          0.1183,
+          0.1183,
+          0.2577,
+          0.5148
+        ],
+        "in use": [
+          0.184,
+          0.1774,
+          0.0469,
+          0.0282
+        ],
+        "bag level": [
+          0.1342,
+          0.254,
+          0.2259,
+          0.0054
+        ],
+        "about it": [
+          0.4007,
+          0.1183,
+          0.173,
+          0.1747
+        ],
+        "recipe": [
+          0.4007,
+          0.3091,
+          0.481,
+          0.1021
+        ],
+        "views": [
+          0.7514,
+          0.3272,
+          0.1304,
+          0.0672
+        ],
+        "bags": [
+          0.4007,
+          0.4112,
+          0.481,
+          0.1021
+        ],
+        "tracking": [
+          0.4854,
+          0.6631,
+          0.182,
+          0.0645
+        ],
+        "usual": [
+          0.4854,
+          0.7618,
+          0.1531,
+          0.0591
+        ],
+        "brew with it": [
+          0.6699,
+          0.8656,
+          0.2118,
+          0.086
+        ],
+        "dye2": [
+          0.4007,
+          0.879,
+          0.1298,
+          0.0591
+        ]
+      }
+    },
+    "tab-coffee-shots": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "what changed": [
+          0.4819,
+          0.5276,
+          0.0388,
+          0.032
+        ],
+        "results": [
+          0.6302,
+          0.4631,
+          0.0494,
+          0.032
+        ],
+        "good rating": [
+          0.729,
+          0.464,
+          0.0265,
+          0.0301
+        ],
+        "weak rating": [
+          0.729,
+          0.7221,
+          0.0265,
+          0.0301
+        ]
+      }
+    },
+    "tab-coffee-undo": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "undo": [
+          0.4007,
+          0.7688,
+          0.481,
+          0.0806
+        ],
+        "no bag": [
+          0.4007,
+          0.4112,
+          0.481,
+          0.1419
+        ]
+      }
+    },
+    "tab-coffee-next": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "next": [
+          0.183,
+          0.5296,
+          0.0402,
+          0.0282
+        ]
+      }
+    },
+    "sheet-bag-new": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "roast date": [
+          0.5062,
+          0.3565,
+          0.2321,
+          0.107
+        ],
+        "shortcuts": [
+          0.2617,
+          0.4876,
+          0.4766,
+          0.0591
+        ],
+        "old bag": [
+          0.2617,
+          0.5709,
+          0.4766,
+          0.0672
+        ]
+      }
+    },
+    "sheet-bag-correct": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "sheet-coffee-add": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "start from": [
+          0.2617,
+          0.6623,
+          0.192,
+          0.0672
+        ]
+      }
+    },
+    "sheet-coffee-edit": {
+      "width": 1133,
+      "height": 744,
+      "marks": {
+        "remove": [
+          0.2617,
+          0.532,
+          0.4766,
+          0.0591
+        ]
+      }
+    },
+    "part-drinks": {
+      "width": 893,
+      "height": 86,
+      "marks": {}
+    },
+    "part-path": {
+      "width": 893,
+      "height": 110,
+      "marks": {}
+    },
+    "part-ring": {
+      "width": 226,
+      "height": 218,
+      "marks": {}
+    },
+    "part-dial": {
+      "width": 286,
+      "height": 182,
+      "marks": {}
+    },
+    "part-dial-extra": {
+      "width": 220,
+      "height": 220,
+      "marks": {}
+    },
+    "part-was": {
+      "width": 893,
+      "height": 158,
+      "marks": {}
+    },
+    "part-choices": {
+      "width": 292,
+      "height": 156,
+      "marks": {}
+    },
+    "part-grinder": {
+      "width": 184,
+      "height": 84,
+      "marks": {}
+    },
+    "part-next": {
+      "width": 268,
+      "height": 92,
+      "marks": {}
+    },
+    "part-tap": {
+      "width": 387,
+      "height": 59,
+      "marks": {}
+    },
+    "part-stop": {
+      "width": 448,
+      "height": 100,
+      "marks": {}
+    },
+    "part-switches": {
+      "width": 893,
+      "height": 80,
+      "marks": {}
+    },
+    "part-segments": {
+      "width": 176,
+      "height": 78,
+      "marks": {}
+    },
+    "part-strip": {
+      "width": 893,
+      "height": 90,
+      "marks": {}
+    },
+    "part-notice": {
+      "width": 893,
+      "height": 94,
+      "marks": {}
+    },
+    "part-numbers": {
+      "width": 454,
+      "height": 316,
+      "marks": {}
+    },
+    "part-stars": {
+      "width": 414,
+      "height": 76,
+      "marks": {}
+    },
+    "part-shots": {
+      "width": 573,
+      "height": 294,
+      "marks": {}
+    }
+  }
+}

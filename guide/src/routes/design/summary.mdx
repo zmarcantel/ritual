@@ -1,0 +1,120 @@
+---
+title: The summary
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# The summary
+
+What you made, and how it was. It comes by itself when the drink is done, and stays until you go on. You can leave it unrated and simply
+drink your coffee.
+
+<Screen name="summary" alt="Flat White, Huila: six numbers at the left, How was it at the right, the shot's chart below, and Another Flat White">
+  <Mark at="numbers">
+
+**What it came to**: in the cup, ratio, time, milk, steam time and grind. Below each is the last shot of this coffee, "last 36g" or "same as last".
+The title is only the drink's name. You can see that it's done.
+
+  </Mark>
+  <Mark at="stars">
+
+One tap, and it's saved. There's no Save button.
+
+  </Mark>
+  <Mark at="tastes">
+
+Sour, Bitter, Thin or Strong. As many as fit.
+
+  </Mark>
+  <Mark at="notes">
+
+Anything else. It's one line, because the keyboard covers half the tablet.
+
+  </Mark>
+  <Mark at="chart">
+
+This shot.
+
+  </Mark>
+  <Mark at="another">
+
+Back to Setup with the same drink, coffee and milk. If you chose another coffee for the next one: "Another Flat White, with Kieni".
+
+  </Mark>
+</Screen>
+
+The drinks are back at the top, so tapping another one starts that instead.
+
+<Screen name="summary-rated" alt="Three stars and Sour: finer, hotter or more yield can help">
+  <Mark at="what may help">
+
+Every direction that can help, not only the grind.
+
+  </Mark>
+</Screen>
+
+| Taste           | What it says                            |
+| --------------- | --------------------------------------- |
+| Sour            | Finer, hotter or more yield can help.   |
+| Bitter          | Coarser, cooler or less yield can help. |
+| Thin            | Less yield or a bigger dose can help.   |
+| Strong          | More yield or a smaller dose can help.  |
+| Sour and Bitter | Both at once is often an uneven puck.   |
+
+## Saving a recipe
+
+<Screen name="summary-save" alt="Five stars, and Save as my recipe, setup grind 2.4 to 2.3">
+  <Mark at="save as my recipe">
+
+After a good shot with something changed, it offers to keep the change, and lists it. **Nothing is ever saved into a recipe without this tap.**
+
+  </Mark>
+</Screen>
+
+If nothing differs from the recipe, there's nothing to save, and no button.
+
+:::warning[Build it differently]
+
+- With several changes, the list falls out of the panel and onto the chart. Put them on one line, and never let the panel overflow.
+- The main button moves down by 24 when there's a question above the chart. It stays where it is, and the chart gives up the room.
+- Whether it's offered after every shot with 4 or 5 stars is an [open question](/design/open#when-to-offer-save-as-my-recipe). It can't disappear because you
+  corrected 5 stars to 4, as it does in the prototype.
+  :::
+
+## When you keep stopping early
+
+<Screen name="summary-learn" alt="You stopped early 3 of the last 4 times. Use 21s for 130g instead of 25s? Use it, or No">
+  <Mark at="offer">
+
+If you stop the steam early or late at least 3 of the last 5 times, by more than 5%, it offers your own time. It asks, and says what else changes.
+
+  </Mark>
+</Screen>
+
+## Other drinks
+
+<Screen name="summary-espresso" alt="An espresso: in the cup, ratio, time, grind, temperature and dose" />
+
+Six numbers fit. A drink without milk has room for temperature and dose.
+
+<Screen name="summary-americano" alt="An americano: the shot's numbers, and 5.1oz of water at 80°" />
+
+<Screen
+  name="summary-chocolate"
+  alt="A hot chocolate: chocolate, milk and steam time, with a large cup where the chart would be"
+/>
+
+:::warning[Build it differently]
+A hot chocolate has no chart. Leave its place empty, or draw the cup small, with an outline. This large, it's the loudest thing in Ritual, and in light
+its top disappears.
+:::
+
+## For a guest
+
+<Screen name="summary-guided" alt="Enjoy it. Swirl the milk and pour. Then wipe the wand">
+  <Mark at="enjoy">
+
+With [the guide](/design/guided) on, there's nothing to rate or save. This is a guest's drink, and it doesn't touch your recipes.
+
+  </Mark>
+</Screen>

@@ -1,0 +1,239 @@
+---
+title: Brew
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# Brew
+
+The shot. The coffee is ground, so what's left to set is what the machine does: how hot, and how much.
+
+**Nothing larger can change here.** Coffee, dose, grind, milk and person are on Setup. By now they're facts.
+
+<Screen name="brew" alt="Brew: the cup at the left, Huila 18g at 2.4 in the middle, temperature and yield dials at the right">
+  <Mark at="cup">
+
+The same ring in the same place, now for what's in the cup.
+
+  </Mark>
+  <Mark at="what's loaded">
+
+What's in the basket, and how the last shot of this coffee went.
+
+  </Mark>
+  <Mark at="temperature">
+
+By 0.5°, from 80° to 98°.
+
+  </Mark>
+  <Mark at="yield">
+
+In grams, with the ratio in its label. What's kept is the ratio.
+
+  </Mark>
+  <Mark at="words">
+
+Two lines, for what you change here.
+
+  </Mark>
+  <Mark at="what to tap">
+
+The machine starts it. This isn't a button.
+
+  </Mark>
+  <Mark at="start over">
+
+Begins the drink again. It turns into Undo.
+
+  </Mark>
+</Screen>
+
+## If the beans weren't weighed
+
+<Screen name="brew-not-weighed" alt="Brew opened from the steps: the ring shows the dose, 0 of 18g">
+  <Mark at="dose">
+
+If you skipped Setup by tapping Brew in the steps, the ring still weighs the dose. Setup has `=` in its circle: as usual.
+
+  </Mark>
+</Screen>
+
+## What you changed
+
+<Screen name="brew-changed" alt="Temperature changed from 93°, yield changed from 36g, Reset, and a button that says Changed">
+  <Mark at="what changed">
+
+The same as on Setup: a line for each, temperature first.
+
+  </Mark>
+  <Mark at="reset">
+
+Puts back what was changed **here**.
+
+  </Mark>
+  <Mark at="changed from the recipe">
+
+There's also something from Setup that differs from your saved recipe. It opens the whole list.
+
+  </Mark>
+</Screen>
+
+<Screen name="sheet-changed" alt="Changed from your recipe: setup dose and grind, brew temperature, with three buttons">
+  <Mark at="changes">
+
+One line for each, with the step it belongs to in bold.
+
+  </Mark>
+  <Mark at="choices">
+
+**Leave it** changes nothing and closes. **Use my recipe** goes back, to Setup if the coffee has to be ground again. **Save as my recipe** makes these
+the new ones.
+
+  </Mark>
+</Screen>
+
+:::note[Two words that mean two things]
+**Reset** goes back to what a value was before you touched it for this drink. **My recipe** is what you saved for this coffee. They're often the
+same, and not always.
+:::
+
+## Pouring
+
+<Screen name="brew-pouring" alt="17.4g of 36g after 18 seconds, with pressure, flow and a chart, and Stop">
+  <Mark at="weight">
+
+The most important number, first, at 80. "of 36g" below it.
+
+  </Mark>
+  <Mark at="time">
+
+The seconds, just as large, with what the last shot took.
+
+  </Mark>
+  <Mark at="pressure and flow">
+
+Smaller, at the other side, in the colours of their lines.
+
+  </Mark>
+  <Mark at="chart">
+
+This shot, with the last one faint behind it. That's how you see that it runs too fast while there's still something to do about it.
+
+  </Mark>
+  <Mark at="stop">
+
+It stops by itself at the yield. Stop is for when you don't want that.
+
+  </Mark>
+</Screen>
+
+All the numbers stand on one baseline, and none of them moves when another gets wider.
+
+<Screen name="brew-pouring-rate" alt="A shot pouring, with Rate the last Espresso where the drinks were">
+  <Mark at="rate the last one">
+
+If the last drink wasn't rated, this is the moment to ask: there are 25 seconds with nothing to do. It takes the place of the drinks, which can't be
+used now anyway.
+
+  </Mark>
+</Screen>
+
+<Screen name="brew-settling" alt="36.0g after 28 seconds, and the word Settling where Stop was" />
+
+After the stop, the last drops still fall. The number goes on until the weight is steady, and Stop makes way for **Settling**. Then the next step opens
+by itself: milk, water or the summary.
+
+## Stopped early
+
+<Screen name="brew-stopped" alt="Stopped at 7.6g of 36g. Brew again, and Continue anyway">
+  <Mark at="again">
+
+Goes back to Setup, which starts with "Knock out the old puck."
+
+  </Mark>
+  <Mark at="anyway">
+
+Takes this as the shot. Some people stop by hand on purpose.
+
+  </Mark>
+</Screen>
+
+A shot counts as stopped early below 85% of its yield. Closer than that, it's simply the shot.
+
+<Screen name="brew-spent" alt="Stopped: that puck is spent. Knock it out and start with fresh coffee" />
+
+**A used puck can't be brewed by accident.** If somebody taps espresso again without fresh coffee, Ritual stops it at once and says this. The usual
+way of working never runs into it.
+
+:::warning[Build it differently]
+
+- The puck stays spent until **Brew again**, **Another** or a new Setup is finished. In the prototype, Start over, or a look at Hot
+  Chocolate, gets around it.
+- What an espresso tap does on the **Milk** step isn't decided. See [Open questions](/design/open#espresso-on-the-milk-step).
+- How quickly Ritual can stop such a shot has to be tried on a real machine.
+  :::
+
+## Looking back
+
+<Screen name="brew-look-back" alt="The finished shot: 36.3g in 28s, last time 28s, with its chart">
+  <Mark at="result">
+
+What it came to, and the last one for comparison.
+
+  </Mark>
+  <Mark at="chart">
+
+The whole shot.
+
+  </Mark>
+  <Mark at="back">
+
+Back to what's waiting.
+
+  </Mark>
+</Screen>
+
+## When it can't start
+
+<Screen name="brew-heating" alt="Heating, 86 of 93°, in the top bar and at the bottom">
+  <Mark at="not ready">
+
+What's in the way stands where "Tap espresso" was. It counts to **this coffee's** temperature, not to a general one.
+
+  </Mark>
+  <Mark at="warning">
+
+And in the top bar, for someone who isn't looking at this step.
+
+  </Mark>
+</Screen>
+
+<Screen name="brew-no-scale" alt="Unavailable in the ring, and Scale unavailable with Reconnect at the bottom">
+  <Mark at="unavailable">
+
+No old number, no zero, no dash. The word, in orange.
+
+  </Mark>
+  <Mark at="reconnect">
+
+What you can do about it.
+
+  </Mark>
+</Screen>
+
+Without a scale, nothing would stop the shot at its weight. So Ritual doesn't start one, and stops one that's started at the group head. If the
+scale is lost **during** a shot, it stops after 2 seconds without a reading.
+
+<Screen name="brew-detergent" alt="Detergent inside: rinse first, with a Rinse button">
+  <Mark at="rinse first">
+
+After a cleaning that was stopped halfway, no coffee until it's rinsed. This takes the place of the button on every step, not only on Brew.
+
+  </Mark>
+</Screen>
+
+## Starting over
+
+<Screen name="sheet-start-over" alt="Start over? The shot you pulled stays in the history. Keep going, or Start over" />
+
+It only asks once there's a shot to lose. Before that, Start over just does it, and offers Undo in the same place.

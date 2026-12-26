@@ -1,0 +1,307 @@
+---
+title: Milk and water
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# Milk and water
+
+## The Milk step
+
+Two rows that look the same: **how much milk**, and **how long to steam it**. Each has a dial at the left, what to do at the top, and its
+controls below.
+
+<Screen name="milk" alt="The milk step before anything is on the scale">
+  <Mark at="milk dial">
+
+What's on the scale, large, with the target below it. The handle is the target, and the ring is the milk.
+
+  </Mark>
+  <Mark at="milk heading">
+
+The one thing to do now.
+
+  </Mark>
+  <Mark at="milk target">
+
+How much milk this drink takes. It belongs to the drink, whichever milk it is.
+
+  </Mark>
+  <Mark at="which milk">
+
+The milk can still be changed here. Someone always asks for oat after the shot.
+
+  </Mark>
+  <Mark at="time dial">
+
+How long to steam. The yellow part is the extra time.
+
+  </Mark>
+  <Mark at="extra time">
+
+It stops by itself after the time and the extra: 25s and 4s.
+
+  </Mark>
+  <Mark at="fit to milk">
+
+Lets the time follow the milk that's really in the jug. On by default.
+
+  </Mark>
+  <Mark at="all settings">
+
+Flow, steam temperature and the switches. At the right, out of the way.
+
+  </Mark>
+  <Mark at="what to tap">
+
+In teal, the colour of steam.
+
+  </Mark>
+  <Mark at="skip">
+
+Finishes the drink without milk.
+
+  </Mark>
+</Screen>
+
+### 1. The empty jug
+
+<Screen name="milk-jug" alt="312g on the scale: is this the empty jug? Yes, zero it">
+  <Mark at="question">
+
+Something heavy appeared, and nothing was zeroed. It's most likely the jug, so it asks.
+
+  </Mark>
+  <Mark at="zero">
+
+Zeroes it. **If you just pour, Ritual does it for you**, because the weight before the milk was the jug.
+
+  </Mark>
+</Screen>
+
+### 2. Pouring
+
+<Screen name="milk-pouring" alt="77g of 130g: 53g to go">
+  <Mark at="how much more">
+
+Counts down, so there's nothing to subtract.
+
+  </Mark>
+</Screen>
+
+<Screen name="milk-on-target" alt="133g of 130g: On target, in green">
+  <Mark at="on target">
+
+Within 5% either way counts as right. The time doesn't change for so little.
+
+  </Mark>
+  <Mark at="weigh again">
+
+Starts over with an empty jug.
+
+  </Mark>
+</Screen>
+
+<Screen name="milk-fitted" alt="150g of 130g: 20g over. 25s to 29s to fit the milk">
+  <Mark at="over">
+
+Yellow, not red. More milk isn't a mistake.
+
+  </Mark>
+  <Mark at="fitted time">
+
+**It has to be obvious that the time changed, and why.** So it says from what to what, filled in the step's colour.
+
+  </Mark>
+  <Mark at="usual time">
+
+The small mark on the ring is the usual time.
+
+  </Mark>
+</Screen>
+
+**Pour some out, or add some, and the time follows by itself**, as soon as the weight is steady. There's no button for it. Changing the drink keeps
+the milk that's in the jug and compares it with the new target.
+
+### 3. The jug is lifted
+
+<Screen name="milk-lifted" alt="A large timer at 0s of 25s, with minus and plus beside it, and 133g of whole milk below">
+  <Mark at="timer">
+
+**When the jug leaves the scale, the timer takes the screen**, in the size it has while steaming. You're holding a jug and looking from the side. The
+short line on the ring is where 25s is, and after it comes the extra time.
+
+  </Mark>
+  <Mark at="less and more">
+
+Larger than elsewhere, 76, for a last change with one hand.
+
+  </Mark>
+  <Mark at="what's in the jug">
+
+What was weighed, and when it stops.
+
+  </Mark>
+</Screen>
+
+Put the jug back, and the weighing comes back. It takes about a second of steady weight each way, so that a bump doesn't change the screen.
+
+The scale was zeroed with the jug on it, so it reads about −312g now. The top bar says so, because it's true.
+
+### 4. Steaming
+
+<Screen name="steaming" alt="11 seconds of 25, whole milk, stops at 29s, and Stop">
+  <Mark at="time">
+
+It counts up. The ring goes from grey to teal on the way.
+
+  </Mark>
+  <Mark at="when it stops">
+
+So that nobody wonders whether they have to.
+
+  </Mark>
+  <Mark at="stop">
+
+Someone with a thermometer uses this every time.
+
+  </Mark>
+</Screen>
+
+<Screen name="steaming-on-time" alt="On time, in green" />
+
+**Green when it's right**, from half a second before the time to half a second after. In the last 5 seconds it says "3s to go", so that green doesn't
+come as a surprise.
+
+<Screen name="steaming-over" alt="3s over, in red" />
+
+Then yellow, and red towards the end of the extra time. The extra time is for people with a thermometer who need another second or two. At its
+end the machine stops.
+
+<Screen name="steaming-purge" alt="Purging the wand, where Stop was" />
+
+The machine purges the wand by itself, and the summary comes after it.
+
+- **5 seconds or less counts as a purge**, not as steaming. Nothing is lost and the milk still waits.
+- The milk isn't on the scale now, so no weight is shown.
+
+### If it's stopped
+
+<Screen name="milk-stopped" alt="Stopped at 9s of 25s. Steam more, or Finish">
+  <Mark at="more">
+
+Goes on from 9s, not from 0.
+
+  </Mark>
+  <Mark at="finish">
+
+It's warm enough.
+
+  </Mark>
+</Screen>
+
+After 60% of the time, a stop simply finishes the drink. Most people who stop there meant to.
+
+If you stop early or late again and again, at least 3 of the last 5 times and by more than 5%, the [summary](/design/summary#when-you-keep-stopping-early) offers to
+change the time.
+
+### A time for one drink, or for all
+
+<Screen name="milk-every-drink" alt="27s, was 25. All drinks with whole milk, and a button Only Flat White">
+  <Mark at="which drinks">
+
+A changed time is for the **milk**, so every drink with it follows, in proportion to its own amount. This says so.
+
+  </Mark>
+</Screen>
+
+<Screen name="milk-one-drink" alt="27s, only for Flat White, and a button Use for all">
+  <Mark at="which drinks">
+
+Or keep it to this drink. A cappuccino has more air in it, for instance.
+
+  </Mark>
+</Screen>
+
+### All settings
+
+<Screen name="milk-settings" alt="Time, flow and steam dials, five switches, and Done">
+  <Mark at="dials">
+
+Everything the Steam tab has. **The step isn't less powerful, only less crowded.**
+
+  </Mark>
+  <Mark at="switches">
+
+Stop automatically and its extra time, weigh the milk, fit the time to it, and this drink's own time.
+
+  </Mark>
+  <Mark at="done">
+
+Back to the two rows. Everything here works at once, so it's quiet.
+
+  </Mark>
+</Screen>
+
+<Screen name="milk-calibration-warning" alt="Flow at 1ml/s, was 0.8. Calibrated at 0.8ml/s, now 1ml/s. The time may be off">
+  <Mark at="warning">
+
+This milk was [calibrated](/design/calibration) with another flow. **It warns, and doesn't correct the time**, until measurements show that a correction can be trusted. It says the
+same on the two rows and beside the timer.
+
+  </Mark>
+</Screen>
+
+<Screen name="milk-not-weighed" alt="Only the time row, with a larger dial" />
+
+With **Weigh the milk** off, the row for the milk goes away and the time gets a larger dial.
+
+### Without a scale
+
+<Screen name="milk-no-scale" alt="Unavailable, No scale, and Reconnect. The steam row still works">
+  <Mark at="no scale">
+
+Steaming goes by time, so it still works. The scale only makes it better.
+
+  </Mark>
+  <Mark at="reconnect">
+
+At the right, where Weigh again would be.
+
+  </Mark>
+</Screen>
+
+:::warning[Build it differently]
+
+- Losing the scale leaves **Fit to milk** as you set it, only dimmed. Milk that was weighed already keeps its fitted time. The prototype shows the
+  switch off, and sometimes "to fit the milk" beside it.
+- **Calibrate** on the two rows is squeezed until its text touches its edge. A pill never shrinks. Shorten the warning.
+- **Done** in the settings sits 22 lower than every other main button, against the edge. Keep it where it belongs.
+- − and + under the time move by 9 when "to fit the milk" appears. They must not.
+  :::
+
+## The Water step
+
+For an americano. The water goes in after the shot.
+
+<Screen name="water-step" alt="5.1oz of water at 80°, 6ml/s, with All settings and Skip water">
+  <Mark at="amount">
+
+How much water, in ounces or millilitres.
+
+  </Mark>
+  <Mark at="settings">
+
+The rest in one line, and All settings to change it.
+
+  </Mark>
+  <Mark at="skip">
+
+Leaves it out.
+
+  </Mark>
+</Screen>
+
+<Screen name="water-step-settings" alt="Amount, temperature and flow as three dials, and Done" />
+
+<Screen name="water-step-pouring" alt="2.0 of 5.1oz, with water at 80° and flow at 6ml/s beside the ring" />

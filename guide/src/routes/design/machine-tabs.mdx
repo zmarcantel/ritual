@@ -1,0 +1,83 @@
+---
+title: The Brew and Steam tabs
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# The Brew and Steam tabs
+
+Drinks leads you through a whole drink. **These tabs do one thing**, with everything about it on one screen, for someone who only wants a shot, or only
+wants steam.
+
+## Brew
+
+<Screen name="tab-brew" alt="The last shot's chart, large, with dose, grind, yield and temperature below it">
+  <Mark at="coffee">
+
+The coffee it will brew, always by name. Taste and what may help come here too.
+
+  </Mark>
+  <Mark at="last shot">
+
+The last shot of this coffee, large. Dialling in is comparing.
+
+  </Mark>
+  <Mark at="numbers">
+
+The four settings. They're **the same values** as in Drinks, so a change here is a change there.
+
+  </Mark>
+  <Mark at="what to tap">
+
+The same line in the same place.
+
+  </Mark>
+</Screen>
+
+<Screen name="tab-brew-pouring" alt="A shot pouring on the Brew tab, with a taller chart" />
+
+The same as in Drinks without the drinks and steps, so the chart is taller.
+
+<Screen name="tab-brew-next" alt="36.3g in 28s, last time 28s. Milk is next, in Drinks">
+  <Mark at="what's next">
+
+A shot pulled here counts as the drink's shot. So it says what comes next, and Drinks is ready for it.
+
+  </Mark>
+</Screen>
+
+## Steam
+
+<Screen name="tab-steam" alt="Time, flow and steam temperature as three dials, stop automatically, and extra time">
+  <Mark at="dials">
+
+Time, flow and steam temperature.
+
+  </Mark>
+  <Mark at="switches">
+
+**Stop automatically**, and the extra time after which it does. Off means you stop it yourself, with a limit of three times the time and at least 120s.
+
+  </Mark>
+  <Mark at="what to tap">
+
+In teal.
+
+  </Mark>
+</Screen>
+
+<Screen name="tab-steam-drink" alt="Steam for your Flat White, whole milk">
+  <Mark at="which drink">
+
+If a drink is waiting for its milk, this is that milk's steam, and the title says so. Steam here finishes the drink too.
+
+  </Mark>
+</Screen>
+
+<Screen name="tab-steam-steaming" alt="The timer at 11 seconds of 25, stops at 29s" />
+
+The same timer as in a drink.
+
+## A tap from another tab
+
+If steam, hot water or a flush is started while another tab is open, its tab opens for as long as it runs. Then you're back where you were.

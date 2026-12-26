@@ -1,0 +1,80 @@
+---
+title: Open questions
+---
+
+# Open questions
+
+**Nothing here is decided.** Ask before you build one of these. When it's decided, move it to [Decisions](/design/decisions) with its reason, and change
+the screen's page.
+
+## Waiting for an answer
+
+### Espresso on the Milk step
+
+Somebody taps espresso at the machine while a drink waits for its milk. It could be a mistake, on a spent puck. It could also be a second shot on
+purpose. In the prototype it pours, and the first drink and its milk are gone.
+
+- **Suggested:** let it pour, and offer Undo, so that the first drink isn't lost.
+- **Or:** stop it, as after a shot that was stopped early.
+
+### Calibration
+
+- **A drink that has its own steam time.** Calibrating the milk doesn't reach it, though the sheet promises a new time. Suggested: replace it, and say so
+  before saving.
+- **A result that can't be right.** Stopping after 6 seconds saves 7s for a flat white, and the temperature is already filled in, so a guess can pass for a
+  reading. Suggested: start with no temperature, and if the time is less than half or more than double the old one, ask "That's very different. Start
+  again?"
+- **The starting temperature.** It's asked for, used once, and then every drink assumes 4° again. Suggested: keep it with the milk.
+- **Going back.** There's no way to return to the estimate. Suggested: "Use the old time" on the milk's sheet.
+
+### When to offer Save as my recipe
+
+In the prototype, only when no earlier shot was better. After one 5, a 4 never offers it. Suggested: whenever a shot gets 4 or 5 stars and something
+differs from the recipe.
+
+## Suggestions from the last review
+
+Each was seen by somebody who tried the prototype. None is agreed.
+
+| Where      | Suggestion                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Milk       | When the jug comes back after some steaming, say "8s done, 17s to go". It starts to look like 0 again   |
+| Milk       | Change the milk on the big timer and on "Stopped at 8s" too. That's when you notice the wrong carton    |
+| Milk       | After a stop at 6 seconds, add "It was only a purge"                                                    |
+| Milk       | Say "Steam for 25s", with "Stops by itself at 29s" below it, instead of "Plus 4s extra"                 |
+| Milk       | "Steam more" on the summary, for when it was stopped too soon, and a way back after Skip milk           |
+| Milk       | Changed values as notices with Reset, as on Setup and Brew                                              |
+| Milk       | No extra time, or only 1s, for a milk that's calibrated                                                 |
+| Summary    | "Last 94°" and "last 18g" too, and bright when changed                                                  |
+| Summary    | Undo after tapping another drink by mistake, or a way to rate from the shot list                        |
+| Coffee     | List shots that were stopped early, faded, and never compare with them. They're useful when dialling in |
+| Coffee     | Make the yield bright only when its target changed. Now it always is, so a change can't be seen         |
+| Brew       | "Not your recipe" instead of "Changed"                                                                  |
+| Brew tab   | "Rate it" after a shot, which opens the summary                                                         |
+| Steam tab  | The calibration's warning, because the flow can be changed there too                                    |
+| Sheets     | Main buttons in the colour of what they're about: teal for milk, blue for mugs                          |
+| Next drink | Keep a coffee chosen for the next drink after a 15-minute break, because somebody chose it              |
+| Guide      | During the shot: "Leave it. It stops by itself at 36g." After a stop: "Too short to drink"              |
+| Guide      | About 8 seconds of air for a cappuccino, and 5 for the rest                                             |
+
+## To try on a real machine
+
+- How hot the milk really is after these times, and after 4 more seconds.
+- What another flow, and a warm jug, do to the time.
+- Whether hot water stops at a weight if it's only given a time limit, and how hot tea water gets.
+- How fast Ritual can stop a shot on a spent puck.
+- How long the machine needs before a shot, and after steaming.
+- Everything on a real iPad mini: touch, glare, and the keyboard over the notes.
+
+## Not designed yet
+
+- **Phones**, and tablets held upright. Only the [components](/design/components) are shared.
+- **First-time setup**, and what a new user sees without coffees or shots.
+- **Sleep, the screensaver and wake-up times.**
+- **Adding a grinder**, and settling a record that something else changed.
+- **Finding and connecting a scale**, and its battery.
+- **Warming cups**, only on machines that can.
+- **Settings.** Machine settings and calibration open Decaid's own page.
+- **Profiles.** The Brew tab says "Default profile", and nothing chooses one.
+- **People.** There's a place for them, and that's all.
+- **What's shown when Decaid itself isn't there.** Ritual can tell already, and has no screen for it in this style.

@@ -1,0 +1,226 @@
+---
+title: Foundations
+---
+
+import { Colours } from "../../design/Colours";
+import { Screen, Mark } from "../../design/Screen";
+
+# Foundations
+
+Ritual is **modern, quiet and flat**: neutral graphite, thin rings, large numbers, and colour only where it says something.
+It isn't skeuomorphic. No metal, wood, gauges with needles, or shadows that pretend to be depth.
+
+## The page
+
+Everything is designed at **1133 × 744**, and scaled as a whole to other tablets. [Screens and sizes](/screens) explains why.
+All sizes in this guide are in those pixels.
+
+| Part                     | Where                                                          |
+| ------------------------ | -------------------------------------------------------------- |
+| Page                     | 925 × 720, 104 from the left and right, 12 from top and bottom |
+| Inside the page          | 16 at the top, 30 at the sides, 24 at the bottom: 865 wide     |
+| Side tabs                | Three at each side, 82 × 232, 12 apart                         |
+| The open tab             | 94 wide, so it reaches the page                                |
+| Top bar                  | 46 tall, 28 from the top of the screen                         |
+| Drinks                   | 58 tall, and 48 once a drink is under way                      |
+| Steps                    | Under the drinks, about 80 tall                                |
+| The stage                | What's left in the middle                                      |
+| Words                    | 66 tall, always there, usually empty                           |
+| The one thing to do next | 64 tall, starting 644 from the top. Stop is 72 tall            |
+
+**The stage is the only part that differs much between screens.** The rest stays where it is.
+
+## Colour
+
+The page is neutral. **Colour is an accent**: a ring, an icon, the one main button. The whole screen is never tinted.
+
+### Surfaces and text
+
+The small number beside a colour is its contrast against the page. Text needs 4.5, and a shape that has to be seen needs 3.
+
+<Colours
+  uses={{
+    bg: "Behind everything, and inside the top bar",
+    page: "The page, the open tab, and sheets",
+    raise: "Buttons, panels, strips, and the middle of a ring",
+    tab: "The tabs that aren't open",
+    line: "Hairlines: chart lines, the outline of a sheet",
+    track: "The part of a ring that isn't filled, outlines of pills, dividers",
+    ink: "Text and numbers, the weight on a chart, and what's chosen",
+    dim: "Labels, units, and anything said quietly",
+    on: "Text on a coloured button",
+  }}
+/>
+
+### What each colour means
+
+A colour belongs to one kind of work, everywhere: its tab icon, its rings and switches, its main button, and what to tap.
+
+<Colours
+  uses={{
+    home: "Making a drink, and the default for a main button",
+    brew: "Espresso. The same tan as Drinks: everything about coffee is one colour",
+    steam: "Milk and steam",
+    water: "Hot water and tea",
+    clean: "Flushing and cleaning",
+    coffee: "Coffees and bags",
+  }}
+/>
+
+Inside a drink, the colour follows the step: Setup and Brew are tan, Milk is teal, Water is blue.
+
+### Measurements
+
+<Colours uses={{ p: "Pressure", f: "Flow", w: "Weight" }} />
+
+These three are only for what's measured, on the chart and in the numbers above it.
+
+### How it's going
+
+<Colours
+  uses={{
+    good: "On target, on time, tea that's ready",
+    near: "Over the target, and the extra time on a steam dial",
+    warn: "The top bar when something needs attention. Dark text on it, in both themes",
+    fault: "Unavailable, and why something can't start",
+    stop: "The Stop button. Nothing else",
+  }}
+/>
+
+- **Red is only for Stop**, and for steaming well past its time. An ordinary value is never red or pink: next to a number, red
+  says that something is wrong.
+- **Orange text means "I can't"**: no scale, still heating, a calibration that may be off.
+- **Colour is never the only sign.** "20g over" is yellow, and it also says so.
+
+A ring that fills towards a target goes **grey, then teal, then green on target, then yellow, then red**. Green comes at the
+target, so reaching it feels right. Yellow and red come only after it.
+
+:::note[Colours have to be plain values]
+Older tablets have a Chrome from 2021, which doesn't know `color-mix()`, `:has()`, nesting or container queries. The prototype uses
+some of those. Ritual can't.
+:::
+
+### Light and dark
+
+Dark comes first: kitchens are dim early in the morning, and a bright tablet beside the machine is unpleasant. Light is for a
+sunny counter, and it's a full theme with its own colours, not the dark one inverted. The button at the top right switches
+between them. Check both, every time.
+
+## Type
+
+**Geist**, in one family, with figures that are all the same width so that a live number doesn't shiver. It has to come with
+Ritual: a tablet can be offline. It's free to include, under the SIL Open Font License.
+
+| Use                                      | Size        | Weight     |
+| ---------------------------------------- | ----------- | ---------- |
+| The steam timer                          | 150         | 500        |
+| Live weight and time in a shot           | 80          | 500        |
+| A number in a ring                       | 0.27 × ring | 500        |
+| Live weight in the dose ring             | 54          | 500        |
+| A set number between − and +, on Setup   | 44          | 500        |
+| Small live numbers, and the four on Brew | 40          | 500        |
+| Numbers in the summary                   | 34          | 500        |
+| A coffee's name on its tab               | 34          | 600        |
+| What to do, on the Milk step             | 30          | 600        |
+| A tab's title                            | 26          | 600        |
+| A sheet's title                          | 24          | 600        |
+| The main button, and what to tap         | 21          | 600        |
+| A choice, such as Huila or Whole         | 19          | 600        |
+| Text, pills and switches                 | 17 to 18    | 400 to 500 |
+| Captions under something                 | 14 to 16    | 400        |
+
+- A unit is 0.36 of its number's size, but at least 18, in the quiet colour, and 1 pixel away.
+- Large numbers are set tight: −0.03em.
+- **Nothing is smaller than 14.** Older tablets have less sharp screens.
+- Weight and brightness make the order, before size does: **Huila** bold, with "Your usual" small and quiet beside it.
+
+## Shape and depth
+
+Round things are controls, and flat things are places.
+
+| Thing                       | Corner radius |
+| --------------------------- | ------------- |
+| The page, a sheet           | 24            |
+| A side tab, a panel         | 20            |
+| A drink, a strip, a coffee  | 16            |
+| A row in a sheet            | 14            |
+| A text field                | 12            |
+| Buttons, pills and switches | Fully round   |
+
+There are **no shadows**. Three surfaces make the depth: behind, page and raised. **What's chosen gets an outline** in the
+colour of text, 1.5 or 2 thick, not a fill.
+
+## Icons and drawings
+
+Icons are drawn for Ritual, on a 24 grid, with a 1.6 line, round ends and no fill. A drink's cup is the one filled drawing: it
+shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines, because their shape is the point.
+
+## Motion
+
+There's very little, and none of it is decoration.
+
+- Rings, numbers and the chart follow what's measured, as it comes in.
+- Tabs and drinks fade to 35% in 0.2s when the machine starts, because they can't be used until it's done.
+- Nothing bounces, slides in or counts up.
+
+## Touch
+
+| Rule                                                                      | Why                                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Targets are at least 44 × 44. − and + are 56, and 76 beside the big timer | Wet hands, and no looking twice                               |
+| A dial's handle looks 22 wide, and can be grabbed over 64                 | A finger covers it                                            |
+| **Stop acts as soon as it's touched**                                     | Every tenth of a second is coffee in the cup                  |
+| Everything else acts when the finger lifts, on the same button            | You can slide off a mistake                                   |
+| − and + act on touch, and repeat after 0.45s, every 0.08s                 | Large changes without tapping 20 times                        |
+| For 0.9s after Stop, the main button does nothing                         | A second tap on Stop must not start the next thing            |
+| Dragging a dial can't jump from its end to its beginning                  | One slip would turn 98° into 80°                              |
+| Everything has a label and can be used with a keyboard                    | A dial is a slider, a switch is a switch, a sheet is a dialog |
+
+<Screen name="shell" alt="Setup for a flat white, with the parts of the page marked">
+  <Mark at="side tabs">
+
+A closed tab: darker than the page, with a gap beside it.
+
+  </Mark>
+  <Mark at="open tab">
+
+The open tab is part of the page. It reaches over the gap, and the corners where they meet are rounded inwards. **This is the
+one detail that must not be lost.**
+
+  </Mark>
+  <Mark at="top bar">
+
+What's happening, and what the machine and scale say.
+
+  </Mark>
+  <Mark at="sleep">
+
+Puts the machine to sleep.
+
+  </Mark>
+  <Mark at="guide">
+
+Turns the guide on for this drink. Deliberately small.
+
+  </Mark>
+  <Mark at="theme">
+
+Switches between dark and light.
+
+  </Mark>
+  <Mark at="drinks">
+
+What to make.
+
+  </Mark>
+  <Mark at="path">
+
+Where you are in making it.
+
+  </Mark>
+  <Mark at="main button">
+
+The one thing to do next.
+
+  </Mark>
+</Screen>

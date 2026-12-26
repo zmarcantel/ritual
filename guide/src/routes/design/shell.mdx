@@ -1,0 +1,94 @@
+---
+title: The page around it
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# The page around it
+
+What stays the same while the middle of the screen changes.
+
+## Six tabs
+
+| Left   | Right     |
+| ------ | --------- |
+| Drinks | Hot water |
+| Brew   | Clean     |
+| Steam  | Coffee    |
+
+**Drinks is home**: a drink from beginning to end. Brew, Steam, Hot water and Clean each do one job of the machine, with every
+setting, and Coffee is where coffees and bags are kept.
+
+- **Tabs are on both sides**, for either hand, like the tabs of a folder.
+- **The open tab is part of the page.** It has the page's colour, reaches over the gap, and the corners where they meet are rounded
+  inwards. The icon grows from 26 to 34. The page's own corner is square where a corner tab meets it.
+- An icon has its tab's colour, also when the tab is closed. Its name is quiet until it's open.
+- **You can go anywhere at any time**, and the drink is where you left it when you come back. That's why there are no "back to" buttons
+  between tabs. The exception is while the machine runs: then the other tabs fade and wait.
+
+## The top bar
+
+It says what's happening and what's measured. **It's always the truth.** The scale's reading there is what the scale says,
+also when that's −312g because the jug was lifted.
+
+<Screen name="bar-ready" alt="Ready, 7:42, water 1.4L, group 93°" />
+
+From left to right: what the machine is doing, the scale, the time, water left, and the group's temperature. Doing is one of Ready,
+Pouring, Settling, Steaming, Purging, Pouring water, Flushing or Cleaning.
+
+The scale is left out while its reading is already large on the page.
+
+<Screen name="bar-milk" alt="The same, with scale −312.0g" />
+
+### When something needs attention
+
+The bar turns yellow and says one thing.
+
+<Screen name="bar-heating" alt="Yellow: heating, 86 of 93°" />
+<Screen name="bar-low" alt="Yellow: water low, about 4 drinks" />
+<Screen name="bar-lost" alt="Yellow: scale unavailable" />
+
+Only one fits, so the order is: heating, low water, no scale. **Whatever stops you is also said at the bottom**, where you look for what
+to do. Low water is said in drinks, because litres don't answer the question.
+
+### Tea timers
+
+<Screen name="bar-timer" alt="Green tea, 1:59, between Ready and the time" />
+
+A tea that's steeping counts down here on every tab. Tap it to go to it. With several, the next one is shown, and "+1" for the
+rest.
+
+<Screen name="bar-tea-ready" alt="Green: green tea is ready" />
+
+When it's ready, the bar turns green with a soft chime. A tap puts it away. While the machine runs, it waits: what's happening has the
+screen.
+
+### Buttons beside it
+
+Sleep is at the left. At the right are the guide and light or dark. The guide is a small **?**, because almost nobody who owns the machine
+needs it. While it's on, it says so:
+
+<Screen name="bar-guiding" alt="The question mark is now a tan button: Guiding: end" />
+
+:::note[Still to be designed]
+The bar will also show the scale's battery, if the scale tells us. Sleep is a button without a screen so far.
+:::
+
+## While the machine runs
+
+- **What the machine is doing gets the screen**, however it was started and whatever was open. A tap on steam in the middle of
+  the Coffee tab goes to steaming, and comes back to Coffee afterwards.
+- Sheets close. Nothing else opens by itself.
+- Tabs and drinks fade to 35%.
+- **Stop is at the bottom, large and red.**
+
+The only exception will be something that can't wait, such as an emergency. Stop stays within reach on that too.
+
+## On another tablet
+
+The page is scaled as a whole. A wider tablet has up to 113 more: give it to the chart, or to space around the dials. Don't put
+anything there that the iPad mini would miss. See [Screens and sizes](/screens).
+
+:::note[The prototype scales, but doesn't use the extra width]
+It stays 1133 wide, in the middle.
+:::

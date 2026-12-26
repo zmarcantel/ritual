@@ -1,0 +1,354 @@
+---
+title: Setup
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# Setup
+
+**The whole order on one screen**: which drink, whose, which coffee, which milk, how much and how fine. Someone at a
+pop-up can take an order here without going anywhere else.
+
+Weighing and grinding are one step, because people do them as one.
+
+<Screen name="setup" alt="Setup for a flat white: the dose ring at the left, coffee and milk in the middle, grind at the right">
+  <Mark at="dose">
+
+**Live weight** of the beans, large, with the target below it. The ring fills in tan.
+
+  </Mark>
+  <Mark at="zero">
+
+Zeroes the scale with the empty cup on it.
+
+  </Mark>
+  <Mark at="dose buttons">
+
+The dose, by 0.1g. The yield follows, because the coffee keeps its ratio.
+
+  </Mark>
+  <Mark at="coffee">
+
+The coffee. **Choosing one brings everything that belongs to it**: dose, grind, ratio and temperature.
+
+  </Mark>
+  <Mark at="milk">
+
+The milk, for drinks that have it. An espresso shows no milk button, and an americano neither.
+
+  </Mark>
+  <Mark at="grind">
+
+The grind, in the grinder's own steps. It's a plain number, because a grinder's dial isn't a machine's.
+
+  </Mark>
+  <Mark at="grinder">
+
+Which grinder, and its burrs. A button only when there's another to choose. It also balances the screen.
+
+  </Mark>
+  <Mark at="words">
+
+Room for two lines. Empty when there's nothing to say.
+
+  </Mark>
+  <Mark at="next">
+
+Goes to Brew. A tap on espresso at the machine does the same and starts the shot, so nobody has to use this.
+
+  </Mark>
+</Screen>
+
+- **Drinks:** Espresso, Flat White, Cappuccino, Latte, Americano and Hot Chocolate.
+- **Changing the drink keeps the coffee and the milk.** After the shot, it keeps the shot too: a flat white can become a latte.
+- What's here is what the machine will do. There's nothing to apply or confirm.
+
+## Weighing
+
+<Screen name="setup-weighing" alt="10.8g of 18g on the scale, with the ring filling">
+  <Mark at="ring">
+
+The number follows the scale, and the ring follows the number.
+
+  </Mark>
+</Screen>
+
+## What you changed
+
+<Screen name="setup-changed" alt="Dose changed from 18g, grind changed from 2.4, and Reset">
+  <Mark at="what changed">
+
+One line for each change, always in the same place: dose first, then grind. If you go back to the old value, its line empties
+and nothing moves.
+
+  </Mark>
+  <Mark at="reset">
+
+Puts all of them back. One button, because several small ones are easy to miss.
+
+  </Mark>
+</Screen>
+
+These are notices, not instructions. You turned the grinder yourself.
+
+## When the grinder has to be turned
+
+<Screen name="setup-turn-grinder" alt="After choosing Kieni: set the grinder to 2.2, it was at 2.4">
+  <Mark at="the new grind">
+
+In tan, because it's different from where the grinder was left.
+
+  </Mark>
+  <Mark at="what to do">
+
+This one is an instruction, in bold, because another coffee needs another grind and the grinder doesn't know that.
+
+  </Mark>
+</Screen>
+
+## What else the words say
+
+One thing at a time matters most, so they come in this order: the puck, the last espresso, the bag, the grinder, then your own changes, then
+the last shot's taste.
+
+<Screen name="setup-last-taste" alt="Last one was sour. Finer, hotter or more yield can help">
+  <Mark at="what may help">
+
+What you said about the last shot of **this coffee**, with what can help. Never only the grind.
+
+  </Mark>
+</Screen>
+
+<Screen name="setup-low-bag" alt="Only 14g left in this bag. New bag is at the left">
+  <Mark at="low bag">
+
+When the bag doesn't have a full dose any more.
+
+  </Mark>
+  <Mark at="new bag">
+
+Opens the form for a new bag. If another open bag has enough, there's also **Use the 48g bag**.
+
+  </Mark>
+</Screen>
+
+<Screen name="setup-another-grinder" alt="First time on the DF64. 24 is only a guess">
+  <Mark at="only a guess">
+
+A grinder that was never used with this coffee has no right number. It says so, and doesn't show another grinder's shots as if they
+could be compared.
+
+  </Mark>
+  <Mark at="grinder">
+
+Each grinder keeps its own setting for each coffee. Going back brings back the old number.
+
+  </Mark>
+</Screen>
+
+<Screen name="setup-use-last-shot" alt="You just pulled an espresso. Use the last shot is at the left">
+  <Mark at="use the last shot">
+
+After an espresso, choosing a milk drink offers to make it from that shot, and goes straight to the milk.
+
+  </Mark>
+</Screen>
+
+:::warning[Build it differently]
+
+- Put **Use the last shot** right after its sentence. At the far left, neither explains the other.
+- That shot may have been rated already. The next summary **starts with the stars, tastes and notes it has**. The prototype starts empty and
+  then replaces them.
+- A coffee chosen for the next drink survives a look at Hot Chocolate. The prototype forgets it.
+  :::
+
+## With a grinder that can be started
+
+<Screen name="setup-smart-grinder" alt="A Grind button beside the grinder">
+  <Mark at="grind now">
+
+Only for a grinder that's connected. It says Grinding while it does.
+
+  </Mark>
+</Screen>
+
+## With more than one person
+
+<Screen name="setup-two-people" alt="Alex, Huila and Whole as three buttons in the middle">
+  <Mark at="person">
+
+Always first, because the person decides what the others start with: their usual coffee and milk, and their own amounts. **With one
+person, this button isn't there.**
+
+  </Mark>
+</Screen>
+
+People are an idea for later. The place for them is decided, and the rest isn't.
+
+## After the shot
+
+<Screen name="setup-look-back" alt="Setup after the shot: plain numbers, no buttons, and Back to milk">
+  <Mark at="plain numbers">
+
+What was used, as plain numbers. There's nothing to weigh any more.
+
+  </Mark>
+  <Mark at="locked coffee">
+
+Locked. It reads as information, not as a broken button.
+
+  </Mark>
+  <Mark at="open milk">
+
+**The milk can still change**, because it isn't steamed yet.
+
+  </Mark>
+  <Mark at="back to milk">
+
+In the colour of the step it goes to.
+
+  </Mark>
+</Screen>
+
+## Rating the last drink
+
+<Screen name="setup-rate-last" alt="Rate the last Flat White, with five stars, Later and a cross, above Setup">
+  <Mark at="rate the last one">
+
+If the last drink was never rated, it asks once, here. **Later** hides it until the next shot is pouring, when there's time. **×** means don't
+ask about that one.
+
+  </Mark>
+</Screen>
+
+:::warning[Build it differently]
+
+- **Say which shot it is:** "Huila, 36.3g in 28s". The prototype can ask about one shot and look as if it means another.
+- Drop it as soon as a newer drink is finished.
+- Stars given here only set the stars. The prototype also wipes the tastes that were chosen before.
+  :::
+
+## Hot chocolate
+
+<Screen name="setup-chocolate" alt="Setup for a hot chocolate: 24g of chocolate, whole milk, and 200g of milk">
+  <Mark at="chocolate">
+
+The same ring weighs chocolate instead of coffee.
+
+  </Mark>
+  <Mark at="chocolate buttons">
+
+12g for every 100g of milk. Change either, and the other follows.
+
+  </Mark>
+  <Mark at="milk amount">
+
+The milk takes the grind's place.
+
+  </Mark>
+</Screen>
+
+It has two steps, Setup and Milk, and nothing about coffee. It stays tan like every drink.
+
+## Choosing a coffee
+
+<Screen name="sheet-coffee" alt="Three coffees, with their recipe and what's left in the bag">
+  <Mark at="coffee">
+
+Its name, "Your usual" as a small caption beside it, and its recipe on a quiet line below.
+
+  </Mark>
+  <Mark at="what's left">
+
+What's left in the open bag. It's the one thing that may change your mind.
+
+  </Mark>
+  <Mark at="manage">
+
+Goes to the Coffee tab. Nothing is edited here.
+
+  </Mark>
+</Screen>
+
+## Choosing a milk
+
+<Screen name="sheet-milk" alt="Whole, skim, oat and almond, with their temperature and time">
+  <Mark at="milk">
+
+What it's steamed to. Each has its own temperature: 60° for whole and skim, 57° for oat, 53° for almond.
+
+  </Mark>
+  <Mark at="steam time">
+
+How long it takes for this drink.
+
+  </Mark>
+  <Mark at="edit">
+
+Its name, temperature and calibration.
+
+  </Mark>
+  <Mark at="add">
+
+Another milk.
+
+  </Mark>
+</Screen>
+
+At home this is rarely opened. At a pop-up it's opened for almost every drink. So it's one tap away, and quiet.
+
+<Screen name="sheet-milk-edit" alt="Edit Oat: name, temperature, not calibrated, make it my usual, remove">
+  <Mark at="name">
+
+No two milks can have the same name. It says so while you type.
+
+  </Mark>
+  <Mark at="temperature">
+
+40° to 70°. The time follows.
+
+  </Mark>
+  <Mark at="calibration">
+
+Whether its time was measured on this machine. See [Calibrating a milk](/design/calibration).
+
+  </Mark>
+  <Mark at="usual">
+
+A drink starts with it after a break.
+
+  </Mark>
+  <Mark at="remove">
+
+Not there for your usual, so there's always one.
+
+  </Mark>
+</Screen>
+
+<Screen name="sheet-milk-add" alt="Add a milk: barista oat, starting with the settings of oat, to 57°">
+  <Mark at="common names">
+
+Barista oat, Soy, Coconut and Lactose-free, so that most people never type.
+
+  </Mark>
+  <Mark at="start from">
+
+It starts as a copy of the milk that's most like it.
+
+  </Mark>
+  <Mark at="temperature">
+
+Then change what's different.
+
+  </Mark>
+</Screen>
+
+## Choosing a grinder
+
+<Screen name="sheet-grinder" alt="Niche Zero with 63mm conical burrs, and DF64 with 64mm flat" />
+
+A grind is only shown in its own grinder's steps: 2.4 on one, 24 on another.
+
+## Choosing a person
+
+<Screen name="sheet-person" alt="Alex with Huila and whole milk, and Sam with Huila and oat milk" />

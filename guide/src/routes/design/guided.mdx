@@ -1,0 +1,77 @@
+---
+title: The guide for guests
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# The guide for guests
+
+The **?** at the top turns it on for one drink. It's for a guest, or whoever lives with the person who bought the machine. Almost nobody who knows
+the machine needs it, so it's a small button and not a setting that everybody sees.
+
+**It's the same screens with a sentence of help**, not another app. Rings get a little smaller to make room for it.
+
+<Screen name="setup-guided" alt="Setup with: put an empty cup on the scale, tap Zero, and weigh the beans. Then grind them">
+  <Mark at="what to do">
+
+What to do with your hands, in the order you do it. White, because now it matters.
+
+  </Mark>
+  <Mark at="end guiding">
+
+It says that it's on, and ends it.
+
+  </Mark>
+</Screen>
+
+<Screen name="brew-guided" alt="Brew with: grounds in the basket, press them flat, lock it in, and put your cup on the scale">
+  <Mark at="what to do">
+
+No tamp, puck or portafilter. Words that anyone knows.
+
+  </Mark>
+</Screen>
+
+<Screen name="milk-guided" alt="The milk step, with a sentence in each row">
+  <Mark at="milk">
+
+"Take the cup off first." Then what to do with the jug, and then with the milk.
+
+  </Mark>
+  <Mark at="steam">
+
+What to do with the wand, and at about how hot to stop.
+
+  </Mark>
+</Screen>
+
+<Screen name="steaming-guided" alt="9 seconds of 25: a little deeper now, so the milk spins. Stop at about 60°" />
+
+The sentence changes after 5 seconds, when the jug has to go deeper.
+
+<Screen name="tab-water-guided" alt="Green tea with: tea bag in the mug, and the mug on the scale under the spout">
+  <Mark at="what to do">
+
+Hot water has it too. What it says depends on the leaf: with a bag, "The timer starts when the water stops."
+
+  </Mark>
+</Screen>
+
+## What's different with it
+
+| Without it                                | With it                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| The summary asks how it was               | It says "Enjoy it", and doesn't ask                              |
+| Wiping the wand isn't mentioned           | It's said once, at the end. **This is the only place**           |
+| Changes are remembered for the next drink | Nothing a guest changes is kept, except coffee used from the bag |
+| Steam times learn from when you stop      | They don't                                                       |
+| The shot is in the coffee's list          | It isn't                                                         |
+
+It ends by itself with the drink. The next one has your settings, and says so if the grinder has to be turned back.
+
+:::warning[Build it differently]
+
+- **Someone new must not be scared at the end of steaming.** With the guide on, the ring stays teal and says "Ready. Stop at about 60°, or it stops at 29s."
+  The prototype turns orange, says "4s over", and leaves out when it stops.
+- It ends after a tea too, not only after a drink.
+  :::
