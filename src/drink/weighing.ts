@@ -129,6 +129,13 @@ export function weighAgain(before: Weighing, weight: number | undefined): Weighi
   return { type: "waiting", empty, seen, ignores: weight };
 }
 
+/** Whether what's on the scale is still the finished shot, which weighed this much. It could also be milk, after a calibration. */
+export const isShotThere = (weighing: Weighing, shot: number | undefined): boolean =>
+  weighing.type === "waiting" &&
+  weighing.ignores !== undefined &&
+  shot !== undefined &&
+  Math.abs(weighing.ignores - shot) <= SAME;
+
 /** What's in the pitcher, as far as it's known. */
 export function milkIn(weighing: Weighing, weight: number | undefined): number | undefined {
   if (weighing.type === "weighed" || weighing.type === "lifted") return weighing.grams;

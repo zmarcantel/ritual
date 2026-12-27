@@ -17,6 +17,7 @@ import { NEAR } from "../drink/milk.ts";
 import { DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { STEAM_TIMES } from "../kitchen/steaming.ts";
+import { isShotThere } from "../drink/weighing.ts";
 import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
@@ -98,12 +99,14 @@ const IN_PITCHER: Range = { ...MILK_AMOUNTS, min: 0 };
 type Amount = "tooLittle" | "right" | "tooMuch";
 
 function HowMuch() {
-  showsWeight();
   const station = useStation();
   const drink = useDrink();
   const lostScale = useLostScale();
   const step = drink.milk;
   const readings = () => station.scale?.readings;
+  /** Its weight isn't milk, so only the top bar has it. */
+  const hasCup = () => isShotThere(step.weighing, drink.shot?.weight);
+  showsWeight(() => !hasCup());
   const amount = (): Amount | undefined => {
     if (step.grams === undefined) return undefined;
     const by = step.grams - step.target;
@@ -114,6 +117,7 @@ function HowMuch() {
   const shown = () => {
     const { weighing, grams } = step;
     if (grams !== undefined) return grams;
+    if (hasCup()) return 0;
     return Math.max(0, (readings()?.weight ?? 0) - ("empty" in weighing ? weighing.empty : 0));
   };
   const heading = () => {
@@ -123,6 +127,7 @@ function HowMuch() {
     if (now === "tooMuch") return `${(step.grams ?? 0) - step.target}g over`;
     if (now === "tooLittle") return `${step.target - (step.grams ?? 0)}g to go`;
     if (step.weighing.type === "pitcher") return "Is this the empty pitcher?";
+    if (hasCup()) return "Swap the cup for the empty pitcher";
     return step.weighing.type === "zeroing" ? "Zeroing" : "Empty pitcher on the scale";
   };
   const isSomethingElse = () => step.grams === undefined && Math.round(shown()) > 0;

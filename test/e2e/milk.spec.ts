@@ -8,11 +8,12 @@ import { attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
 const PITCHER = 312;
 
 /** From Setup to when the shot is done, and its cup is taken off. */
-async function brew(tablet: Tablet, { machine, scale }: Simulation) {
+async function brew(tablet: Tablet, { machine, scale }: Simulation, beforeCupIsOff?: () => Promise<void>) {
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
   await tablet.reach(async () => (await tablet.weight()) > 15);
   await tablet.reachText("Start over");
+  await beforeCupIsOff?.();
   scale.service.state.load = grams(0);
   await tablet.pass(1);
 }
@@ -33,7 +34,14 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.reachText("Next: Brew");
   await choose(page, "Flat White");
   await look("01 setup");
-  await brew(tablet, decaid);
+  await brew(tablet, decaid, async () => {
+    // The coffee isn't milk, and isn't the pitcher.
+    await tablet.reachText("Swap the cup for the empty pitcher");
+    await tablet.pass(2);
+    await expect(page.getByText("Swap the cup for the empty pitcher")).toBeVisible();
+    await expect(page.getByText("on the scale")).toHaveCount(0);
+    await look("01a the cup is still there");
+  });
   await tablet.reachText("Empty pitcher on the scale");
   await look("02 milk");
   await page.getByRole("button", { name: /Setup/ }).tap();

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createSteady, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
+import { createSteady, isShotThere, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
 
 /** Readings ten times a second: each weight, and for how many seconds. */
 function play(from: Weighing, ...weights: readonly (readonly [weight: number, seconds: number])[]): Weighing {
@@ -81,6 +81,10 @@ test("the finished shot isn't a pitcher, and taking the cup off isn't either", (
   expect(gone).toMatchObject({ type: "waiting", empty: expect.closeTo(-210, 0) });
   expect(play(gone, [-210 + PITCHER, 1])).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(PITCHER, 0) });
   expect(play(gone, [0, 1])).toMatchObject({ type: "waiting", empty: 0 });
+  // The cup isn't there any more, and milk that's weighed again isn't the shot.
+  const isIt = [start, gone, weighAgain(POURED, 130)].map((weighing) => isShotThere(weighing, 36.4));
+  expect(isIt).toEqual([true, false, false]);
+  expect(isShotThere(start, undefined)).toBe(false);
 });
 
 test("weighing again waits for something else", () => {
