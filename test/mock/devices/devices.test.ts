@@ -57,7 +57,10 @@ test("only what a search finds can be connected to", async () => {
 });
 
 test("the gateway mode can be read and changed", async () => {
-  expect(await request(mock, "GET", "/api/v1/settings")).toEqual({ status: 200, body: { gatewayMode: "disabled" } });
+  expect(await request(mock, "GET", "/api/v1/settings")).toEqual({
+    status: 200,
+    body: { gatewayMode: "disabled", blockOnNoScale: false },
+  });
   expect(await request(mock, "POST", "/api/v1/settings", { gatewayMode: "tracking" })).toEqual({
     status: 200,
     body: null,

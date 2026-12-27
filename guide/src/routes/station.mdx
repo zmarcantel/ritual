@@ -35,6 +35,8 @@ interface Station {
   readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
   readonly lastBattery: LastBattery; // of each scale, also once it's gone
   readonly shots: Shots; // the latest, and the one before
+  readonly guard: Guard; // why Ritual stopped a shot, and what it noticed
+  readonly safety: Safety; // the switch for that
   reconnect(id: DeviceId): Promise<ReconnectResult>;
 }
 
@@ -323,6 +325,38 @@ that it can be tested without a page. Two things in it are on purpose:
   every line look as if it's changing.
 - Above 10 bar or 10ml/s, the whole scale gets taller. A line that's cut off at the top would look steady.
 
+## A shot that nothing would stop
+
+A DE1 doesn't know what's in the cup. Decaid stops it at the right weight, and sometimes Decaid can't. Then a shot runs on until its
+profile ends, which can be over 100g. `guard.ts` watches each shot by itself, and stops one when:
+
+| What happened                                      | When it stops                                | `guard.stopped`    |
+| -------------------------------------------------- | -------------------------------------------- | ------------------ |
+| Decaid was still waiting for the last shot's drops | At once, before the water                    | `lastShotSettling` |
+| Decaid had no scale when it started                | At once, before the water                    | `noScale`          |
+| The scale said nothing for 2 seconds during a shot | Then                                         | `scaleLost`        |
+| Decaid had lost the scale, and it's back           | At its weight, because Decaid won't any more | `undefined`        |
+| Decaid had the weight, and didn't stop it          | At its weight                                | `undefined`        |
+
+- **Times are Decaid's**, from its messages, and not when they arrive. The guard has no timer: the machine's readings come several times
+  a second during a shot, and each one is a moment to look.
+- **While the scale is silent, the weight is worked out** from the last one and the flow over the second before it. It's only used for
+  those 2 seconds.
+- **It decides on the second reading of a shot**, not the first. Each kind of message has a connection of its own, so what Decaid says
+  about a new shot can come a moment after the machine's first reading of it.
+- **A scale that's connected but hasn't said anything is good enough to start**, because one can be slow at rest.
+- **The weight only counts once it has been near 0.** Before that it may be the cup.
+- **It never acts on a cleaning**, which runs as an espresso with nothing to weigh.
+- **`isScaleFlaky`** says that the scale was silent for a second. The shot may still have gone well, but its battery may be weak.
+
+`station.safety` is the switch, and it's Decaid's own setting, `blockOnNoScale`. With it, Decaid refuses a shot without a scale too. So
+there's one place for it, and it also counts for other skins.
+
+:::warning[Not tried on a real machine yet]
+How long the DE1 prepares before the first water, and whether a real scale is ever silent for 2 seconds while nothing drips yet. If it
+is, a good shot would be stopped during preinfusion.
+:::
+
 ## Sensors and grinders
 
 Both are only a **shell**: the Station has them, with what they say, but nothing in Ritual uses them yet.
@@ -453,7 +487,9 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `text-of.ts`               | A text from Decaid, or `undefined` if it's empty                                                                |
 | `question.ts`              | Asks for something that can change                                                                              |
 | `sensor-kind.ts`           | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
-| `gateway-mode.ts`          | Asks Decaid for its mode                                                                                        |
+| `settings.ts`              | Asks Decaid for the settings that Ritual goes by                                                                |
+| `guard.ts`                 | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |
+| `time-of.ts`               | When Decaid measured something                                                                                  |
 | `command.ts`               | `CommandResult`                                                                                                 |
 
 `createStation` keeps a few plain variables beside its signals, such as `received` beside `count` in

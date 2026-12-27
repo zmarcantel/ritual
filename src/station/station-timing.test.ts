@@ -155,7 +155,7 @@ test("an answer about the machine before this one doesn't count", async () => {
   await sendMachine("three", "disconnected");
   await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS);
   expect(decaid.asking(CAPABILITIES)).toBe(0);
-  expect(decaid.channels).toEqual([DEVICES]);
+  expect(decaid.channels.filter((channel) => channel.startsWith("ws/v1/machine"))).toEqual([]);
   expect(station.machine).toBeUndefined();
 });
 

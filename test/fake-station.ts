@@ -53,13 +53,15 @@ const DEFAULTS = {
       steam: { temperature: 150, duration: 50 },
       hotWater: { temperature: 75, volume: 50, duration: 30 },
     },
-    profile: { title: "A profile", steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
+    profile: { title: "A profile", isForDrinking: true, steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
     recipe: { dose: 18, targetYield: 36 },
     starting: { type: "atGroupHead" },
   },
   scale: { id: "scale" as ScaleId, firmware: undefined, readings: { weight: 0, flow: 0, battery: undefined } },
   sensors: [],
   shots: { latest: undefined, previous: undefined },
+  guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
+  safety: { isOn: true },
   grinder: {
     connected: undefined,
     records: [],
@@ -77,6 +79,7 @@ function createCommands() {
     wake: command(),
     tare: command(),
     switchToTracking: command(),
+    turnSafety: command<[isOn: boolean]>(),
     reconnect: vi.fn<Station["reconnect"]>(async () => ({ type: "done" })),
   };
 }
@@ -100,7 +103,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
   // A store changes the objects it's given. Without a copy, those would be the defaults, and so every later station's.
   const [data, setData] = createStore<{ now: StationData }>({ now: structuredClone(now) });
   const commands = createCommands();
-  const { start, stop, sleep, wake, tare, switchToTracking, reconnect } = commands;
+  const { start, stop, sleep, wake, tare, switchToTracking, turnSafety, reconnect } = commands;
 
   // The rules below are the real Station's too, so that a test can't show a screen what it would never get.
   const isReady = () => data.now.connection.type === "ready";
@@ -162,6 +165,15 @@ export function createFakeStation(change: Change = {}): FakeStation {
     },
     get shots() {
       return data.now.shots;
+    },
+    get guard() {
+      return data.now.guard;
+    },
+    safety: {
+      get isOn() {
+        return data.now.safety.isOn;
+      },
+      turn: turnSafety,
     },
     get lastBattery() {
       return data.now.lastBattery;

@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import { beforeEach, expect, test } from "vitest";
 import type { Readings } from "./machine-messages.ts";
 import type { MachineState } from "./machine-state.ts";
-import { createShots, type ShotRecorder } from "./shots.ts";
+import { createShots } from "./shots.ts";
 
 const BEFORE = { type: "espresso", phase: "preparing" } as const;
 const POURING = { type: "espresso", phase: "pouring" } as const;
@@ -10,7 +10,7 @@ const ENDING = { type: "espresso", phase: "ending" } as const;
 const READY = { type: "ready" } as const;
 
 let weight: number | undefined;
-let shots: ShotRecorder;
+let shots: ReturnType<typeof createShots>;
 beforeEach(() => {
   weight = 0;
   shots = createShots({ weight: () => weight, targetYield: () => 36 });

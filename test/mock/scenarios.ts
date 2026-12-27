@@ -1,12 +1,10 @@
 import type { MockDecaid } from "./server/server.ts";
 import type { Service } from "./server/service.ts";
 import { millimeters, millis, seconds, type Millis } from "./server/units.ts";
-import { simulate } from "./simulate.ts";
+import { simulate, type Simulation } from "./simulate.ts";
 import type { MachineOptions } from "./devices/machine.ts";
 
 // Situations by name, so that a test or `npm run mock` can say which one it wants.
-
-type Simulation = ReturnType<typeof simulate>;
 
 interface Scenario {
   /** What happens, for whoever has to choose one. */
@@ -25,6 +23,8 @@ interface Step {
 
 /** How much coffee is in the cup when something goes wrong during a shot. The target is 36 g. */
 const HALFWAY = 15;
+/** Short enough for Ritual to let the shot go on. */
+const BLINK = millis(1_500);
 /** How long someone takes to fill the tank. */
 const FILLING = seconds(15);
 
@@ -50,6 +50,31 @@ export const SCENARIOS = {
     steps: [
       { when: isHalfway, run: ({ scale }) => (scale.service.state.connected = false) },
       { when: isOver, run: ({ scale }) => (scale.service.state.connected = true) },
+    ],
+  },
+  scaleGoesQuiet: {
+    about:
+      "Halfway through a shot, the scale stops talking, but stays connected, as with a weak battery. It talks again after the shot.",
+    steps: [
+      { when: isHalfway, run: ({ scale }) => (scale.service.state.isQuiet = true) },
+      { when: isOver, run: ({ scale }) => (scale.service.state.isQuiet = false) },
+    ],
+  },
+  scaleBlinks: {
+    about: "Halfway through a shot, the scale says nothing for a second and a half.",
+    steps: [
+      { when: isHalfway, run: ({ scale }) => (scale.service.state.isQuiet = true) },
+      { when: (_, waited) => waited >= BLINK, run: ({ scale }) => (scale.service.state.isQuiet = false) },
+      { when: isOver, run: () => {} },
+    ],
+  },
+  scaleComesBack: {
+    about:
+      "Halfway through a shot, the scale is disconnected for a second and a half. Decaid doesn't look at it again in this shot.",
+    steps: [
+      { when: isHalfway, run: ({ scale }) => (scale.service.state.connected = false) },
+      { when: (_, waited) => waited >= BLINK, run: ({ scale }) => (scale.service.state.connected = true) },
+      { when: isOver, run: () => {} },
     ],
   },
   tankRunsEmpty: {

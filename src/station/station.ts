@@ -1,13 +1,15 @@
 import { createSignal, createStore, reconcile, until } from "solid-js";
+import type { Routes } from "../../.decaid/routes.ts";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import { devicesIn, type Device, type DeviceId, type GrinderId, type ScaleId } from "./devices.ts";
-import { askGatewayMode, type GatewayMode } from "./gateway-mode.ts";
+import { askSettings, type GatewayMode, type Settings } from "./settings.ts";
 import { createConnectedGrinder, createGrinderRecords, type Grinder } from "./grinder.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
 import { createMachine, type Machine } from "./machine.ts";
+import { createGuard, type Guard } from "./guard.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
-import { createScale, type Scale } from "./scale.ts";
+import { createScale, listenToScale, type Scale } from "./scale.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
@@ -54,10 +56,20 @@ export interface Station {
   readonly sensors: readonly Sensor[];
   readonly grinder: Grinder;
   readonly shots: Shots;
+  readonly guard: Guard;
+  /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
+  readonly safety: Safety;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
   reconnect(id: DeviceId): Promise<ReconnectResult>;
   /** Stops listening, for good. */
   close(): void;
+}
+
+/** One switch for both. It's a setting of Decaid's, so it counts for every skin. */
+export interface Safety {
+  /** `undefined` until Decaid has said. Ritual acts as if it's on until then. */
+  readonly isOn: boolean | undefined;
+  turn(isOn: boolean): Promise<CommandResult>;
 }
 
 export type LastBattery = Readonly<Record<ScaleId, number>>;
@@ -75,15 +87,51 @@ export function createStation(transport: Transport): Station {
     weight: () => scale.device?.readings?.weight,
     targetYield: () => machine.device?.recipe?.targetYield,
   });
-  const machine = createPlace((id: DeviceId) => createMachine(transport, id, shots));
-  const [batteries, setBatteries] = createStore<{ last: Record<ScaleId, number> }>({ last: {} });
-  const scale = createPlace((id: ScaleId) =>
-    createScale(transport, id, (percent) =>
-      setBatteries(({ last }) => {
-        last[id] = percent;
-      }),
-    ),
+  const [needsScale, setNeedsScale] = createSignal<boolean>();
+  const guard = createGuard({
+    isOn: () => needsScale() !== false,
+    isForDrinking: () => machine.device?.profile?.isForDrinking !== false,
+    targetYield: () => machine.device?.recipe?.targetYield,
+    // Not whether it has said anything yet: one that's connected can be slow at rest, and then a good shot would be stopped.
+    hasScale: () => scale.current !== undefined,
+    // If that doesn't work, it's told again.
+    stop: () => void machine.current?.stop(),
+  });
+  const machine = createPlace((id: DeviceId) =>
+    createMachine(transport, id, {
+      onReadings(readings, at) {
+        guard.onReadings(readings, at);
+        shots.onReadings(readings, at);
+      },
+      onFollowing(state) {
+        guard.onFollowing(state);
+        shots.onFollowing(state);
+      },
+      onGone() {
+        guard.onGone();
+        shots.onGone();
+      },
+    }),
   );
+  const [batteries, setBatteries] = createStore<{ last: Record<ScaleId, number> }>({ last: {} });
+  const scale = createPlace((id: ScaleId) => createScale(transport, id));
+  const scaleChannel = listenToScale(transport, {
+    onReadings(readings, at) {
+      guard.onWeight(readings.weight, at);
+      const { current } = scale;
+      if (!current) return;
+      current.receive(readings);
+      const { battery } = readings;
+      if (battery === undefined) return;
+      setBatteries(({ last }) => {
+        last[current.id] = battery;
+      });
+    },
+    onGone() {
+      guard.onScaleGone();
+      scale.current?.forget();
+    },
+  });
   const [decaid, setDecaid] = createSignal<DecaidInfo | undefined>(undefined, {
     equals: (a, b) => a?.version === b?.version && a?.address === b?.address,
   });
@@ -100,29 +148,43 @@ export function createStation(transport: Transport): Station {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   /** Asks for the gateway mode, now and from then on. */
-  async function askMode(): Promise<GatewayMode | undefined> {
+  async function askAgain(): Promise<Settings | undefined> {
     clearTimeout(timer);
     const question = ++lastQuestion;
-    const mode = await askGatewayMode(transport);
+    const settings = await askSettings(transport);
     // Another question, or losing the connection, has made this answer old.
-    if (question !== lastQuestion) return mode;
+    if (question !== lastQuestion) return settings;
+    const mode = settings?.gatewayMode;
+    if (settings) setNeedsScale(settings.needsScale);
     if (mode === "tracking") {
       setConnection({ type: "ready" });
       void sensors.ask();
       void grinderRecords.ask();
       void decaidQuestion.ask();
     } else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
-    timer = setTimeout(() => void askMode(), mode ? ASK_MODE_EVERY_MS : ASK_AGAIN_MS);
-    return mode;
+    timer = setTimeout(() => void askAgain(), mode ? ASK_MODE_EVERY_MS : ASK_AGAIN_MS);
+    return settings;
   }
 
-  async function switchToTracking(): Promise<CommandResult> {
-    const answer = await transport.request("POST /api/v1/settings", { body: { gatewayMode: "tracking" } });
+  /** Changes a setting of Decaid's, and asks whether it did. */
+  async function change(
+    body: Routes["POST /api/v1/settings"]["body"],
+    isDone: (now: Settings) => boolean,
+  ): Promise<CommandResult> {
+    const answer = await transport.request("POST /api/v1/settings", { body });
     const problem = whyNot(answer);
     if (problem) return problem;
     if (!isOpen) return { type: "unconfirmed" };
-    return { type: (await askMode()) === "tracking" ? "done" : "unconfirmed" };
+    const settings = await askAgain();
+    return { type: settings && isDone(settings) ? "done" : "unconfirmed" };
   }
+  const switchToTracking = () => change({ gatewayMode: "tracking" }, (now) => now.gatewayMode === "tracking");
+  const safety: Safety = {
+    get isOn() {
+      return needsScale();
+    },
+    turn: (isOn) => change({ blockOnNoScale: isOn }, (now) => now.needsScale === isOn),
+  };
 
   async function reconnectTo(id: DeviceId): Promise<ReconnectResult> {
     const result = await reconnect(transport, id);
@@ -171,7 +233,7 @@ export function createStation(transport: Transport): Station {
   const channel = transport.subscribe("ws/v1/devices", {
     onOpen() {
       isOpen = true;
-      void askMode();
+      void askAgain();
     },
     onMessage(message) {
       const devices = devicesIn(message);
@@ -190,7 +252,7 @@ export function createStation(transport: Transport): Station {
   });
 
   const onVisible = () => {
-    if (isOpen && document.visibilityState === "visible") void askMode();
+    if (isOpen && document.visibilityState === "visible") void askAgain();
   };
   document.addEventListener("visibilitychange", onVisible);
 
@@ -218,10 +280,13 @@ export function createStation(transport: Transport): Station {
     },
     grinder,
     shots,
+    guard,
+    safety,
     reconnect: reconnectTo,
     close() {
       document.removeEventListener("visibilitychange", onVisible);
       channel.close();
+      scaleChannel.close();
       stopAsking();
       machine.put(undefined);
       scale.put(undefined);
@@ -240,11 +305,14 @@ async function askDecaid(transport: Transport): Promise<DecaidInfo | undefined> 
 /** Where there can be one device at a time. Another one, or the same one after it was gone, is made anew. */
 function createPlace<Id extends DeviceId, D extends { readonly id: Id; close(): void }>(create: (id: Id) => D) {
   const [device, setDevice] = createSignal<D>();
-  // The same as `device`, but up to date at once.
   let current: D | undefined;
   return {
     get device() {
       return device();
+    },
+    /** The same as `device`, but up to date at once. It's for what happens with a message, and not for a screen. */
+    get current() {
+      return current;
     },
     put(id: Id | undefined): void {
       if (id === current?.id) return;

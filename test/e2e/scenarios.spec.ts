@@ -32,15 +32,27 @@ const TESTS: Readonly<Record<ScenarioName, (tablet: Tablet, page: Page) => Promi
     await expectToStopAtTarget(tablet);
   },
 
-  // Nothing stops this shot at its weight yet. R0004B changes that, and then this.
-  async scaleDropsOut(tablet, page) {
+  // Ritual stops these two by itself, because Decaid can't see the weight any more.
+  async scaleDropsOut(tablet) {
     const { scale } = await startShot(tablet, "scaleDropsOut");
-    await tablet.reachText("No scale.");
-    await expect(page.getByRole("status")).toHaveText("Espresso: pouring");
-    await tablet.press("Stop");
     await tablet.reachStatus("Ready");
-    await tablet.reach(async () => (await tablet.weight()) > 0);
-    expect(scale.service.weight).toBeLessThan(TARGET);
+    expect(scale.service.state.load).toBeLessThan(TARGET * 0.8);
+  },
+
+  async scaleGoesQuiet(tablet) {
+    const { scale } = await startShot(tablet, "scaleGoesQuiet");
+    await tablet.reachStatus("Ready");
+    expect(scale.service.state.load).toBeLessThan(TARGET * 0.8);
+  },
+
+  async scaleBlinks(tablet) {
+    await startShot(tablet, "scaleBlinks");
+    await expectToStopAtTarget(tablet);
+  },
+
+  async scaleComesBack(tablet) {
+    await startShot(tablet, "scaleComesBack");
+    await expectToStopAtTarget(tablet);
   },
 
   async tankRunsEmpty(tablet) {

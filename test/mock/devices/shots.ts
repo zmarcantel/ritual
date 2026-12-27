@@ -27,6 +27,7 @@ type Reason =
   | "profileAdvance"
   | "profileSkip"
   | "error"
+  | "noScale"
   | "disconnected"
   | "stoppingBackstop";
 
@@ -56,7 +57,12 @@ const STOP_REQUEST_COUNTS_FOR = seconds(5);
 
 /** The part of Decaid that follows a shot. It tares the scale, and stops a DE1, which can't stop at a weight itself. */
 export class MockShots implements Service<never, C> {
-  readonly state: { gatewayMode: GatewayMode; shot: Shot | undefined } = { gatewayMode: "disabled", shot: undefined };
+  readonly state: {
+    gatewayMode: GatewayMode;
+    /** Whether it refuses to make a shot without a scale. */
+    blockOnNoScale: boolean;
+    shot: Shot | undefined;
+  } = { gatewayMode: "disabled", blockOnNoScale: false, shot: undefined };
   readonly routes = {};
   readonly #clock: VirtualClock;
   readonly #machine: MockMachine;
@@ -73,6 +79,13 @@ export class MockShots implements Service<never, C> {
     this.#scale = scale;
     this.#workflow = workflow;
     this.#last = this.#describe("state");
+    machine.refuses = (wanted) => wanted === "espresso" && this.#isBlocked;
+  }
+
+  get #isBlocked(): boolean {
+    const beverage = this.#workflow.state.current.profile.beverage_type;
+    const needsNone = beverage === "cleaning" || beverage === "calibrate";
+    return this.state.blockOnNoScale && !this.#scale.state.connected && !needsNone;
   }
 
   /** A new listener is told the last thing that happened, however long ago. */
@@ -98,6 +111,10 @@ export class MockShots implements Service<never, C> {
   }
 
   #start(): void {
+    if (this.#isBlocked) {
+      this.#decide("abort", "noScale", "No scale connected, blocking shot");
+      return this.#machine.stop();
+    }
     const hadScale = this.#scale.state.connected;
     if (hadScale) {
       this.#scale.tare();
@@ -215,7 +232,7 @@ export class MockShots implements Service<never, C> {
   }
 
   #usesScale(shot: Shot): boolean {
-    return shot.hadScale && !shot.scaleLost;
+    return shot.hadScale && !shot.scaleLost && !this.#scale.state.isQuiet;
   }
 
   #moveTo(shot: Shot, state: Shot["state"]): void {

@@ -30,6 +30,8 @@ export class MockScale implements Service<R, C> {
   readonly id: string;
   readonly state = {
     connected: true,
+    /** Still connected, but it says nothing, as with a weak battery. */
+    isQuiet: false,
     /** Everything on it, whatever it was tared at. */
     load: grams(0),
     /** In percent, or `null` if it doesn't say. */
@@ -146,7 +148,7 @@ export class MockScale implements Service<R, C> {
       publish("ws/v1/scale/snapshot", status);
       publish("ws/v1/scales/{id}/snapshot", status, { id });
     }
-    if (!connected || now % REPORTS_EVERY !== 0) return;
+    if (!connected || this.state.isQuiet || now % REPORTS_EVERY !== 0) return;
 
     const { timestamp } = this.#clock;
     const timerValue = timer.elapsed;

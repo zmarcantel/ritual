@@ -177,6 +177,9 @@ export class MockMachine implements Service<R, C> {
     return activity.type === "espresso" ? activity.shot.flow : this.#flow;
   }
 
+  /** Whether Decaid won't even pass it on. */
+  refuses: (wanted: MachineState) => boolean = () => false;
+
   /** Does what Decaid was asked to make it do. With a group head controller, it can be stopped like this, but not started. */
   request(wanted: MachineState): void {
     switch (wanted) {
@@ -333,7 +336,14 @@ export class MockMachine implements Service<R, C> {
     "PUT /api/v1/machine/state/{newState}": ({ params: { newState } }) => {
       if (!this.state.connected) return unspecified(noMachine);
       // The spec has already checked that it's one of them.
-      this.request(newState as MachineState);
+      const wanted = newState as MachineState;
+      if (this.refuses(wanted)) {
+        return {
+          status: 400,
+          body: { type: "block_no_scale", details: "No scale detected, blocking espresso request" },
+        };
+      }
+      this.request(wanted);
       return { status: 200, body: undefined };
     },
     "GET /api/v1/machine/capabilities": () => {

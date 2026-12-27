@@ -38,6 +38,8 @@ export interface ShotSettings {
 /** What the next espresso follows. */
 export interface Profile {
   readonly title: string;
+  /** Cleaning runs as an espresso too. */
+  readonly isForDrinking: boolean;
   readonly steps: readonly { readonly name: string }[];
 }
 
@@ -81,12 +83,16 @@ export function toShotSettings(message: Message<"ws/v1/machine/shotSettings">): 
 
 /** The profile, if that's what an event is about. */
 export function toProfile(message: Message<"ws/v1/app/events">): Profile | undefined {
-  const { profile } = (workflowIn(message) ?? {}) as { profile?: { title?: unknown; steps?: unknown } };
+  const { profile } = (workflowIn(message) ?? {}) as {
+    profile?: { title?: unknown; steps?: unknown; beverage_type?: unknown };
+  };
   if (typeof profile?.title !== "string" || !Array.isArray(profile.steps)) return undefined;
   const steps = (profile.steps as { name?: unknown }[]).map(({ name }) => ({
     name: typeof name === "string" ? name : "",
   }));
-  return { title: profile.title, steps };
+  // The same two that Decaid lets run without a scale.
+  const isForDrinking = profile.beverage_type !== "cleaning" && profile.beverage_type !== "calibrate";
+  return { title: profile.title, isForDrinking, steps };
 }
 
 /** The dose and the yield, if that's what an event is about. */

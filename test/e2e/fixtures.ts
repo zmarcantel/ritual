@@ -27,7 +27,8 @@ export class Tablet {
   /** Opens Ritual, with a machine and a scale that do what the scenario says. */
   async open(scenario: ScenarioName, { gatewayMode = "tracking", ...options }: Options = {}) {
     const decaid = play(this.#mock, scenario, options);
-    decaid.settings.service.state.gatewayMode = gatewayMode;
+    // As first-time setup leaves it.
+    Object.assign(decaid.settings.service.state, { gatewayMode, blockOnNoScale: true });
     await this.show();
     return decaid;
   }

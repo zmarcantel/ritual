@@ -9,6 +9,8 @@ import { MockSettings } from "./devices/settings.ts";
 import { MockShots } from "./devices/shots.ts";
 import { MockWorkflow } from "./devices/workflow.ts";
 
+export type Simulation = ReturnType<typeof simulate>;
+
 /** Adds everything that Ritual talks to: a machine, a scale under its cup, and Decaid following along. There are no sensors or grinders until they're added. */
 export function simulate(mock: MockDecaid, options?: MachineOptions) {
   // In this order, because each tick, the scale weighs what the machine just poured, and Decaid looks at both.

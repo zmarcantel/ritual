@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ScriptedTransport } from "../../test/scripted-transport.ts";
 import type { ScaleId } from "./devices.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
-import { createScale, SCALE_QUIET_AFTER_MS } from "./scale.ts";
+import { createScale, listenToScale, SCALE_QUIET_AFTER_MS } from "./scale.ts";
 
 const WEIGHT = "ws/v1/scale/snapshot";
 const TARE = "PUT /api/v1/scale/tare";
@@ -12,13 +12,16 @@ const ok = { type: "ok", body: undefined } as const;
 
 let decaid: ScriptedTransport;
 let scale: ReturnType<typeof createScale>;
+let channel: ReturnType<typeof listenToScale>;
 beforeEach(() => {
   vi.useFakeTimers();
   decaid = new ScriptedTransport();
   scale = createScale(decaid, "one" as ScaleId);
+  channel = listenToScale(decaid, { onReadings: scale.receive, onGone: scale.forget });
 });
 afterEach(() => {
   scale.close();
+  channel.close();
   vi.useRealTimers();
 });
 const weigh = (weight: number) => decaid.send(WEIGHT, { weight, weightFlow: 2, battery: 80, timerValue: null });
@@ -94,6 +97,5 @@ test("when the scale goes away, a tare ends and nothing is left running", async 
   await decaid.answer(TARE, ok);
   scale.close();
   expect(await result).toEqual({ type: "unconfirmed" });
-  expect(decaid.channels).toEqual([]);
   expect(vi.getTimerCount()).toBe(0);
 });

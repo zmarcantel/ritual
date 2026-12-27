@@ -5,6 +5,7 @@ import { whyNot, type CommandResult } from "./command.ts";
 import type { ScaleId } from "./devices.ts";
 import { keepAsking } from "./keep-asking.ts";
 import { createLive } from "./live.ts";
+import { timeOf } from "./time-of.ts";
 import { textOf } from "./text-of.ts";
 
 /** What the scale measures, several times a second. */
@@ -36,32 +37,40 @@ export const SCALE_QUIET_AFTER_MS = 6_000;
 /** A tare has worked when the scale is this close to 0, in grams. Coffee may already be dripping in. */
 const NEARLY_NOTHING = 1;
 
-/** `onBattery` is for what has to be remembered once this scale is gone. */
-export function createScale(
-  transport: Transport,
-  id: ScaleId,
-  onBattery: (percent: number) => void = () => {},
-): Scale & { close(): void } {
+/** What there is to hear about a scale, as it comes. */
+export interface ScaleListener {
+  /** `at` is when Decaid heard it from the scale, in milliseconds. */
+  onReadings(readings: ScaleReadings, at: number): void;
+  /** Decaid isn't connected to it any more. This comes a moment before it's gone from the list of devices. */
+  onGone(): void;
+}
+
+/**
+ * Listens to whichever scale is under the cup. It stays open while there's none, so that one that comes back during a shot
+ * is heard at once.
+ */
+export function listenToScale(transport: Transport, listener: ScaleListener) {
+  return transport.subscribe("ws/v1/scale/snapshot", {
+    onMessage(message) {
+      if (isStatus(message)) {
+        if (message.status === "disconnected") listener.onGone();
+        return;
+      }
+      const readings = toScaleReadings(message);
+      if (readings) listener.onReadings(readings, timeOf(message.timestamp));
+      else console.error("Decaid sent an incomplete weight:", message);
+    },
+  });
+}
+
+/** `receive` is for each reading that it sends. */
+export function createScale(transport: Transport, id: ScaleId) {
   const live = createLive<ScaleReadings>(SCALE_QUIET_AFTER_MS);
   const [firmware, setFirmware] = createSignal<string>();
   const stopAsking = keepAsking(
     () => askFirmware(transport),
     (answer) => setFirmware(answer.firmware),
   );
-
-  const channel = transport.subscribe("ws/v1/scale/snapshot", {
-    onMessage(message) {
-      if (isStatus(message)) {
-        // This comes a moment before it's gone from the list of devices.
-        if (message.status === "disconnected") live.forget();
-        return;
-      }
-      const readings = toScaleReadings(message);
-      if (!readings) return console.error("Decaid sent an incomplete weight:", message);
-      live.receive(readings);
-      if (readings.battery !== undefined) onBattery(readings.battery);
-    },
-  });
 
   return {
     id,
@@ -71,16 +80,17 @@ export function createScale(
     get readings() {
       return live.latest;
     },
-    async tare() {
+    async tare(): Promise<CommandResult> {
       const answer = await transport.request("PUT /api/v1/scale/tare");
       return whyNot(answer) ?? live.confirm(({ weight }) => Math.abs(weight) < NEARLY_NOTHING);
     },
+    receive: (readings: ScaleReadings) => live.receive(readings),
+    forget: () => live.forget(),
     close() {
-      channel.close();
       live.close();
       stopAsking();
     },
-  };
+  } satisfies Scale & Record<string, unknown>;
 }
 
 async function askFirmware(transport: Transport): Promise<{ readonly firmware: string | undefined } | undefined> {

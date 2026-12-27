@@ -112,10 +112,13 @@ test("only what's about the workflow says what the profile is", async () => {
   await decaid.send(EVENTS, { version: 1, id: "0", timestamp: "", event: "workflow.updated" });
   await decaid.send(EVENTS, event("workflow.updated", { profile: { title: "No" } }));
   expect(machine.profile).toBeUndefined();
-  await decaid.send(EVENTS, event("workflow.snapshot", { profile: { title: "One", steps: [{ name: "a" }, {}] } }));
-  expect(machine.profile).toEqual({ title: "One", steps: [{ name: "a" }, { name: "" }] });
+  await decaid.send(
+    EVENTS,
+    event("workflow.snapshot", { profile: { title: "One", isForDrinking: true, steps: [{ name: "a" }, {}] } }),
+  );
+  expect(machine.profile).toEqual({ title: "One", isForDrinking: true, steps: [{ name: "a" }, { name: "" }] });
   await decaid.send(EVENTS, event("workflow.updated", { profile: { title: "Two", steps: [{ name: "b" }] } }));
-  expect(machine.profile).toEqual({ title: "Two", steps: [{ name: "b" }] });
+  expect(machine.profile).toEqual({ title: "Two", isForDrinking: true, steps: [{ name: "b" }] });
 });
 
 test("it has to be started at the group head, unless it says that it has no controller there", async () => {

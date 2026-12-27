@@ -40,8 +40,6 @@ interface Around {
   readonly targetYield: () => number | undefined;
 }
 
-export type ShotRecorder = ReturnType<typeof createShots>;
-
 /** Collects each shot as its messages come, so that a chart that isn't on screen misses nothing. */
 export function createShots(around: Around) {
   const [latest, setLatest] = createSignal<Shot>();
@@ -87,12 +85,11 @@ export function createShots(around: Around) {
         show({ ...shot, weight: weight ?? shot.weight });
       }
     },
-    /** What Decaid says about the shot that it's following. */
     onFollowing(state: ShotStateEventState): void {
       isFollowed = state !== "idle" && state !== "finished";
       if (!isFollowed && shot?.phase === "settling") finish();
     },
-    /** The machine is gone, and won't tell how it ended. */
+    /** It won't tell how the shot ended. */
     onGone(): void {
       isFollowed = false;
       finish();

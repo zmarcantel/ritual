@@ -1,5 +1,6 @@
 import { createSignal, createStore } from "solid-js";
 import type { MachineCapabilitiesCapabilitiesItem } from "../../.decaid/rest.ts";
+import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import type { DeviceId } from "./devices.ts";
@@ -19,7 +20,7 @@ import {
 } from "./machine-messages.ts";
 import { isMaking, type MachineState, type Operation } from "./machine-state.ts";
 import { isOneOf } from "./one-of.ts";
-import type { ShotRecorder } from "./shots.ts";
+import { timeOf } from "./time-of.ts";
 import { textOf } from "./text-of.ts";
 
 /** An extra that the machine itself has, rather than something that Decaid does for it. */
@@ -84,10 +85,21 @@ interface Told {
   recipe?: Recipe;
 }
 
-/** What follows a shot, and needs every message as it comes. */
-type Follower = Pick<ShotRecorder, "onReadings" | "onFollowing" | "onGone">;
+/** What has to hear of everything that a machine does, as it comes. */
+export interface MachineListener {
+  /** `at` is when the machine measured it, in milliseconds. */
+  onReadings(readings: Readings, at: number): void;
+  /** What Decaid says about the shot that it's following. */
+  onFollowing(state: ShotStateEventState): void;
+  /** Decaid isn't connected to it any more. */
+  onGone(): void;
+}
 
-export function createMachine(transport: Transport, id: DeviceId, shots: Follower): Machine & { close(): void } {
+export function createMachine(
+  transport: Transport,
+  id: DeviceId,
+  listener: MachineListener,
+): Machine & { close(): void } {
   const readings = createLive<Readings>(QUIET_AFTER_MS);
   const [told, setTold] = createStore<Told>({});
   const [capabilities, setCapabilities] = createSignal<ReadonlySet<Capability>>();
@@ -117,8 +129,7 @@ export function createMachine(transport: Transport, id: DeviceId, shots: Followe
         const latest = toReadings(message);
         if (!latest) return console.error("Decaid sent incomplete readings:", message);
         readings.receive(latest);
-        const at = Date.parse(message.timestamp ?? "");
-        shots.onReadings(latest, Number.isNaN(at) ? Date.now() : at);
+        listener.onReadings(latest, timeOf(message.timestamp));
       },
     }),
     transport.subscribe("ws/v1/machine/waterLevels", {
@@ -142,7 +153,7 @@ export function createMachine(transport: Transport, id: DeviceId, shots: Followe
         if (recipe) remember("recipe", recipe);
       },
     }),
-    transport.subscribe("ws/v1/machine/shotState", { onMessage: ({ state }) => shots.onFollowing(state) }),
+    transport.subscribe("ws/v1/machine/shotState", { onMessage: ({ state }) => listener.onFollowing(state) }),
   ];
   const questions = [
     keepAsking(() => askCapabilities(transport), setCapabilities),
@@ -185,7 +196,7 @@ export function createMachine(transport: Transport, id: DeviceId, shots: Followe
     sleep: () => request("sleeping", ({ type }) => type === "sleeping"),
     wake: () => request("idle", ({ type }) => type !== "sleeping"),
     close() {
-      shots.onGone();
+      listener.onGone();
       for (const channel of channels) channel.close();
       readings.close();
       for (const giveUp of questions) giveUp();

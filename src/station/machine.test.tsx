@@ -51,7 +51,11 @@ test("every reading follows the machine", async () => {
     steam: { temperature: 150, duration: 50 },
     hotWater: { temperature: 75, volume: 50, duration: 30 },
   });
-  expect(machine.profile).toEqual({ title: "Simple", steps: [{ name: "Preinfusion" }, { name: "Pour" }] });
+  expect(machine.profile).toEqual({
+    title: "Simple",
+    isForDrinking: true,
+    steps: [{ name: "Preinfusion" }, { name: "Pour" }],
+  });
 
   decaid.machine.service.state.groupTemperature = celsius(20);
   decaid.machine.service.state.waterLevel = millimeters(30);
