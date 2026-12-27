@@ -30,3 +30,9 @@ Choosing which profile to brew with, from the profile's name in Setup. Basic on 
 - A profile that's chosen is what the machine brews with, against the mock and a real Decaid with simulated devices.
 - With all the profiles that come with Decaid, it scrolls smoothly on the oldest tablet we test.
 - The design is in the guide.
+
+## Notes
+
+**Changed after trying it on a real iPad:** Use this profile is below the panel, so that long notes can't push it off the page, and only the panel scrolls. The chart is a little lower, and Pressure and Flow are at the right of the author's line, which leaves room for more than six lines of notes. A long author ends in "…".
+
+The full list scrolls smoothly on @zach's iPad mini (@zach, 2026-12-27).

@@ -23,7 +23,8 @@ You can repeat yesterday's drink in two taps, and rate today's.
 **Before this is released, remind @zach to check on the real tablet:**
 
 - Lunar: turn it off and on, then tap Reconnect. Does its battery level change while it stays connected?
-- Does the full list of profiles scroll smoothly?
+
+Checked: the full list of profiles scrolls smoothly (@zach, 2026-12-27).
 
 ## Links
 

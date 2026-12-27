@@ -50,6 +50,10 @@ Without a scale nobody can make an espresso, so Reconnect has to be there from t
 
 On @zach's DE1, the firmware and serial number are the same as in Decaid (@zach, 2026-12-27). Reconnect with the Lunar is still to be checked.
 
+While the machine sleeps, every Reconnect is gray, with "The machine is sleeping" beside it, because Decaid refuses to connect the scale then. The mock refuses it as well.
+
+When @zach's machine woke, the Lunar came back at once (2026-12-27). Turning it off and on and tapping Reconnect is still to be checked, and whether its battery level changes while it stays connected.
+
 ## Links
 
 - guide/src/routes/design/shell.mdx, "Machine and devices" and "Reconnect"

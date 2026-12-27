@@ -14,6 +14,10 @@ started: 2026-12-27
 
 The espresso flow: profile, dose and yield, grind, brew, finish.
 
+## Notes
+
+Also part of it: the dose ring is green within 1% of the dose, yellow over that, and red more than 5% over. When something was taken off the scale, the whole ring is Zero.
+
 ## Links
 
 - Requires: [R0002C: How should grind settings be defined?](R0002C-03-how-should-grind-settings-be-defined.md),

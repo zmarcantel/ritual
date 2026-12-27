@@ -1,0 +1,33 @@
+---
+id: R00074
+title: Settings behind a cog
+kind: task
+status: in-progress
+parent: R00006
+labels: [design]
+started: 2026-12-27
+---
+
+# R00074: Settings behind a cog
+
+How somebody likes Ritual, on a page of its own behind the cog in the top bar. The panel below the bar is for what's happening now, and it was getting too much.
+
+## Scope
+
+- The cog, and the page with its groups.
+- Sleep and Wake, and Screen. What's in them is R00049 and R00037.
+- The options that are still in other places: Brewing, Milk and Steam, Water, and About.
+- What's changed while making something stays with it: milks on Steam, teas on Hot Water, and coffees on Coffee.
+
+## Done when
+
+- Every option that isn't about the drink at hand is found behind the cog, and only there.
+- The guide says what belongs behind the cog and what doesn't.
+
+## Notes
+
+Built: the cog, the page, and its first two groups. Every change counts at once. It can't be opened while the machine runs.
+
+## Links
+
+- guide/src/routes/design/sleep.mdx, "The settings"

@@ -33,3 +33,5 @@ machine can keep the schedule itself. Otherwise Decaid wakes it, and so has to b
 - Touches count too, through the heartbeat (R00037): somebody who's using Ritual shouldn't have the machine go to sleep.
 
 Decaid's schedules only repeat, so one for once is a weekly one that Ritual removes afterward. If Ritual isn't opened for a week, it wakes the machine again. Leaving out one day isn't possible.
+
+Built: times with days or for once, how long the machine stays on afterward, and "Sleep after", in the settings under Sleep and Wake.
