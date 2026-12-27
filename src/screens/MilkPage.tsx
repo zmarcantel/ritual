@@ -276,9 +276,18 @@ function HowLong(props: { readonly onSettings: () => void }) {
           </Show>
         </div>
         <div class={styles.which}>
-          <Show when={step.isCalibrationOff} fallback={<WhichDrinks />}>
-            <CalibrationOff />
-          </Show>
+          <Either>
+            <Match when={step.isCalibrationOff}>
+              <CalibrationOff />
+            </Match>
+            {/* Somebody has just changed it, and may go back. */}
+            <Match when={step.was !== undefined}>
+              <WhichDrinks />
+            </Match>
+            <Match when={step.isEstimate}>
+              <NotCalibrated />
+            </Match>
+          </Either>
         </div>
       </div>
       <div class={styles.side}>
@@ -293,20 +302,30 @@ function WhichDrinks() {
   const drink = useDrink();
   const name = () => DRINKS[drink.kind].name;
   return (
-    <Show when={drink.milk.was !== undefined}>
-      <Show
-        when={drink.milk.hasOwnTime}
-        fallback={
-          <>
-            <span>All drinks with {drink.milk.milk.name} Milk</span>
-            <Pill onPress={() => drink.milk.setOwnTime(true)}>Only {name()}</Pill>
-          </>
-        }
-      >
-        <span>Only for {name()}</span>
-        <Pill onPress={() => drink.milk.setOwnTime(false)}>Use for all</Pill>
-      </Show>
+    <Show
+      when={drink.milk.hasOwnTime}
+      fallback={
+        <>
+          <span>All drinks with {drink.milk.milk.name} Milk</span>
+          <Pill onPress={() => drink.milk.setOwnTime(true)}>Only {name()}</Pill>
+        </>
+      }
+    >
+      <span>Only for {name()}</span>
+      <Pill onPress={() => drink.milk.setOwnTime(false)}>Use for all</Pill>
     </Show>
+  );
+}
+
+/** Only a nudge. The time on the dial is the best one there is, so nothing there should make anybody doubt it. */
+function NotCalibrated() {
+  const drink = useDrink();
+  const calibrating = useCalibrating();
+  return (
+    <>
+      <span>Not calibrated yet</span>
+      <Pill onPress={() => calibrating.begin(drink.milk.milk.id)}>Calibrate</Pill>
+    </>
   );
 }
 

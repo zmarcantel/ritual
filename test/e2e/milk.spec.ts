@@ -208,12 +208,14 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
   await choose(page, "Hot Chocolate");
   await tablet.press("Next: Milk");
   await tablet.reachText("Empty pitcher on the scale");
+  await expect(page.getByText("Not calibrated yet")).toBeVisible();
+  await look("0 not calibrated");
   await page.getByRole("button", { name: "Milk: Whole. Change" }).tap();
   await page.getByRole("button", { name: "Edit" }).first().tap();
   await page.getByRole("button", { name: /less weight of 1ml/i }).tap();
   await expect(page.getByRole("dialog").getByText("1.02g")).toBeVisible();
   await look("1 edit");
-  await tablet.press("Calibrate");
+  await page.getByRole("dialog").getByRole("button", { name: "Calibrate" }).tap();
   scale.service.state.load = grams(PITCHER);
   await tablet.reach(() => page.getByRole("dialog").getByText("312g").isVisible());
   await look("2 the pitcher");
@@ -234,6 +236,7 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
   await tablet.press("Save");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tablet.reachText("Empty pitcher on the scale");
+  await expect(page.getByText("Not calibrated yet")).toHaveCount(0);
 
   for (const drink of [1, 2, 3]) {
     await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration < 60);

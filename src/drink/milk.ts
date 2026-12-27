@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { within } from "../components/range.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { steamedFor, withDrink, type DrinkKind } from "../kitchen/drinks.ts";
-import { chosenMilk, paceOf, secondsPerGram, STOPS_KEPT, withMilk, type Milk } from "../kitchen/milks.ts";
+import { chosenMilk, isEstimate, paceOf, secondsPerGram, STOPS_KEPT, withMilk, type Milk } from "../kitchen/milks.ts";
 import { asLeast, extraTime, leastFor, STEAM_TIMES, stopsAt, type SteamSettings } from "../kitchen/steaming.ts";
 import { grams as inGrams, type Grams } from "../kitchen/units.ts";
 import type { CommandResult } from "../station/command.ts";
@@ -70,6 +70,8 @@ export interface MilkStep {
   /** Everything that a tap needs, as the Steam tab has it. */
   readonly steam: SteamSettings;
   changeSteam(part: Partial<SteamSettings>): void;
+  /** Nobody has calibrated this milk, or set its time. */
+  readonly isEstimate: boolean;
   /** The steam isn't what it was when the milk was calibrated, so the time may be off. */
   readonly isCalibrationOff: boolean;
   readonly habit: StopHabit | undefined;
@@ -276,6 +278,9 @@ export function createMilk(
     changeSteam({ seconds, ...part }) {
       if (seconds !== undefined) step.changeTime(seconds);
       if (Object.keys(part).length > 0) milks.change((now) => withMilk(now, untrack(milk).id, part));
+    },
+    get isEstimate() {
+      return ownTime() === undefined && isEstimate(milk());
     },
     get isCalibrationOff() {
       const { calibratedAt, flow, temperature } = milk();

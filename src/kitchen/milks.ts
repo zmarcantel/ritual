@@ -62,6 +62,10 @@ export const withMilk = (milks: Milks, id: string, part: Partial<Milk>): Milks =
   all: milks.all.map((each) => (each.id === id ? { ...each, ...part } : each)),
 });
 
+/** Whether its time is still the one that every milk begins with. Somebody who changed it by hand has their own. */
+export const isEstimate = ({ calibratedAt, pace }: Milk): boolean =>
+  calibratedAt === undefined && Math.abs(pace - USUAL_PACE) < USUAL_PACE / 1000;
+
 export const secondsPerGram = ({ pace, target }: Milk): number => pace * (target - FROM_THE_FRIDGE);
 export const paceOf = (perGram: number, { target }: Milk): number => perGram / (target - FROM_THE_FRIDGE);
 

@@ -121,6 +121,17 @@ test("a pitcher that couldn't be zeroed is still there", async () => {
   expect([step().weighing.type, step().grams]).toEqual(["weighed", 130]);
 });
 
+test("a time is an estimate until the milk is calibrated, or somebody sets it", () => {
+  expect(step().isEstimate).toBe(true);
+  const calibratedAt = { flow: 0.8, temperature: 150 };
+  act(() => kitchen.milks.change((now) => withMilk(now, "whole", { calibratedAt })));
+  expect(step().isEstimate).toBe(false);
+  act(() => kitchen.milks.change((now) => ({ ...now, chosen: "oat" })));
+  expect(step().isEstimate).toBe(true);
+  act(() => step().changeTime(33));
+  expect(step().isEstimate).toBe(false);
+});
+
 test("another steam than it was calibrated with makes the time doubtful", () => {
   const calibratedAt = { flow: 0.8, temperature: 150 };
   act(() => kitchen.milks.change((now) => ({ ...now, all: now.all.map((each) => ({ ...each, calibratedAt })) })));
