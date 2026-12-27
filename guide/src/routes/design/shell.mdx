@@ -53,15 +53,17 @@ to do. Low water is said in drinks, because liters don't answer the question.
 
 ### When the scale's battery is low
 
-<Screen name="bar-battery" alt="Ready, scale 0.0g, a small yellow battery with 18%, 7:42, water 1.4L, group 93°" />
-<Screen name="bar-battery-milk" alt="The same without the weight: scale, and a small yellow battery with 18%" />
+<Screen name="bar-battery" alt="Ready, scale 0.0g on a small yellow background, 7:42, water 1.4L, group 93°" />
+<Screen name="bar-battery-milk" alt="The same without the weight: only the word scale, on yellow" />
 
-At 20% or less, a small yellow battery appears beside the scale. Above that, nothing.
+At 20% or less, the scale's reading gets a yellow background. It doesn't say why. **Yellow means "tap here"**, and [the panel below](#machine-and-devices)
+has the percentage. So the bar stays as short as it was.
 
-**How much is yellow says how much it matters:** the whole bar when you can't go on, or soon won't be able to, and only the one reading when it's just
-running low. It's yellow behind dark text, not yellow text, which can't be read on the light theme's bar.
+**How much is yellow says how much it matters:** the whole bar when you can't go on, or soon won't be able to, and only the one reading when it can
+wait. It's dark text on yellow, not yellow text, which can't be read on the light theme's bar.
 
-It shows also where the weight is left out. A scale that never says how full it is shows no battery anywhere: nothing is wrong.
+Where the weight is left out, "Scale" comes back for this. A scale that never says how full it is never turns yellow. For a screen reader, it's
+"Scale, battery low".
 
 ### Tea timers
 
@@ -116,7 +118,7 @@ Ritual, Decaid, and the tablet's address on the network.
 <Screen name="details-battery" alt="The same with the scale's battery at 18%, in yellow: charge it soon">
   <Mark at="low battery">
 
-The same yellow battery as in the bar.
+Why the scale is yellow in the bar.
 
   </Mark>
 </Screen>
