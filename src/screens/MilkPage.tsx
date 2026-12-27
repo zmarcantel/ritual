@@ -461,9 +461,9 @@ function Settings(props: { readonly onDone: () => void }) {
             isOn={steamOptions.now.weighsMilk}
             onChange={(weighsMilk) => change({ weighsMilk })}
           />
-          <Setting name="Least to steam">
+          <Setting name="Minimum to steam">
             <Stepper
-              label="Least to steam"
+              label="Minimum to steam"
               value={steamOptions.now.leastMilk}
               unit="g"
               range={LEAST_MILKS}
@@ -508,7 +508,7 @@ function MakeItTheLeast() {
     <Show when={offered()}>
       {(grams) => (
         <Pill onPress={() => steamOptions.change((now) => ({ ...now, leastMilk: grams() }))}>
-          Make {grams()}g the least
+          Make {grams()}g the minimum
         </Pill>
       )}
     </Show>

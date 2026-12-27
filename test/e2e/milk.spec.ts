@@ -81,7 +81,7 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await look("07 every drink");
   await page.getByRole("button", { name: "More time" }).tap();
   await tablet.press("Steam settings");
-  await expect(page.getByRole("button", { name: "Make 170g the least" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Make 170g the minimum" })).toBeVisible();
   await look("08 settings");
   await tablet.press("Light");
   await look("08a settings, light");
