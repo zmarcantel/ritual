@@ -1,17 +1,26 @@
-import { createMemo, Match, Show, Switch } from "solid-js";
+import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
+import { Dial } from "../components/Dial.tsx";
+import { Pill } from "../components/Pill.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { DRINKS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { stopsAt } from "../kitchen/steaming.ts";
+import {
+  extraTime,
+  STEAM_TEMPERATURES,
+  STEAM_TIMES,
+  stopsAt,
+  type SteamSettings as Steam,
+} from "../kitchen/steaming.ts";
 import { useStation } from "../station/context.ts";
+import { Dials } from "./Dials.tsx";
 import { Frame } from "./Frame.tsx";
 import { MilkSteaming } from "./MilkPage.tsx";
-import { SteamDials } from "./SteamDials.tsx";
+import { SteamSettings } from "./SteamSettings.tsx";
 import styles from "./SteamTab.module.css";
 import { Steaming } from "./Steaming.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 
-/** Only steam, with everything about it on one page. While a drink waits for its milk, that's the steam for it. */
+/** Only steam, by hand: its time and temperature, and a page for what's rarely changed. While a drink waits for its milk, that's the steam for it. */
 export function SteamTab() {
   const station = useStation();
   const drink = useDrink();
@@ -30,34 +39,66 @@ export function SteamTab() {
         )}
       </Match>
       <Match when={!run()}>
-        <Settings />
+        <Ready />
       </Match>
     </Switch>
   );
 }
 
-function Settings() {
+function Ready() {
   const drink = useDrink();
-  const { steam } = useKitchen();
+  const { steam, steamOptions } = useKitchen();
+  const [isInSettings, setIsInSettings] = createSignal(false);
   const isForDrink = () => drink.waitsFor === "milk";
+  const now = () => (isForDrink() ? drink.milk.steam : steam.now);
+  const change = (part: Partial<Steam>) =>
+    isForDrink() ? drink.milk.changeSteam(part) : steam.change((before) => ({ ...before, ...part }));
+  const Title = () => (
+    <h1 class={styles.title}>
+      <Show when={isForDrink()} fallback="Steam">
+        Steam for your {DRINKS[drink.kind].name}, {drink.milk.milk.name} Milk
+      </Show>
+    </h1>
+  );
   return (
-    <Frame
-      top={
-        <h1 class={styles.title}>
-          <Show when={isForDrink()} fallback="Steam">
-            Steam for your {DRINKS[drink.kind].name}, {drink.milk.milk.name} Milk
-          </Show>
-        </h1>
+    <Show
+      when={isInSettings()}
+      fallback={
+        <Frame
+          top={<Title />}
+          next={<WhatsNext what="steam" />}
+          skip={<Pill onPress={() => setIsInSettings(true)}>Steam settings</Pill>}
+        >
+          <Dials>
+            <Dial
+              label="Time"
+              size={236}
+              value={now().seconds}
+              unit="s"
+              range={STEAM_TIMES}
+              extra={steamOptions.now.stopsItself ? extraTime(now().seconds, steamOptions.now) : undefined}
+              onChange={(seconds) => change({ seconds })}
+            />
+            <Dial
+              label="Temperature"
+              size={236}
+              value={now().temperature}
+              unit="°"
+              range={STEAM_TEMPERATURES}
+              onChange={(temperature) => change({ temperature })}
+            />
+          </Dials>
+        </Frame>
       }
-      next={<WhatsNext what="steam" />}
     >
-      <SteamDials
-        size={206}
-        steam={isForDrink() ? drink.milk.steam : steam.now}
-        onChange={(part) =>
-          isForDrink() ? drink.milk.changeSteam(part) : steam.change((now) => ({ ...now, ...part }))
-        }
+      {/* Nothing is weighed here, so there's nothing about the pitcher. */}
+      <SteamSettings
+        top={<Title />}
+        name={isForDrink() ? `${drink.milk.milk.name} Milk` : "Steam"}
+        steam={now()}
+        onChange={change}
+        onDone={() => setIsInSettings(false)}
       />
-    </Frame>
+    </Show>
   );
 }

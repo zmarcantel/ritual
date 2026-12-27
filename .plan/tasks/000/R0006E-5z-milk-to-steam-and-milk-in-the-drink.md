@@ -2,9 +2,10 @@
 id: R0006E
 title: Milk to steam and milk in the drink
 kind: task
-status: in-progress
+status: done
 parent: R00005
 started: 2026-12-27
+finished: 2026-12-27
 ---
 
 # R0006E: Milk to steam and milk in the drink

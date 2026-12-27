@@ -138,46 +138,6 @@
   color: var(--dim);
 }
 
-/* A row for each group, with what's in it below what's in the others. */
-.settings {
-  display: grid;
-  gap: 10px;
-}
-
-.settings section {
-  display: grid;
-  grid-template-columns: 150px 300px 1fr;
-  align-items: center;
-  gap: 24px;
-  min-height: 88px;
-  padding: 0 24px;
-  border-radius: var(--round-panel);
-  background: var(--raise);
-}
-
-.settings h2 {
-  font-size: var(--text-control);
-  font-weight: 600;
-}
-
-.setting {
-  --between: 84px;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.setting > span {
-  color: var(--dim);
-  font-size: var(--text-control);
-}
-
-.setting button {
-  background: var(--track);
-}
-
 .note {
   display: flex;
   align-items: center;

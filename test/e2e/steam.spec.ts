@@ -5,9 +5,15 @@ import { attach, cutOff, expect, test } from "./fixtures.ts";
 test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   const { machine, workflow } = await tablet.open("normalShot");
   await page.getByRole("button", { name: "Steam" }).tap();
-  await tablet.reachText("Extra time");
+  await tablet.reachText("Temperature");
   await attach(page, info, "steam");
   expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Steam settings");
+  await expect(page.getByText("Extra time")).toBeVisible();
+  await expect(page.getByText("Pitcher")).toHaveCount(0);
+  await attach(page, info, "steam settings");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Done");
 
   // A second more, and the machine hears of it, with the extra time.
   const answer = page.waitForResponse(/workflow$/);
@@ -34,7 +40,7 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   await tablet.reachText("Purging the wand");
   await attach(page, info, "purging");
   await tablet.reachStatus("Ready");
-  await tablet.reachText("Extra time");
+  await tablet.reachText("Temperature");
 });
 
 test("a flush from another tab, which comes back", async ({ page, tablet }, info) => {
