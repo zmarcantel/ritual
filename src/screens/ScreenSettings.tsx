@@ -118,24 +118,26 @@ function PhotoList() {
 
   async function add(files: readonly File[]): Promise<void> {
     const room = MOST_PHOTOS - (photos.all?.length ?? 0);
-    const chosen = files.slice(0, room);
-    let failed = 0;
+    const count = { added: 0, here: 0, failed: 0 };
     setIsBusy(true);
     // One at a time, because each takes a lot of memory until it's smaller.
-    for (const [index, file] of chosen.entries()) {
-      setNews(`Adding ${index + 1} of ${chosen.length}…`);
+    for (const [index, file] of files.entries()) {
+      if (count.added === room) break;
+      setNews(`Adding ${index + 1} of ${files.length}…`);
       const photo = await shrink(file);
-      const added = photo && (await photos.add(photo));
-      if (added?.type !== "added") failed++;
+      const result = photo && (await photos.add(photo));
+      if (result?.type === "added") count.added++;
+      else if (result?.type === "alreadyHere") count.here++;
+      else count.failed++;
     }
     setIsBusy(false);
-    setNews(
-      failed > 0
-        ? `${failed === 1 ? "1 photo" : `${failed} photos`} couldn't be added.`
-        : files.length > room
-          ? `There's room for ${MOST_PHOTOS} photos.`
-          : undefined,
-    );
+    const { added, here, failed } = count;
+    const news = [
+      here > 0 && `${photosIn(here)} ${here === 1 ? "was" : "were"} already here.`,
+      failed > 0 && `${photosIn(failed)} couldn't be added.`,
+      added + here + failed < files.length && `There's room for ${MOST_PHOTOS} photos.`,
+    ].filter((each) => each !== false);
+    setNews(news.length > 0 ? news.join(" ") : undefined);
   }
 
   return (
@@ -176,6 +178,8 @@ function PhotoList() {
     </div>
   );
 }
+
+const photosIn = (count: number) => (count === 1 ? "1 photo" : `${count} photos`);
 
 function PhotoSheet(props: { readonly id: PhotoId; readonly onClose: () => void }) {
   const { photos } = useStation();

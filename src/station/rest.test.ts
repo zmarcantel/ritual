@@ -141,6 +141,24 @@ test("photos are still there after a restart, and nothing is left of one that's 
   expect(await station.photos.read(first.id, "large")).toBeUndefined();
 });
 
+test("the same picture isn't kept twice, also after a restart, until it's removed", async () => {
+  const photo = (name: string) => ({
+    large: `data:image/jpeg;base64,${name}`,
+    small: `data:image/jpeg;base64,s${name}`,
+  });
+  const first = await station.photos.add(photo("one"));
+  if (first.type !== "added") throw new Error(first.type);
+  expect(await station.photos.add(photo("one"))).toEqual({ type: "alreadyHere" });
+  close();
+  await open();
+  expect(await station.photos.add(photo("one"))).toEqual({ type: "alreadyHere" });
+  expect(await station.photos.add(photo("two"))).toMatchObject({ type: "added" });
+  expect(station.photos.all).toHaveLength(2);
+  await station.photos.remove(first.id);
+  await reach(mock, () => station.photos.all?.length === 1);
+  expect(await station.photos.add(photo("one"))).toMatchObject({ type: "added" });
+});
+
 test("nothing but a picture gets into the page", async () => {
   const added = await station.photos.add({ large: "https://example.com/a.jpg", small: "" });
   if (added.type !== "added") throw new Error(added.type);

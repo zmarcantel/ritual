@@ -99,6 +99,11 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(2);
   await expect(page.locator("button[aria-label^='Photo'] img")).toHaveCount(2);
   await attach(page, info, "6 photos");
+  // The same picture by another name, and another one by the same name.
+  const third = await photo(page, "a.jpg", "#8fd87f");
+  await page.getByLabel("Photos to add").setInputFiles([{ ...files[0]!, name: "c.jpg" }, third]);
+  await expect(page.getByText("1 photo was already here.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(3);
   // Decaid takes no more at a time.
   const kept = Object.values(decaid.store.service.state.kept["ritual-photos"]!);
   expect(Math.max(...kept.map((value) => JSON.stringify(value).length))).toBeLessThan(1024 * 1024);
@@ -128,7 +133,7 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   await expect(page.getByRole("dialog", { name: "Photo" }).locator("img")).toBeVisible();
   await attach(page, info, "9 one photo");
   await tablet.press("Remove");
-  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(2);
   await tablet.pass(61);
   await expect(saver(page).locator("img")).toBeVisible();
   await attach(page, info, "10 with a large clock");

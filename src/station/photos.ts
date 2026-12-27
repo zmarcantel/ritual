@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import type { Added } from "./added.ts";
 import { whyNot, type CommandResult } from "./command.ts";
@@ -14,11 +14,16 @@ export interface Photo {
 }
 export type PhotoSize = keyof Photo;
 
+export type AddedPhoto =
+  | Added<PhotoId>
+  /** The very same picture, whatever its file is called. */
+  | { readonly type: "alreadyHere" };
+
 /** Somebody's own photos, for the screensaver. */
 export interface Photos {
   /** The first that was added first. `undefined` until Decaid has answered. */
   readonly all: readonly PhotoId[] | undefined;
-  add(photo: Photo): Promise<Added<PhotoId>>;
+  add(photo: Photo): Promise<AddedPhoto>;
   remove(id: PhotoId): Promise<CommandResult>;
   /** `undefined` without an answer. */
   read(id: PhotoId, size: PhotoSize): Promise<string | undefined>;
@@ -48,6 +53,24 @@ export function createPhotos(transport: Transport): Photos & { ask(): Promise<vo
   const drop = async (id: PhotoId, size: PhotoSize) =>
     whyNot(await transport.request("DELETE /api/v1/store/{namespace}/{key}", at(id, size)));
 
+  /** The small ones that were read or added, to compare a new one with. */
+  const seen = new Map<PhotoId, string>();
+  async function read(id: PhotoId, size: PhotoSize): Promise<string | undefined> {
+    const answer = await transport.request("GET /api/v1/store/{namespace}/{key}", at(id, size));
+    const body: unknown = answer.type === "ok" ? answer.body : undefined;
+    const picture = typeof body === "object" && body !== null && "picture" in body ? body.picture : undefined;
+    // It goes into a page, so nothing but a picture will do.
+    return typeof picture === "string" && picture.startsWith("data:image/") ? picture : undefined;
+  }
+  /** By the picture and not by its file's name: on a tablet, different photos can have the same one. */
+  async function isHere(small: string): Promise<boolean> {
+    for (const id of untrack(all) ?? []) {
+      const known = seen.get(id) ?? (await read(id, "small"));
+      if (known) seen.set(id, known);
+    }
+    return [...seen.values()].includes(small);
+  }
+
   return {
     get all() {
       return all();
@@ -55,6 +78,7 @@ export function createPhotos(transport: Transport): Photos & { ask(): Promise<vo
     ask: () => question.ask(),
     forget: () => question.giveUp(),
     async add({ large, small }) {
+      if (await isHere(small)) return { type: "alreadyHere" };
       const id = newPhotoId();
       // The large one is what counts, so it's the last to come and the first to go.
       const problem = (await keep(id, "small", small)) ?? (await keep(id, "large", large));
@@ -62,23 +86,19 @@ export function createPhotos(transport: Transport): Photos & { ask(): Promise<vo
         void drop(id, "small");
         return problem;
       }
+      seen.set(id, small);
       await question.ask();
       return { type: "added", id };
     },
     async remove(id) {
       const problem = await drop(id, "large");
       if (problem) return problem;
+      seen.delete(id);
       void drop(id, "small");
       await question.ask();
       return { type: "done" };
     },
-    async read(id, size) {
-      const answer = await transport.request("GET /api/v1/store/{namespace}/{key}", at(id, size));
-      const body: unknown = answer.type === "ok" ? answer.body : undefined;
-      const picture = typeof body === "object" && body !== null && "picture" in body ? body.picture : undefined;
-      // It goes into a page, so nothing but a picture will do.
-      return typeof picture === "string" && picture.startsWith("data:image/") ? picture : undefined;
-    },
+    read,
   };
 }
 
