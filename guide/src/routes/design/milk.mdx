@@ -205,6 +205,28 @@ After 60% of the time, a stop simply finishes the drink. Most people who stop th
 If you stop early or late again and again, at least 3 of the last 5 times and by more than 5%, the [summary](/design/summary#when-you-keep-stopping-early) offers to
 change the time.
 
+### If espresso is tapped
+
+Somebody taps espresso while the milk is waiting. Left alone, it pours: Decaid zeroes the scale at the start of every shot, whatever is on
+it. So Ritual looks at the weight from **just before** the tap.
+
+| On the scale                          | What it means                   | What Ritual does |
+| ------------------------------------- | ------------------------------- | ---------------- |
+| Still the weight of the finished shot | The full cup is under the spout | Stops it at once |
+| The pitcher, or milk                  | There's no cup under the spout  | Stops it at once |
+| Anything else, or no reading          | It can't be known               | Lets it pour     |
+
+:::warning[Build it differently]
+In the prototype it always pours, and the first drink and its milk are gone.
+
+- **Stopped:** it says why, "Your Flat White is still on the scale" or "The pitcher is on the scale", with **Pour anyway**. The drink, its shot and its
+  milk stay as they were. **Pour anyway** lets the next tap on the group head pour, whatever is on the scale. It can't start the shot itself.
+- **Poured:** the new shot becomes the drink. The first one stays in the history, unrated, and isn't counted in averages or comparisons.
+- **It must stop before water reaches the puck.** A fresh puck may be in there, and then a stop that's too late ruins it. This has to be
+  measured on a real machine before it's built.
+- It doesn't call the puck spent, because no water has touched it.
+  :::
+
 ### A time for one drink, or for all
 
 <Screen name="milk-every-drink" alt="27s, was 25. All drinks with whole milk, and a button Only Flat White">
