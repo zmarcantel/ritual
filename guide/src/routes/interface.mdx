@@ -81,7 +81,7 @@ A component never asks which it is: it uses [the tokens](/styles#colors-and-size
 - **The tablet's screen is really on.** If the tablet slept, Decaid would too, and nothing would wake the machine. So with a wake-up time, Ritual asks Decaid to keep the screen on.
 - **`brightness.ts` dims it**, and keeps what it was before. It sets that again on waking, and each time that Ritual opens, because Ritual may have been closed while the screen was dim. Decaid only undoes a brightness of 0 by itself.
   Decaid's 100 means that it's up to the tablet, so setting that never changes what somebody chose on the tablet itself.
-- **Taps are our own**, in `taps.ts`, because browsers have no double tap that also works when the second one lands on another element.
+- **Taps are our own**, in `taps.ts`, because the browser's double click doesn't come when the second tap lands on another element. Decaid's app is between the finger and the page, and what it passes on of quick taps isn't always whole, so `taps.ts` takes a canceled tap for a tap, and listens for a double click as well.
 
 ## Wake-up times
 

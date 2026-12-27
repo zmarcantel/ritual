@@ -54,8 +54,8 @@ async function settle(): Promise<void> {
 }
 const page = () => screen.getByRole("main");
 const tap = async (on: Element = page()) => {
-  fireEvent.pointerDown(on, { pointerId: 1 });
-  fireEvent.pointerUp(on, { pointerId: 1 });
+  fireEvent.pointerDown(on, { pointerId: 1, isPrimary: true });
+  fireEvent.pointerUp(on, { pointerId: 1, isPrimary: true });
   flush();
   if (on !== page()) fireEvent.click(on);
   await settle();
