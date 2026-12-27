@@ -2,7 +2,8 @@
 id: R00001
 title: "Release: v0.1.0 (Foundations)"
 kind: milestone
-status: todo
+status: done
+finished: 2026-12-26
 ---
 
 # R00001: Release: v0.1.0 (Foundations)
@@ -26,5 +27,7 @@ and the first pages of the developer guide.
 Suggested order: the project and Decaid pinning first, since the mock and the Station both build on the
 generated types. The mock and the Station can then go in parallel. The real-Decaid tests come last,
 once there is a Station and a debug screen to drive.
+
+**There's no release of 0.1.0** (@zach, 2026-12-26): it would only be a debug screen. All of its work is done, and it goes out with v0.2.0.
 
 ## Links

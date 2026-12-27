@@ -26,6 +26,7 @@ Ritual is released in small steps, one milestone per version. Each milestone req
    everything else stands on it: the pinned Decaid API, a mock Decaid that covers the whole API, and the
    `Station`, the model the UI uses so it never deals with the API itself. It has no real skin, only a
    debug screen, so the foundations are proven end to end before any design work begins.
+   It isn't released on its own, but goes out with v0.2.0.
 2. **[v0.2.0, The look](tasks/000/R00002-50-release-v0-2-0-the-look.md)** builds Ritual's own visual
    language against a fake Station, so no machine is needed for it.
 3. **[v0.3.0, First ritual](tasks/000/R00003-1h-release-v0-3-0-first-ritual.md)** is the first guided
