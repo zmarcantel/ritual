@@ -1,10 +1,9 @@
-import { Show } from "solid-js";
+import { Show, type ParentProps } from "solid-js";
 import { TimerRing, type Going } from "../components/TimerRing.tsx";
 import { timingOf, type Timing } from "../kitchen/steaming.ts";
 import type { Run } from "../station/runs.ts";
 import styles from "./Steaming.module.css";
 import { Frame } from "./Frame.tsx";
-import type { ParentProps } from "solid-js";
 
 interface Props {
   readonly top?: ParentProps["children"];
@@ -14,8 +13,10 @@ interface Props {
   readonly end: number;
   /** What's being steamed, such as "Whole Milk". */
   readonly what?: string | undefined;
-  /** What to do with it afterward. */
+  /** What to do with it, once it's steamed. */
   readonly then?: string | undefined;
+  /** At the right of the timer, such as the pitcher. `isSteamed` once the steam is off. */
+  readonly beside?: ((isSteamed: boolean) => ParentProps["children"]) | undefined;
   /** What was steamed before this, when it goes on after a stop. */
   readonly before?: number;
 }
@@ -40,7 +41,7 @@ export function Steaming(props: Props) {
         </Show>
       }
     >
-      <div class={styles.steaming}>
+      <BesideTimer beside={props.beside?.(isPurging())}>
         <TimerRing
           size={props.top ? TIMER : 340}
           number={String(Math.floor(seconds()))}
@@ -51,15 +52,25 @@ export function Steaming(props: Props) {
           going={isPurging() ? "onItsWay" : GOING[timing().type](timing())}
         />
         <p class={styles.words}>
-          <Show when={!isPurging() && said(timing())} fallback={stopsWhen(props)}>
+          <Show
+            when={!isPurging() && said(timing())}
+            fallback={isPurging() && props.then ? <b>{props.then}</b> : stopsWhen(props)}
+          >
             {(words) => <b>{words()}</b>}
           </Show>
         </p>
-        <p class={styles.words}>
-          <b>{props.then}</b>
-        </p>
-      </div>
+      </BesideTimer>
     </Frame>
+  );
+}
+
+/** The timer in the middle of what's left, and something at its right. */
+export function BesideTimer(props: ParentProps<{ readonly beside?: ParentProps["children"] }>) {
+  return (
+    <div class={styles.both}>
+      <div class={styles.steaming}>{props.children}</div>
+      <Show when={props.beside}>{(beside) => <div>{beside()}</div>}</Show>
+    </div>
   );
 }
 

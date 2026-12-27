@@ -35,6 +35,10 @@
   gap: 14px;
 }
 
+.advice {
+  font-size: var(--text-control);
+}
+
 .flaky {
   color: var(--warn-text);
   font-size: var(--text-control);

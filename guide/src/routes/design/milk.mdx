@@ -68,9 +68,9 @@ Finishes the drink without milk.
 
 A flat white takes 130g, but that's too shallow in many pitchers. So there are two amounts:
 
-- **In the drink** is between minus and plus, and says so. It belongs to the drink, and is kept.
-- **To steam** is the ring's target, with "160g to steam" under the buttons. It's the larger of the drink's milk and the least that the pitcher needs. When both are the same, as
-  in most lattes, that line is left out.
+- **For the drink** is between minus and plus, and says so. It belongs to the drink, and is kept.
+- **To steam** is the ring's target, with "160g = 155ml to steam" under the buttons. It's the larger of the drink's milk and the least that the pitcher needs. Both
+  units are there because a scale has grams and a pitcher has lines, and they aren't the same number. In ounces it's "5.3 fl oz", because "oz" alone could be a weight.
 
 **Moving the ring's handle is for this drink only**, and never changes what's kept. Otherwise a slip of the finger would still be there tomorrow.
 
@@ -80,8 +80,22 @@ offered for less than the drink takes: that's a short pour, and one tap would tu
 **It only warns**: "Under 160g may be too shallow to steam well". That comes as soon as too little is chosen, or once too little has been poured. While it's running in, there's always too
 little, so it says nothing. Nothing is blocked.
 
-**"Pour about 145g into the cup"** is on the timer, from the moment the pitcher is lifted until the wand is clean. The scale's numbers are gone then, and that's when somebody needs it. The summary says "Milk
-steamed", because nobody knows how much was poured.
+### The pitcher
+
+At the right is a pitcher with **Foam**, **Milk** and **Leftover**. Somebody who steams 160g for a drink of 130g sees why, and that they aren't meant to pour it all.
+
+- **It shows parts, not a level.** Milk from the fridge is always drawn at the same height, and it doesn't fill up while you pour. Ritual doesn't know the pitcher, so a level would be
+  wrong, and somebody would pour to it.
+- **One word for each part**, without numbers or fractions. "A quarter" would sound measured, and it isn't.
+- **It goes by the plan** until the milk is weighed, and then by what's really in there. When hardly anything is left over, that part isn't there.
+- **Foam is drawn as not there yet.** Once the steam is off, foam and milk are one color. How much it grows depends on the drink: the least for a flat white, the most for a
+  cappuccino. Those are estimates, in `growsTo` in `src/kitchen/drinks.ts`.
+- **It's at the far right, with its words at the left.** Next to the controls, the pitcher looked like one of them. The words are gray for the same reason. It's at the same place beside
+  the timer, so it doesn't jump when the pitcher is lifted.
+- **The stripes** make the leftover clear without color. A screen reader gets the words as a list, from the top down.
+
+**"Fill the cup"** comes once the steam is off. It's not "Pour 145g", because nobody pours by weight with the pitcher in one hand and the cup in the other. The
+[summary](/design/summary) says it again, because it comes a few seconds later, and hardly anybody has poured by then.
 
 The pictures below are from before this, and show one amount.
 
@@ -281,6 +295,8 @@ What's set once and then left alone, in three rows:
 | Whole Milk | Flow and temperature, which are this milk's |
 | Stopping   | Stop automatically, and the extra time      |
 | Pitcher    | Weigh the milk, and the minimum to steam    |
+
+Below them is what the minimum costs: "About 30g is left over from each Flat White".
 
 **No dials.** Dials are for what changes with every drink. This page once had three, with six switches and buttons under them, and it was too busy to find anything. The time, fitting
 it to the milk and a drink's own time are on the Milk step, so they aren't repeated here.

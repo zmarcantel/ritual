@@ -1,13 +1,20 @@
+.plan {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
 .rows {
+  flex: 1;
   --between: 92px;
 
   display: grid;
-  gap: 26px;
+  gap: 18px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 40px;
 }
@@ -25,6 +32,10 @@
   color: var(--tone);
 }
 
+.about {
+  position: relative;
+}
+
 .about h1 {
   display: flex;
   align-items: center;
@@ -33,6 +44,8 @@
   margin-bottom: 8px;
   font-size: var(--text-heading);
   font-weight: 600;
+  /* The longest one goes on above the pitcher's labels. In two lines it would cover minus and plus. */
+  white-space: nowrap;
 }
 
 .controls > * {
@@ -49,10 +62,15 @@
   gap: 18px;
 }
 
+/* Beside the heading, which is short whenever something is here. */
 .side {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
 }
 
 .unavailable {
@@ -115,12 +133,6 @@
 
 .off {
   color: var(--warn-text);
-}
-
-.lifted {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
 }
 
 .stopped {

@@ -14,6 +14,7 @@ import { CupPicture } from "../src/components/CupPicture.tsx";
 import { DRINK_KINDS } from "../src/kitchen/drinks.ts";
 import { MugPicture } from "../src/components/MugPicture.tsx";
 import { Notices } from "../src/components/Notices.tsx";
+import { Pitcher } from "../src/components/Pitcher.tsx";
 import { Pill } from "../src/components/Pill.tsx";
 import { Ring } from "../src/components/Ring.tsx";
 import { Segments } from "../src/components/Segments.tsx";
@@ -173,6 +174,12 @@ function Rings() {
         <TimerRing size={240} number="25" unit="s" below="of 25s" part={25 / 29} targetAt={25 / 29} going="right" />
         <TimerRing size={240} number="26" unit="s" below="of 25s" part={26 / 29} targetAt={25 / 29} going="over" />
         <TimerRing size={240} number="28" unit="s" below="of 25s" part={28 / 29} targetAt={25 / 29} going="tooFar" />
+      </Beside>
+      <Beside>
+        <Pitcher width={144} steamed={160} inDrink={130} growsTo={1.25} />
+        <Pitcher width={144} steamed={160} inDrink={130} growsTo={1.25} isSteamed />
+        <Pitcher width={144} steamed={160} inDrink={120} growsTo={1.5} />
+        <Pitcher width={144} steamed={180} inDrink={180} growsTo={1.33} />
       </Beside>
     </Shown>
   );

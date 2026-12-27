@@ -18,8 +18,6 @@ export const NEAR = 0.05;
 export const PURGE = 5;
 /** So many times is a habit. */
 const HABIT = 3;
-/** Steam turns into water in the milk. This part of it, from the fridge to about 60°, worked out from the heat that takes. */
-const STEAM_ADDS = 0.1;
 
 /** Somebody stops the steam early, or late, again and again. */
 export interface StopHabit {
@@ -41,8 +39,10 @@ export interface MilkStep {
   /** How much of it goes into the drink, weighed cold. */
   readonly inDrink: Grams;
   changeInDrink(grams: Grams): void;
-  /** How much of what's steamed to pour into the cup, with the water from the steam. `undefined` when that's all of it. */
-  readonly pours: Grams | undefined;
+  /** What was poured in, or until that's known, what should be. */
+  readonly inPitcher: Grams;
+  /** What's steamed and not for the drink. 0 when that's so little that it's only how somebody pours. */
+  readonly leftover: Grams;
   /** The least of this milk that steams well. */
   readonly least: Grams;
   changeLeast(grams: Grams): void;
@@ -182,10 +182,9 @@ export function createMilk(
     return undefined;
   });
 
-  /** What's steamed, in g: what was poured, or until that's known, what should be. */
-  const inPitcher = () => {
+  const inPitcher = (): Grams => {
     const now = weighing();
-    return now.type === "weighed" || now.type === "lifted" ? now.grams : target();
+    return now.type === "weighed" || now.type === "lifted" ? inGrams(now.grams) : target();
   };
 
   const step: MilkStep = {
@@ -205,9 +204,13 @@ export function createMilk(
       setChosen((now) => now && { ...now, grams: now.grams > grams ? now.grams : grams });
       drinks.change((now) => withDrink(now, which, { milk: grams }));
     },
-    get pours() {
+    get inPitcher() {
+      return inPitcher();
+    },
+    get leftover() {
       const steamed = inPitcher();
-      return steamed - inDrink() > steamed * NEAR ? inGrams(inDrink() * (1 + STEAM_ADDS)) : undefined;
+      const rest = steamed - inDrink();
+      return inGrams(rest > steamed * NEAR ? Math.round(rest) : 0);
     },
     get least() {
       return least();

@@ -24,6 +24,10 @@ export function writtenVolume(ml: Milliliters, unit: VolumeUnit): string {
   return settledNumber(volumeOf(ml, unit).value) + unit;
 }
 
+/** Beside a weight, where "oz" alone would be taken for one: "5.9 fl oz". */
+export const writtenBeside = (ml: Milliliters, unit: VolumeUnit): string =>
+  writtenVolume(ml, unit).replace("oz", " fl oz");
+
 const HALF_OUNCE = 0.5;
 
 /** By 10ml, or half an ounce, and never outside of what was given in ml. */

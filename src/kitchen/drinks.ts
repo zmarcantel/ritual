@@ -15,37 +15,53 @@ interface About {
   readonly adds: Addition | undefined;
   /** Hot chocolate has no shot. */
   readonly hasCoffee: boolean;
+  /**
+   * How many times as much the milk is once it's foamed. What baristas go by, and nobody has measured it: a flat white has the
+   * least foam, and a cappuccino clearly the most.
+   */
+  readonly growsTo: number;
   /** What's in the cup, from the bottom up, as parts of it. */
   readonly cup: { readonly coffee: number; readonly water: number; readonly milk: number; readonly foam: number };
 }
 export const DRINKS: Readonly<Record<DrinkKind, About>> = {
   espresso: {
     name: "Espresso",
+    growsTo: 1,
     adds: undefined,
     hasCoffee: true,
     cup: { coffee: 1, water: 0, milk: 0, foam: 0 },
   },
   flatWhite: {
     name: "Flat White",
+    growsTo: 1.25,
     adds: "milk",
     hasCoffee: true,
     cup: { coffee: 0.24, water: 0, milk: 0.62, foam: 0.14 },
   },
   cappuccino: {
     name: "Cappuccino",
+    growsTo: 1.5,
     adds: "milk",
     hasCoffee: true,
     cup: { coffee: 0.24, water: 0, milk: 0.4, foam: 0.36 },
   },
-  latte: { name: "Latte", adds: "milk", hasCoffee: true, cup: { coffee: 0.17, water: 0, milk: 0.73, foam: 0.1 } },
+  latte: {
+    name: "Latte",
+    growsTo: 1.33,
+    adds: "milk",
+    hasCoffee: true,
+    cup: { coffee: 0.17, water: 0, milk: 0.73, foam: 0.1 },
+  },
   americano: {
     name: "Americano",
+    growsTo: 1,
     adds: "water",
     hasCoffee: true,
     cup: { coffee: 0.2, water: 0.8, milk: 0, foam: 0 },
   },
   hotChocolate: {
     name: "Hot Chocolate",
+    growsTo: 1.25,
     adds: "milk",
     hasCoffee: false,
     cup: { coffee: 0.8, water: 0, milk: 0, foam: 0.2 },

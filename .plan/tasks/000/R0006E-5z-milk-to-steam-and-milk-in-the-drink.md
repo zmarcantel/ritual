@@ -29,3 +29,5 @@ the wand needs some depth in the pitcher. @zach noticed it on a real machine.
 @zach decided: one soft minimum for whichever pitcher is used, no list of pitchers, and a warning but no block. Both amounts are said on screen.
 
 @zach agreed to what a design review found: the ring counts for this drink only, "Pour 130g into the cup" while steaming, and a page of its own for what's rarely changed, without dials.
+
+A pitcher at the far right of the Milk step and of the timer shows foam, milk and what's left over, as parts and with one word each. Its words are between it and the controls. "Fill the cup" replaced "Pour about 145g into the cup", the summary says that the rest is leftover, and Steam settings say how much that is. How much each drink's milk grows is an estimate, until somebody measures it.

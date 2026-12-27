@@ -40,6 +40,9 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
     await tablet.pass(2);
     await expect(page.getByText("Swap the cup for the empty pitcher")).toBeVisible();
     await expect(page.getByText("on the scale")).toHaveCount(0);
+    // It's the longest one, and a second line would cover what's below it.
+    const heading = await page.getByText("Swap the cup for the empty pitcher").boundingBox();
+    expect(heading?.height).toBeLessThan(40);
     await look("01a the cup is still there");
   });
   await tablet.reachText("Empty pitcher on the scale");
@@ -61,8 +64,8 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await zeroed;
   await tablet.pass(1);
   await tablet.reachText("160g to go");
-  await expect(page.getByText("160g to steam")).toBeVisible();
-  await expect(page.getByText("in the drink")).toBeVisible();
+  await expect(page.getByText("160g = 5.3 fl oz to steam")).toBeVisible();
+  await expect(page.getByText("for the drink")).toBeVisible();
   scale.service.state.load = grams(PITCHER + 77);
   await tablet.pass(1);
   await tablet.reachText("83g to go");
@@ -92,7 +95,7 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   scale.service.state.load = grams(0);
   await tablet.pass(2);
   await expect(page.getByText("170g of Whole Milk. Stops at 37s")).toBeVisible();
-  await expect(page.getByText("Pour about 145g into the cup")).toBeVisible();
+  await expect(page.getByRole("list", { name: "In the pitcher" })).toBeVisible();
   await look("09 lifted");
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Steaming");
@@ -105,8 +108,39 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   machine.service.tapGroupHead("steam");
   await tablet.reachText("On time");
   await look("11 on time");
+  await tablet.reachText("Fill the cup");
+  await look("11a purging");
   await tablet.reachText("Another Flat White");
+  await expect(page.getByText("Fill the cup. The rest is leftover")).toBeVisible();
   await look("12 summary");
+});
+
+test("what becomes of the milk, for each drink", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  const { scale } = decaid;
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Cappuccino");
+  await brew(tablet, decaid);
+  const layers = page.getByRole("list", { name: "In the pitcher" }).getByRole("listitem");
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await expect(layers).toHaveText(["Foam", "Milk", "Leftover"]);
+  await look("1 cappuccino");
+  await tablet.press("Light");
+  await look("2 cappuccino, light");
+  await choose(page, "Latte");
+  await expect(layers).toHaveText(["Foam", "Milk"]);
+  await look("3 latte, light");
+  scale.service.state.load = grams(PITCHER);
+  await tablet.pass(2);
+  await page.getByRole("button", { name: "Yes, zero it" }).tap();
+  await tablet.pass(1);
+  scale.service.state.load = grams(PITCHER + 280);
+  await tablet.pass(2);
+  await expect(layers).toHaveText(["Foam", "Milk", "Leftover"]);
+  await look("4 too much, light");
 });
 
 test("the cup is put back before the milk, and the scale is still right", async ({ page, tablet }, info) => {

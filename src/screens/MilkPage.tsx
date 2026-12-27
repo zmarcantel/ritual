@@ -13,8 +13,8 @@ import { Switch } from "../components/Switch.tsx";
 import { TimerRing } from "../components/TimerRing.tsx";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
-import { NEAR, type MilkStep } from "../drink/milk.ts";
-import { DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
+import { NEAR } from "../drink/milk.ts";
+import { DRINKS, MILK_AMOUNTS, steamedFor } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { LEAST_MILKS, STEAM_TIMES } from "../kitchen/steaming.ts";
 import { isShotThere } from "../drink/weighing.ts";
@@ -27,12 +27,14 @@ import { Frame } from "./Frame.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import styles from "./MilkPage.module.css";
 import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
-import { Steaming, TIMER } from "./Steaming.tsx";
+import { BesideTimer, Steaming, TIMER } from "./Steaming.tsx";
 import { isTakenOff, RingZero } from "./RingZero.tsx";
 import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { secondsOf } from "./words.ts";
-import { grams } from "../kitchen/units.ts";
+import { grams, volumeOfWeight } from "../kitchen/units.ts";
+import { writtenBeside } from "../kitchen/volume.ts";
+import { Pitcher } from "../components/Pitcher.tsx";
 
 export function MilkPage() {
   const drink = useDrink();
@@ -64,14 +66,25 @@ export function MilkSteaming(props: { readonly run: Run; readonly top?: Paramete
       target={drink.milk.time}
       end={drink.milk.end}
       what={`${drink.milk.milk.name} Milk`}
-      then={pourSome(drink.milk)}
+      then="Fill the cup"
+      beside={(isSteamed) => <MilkPitcher isSteamed={isSteamed} />}
     />
   );
 }
 
-/** The cup is right there then, and the numbers of the scale aren't. To the nearest 5g, because nobody pours closer than that. */
-const pourSome = ({ pours }: MilkStep) =>
-  pours === undefined ? undefined : `Pour about ${Math.round(pours / 5) * 5}g into the cup`;
+/** What becomes of this drink's milk. */
+function MilkPitcher(props: { readonly isSteamed?: boolean }) {
+  const drink = useDrink();
+  return (
+    <Pitcher
+      width={144}
+      steamed={drink.milk.inPitcher}
+      inDrink={drink.milk.inDrink}
+      growsTo={DRINKS[drink.kind].growsTo}
+      isSteamed={props.isSteamed}
+    />
+  );
+}
 
 const SkipMilk = () => {
   const drink = useDrink();
@@ -88,12 +101,21 @@ const WhichMilk = () => (
 function Rows(props: { readonly onSettings: () => void }) {
   const { steamOptions } = useKitchen();
   return (
-    <Frame tone="steam" top={<DrinkSteps />} next={<WhatsNext what="steam" />} skip={<SkipMilk />}>
-      <div class={styles.rows}>
-        <Show when={steamOptions.now.weighsMilk}>
-          <HowMuch />
-        </Show>
-        <HowLong onSettings={() => props.onSettings()} />
+    <Frame
+      tone="steam"
+      top={<DrinkSteps />}
+      before={<Pill onPress={() => props.onSettings()}>Steam settings</Pill>}
+      next={<WhatsNext what="steam" />}
+      skip={<SkipMilk />}
+    >
+      <div class={styles.plan}>
+        <div class={styles.rows}>
+          <Show when={steamOptions.now.weighsMilk}>
+            <HowMuch />
+          </Show>
+          <HowLong />
+        </div>
+        <MilkPitcher />
       </div>
     </Frame>
   );
@@ -167,6 +189,21 @@ function HowMuch() {
         <h1>
           <span role="status">{zero.problem() ?? heading()}</span>
         </h1>
+        <div class={styles.side}>
+          <Either>
+            <Match when={!readings()}>
+              <Show when={lostScale()}>{(scale) => <Reconnect scale={scale()} />}</Show>
+            </Match>
+            <Match when={step.weighing.type === "pouring"}>
+              <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
+                Zero again
+              </Pill>
+            </Match>
+            <Match when={step.weighing.type === "weighed"}>
+              <Pill onPress={() => step.weighAgain()}>Weigh again</Pill>
+            </Match>
+          </Either>
+        </div>
         <div class={styles.controls}>
           <Stepper
             label="Milk in the drink"
@@ -174,7 +211,7 @@ function HowMuch() {
             unit="g"
             range={MILK_AMOUNTS}
             showsValue
-            note="in the drink"
+            note="for the drink"
             onChange={(value) => step.changeInDrink(grams(value))}
           />
           <Show when={step.weighing.type === "pitcher" && readings()} fallback={<WhichMilk />}>
@@ -184,27 +221,24 @@ function HowMuch() {
           </Show>
         </div>
         <div class={styles.which}>
-          <Show when={step.isTooLittle} fallback={step.target > step.inDrink && `${step.target}g to steam`}>
+          <Show when={step.isTooLittle} fallback={<ToSteam />}>
             <TooLittle />
           </Show>
         </div>
       </div>
-      <div class={styles.side}>
-        <Either>
-          <Match when={!readings()}>
-            <Show when={lostScale()}>{(scale) => <Reconnect scale={scale()} />}</Show>
-          </Match>
-          <Match when={step.weighing.type === "pouring"}>
-            <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
-              Zero again
-            </Pill>
-          </Match>
-          <Match when={step.weighing.type === "weighed"}>
-            <Pill onPress={() => step.weighAgain()}>Weigh again</Pill>
-          </Match>
-        </Either>
-      </div>
     </section>
+  );
+}
+
+/** A scale has grams, and a pitcher has lines for ml or ounces. With both, people notice that they aren't the same. */
+function ToSteam() {
+  const { preferences } = useKitchen();
+  const step = useDrink().milk;
+  const volume = () => writtenBeside(volumeOfWeight(step.inPitcher, step.milk.density), preferences.now.volumeUnit);
+  return (
+    <>
+      {Math.round(step.inPitcher)}g = {volume()} to steam
+    </>
   );
 }
 
@@ -227,7 +261,7 @@ function Reconnect(props: { readonly scale: Device }) {
   );
 }
 
-function HowLong(props: { readonly onSettings: () => void }) {
+function HowLong() {
   const station = useStation();
   const drink = useDrink();
   const { steamOptions } = useKitchen();
@@ -290,9 +324,6 @@ function HowLong(props: { readonly onSettings: () => void }) {
           </Either>
         </div>
       </div>
-      <div class={styles.side}>
-        <Pill onPress={() => props.onSettings()}>Steam settings</Pill>
-      </div>
     </section>
   );
 }
@@ -352,7 +383,7 @@ function Lifted() {
   const step = drink.milk;
   return (
     <Frame tone="steam" top={<DrinkSteps />} next={<WhatsNext what="steam" />} skip={<SkipMilk />}>
-      <div class={styles.lifted}>
+      <BesideTimer beside={<MilkPitcher />}>
         <Stepper
           label="Time"
           value={step.time}
@@ -384,12 +415,12 @@ function Lifted() {
             </p>
           </Show>
           <p>
-            <Show when={step.isTooLittle} fallback={<b>{pourSome(step)}</b>}>
+            <Show when={step.isTooLittle}>
               <TooLittle />
             </Show>
           </p>
         </div>
-      </div>
+      </BesideTimer>
     </Frame>
   );
 }
@@ -449,11 +480,36 @@ function Settings(props: { readonly onDone: () => void }) {
         </Setting>
       </SettingsRow>
       <div class={styles.note}>
-        <Show when={step.isCalibrationOff} fallback={<MakeItTheLeast />}>
+        <Show
+          when={step.isCalibrationOff}
+          fallback={
+            <>
+              <LeftOver />
+              <MakeItTheLeast />
+            </>
+          }
+        >
           <CalibrationOff />
         </Show>
       </div>
     </SteamSettings>
+  );
+}
+
+/** What a higher minimum costs. Of the plan, because what was poured this time is only this time. */
+function LeftOver() {
+  const drink = useDrink();
+  const { drinks } = useKitchen();
+  const amount = () => {
+    const settings = drinks.now.of[drink.kind];
+    return Math.round(steamedFor(settings, drink.milk.least) - settings.milk);
+  };
+  return (
+    <Show when={amount() > 0}>
+      <span>
+        About {amount()}g is left over from each {DRINKS[drink.kind].name}
+      </span>
+    </Show>
   );
 }
 

@@ -33,10 +33,18 @@
   padding-top: 16px;
 }
 
+.before,
 .skip {
   position: absolute;
-  right: 0;
   bottom: 14px;
+}
+
+.before {
+  left: 0;
+}
+
+.skip {
+  right: 0;
 }
 
 /* Then the shell has Stop below this page. */

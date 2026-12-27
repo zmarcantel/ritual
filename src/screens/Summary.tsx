@@ -121,6 +121,7 @@ function About(props: Props) {
               </Show>
             </Show>
           </div>
+          <FillTheCup />
           <Show when={station.guard.isScaleFlaky}>
             <p class={styles.flaky}>The scale fell silent. Weak battery?</p>
           </Show>
@@ -169,6 +170,17 @@ function AddedStats() {
   );
 }
 
+/** This page comes as soon as the wand is clean, and by then hardly anybody has poured. */
+function FillTheCup() {
+  const drink = useDrink();
+  const hasMilk = () => DRINKS[drink.kind].adds === "milk" && drink.added > 0;
+  return (
+    <Show when={hasMilk() && drink.milk.leftover > 0}>
+      <p class={styles.advice}>Fill the cup. The rest is leftover</p>
+    </Show>
+  );
+}
+
 /** Only when milk was just steamed, because that's when somebody knows. */
 function useHabit(): () => StopHabit | undefined {
   const drink = useDrink();
@@ -186,6 +198,7 @@ function Chocolate() {
           <Stat label="Chocolate" number={settledNumber(chocolateFor(drinks.now))} unit="g" note="" />
           <AddedStats />
         </div>
+        <FillTheCup />
       </section>
       <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
     </>
