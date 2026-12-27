@@ -25,6 +25,10 @@ hint, not as a promise.
 - On @zach's Acaia Lunar, we know whether the level changes while it stays connected. If it doesn't, that's reported to
   Decaid, and the screen doesn't suggest that it's up to date.
 
+## Notes
+
+The design is agreed (@zach): the reading turns yellow at 20% or less, and the panel under the top bar has the percentage. See "When something needs attention" and "Machine and devices" in guide/src/routes/design/shell.mdx.
+
 ## Links
 
 - Requires: [R0002A: Layout shell](R0002A-2v-layout-shell.md)

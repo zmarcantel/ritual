@@ -103,6 +103,9 @@ export const screens = {
   },
   "bar-heating": { go: (d) => d.tap("sim:heat"), crop: "header" },
   "bar-low": { go: (d) => d.tap("sim:low"), crop: "header" },
+  "bar-empty": { go: (d) => d.tap("sim:dry"), crop: "header" },
+  "bar-low-both": { go: (d) => d.tap("tab:steam", "sim:low", "sim:flat"), crop: "header" },
+  "bar-heating-both": { go: (d) => d.tap("sim:heat", "sim:low", "sim:flat"), crop: "header" },
   "bar-lost": { go: (d) => d.tap("sim:lost"), crop: "header" },
   "bar-timer": {
     go: async (d) => {
@@ -117,7 +120,7 @@ export const screens = {
       await d.tap("tab:water", "tap:water");
       await d.until('[data-a="steeped:0"]');
       await d.tap("tab:home");
-      await d.until("text=Green tea is ready");
+      await d.until("text=Tea ready");
     },
     crop: "header",
   },
@@ -142,6 +145,13 @@ export const screens = {
   },
   "details-battery": { go: (d) => d.tap("sim:flat", "info"), marks: { "low battery": ".dev .lvl" } },
   "details-no-scale": { go: (d) => d.tap("sim:lost", "info"), marks: { scale: ".dev:nth-child(2)" } },
+  "details-not-found": {
+    go: async (d) => {
+      await d.tap("sim:lost", "sim:off", "info", "found");
+      await d.until("text=Not found");
+    },
+    marks: { scale: ".dev:nth-child(2)" },
+  },
   "bar-guiding": { go: (d) => d.tap("guide"), crop: "header" },
 
   // --- Setup
@@ -267,7 +277,7 @@ export const screens = {
     },
   },
   "sheet-milk-add": {
-    go: (d) => d.tap("milks", "additem", "called:Barista oat", "like:2"),
+    go: (d) => d.tap("milks", "additem", "called:Barista Oat", "like:2"),
     marks: { "common names": ".sheet .chips", "start from": ".sheet .menu", temperature: ".sheet .pm" },
   },
   "sheet-grinder": { go: (d) => d.tap("grinders") },

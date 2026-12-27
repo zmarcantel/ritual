@@ -87,7 +87,7 @@ export default defineConfig({
               title: "Design: the other tabs",
               items: [
                 { title: "Brew and Steam", link: "/design/machine-tabs" },
-                { title: "Hot water", link: "/design/hot-water" },
+                { title: "Hot Water", link: "/design/hot-water" },
                 { title: "Clean", link: "/design/clean" },
                 { title: "Coffee", link: "/design/coffee" },
               ],
