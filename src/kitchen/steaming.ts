@@ -1,0 +1,51 @@
+// How long to steam, and when it stops. The guide's page on how it behaves has the rules.
+
+import { within, type Range } from "../components/range.ts";
+
+export const STEAM_TIMES: Range = { min: 5, max: 90, step: 1 };
+export const EXTRA_TIMES: Range = { min: 0, max: 20, step: 1 };
+export const STEAM_FLOWS: Range = { min: 0.4, max: 2.5, step: 0.1 };
+/** Below 135°, Decaid turns steam off without saying so. */
+export const STEAM_TEMPERATURES: Range = { min: 135, max: 170, step: 1 };
+
+/** The machine takes no more, because it's one byte. */
+const LONGEST = 255;
+
+export interface SteamOptions {
+  /** The extra time, as a part of the time. */
+  readonly extraPart: number;
+  /** If not, somebody stops it, and the machine only does after far too long. */
+  readonly stopsItself: boolean;
+  /** Whether the milk is weighed, and the time follows what's really in the pitcher. */
+  readonly weighsMilk: boolean;
+  readonly fitsTime: boolean;
+}
+export const STEAM_OPTIONS: SteamOptions = { extraPart: 1 / 6, stopsItself: true, weighsMilk: true, fitsTime: true };
+
+export const extraTime = (seconds: number, { extraPart }: SteamOptions): number =>
+  within(EXTRA_TIMES, seconds * extraPart);
+
+/** After how long the machine stops. */
+export function stopsAt(seconds: number, options: SteamOptions): number {
+  const end = options.stopsItself ? seconds + extraTime(seconds, options) : Math.max(120, seconds * 3);
+  return Math.min(LONGEST, end);
+}
+
+/** How steaming is going, which is what color its timer has. */
+export type Timing =
+  | { readonly type: "soon" }
+  /** Close enough to get ready to stop. */
+  | { readonly type: "nearly"; readonly left: number }
+  | { readonly type: "onTime" }
+  | { readonly type: "over"; readonly by: number; readonly isTooLong: boolean };
+
+const ON_TIME = 0.5;
+const NEARLY = 5;
+
+export function timingOf(seconds: number, target: number, end: number): Timing {
+  const over = seconds - target;
+  if (Math.abs(over) <= ON_TIME) return { type: "onTime" };
+  // Whole seconds, as the timer counts them, so that the two add up. Red for the second half of the extra time.
+  if (over > 0) return { type: "over", by: Math.max(1, Math.floor(over)), isTooLong: over > (end - target) / 2 };
+  return -over <= NEARLY ? { type: "nearly", left: Math.ceil(-over) } : { type: "soon" };
+}

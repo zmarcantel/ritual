@@ -46,6 +46,7 @@ export default defineConfig({
                 { title: "How Solid works", link: "/solid" },
                 { title: "The Station", link: "/station" },
                 { title: "Making a drink", link: "/drink" },
+                { title: "The kitchen", link: "/kitchen" },
               ],
             },
             {

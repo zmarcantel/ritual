@@ -11,6 +11,8 @@ export interface Setting {
   readonly unit: Unit;
   readonly range: Range;
   readonly onChange: (value: number) => void;
+  /** How it's written, if that isn't simply the number: "2:00". */
+  readonly write?: ((value: number) => string) | undefined;
   /** What it was, if it's been changed. */
   readonly was?: number | undefined;
 }
@@ -46,7 +48,7 @@ export function Stepper(props: Props) {
 }
 
 function Between(props: Props) {
-  const text = (value: number) => written({ value, unit: props.unit });
+  const text = (value: number) => props.write?.(value) ?? written({ value, unit: props.unit });
   return (
     <span class={styles.between}>
       <Switch>

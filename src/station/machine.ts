@@ -16,13 +16,18 @@ import {
   toProfile,
   toRecipe,
   toReadings,
+  toSettings,
   toShotSettings,
   toWater,
   workflowIn,
+  type FlushSettings,
+  type HotWaterSettings,
+  type MachineSettings,
   type Profile,
   type Readings,
   type Recipe,
   type ShotSettings,
+  type SteamSettings,
   type Water,
   type Workflow,
 } from "./machine-messages.ts";
@@ -64,6 +69,10 @@ export interface Machine {
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
   readonly recipe: Recipe | undefined;
+  /** How it makes steam and hot water, and flushes. `undefined` until Decaid has said. */
+  readonly settings: MachineSettings | undefined;
+  /** What isn't in it stays as it is. */
+  changeSettings(change: SettingsChange): Promise<CommandResult>;
   /** Changes some of the recipe, for every shot from now on. The temperature moves all of the profile's steps by as much. */
   changeRecipe(change: RecipeChange): Promise<CommandResult>;
   /** `atGroupHead` unless we're told otherwise, because a Start button that does nothing is worse than none. */
@@ -76,6 +85,14 @@ export interface Machine {
 
 /** What isn't in it stays as it is. */
 export type RecipeChange = { readonly [Name in keyof Recipe]?: NonNullable<Recipe[Name]> };
+
+export interface SettingsChange {
+  readonly steam?: Partial<SteamSettings>;
+  readonly hotWater?: Partial<HotWaterSettings>;
+  readonly flush?: Partial<FlushSettings>;
+}
+/** The machine's own count of hot water goes no further, and Decaid would silently ask for something else. */
+export const MOST_HOT_WATER_ML = 255;
 
 /** After this long without a message, the last one no longer counts. A first guess, to check on a real machine. */
 export const QUIET_AFTER_MS = 3_000;
@@ -97,6 +114,7 @@ interface Told {
   shotSettings?: ShotSettings;
   profile?: Profile;
   recipe?: Recipe;
+  settings?: MachineSettings;
 }
 
 /** What has to hear of everything that a machine does, as it comes. */
@@ -139,6 +157,8 @@ export function createMachine(
       remember("profile", profile);
     }
     remember("recipe", toRecipe(workflow));
+    const settings = toSettings(workflow);
+    if (settings) remember("settings", settings);
   }
 
   async function changeWorkflow(body: WorkflowPatch): Promise<CommandResult> {
@@ -225,8 +245,24 @@ export function createMachine(
     get recipe() {
       return told.recipe;
     },
+    get settings() {
+      return told.settings;
+    },
     get starting() {
       return starting();
+    },
+    changeSettings({ steam, hotWater, flush }) {
+      const { settings } = told;
+      // It wants all of what's about hot water, or about flushing.
+      if (!settings) return Promise.resolve({ type: "unreachable" });
+      const body: WorkflowPatch = {};
+      if (steam) body.steamSettings = timed({ ...settings.steam, ...steam });
+      if (flush) body.rinseData = timed({ ...settings.flush, ...flush });
+      if (hotWater) {
+        const all = { ...settings.hotWater, ...hotWater };
+        body.hotWaterData = { ...timed(all), volume: Math.min(MOST_HOT_WATER_ML, Math.round(all.volume)) };
+      }
+      return changeWorkflow(body);
     },
     changeRecipe({ dose, targetYield, grind, temperature }) {
       const context: WorkflowContextPatch = {};
@@ -250,6 +286,13 @@ export function createMachine(
     },
   };
 }
+
+/** Decaid only takes whole degrees and seconds. */
+const timed = ({ temperature, flow, seconds }: SteamSettings) => ({
+  targetTemperature: Math.round(temperature),
+  flow,
+  duration: Math.round(seconds),
+});
 
 /** All of its steps warmer or cooler, by what brings the first to `temperature`. */
 function atTemperature(profile: DecaidProfile, temperature: number): DecaidProfile {

@@ -14,7 +14,9 @@ import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
 import { createProfiles, type Profiles } from "./profiles.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
+import { createRuns, type Runs } from "./runs.ts";
 import { createShots, type Shots } from "./shots.ts";
+import { createStore as createKeptStore, type Store } from "./store.ts";
 import { textOf } from "./text-of.ts";
 
 /** The connection to Decaid itself, not to the machine. */
@@ -57,9 +59,13 @@ export interface Station {
   readonly sensors: readonly Sensor[];
   readonly grinder: Grinder;
   readonly shots: Shots;
+  /** Steam, hot water and flushes. */
+  readonly runs: Runs;
   readonly guard: Guard;
   /** Everything that an espresso can be brewed with. */
   readonly profiles: Profiles;
+  /** What Ritual itself remembers. */
+  readonly store: Store;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
   readonly safety: Safety;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
@@ -90,6 +96,7 @@ export function createStation(transport: Transport): Station {
     weight: () => scale.device?.readings?.weight,
     recipe: () => machine.device?.recipe,
   });
+  const runs = createRuns(() => scale.device?.readings?.weight);
   const [needsScale, setNeedsScale] = createSignal<boolean>();
   const guard = createGuard({
     isOn: () => needsScale() !== false,
@@ -105,6 +112,7 @@ export function createStation(transport: Transport): Station {
       onReadings(readings, at) {
         guard.onReadings(readings, at);
         shots.onReadings(readings, at);
+        runs.onReadings(readings, at);
       },
       onFollowing(state) {
         guard.onFollowing(state);
@@ -113,6 +121,7 @@ export function createStation(transport: Transport): Station {
       onGone() {
         guard.onGone();
         shots.onGone();
+        runs.onGone();
       },
     }),
   );
@@ -147,6 +156,7 @@ export function createStation(transport: Transport): Station {
     async (profile, targetYield) =>
       machine.current?.useProfile(profile, targetYield) ?? { type: "refused", reason: "There's no machine." },
   );
+  const store = createKeptStore(transport);
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -169,6 +179,7 @@ export function createStation(transport: Transport): Station {
       void sensors.ask();
       void grinderRecords.ask();
       void decaidQuestion.ask();
+      store.ask();
     } else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
     timer = setTimeout(() => void askAgain(), mode ? ASK_MODE_EVERY_MS : ASK_AGAIN_MS);
     return settings;
@@ -228,6 +239,7 @@ export function createStation(transport: Transport): Station {
     decaidQuestion.giveUp();
     profiles.forget();
     grinderRecords.forget();
+    store.forget();
   }
 
   const grinder: Grinder = {
@@ -290,9 +302,11 @@ export function createStation(transport: Transport): Station {
     },
     grinder,
     shots,
+    runs,
     guard,
     safety,
     profiles,
+    store,
     reconnect: reconnectTo,
     close() {
       document.removeEventListener("visibilitychange", onVisible);

@@ -37,6 +37,29 @@ export interface ShotSettings {
   readonly hotWater: { readonly temperature: number; readonly volume: number; readonly duration: number };
 }
 
+/** Temperatures are in °C, flows in ml/s and volumes in ml. */
+export interface SteamSettings {
+  /** Below 135°, Decaid turns steam off. */
+  readonly temperature: number;
+  readonly flow: number;
+  /** It stops after this many. */
+  readonly seconds: number;
+}
+export interface HotWaterSettings {
+  readonly temperature: number;
+  readonly flow: number;
+  /** It stops at this many, or after `seconds`. With a scale, Decaid takes it for grams. */
+  readonly volume: number;
+  readonly seconds: number;
+}
+export type FlushSettings = SteamSettings;
+/** How the machine makes everything that isn't an espresso, as Decaid keeps it. */
+export interface MachineSettings {
+  readonly steam: SteamSettings;
+  readonly hotWater: HotWaterSettings;
+  readonly flush: FlushSettings;
+}
+
 /** What the next espresso follows. */
 export interface Profile {
   readonly title: string;
@@ -110,10 +133,27 @@ export function toRecipe({ context, profile }: Workflow): Recipe {
   };
 }
 
+/** `undefined` if some of it is missing. */
+export function toSettings({ steamSettings, hotWaterData, rinseData }: Workflow): MachineSettings | undefined {
+  const steam = timed(steamSettings);
+  const flush = timed(rinseData);
+  const hotWater = { ...timed(hotWaterData), volume: numberOf(hotWaterData?.volume) };
+  const isWhole = areNumbers(steam) && areNumbers(flush) && areNumbers(hotWater);
+  return isWhole ? { steam, hotWater, flush } : undefined;
+}
+const timed = (raw: Partial<Record<"targetTemperature" | "flow" | "duration", unknown>> | undefined) => ({
+  temperature: numberOf(raw?.targetTemperature),
+  flow: numberOf(raw?.flow),
+  seconds: numberOf(raw?.duration),
+});
+
 /** What Decaid is to make next, as it sends it. Nothing in it is sure to be there. */
 export interface Workflow {
   readonly context?: Partial<Record<"targetDoseWeight" | "targetYield" | "grinderSetting", unknown>>;
   readonly profile?: Partial<Record<"title" | "steps" | "beverage_type", unknown>>;
+  readonly steamSettings?: Partial<Record<"targetTemperature" | "flow" | "duration", unknown>>;
+  readonly hotWaterData?: Partial<Record<"targetTemperature" | "flow" | "duration" | "volume", unknown>>;
+  readonly rinseData?: Partial<Record<"targetTemperature" | "flow" | "duration", unknown>>;
 }
 
 /** Decaid announces all sorts of things on the same channel. `undefined` if it's something else. */

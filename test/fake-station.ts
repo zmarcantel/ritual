@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import type { CommandResult } from "../src/station/command.ts";
 import type { DeviceId, ScaleId } from "../src/station/devices.ts";
 import type { Operation } from "../src/station/machine-state.ts";
-import type { RecipeChange, Starting } from "../src/station/machine.ts";
+import type { RecipeChange, SettingsChange, Starting } from "../src/station/machine.ts";
 import type { ProfileId } from "../src/station/profiles.ts";
 import type { Connection, Station } from "../src/station/station.ts";
 
@@ -56,11 +56,18 @@ const DEFAULTS = {
     },
     profile: { title: "A profile", isForDrinking: true, steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
     recipe: { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 },
+    settings: {
+      steam: { temperature: 150, flow: 0.8, seconds: 50 },
+      hotWater: { temperature: 75, flow: 10, volume: 50, seconds: 30 },
+      flush: { temperature: 90, flow: 6, seconds: 10 },
+    },
     starting: { type: "atGroupHead" },
   },
   scale: { id: "scale" as ScaleId, firmware: undefined, readings: { weight: 0, flow: 0, battery: undefined } },
   sensors: [],
   shots: { latest: undefined, previous: undefined },
+  runs: { latest: undefined },
+  store: { all: {} },
   guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
   safety: { isOn: true },
   profiles: { all: undefined },
@@ -81,6 +88,8 @@ function createCommands() {
     wake: command(),
     tare: command(),
     changeRecipe: command<[change: RecipeChange]>(),
+    changeSettings: command<[change: SettingsChange]>(),
+    keep: command<[name: string, value: object]>(),
     askProfiles: vi.fn<() => Promise<void>>(async () => {}),
     useProfile: command<[id: ProfileId]>(),
     switchToTracking: command(),
@@ -110,8 +119,10 @@ export function createFakeStation(change: Change = {}): FakeStation {
   // The real Station has new ones each time, and these are kept or passed on, so they must not change in place.
   const [shots, setShots] = createSignal(structuredClone(now.shots));
   const [profiles, setProfiles] = createSignal(structuredClone(now.profiles));
+  const [runs, setRuns] = createSignal(structuredClone(now.runs));
+  const [kept, setKept] = createSignal(structuredClone(now.store));
   const commands = createCommands();
-  const { changeRecipe, askProfiles, useProfile } = commands;
+  const { changeRecipe, changeSettings, keep, askProfiles, useProfile } = commands;
   const { start, stop, sleep, wake, tare, switchToTracking, turnSafety, reconnect } = commands;
 
   // The rules below are the real Station's too, so that a test can't show a screen what it would never get.
@@ -145,7 +156,11 @@ export function createFakeStation(change: Change = {}): FakeStation {
     get starting(): Starting {
       return data.now.machine?.starting.type === "fromScreen" ? { type: "fromScreen", start } : { type: "atGroupHead" };
     },
+    get settings() {
+      return data.now.machine?.settings;
+    },
     changeRecipe,
+    changeSettings,
     stop,
     sleep,
     wake,
@@ -175,6 +190,15 @@ export function createFakeStation(change: Change = {}): FakeStation {
     },
     get shots() {
       return shots();
+    },
+    get runs() {
+      return runs();
+    },
+    store: {
+      get all() {
+        return kept().all;
+      },
+      keep,
     },
     get guard() {
       return data.now.guard;
@@ -221,6 +245,8 @@ export function createFakeStation(change: Change = {}): FakeStation {
     change(change) {
       now = merge(now, change, DEFAULTS) as StationData;
       setShots(structuredClone(now.shots));
+      setRuns(structuredClone(now.runs));
+      setKept(structuredClone(now.store));
       setProfiles(structuredClone(now.profiles));
       setData((draft) => {
         reconcile({ now: structuredClone(now) }, "id")(draft);

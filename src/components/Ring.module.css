@@ -26,6 +26,7 @@
 
 .extra {
   stroke: var(--near);
+  opacity: 0.75;
 }
 
 .mark {

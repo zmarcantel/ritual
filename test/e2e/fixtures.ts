@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
 import type { MachineOptions } from "../mock/devices/machine.ts";
 import type { GatewayMode } from "../mock/devices/shots.ts";
 import { play, type ScenarioName } from "../mock/scenarios.ts";
@@ -124,3 +124,20 @@ export const test = base.extend<Fixtures>({
   },
 });
 export { expect };
+
+/** To look at, in the report. */
+export const attach = async (page: Page, info: TestInfo, name: string) => {
+  const path = info.outputPath(`${name}.png`);
+  await page.screenshot({ path });
+  await info.attach(name, { path });
+};
+
+/** What's cut off, or covers something else, on the page that's shown. */
+export const cutOff = (page: Page) =>
+  page.evaluate(() => {
+    const content = document.querySelector("main > div")!;
+    const isTooTall = content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1;
+    return isTooTall
+      ? [`${content.scrollWidth}x${content.scrollHeight} in ${content.clientWidth}x${content.clientHeight}`]
+      : [];
+  });

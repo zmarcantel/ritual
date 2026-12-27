@@ -1,12 +1,17 @@
 import { Errored, Match, Show, Switch } from "solid-js";
 import { ComingTab } from "./screens/ComingTab.tsx";
 import { BrewTab } from "./screens/BrewTab.tsx";
+import { CleanTab } from "./screens/CleanTab.tsx";
 import { Companion } from "./screens/Companion.tsx";
 import { DrinksTab } from "./screens/DrinksTab.tsx";
 import { Failed } from "./screens/Failed.tsx";
+import { SteamTab } from "./screens/SteamTab.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
 import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
+import { tellMachine } from "./drink/tell-machine.ts";
+import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
+import { stopsAt } from "./kitchen/steaming.ts";
 import { createDrink, DrinkContext } from "./drink/drink.ts";
 import { createFit } from "./shell/fit.ts";
 import { Shell } from "./shell/Shell.tsx";
@@ -29,6 +34,11 @@ function Screen() {
   const welcomed = createWelcomed();
   // Here, so that a drink survives losing the connection for a moment.
   const drink = createDrink(station);
+  const kitchen = createKitchen(station);
+  tellMachine(station, () => {
+    const { flow, temperature, seconds } = kitchen.steam.now;
+    return { steam: { flow, temperature, seconds: stopsAt(seconds, kitchen.steamOptions.now) } };
+  });
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
   const wrongMode = () => (station.connection.type === "wrongMode" ? station.connection : undefined);
@@ -52,7 +62,9 @@ function Screen() {
       <Match when={wrongMode()}>{(connection) => <WrongMode connection={connection()} />}</Match>
       <Match when={station.connection.type === "ready"}>
         <DrinkContext value={drink}>
-          <Ready />
+          <KitchenContext value={kitchen}>
+            <Ready />
+          </KitchenContext>
         </DrinkContext>
       </Match>
     </Switch>
@@ -77,6 +89,12 @@ function Ready() {
               </Match>
               <Match when={tab.value === "brew"}>
                 <BrewTab />
+              </Match>
+              <Match when={tab.value === "steam"}>
+                <SteamTab />
+              </Match>
+              <Match when={tab.value === "clean"}>
+                <CleanTab />
               </Match>
             </Switch>
           )}

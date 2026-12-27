@@ -1,0 +1,25 @@
+.timer {
+  flex: none;
+}
+
+.timer[data-going="right"] {
+  --tone: var(--good);
+
+  color: var(--good);
+}
+
+.timer[data-going="over"] {
+  --tone: var(--near);
+
+  color: var(--near);
+}
+
+.timer[data-going="tooFar"] {
+  --tone: var(--stop);
+
+  color: var(--stop);
+}
+
+.below {
+  color: var(--dim);
+}

@@ -121,6 +121,8 @@ Each of these is what `mock.add` returned: `service` is the service itself, and 
 | `MockScale`    | The scale under the cup. It weighs what the machine pours                                      |
 | `MockWorkflow` | What to make next: the profile, the target weight and so on. It passes them on to the machine  |
 | `MockShots`    | The part of Decaid that follows a shot                                                         |
+| `MockHotWater` | The part of Decaid that zeroes the scale for hot water, and stops it by weight                 |
+| `MockStore`    | What skins keep in Decaid, in `store.service.state.kept`                                       |
 
 **Who stops a shot at the target weight** depends on the machine. A Bengle does it itself. A DE1 can't, so Decaid does
 it, and that depends on its gateway mode, `settings.service.state.gatewayMode`:
@@ -139,6 +141,7 @@ Some things that may surprise you, all from Decaid's source:
 - **If the scale is lost during a shot**, that shot no longer stops at the weight, even if the scale comes back.
 - **The scale is gone while a DE1 sleeps**, and comes back a little over 3 seconds after it wakes up, because Decaid
   disconnects it. A shot that starts in between doesn't stop at its weight.
+- **More than 255ml of hot water starts again from 0**, because the machine gets one byte.
 - **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
 
 Both have a group head controller, as nearly all machines do. For an older one, use

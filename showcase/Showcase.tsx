@@ -22,6 +22,7 @@ import { Stepper } from "../src/components/Stepper.tsx";
 import { Steps } from "../src/components/Steps.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
+import { TimerRing } from "../src/components/TimerRing.tsx";
 import type { CommandResult } from "../src/station/command.ts";
 import type { ThemeSwitch } from "../src/theme/theme.ts";
 import { toned, type Tone } from "../src/theme/tone.ts";
@@ -144,6 +145,12 @@ function Rings() {
         <Ring size={190} part={1}>
           <Figure number="65" unit="°" size={51} />
         </Ring>
+      </Beside>
+      <Beside>
+        <TimerRing size={240} number="12" unit="s" below="of 25s" part={12 / 29} targetAt={25 / 29} />
+        <TimerRing size={240} number="25" unit="s" below="of 25s" part={25 / 29} targetAt={25 / 29} going="right" />
+        <TimerRing size={240} number="26" unit="s" below="of 25s" part={26 / 29} targetAt={25 / 29} going="over" />
+        <TimerRing size={240} number="28" unit="s" below="of 25s" part={28 / 29} targetAt={25 / 29} going="tooFar" />
       </Beside>
     </Shown>
   );

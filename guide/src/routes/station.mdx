@@ -326,6 +326,24 @@ that it can be tested without a page. Two things in it are on purpose:
   every line look as if it's changing.
 - Above 10 bar or 10ml/s, the whole scale gets taller. A line that's cut off at the top would look steady.
 
+## Steam, hot water and flushes
+
+`station.machine.settings` is what the next steam, hot water and flush will be, and `changeSettings` changes some of it. Three things about them
+aren't obvious, and all are from Decaid's source:
+
+- **The machine gets a hot water amount as one byte.** Above 255ml it starts again from 0, so 475ml would become 219ml. `changeSettings` never asks for more
+  than `MOST_HOT_WATER_ML`. A larger mug takes more than one pour.
+- **With a scale, Decaid stops hot water by weight**, and zeroes the scale when it begins.
+- **Steam below 135° is off**, and Decaid doesn't say so.
+
+`station.runs.latest` is the steam, hot water or flush that's running, or the last one. Its `number` tells two apart. The seconds count from when something really
+comes out, not from the tap. Espressos aren't in it, because Decaid has much more to say about [those](#shots).
+
+## What Ritual itself remembers
+
+`station.store` is Decaid's storage for skins, under the name `ritual`. It's read as a whole when there's a connection. Screens don't use it: they use
+[the kitchen](/kitchen), which knows what's in it.
+
 ## A shot that nothing would stop
 
 A DE1 doesn't know what's in the cup. Decaid stops it at the right weight, and sometimes Decaid can't. Then a shot runs on until its
@@ -490,6 +508,8 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `text-of.ts`               | A text from Decaid, or `undefined` if it's empty                                                                |
 | `question.ts`              | Asks for something that can change                                                                              |
 | `sensor-kind.ts`           | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
+| `runs.ts`                  | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
+| `store.ts`                 | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`              | Asks Decaid for the settings that Ritual goes by                                                                |
 | `guard.ts`                 | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |
 | `time-of.ts`               | When Decaid measured something                                                                                  |

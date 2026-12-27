@@ -1,0 +1,22 @@
+.steaming {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.words {
+  min-height: 30px;
+  color: var(--dim);
+  font-size: var(--text-choice);
+}
+
+.words b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.purging {
+  color: var(--dim);
+  font-size: var(--text-action);
+  font-weight: 600;
+}

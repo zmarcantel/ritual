@@ -77,6 +77,9 @@ test.for([
   press(before);
   station.change({ machine: { readings: { state: { type, phase: "preparing" } } } });
   expect(title()).toBe(after);
+  // You're back where you were, except after an espresso, because then there's more to do.
+  station.change({ machine: { readings: { state: { type: "ready" } } } });
+  expect(title()).toBe(type === "espresso" ? after : before);
 });
 
 test("cleaning runs as an espresso, but it isn't one", () => {

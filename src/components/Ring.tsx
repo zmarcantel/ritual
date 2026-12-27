@@ -10,6 +10,8 @@ interface Props extends ParentProps {
   readonly part: number;
   /** A second color after that, up to here, such as a steam timer's extra time. */
   readonly extraTo?: number | undefined;
+  /** Where that begins, if it isn't right after what's filled. */
+  readonly extraFrom?: number | undefined;
   /** A small mark across it, such as where the usual time is. */
   readonly markAt?: number | undefined;
 }
@@ -28,7 +30,12 @@ export function Ring(props: Props) {
         <circle class={styles.disc} cx={props.size / 2} cy={props.size / 2} r={props.size / 2 - RING_INSET - 12} />
         <path class={styles.track} d={arc(props.size, 0, 1)} />
         <Show when={props.extraTo !== undefined && props.extraTo > props.part ? props.extraTo : undefined}>
-          {(end) => <path class={styles.extra} d={arc(props.size, filled(), Math.min(1, end()))} />}
+          {(end) => (
+            <path
+              class={styles.extra}
+              d={arc(props.size, Math.max(filled(), props.extraFrom ?? 0), Math.min(1, end()))}
+            />
+          )}
         </Show>
         {/* A line without a length would still show its round ends. */}
         <Show when={filled() > 0}>

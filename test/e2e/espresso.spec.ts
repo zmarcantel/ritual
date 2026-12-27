@@ -1,25 +1,7 @@
 // Making an espresso, step by step, on each tablet.
 
-import type { Page, TestInfo } from "@playwright/test";
 import { grams } from "../mock/server/units.ts";
-import { expect, test } from "./fixtures.ts";
-
-/** To look at, in the report. */
-const attach = async (page: Page, info: TestInfo, name: string) => {
-  const path = info.outputPath(`${name}.png`);
-  await page.screenshot({ path });
-  await info.attach(name, { path });
-};
-
-/** What's cut off, or covers something else, on the page that's shown. */
-const cutOff = (page: Page) =>
-  page.evaluate(() => {
-    const content = document.querySelector("main > div")!;
-    const isTooTall = content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1;
-    return isTooTall
-      ? [`${content.scrollWidth}x${content.scrollHeight} in ${content.clientWidth}x${content.clientHeight}`]
-      : [];
-  });
+import { attach, cutOff, expect, test } from "./fixtures.ts";
 
 test("from the beans to the summary, and another one", async ({ page, tablet }, info) => {
   const { machine, scale, workflow, shots } = await tablet.open("normalShot");

@@ -66,7 +66,11 @@ export function Dial(props: Props) {
         extraTo={props.extra === undefined ? undefined : partOf(props.range, props.value + props.extra)}
         markAt={props.usual === undefined ? undefined : partOf(props.range, props.usual)}
       >
-        <Figure number={settledNumber(props.value)} unit={props.unit} size={numberSize(props.size, props.value)} />
+        <Figure
+          number={props.write?.(props.value) ?? settledNumber(props.value)}
+          unit={props.unit}
+          size={numberSize(props.size, props.value)}
+        />
       </Ring>
       <div
         class={styles.handle}
@@ -76,7 +80,7 @@ export function Dial(props: Props) {
         aria-valuemin={props.range.min}
         aria-valuemax={props.range.max}
         aria-valuenow={props.value}
-        aria-valuetext={written(props)}
+        aria-valuetext={props.write?.(props.value) ?? written(props)}
         style={{ left: `${handle().x}px`, top: `${handle().y}px` }}
         onPointerDown={(event) => {
           isHeld = true;

@@ -44,16 +44,26 @@ export function Shell(props: Props) {
     return state && isMaking(state) ? state.type : undefined;
   });
   const isRunning = () => running() !== undefined;
+  /** The tab that made way for what's running, and comes back after it. */
+  let cameFrom: TabName | undefined;
   // What's happening has the screen, whatever was on it.
   createEffect(
     () => running(),
     (what) => {
-      if (!what) return;
+      if (!what) {
+        // An espresso stays, because it isn't over when the water stops.
+        if (cameFrom !== undefined) setOpen(cameFrom);
+        cameFrom = undefined;
+        return;
+      }
       setIsPanelOpen(false);
       // Cleaning runs as an espresso.
       const isCleaning = untrack(() => what === "espresso" && station.machine?.profile?.isForDrinking === false);
       const tabs = isCleaning ? SHOWN_ON.flush : SHOWN_ON[what];
-      setOpen((now) => (tabs.includes(now) ? now : tabs[0]));
+      const before = untrack(open);
+      if (tabs.includes(before)) return;
+      if (what !== "espresso") cameFrom = before;
+      setOpen(tabs[0]);
     },
   );
 

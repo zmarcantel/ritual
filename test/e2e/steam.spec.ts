@@ -1,0 +1,53 @@
+// Steam and a flush, on their own tabs.
+
+import { attach, cutOff, expect, test } from "./fixtures.ts";
+
+test("steam, from the dials to the end", async ({ page, tablet }, info) => {
+  const { machine, workflow } = await tablet.open("normalShot");
+  await page.getByRole("button", { name: "Steam" }).tap();
+  await tablet.reachText("Extra time");
+  await attach(page, info, "steam");
+  expect(await cutOff(page)).toEqual([]);
+
+  // A second more, and the machine hears of it, with the extra time.
+  const answer = page.waitForResponse(/workflow$/);
+  await page.getByRole("button", { name: "More time" }).tap();
+  await page.clock.runFor(1_000);
+  await answer;
+  expect(workflow.service.state.current.steamSettings).toMatchObject({
+    duration: 30,
+    flow: 0.8,
+    targetTemperature: 150,
+  });
+
+  machine.service.tapGroupHead("steam");
+  await tablet.reachStatus("Steaming");
+  await tablet.reachText("of 26s");
+  await tablet.reach(() => page.getByText(/^11s$/).isVisible());
+  await attach(page, info, "steaming");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.reachText("4s to go");
+  await tablet.reachText("On time");
+  await attach(page, info, "on time");
+  await tablet.reachText("2s over");
+  await attach(page, info, "over");
+  await tablet.reachText("Purging the wand");
+  await attach(page, info, "purging");
+  await tablet.reachStatus("Ready");
+  await tablet.reachText("Extra time");
+});
+
+test("a flush from another tab, which comes back", async ({ page, tablet }, info) => {
+  const { machine } = await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  machine.service.tapGroupHead("flush");
+  await tablet.reachStatus("Flushing");
+  await tablet.reachText("of 10s");
+  await tablet.reach(() => page.getByText(/^4s$/).isVisible());
+  await attach(page, info, "flushing");
+  await tablet.reachStatus("Ready");
+  await page.getByRole("button", { name: "Clean" }).tap();
+  await tablet.reachText("Flow");
+  await attach(page, info, "flush");
+  expect(await cutOff(page)).toEqual([]);
+});

@@ -22,6 +22,8 @@ test("follows a recorded shot from start to end", async () => {
   const transport = createTransport({ http: `http://${mock.host}`, ws: `ws://${mock.host}` });
   const station = createStation(transport);
   await until(() => station.connection.type === "ready");
+  // Otherwise the recording begins while Ritual is still asking, and it misses the first moments.
+  await until(() => station.store.all !== undefined);
 
   const isAt = (type: string, phase?: string) => () => {
     const state = station.machine?.readings?.state;

@@ -82,7 +82,8 @@ export class MockWorkflow implements Service<R, C> {
       targetSteamTemp: steamSettings.targetTemperature < LEAST_STEAM_TEMPERATURE ? 0 : steamSettings.targetTemperature,
       targetSteamDuration: steamSettings.duration,
       targetHotWaterTemp: hotWaterData.targetTemperature,
-      targetHotWaterVolume: hotWaterData.volume,
+      // Decaid writes it to the machine as one byte, without a word about what doesn't fit.
+      targetHotWaterVolume: hotWaterData.volume % 256,
       targetHotWaterDuration: hotWaterData.duration,
     };
     state.steamFlow = mlPerSecond(steamSettings.flow);

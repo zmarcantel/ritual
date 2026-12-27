@@ -2,7 +2,8 @@ import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
 import type { CommandResult } from "../station/command.ts";
-import { createRecipe, SEND_AFTER_MS, type RecipeEditor } from "./recipe.ts";
+import { SEND_AFTER_MS } from "./draft.ts";
+import { createRecipe, type RecipeEditor } from "./recipe.ts";
 
 let station: FakeStation;
 let recipe: RecipeEditor;

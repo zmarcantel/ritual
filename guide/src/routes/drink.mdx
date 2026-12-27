@@ -42,7 +42,8 @@ Screens get it with `useDrink()`.
 
 ## Changing the recipe
 
-Decaid keeps the recipe, and other skins can change it too. `createRecipe` puts what's being changed on top of it:
+Decaid keeps the recipe, and other skins can change it too. `createRecipe` puts what's being changed on top of it, with a `createDraft` from `draft.ts`. The Clean
+tab does the same with the flush:
 
 1. A value changes on screen **at once**. A dial that waits for the network feels broken.
 2. Decaid gets it 300 ms after the last touch. Holding + goes through many values, and only the last one matters.
@@ -69,6 +70,12 @@ does. See `atTemperature` in `src/station/machine.ts`.
 - **Used lately** is remembered on the tablet, in `recent-profiles.ts`. Decaid doesn't keep it.
 
 The curve in the preview is worked out from the steps by `profile-curve.ts`. It's what the profile asks for, not what a shot looks like.
+
+## Telling the machine what's next
+
+Nobody presses anything on the tablet before they tap the group head. So the machine has to know **beforehand** what that tap should make: `tellMachine` keeps it set
+to that. It works out what's wanted in `App.tsx`, and tells the machine when that changes, once it isn't running. It doesn't argue: if another skin changes the machine,
+that stays until something changes in Ritual.
 
 ## What's in the way
 

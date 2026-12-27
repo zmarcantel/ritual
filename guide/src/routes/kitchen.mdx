@@ -1,0 +1,50 @@
+---
+title: The kitchen
+---
+
+# The kitchen
+
+What Ritual itself has to remember, because Decaid has no place for it. Decaid knows recipes, coffees and grinders. It doesn't know how long you steam.
+
+`src/kitchen/` has what there is and the rules that go with it, and no screens. It's made once in `App.tsx`, and screens get it with `useKitchen()`.
+
+| In `useKitchen()` | What it is                                                                   |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `steam`           | Time, flow and temperature for steam that's for no drink in particular       |
+| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk |
+
+Each is a `Kept`:
+
+```ts
+const { steam } = useKitchen();
+steam.now.seconds;
+steam.change((now) => ({ ...now, seconds: 30 }));
+```
+
+`change` takes a function, and not a new value, so that two changes in a row can't undo each other.
+
+## Where it's kept
+
+In [Decaid's storage for skins](/station#what-ritual-itself-remembers), and not in the browser. So every tablet has the same milks, and they're in Decaid's backups.
+
+- **There's always a value.** Until Decaid has answered, it's the one Ritual comes with. Screens don't have to wait.
+- **A change that's made before Decaid has answered** is made again to what Decaid had. Otherwise a quick tap at the start would replace everything with the defaults.
+- **It's kept half a second after the last change**, because a dial goes through many.
+- **What couldn't be kept stays on screen**, and is kept once Decaid is back.
+
+:::warning[Two tablets at once]
+Decaid doesn't say when something in its storage changes. So another tablet's change is only seen after a restart, and if both change the same thing, the last one wins.
+:::
+
+## Changing what's in it
+
+People will have what an older Ritual kept. So nothing there is trusted: `createKept` gets a function that makes something whole of it, whatever it is.
+
+- **A new value** in something flat needs nothing. `readFlat` takes the default for what's missing, or isn't the same sort of thing.
+- **For a list**, `readList` leaves out what can't be read.
+- **If it means something else now, give it another name.** An old number read in a new way is worse than none.
+
+## Steam
+
+The rules for how long are in `steaming.ts`, without anything of Solid, so they can be tested as plain functions. [How it behaves](/design/behavior) has the
+reasons.

@@ -1,18 +1,14 @@
 import { createMemo, createSignal } from "solid-js";
-import { describeResult } from "../components/command.ts";
 import { within, type Range } from "../components/range.ts";
-import type { CommandResult } from "../station/command.ts";
 import type { RecipeChange } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
+import { createDraft } from "./draft.ts";
 
 export const DOSES: Range = { min: 7, max: 25, step: 0.1 };
 export const YIELDS: Range = { min: 15, max: 120, step: 1 };
 export const TEMPERATURES: Range = { min: 80, max: 98, step: 0.5 };
 /** Some grinders count in tenths, and others in hundreds of clicks. */
 export const GRINDS: Range = { min: 0, max: 999, step: 0.1 };
-
-/** Changing a value goes through many others on the way. Decaid gets the one that's still there after this long. */
-export const SEND_AFTER_MS = 300;
 
 export type RecipeField = keyof RecipeChange;
 
@@ -45,17 +41,14 @@ export interface RecipeEditor extends Making {
 
 /** The recipe in Decaid, with what's being changed on top of it, so that a dial doesn't wait for an answer. */
 export function createRecipe(station: Station): RecipeEditor {
-  // Solid applies a change a moment later, so what the code decides by is in variables of its own.
-  let draft: RecipeChange = {};
+  const draft = createDraft<RecipeChange>(
+    async (changes) => (await station.machine?.changeRecipe(changes)) ?? { type: "unreachable" },
+  );
   let before: RecipeChange = {};
   /** Kept as it was, or rounding the yield to whole grams would slowly change it. */
   let ratio: number | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let isSending = false;
-  const [shown, setShown] = createSignal<RecipeChange>({});
   const [changedFrom, setChangedFrom] = createSignal<RecipeChange>({});
-  const [problem, setProblem] = createSignal<string>();
-  const now = createMemo(() => combine(shown()));
+  const now = createMemo(() => combine(draft.shown));
 
   function combine(changes: RecipeChange): Making {
     const known = station.machine?.recipe;
@@ -67,13 +60,8 @@ export function createRecipe(station: Station): RecipeEditor {
     };
   }
 
-  function showDraft(next: RecipeChange): void {
-    draft = next;
-    setShown(next);
-  }
-
   function change(wanted: RecipeChange): void {
-    const old = combine(draft);
+    const old = combine(draft.latest);
     let next = wanted;
     if (wanted.targetYield !== undefined) ratio = undefined;
     else if (wanted.dose !== undefined) {
@@ -82,30 +70,7 @@ export function createRecipe(station: Station): RecipeEditor {
     }
     before = { ...defined(old, Object.keys(next) as RecipeField[]), ...before };
     setChangedFrom(before);
-    showDraft({ ...draft, ...next });
-    setProblem(undefined);
-    sendSoon();
-  }
-
-  function sendSoon(): void {
-    clearTimeout(timer);
-    timer = setTimeout(() => void send(), SEND_AFTER_MS);
-  }
-
-  async function send(): Promise<void> {
-    // One at a time, so that an older one can't come last.
-    if (isSending) return;
-    isSending = true;
-    const sent = draft;
-    const result: CommandResult = (await station.machine?.changeRecipe(sent)) ?? { type: "unreachable" };
-    isSending = false;
-    if (result.type !== "done") {
-      setProblem(describeResult(result));
-      return showDraft({});
-    }
-    const isNew = ([field, value]: [string, unknown]) => sent[field as RecipeField] !== value;
-    showDraft(Object.fromEntries(Object.entries(draft).filter(isNew)));
-    if (Object.keys(draft).length > 0) sendSoon();
+    draft.change(next);
   }
 
   return {
@@ -138,7 +103,7 @@ export function createRecipe(station: Station): RecipeEditor {
       setChangedFrom(before);
     },
     get problem() {
-      return problem();
+      return draft.problem;
     },
   };
 }
