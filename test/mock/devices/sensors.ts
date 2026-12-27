@@ -50,7 +50,12 @@ export class MilkProbe {
 
 /** The sensors that Decaid has found, by the ids it gives them. */
 export class MockSensors implements Service<R, C> {
-  readonly state = { baskets: new Map<string, Basket>(), milkProbes: new Map<string, MilkProbe>() };
+  readonly state = {
+    baskets: new Map<string, Basket>(),
+    milkProbes: new Map<string, MilkProbe>(),
+    /** Baskets that Decaid sees, but isn't connected to. */
+    seen: new Map<string, Basket>(),
+  };
   /** Decaid sends a new listener the last reading again, however old it is. */
   readonly #lastReadings = new Map<string, SensorSnapshot>();
   readonly #clock: VirtualClock;

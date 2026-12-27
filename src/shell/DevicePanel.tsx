@@ -1,9 +1,12 @@
 import { For, Show, type ParentProps } from "solid-js";
 import { Battery } from "../components/Battery.tsx";
+import { createCommand, describeResult } from "../components/command.ts";
 import { Contained } from "../components/Contained.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { createOverlay } from "../components/overlay.ts";
+import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
+import { version } from "../public/skin-manifest.json";
 import { useStation } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
 import styles from "./DevicePanel.module.css";
@@ -22,68 +25,168 @@ const ORDER: readonly DeviceType[] = ["machine", "scale", "sensor", "grinder", "
 /** Everything about the machine and what's connected, below the top bar. */
 export function DevicePanel(props: { readonly onClose: () => void }) {
   const station = useStation();
-  const overlay = createOverlay(() => props.onClose());
+  const { ref, ...overlay } = createOverlay(() => props.onClose());
+  let panel!: HTMLElement;
   const devices = () => ORDER.flatMap((type) => station.devices.filter((device) => device.type === type));
   return (
     <div class={styles.scrim} onClick={(event) => event.target === event.currentTarget && props.onClose()}>
-      <div class={styles.panel} role="dialog" aria-modal="true" aria-label="Machine and devices" {...overlay}>
+      <div
+        class={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Machine and devices"
+        ref={(element) => {
+          panel = element;
+          ref(element);
+        }}
+        {...overlay}
+      >
         <For each={devices()} keyed={(device) => device.id} fallback={<p class={styles.none}>No devices found.</p>}>
           {(device) => (
             <Contained what={device().name}>
-              <DeviceRow device={device()} />
+              <Show
+                when={device().state === "connected"}
+                // The button is about to go away, and the focus has to stay in the panel.
+                fallback={<GoneDevice device={device()} onReconnect={() => panel.focus()} />}
+              >
+                <ConnectedDevice device={device()} />
+              </Show>
             </Contained>
           )}
         </For>
+        <Versions />
       </div>
     </div>
   );
 }
 
-function DeviceRow(props: { readonly device: Device }) {
+function ConnectedDevice(props: { readonly device: Device }) {
   const station = useStation();
-  const isConnected = () => props.device.state === "connected";
-  /** A scale is needed, and so is a machine. A thermometer isn't. */
-  const isMissed = () => !isConnected() && (props.device.type === "machine" || props.device.type === "scale");
+  const machine = () => (props.device.type === "machine" ? station.machine : undefined);
+  const scale = () => (props.device.type === "scale" && props.device.isShotScale ? station.scale : undefined);
+  const about = () => {
+    const firmware = machine()?.info?.firmware ?? scale()?.firmware;
+    const serialNumber = machine()?.info?.serialNumber;
+    return [firmware && `Firmware ${firmware}`, serialNumber && `Serial number ${serialNumber}`].filter(Boolean);
+  };
   return (
     <div class={styles.device}>
+      <About device={props.device} name={machine()?.info?.model} state="connected">
+        <Show when={about().length > 0}>
+          <small>{about().join(". ")}</small>
+        </Show>
+        <Show when={advice()}>{(text) => <strong>{text()}</strong>}</Show>
+      </About>
+      <Show when={machine()}>
+        <MachineReadings />
+      </Show>
+      <Show when={scale()?.readings}>
+        {(readings) => (
+          <Show when={readings().battery !== undefined}>
+            <Battery percent={readings().battery ?? 0} isLow={isBatteryLow(readings().battery)} />
+          </Show>
+        )}
+      </Show>
+    </div>
+  );
+
+  function advice(): string | undefined {
+    if (machine()) {
+      if (troubleOf(station) === "tankEmpty") return "Fill the water tank.";
+      const target = station.machine?.readings?.targetGroupTemperature;
+      if (concernsOf(station).has("heating") && target) return `Heating to ${liveNumber(target, 0)}°.`;
+    }
+    if (scale() && concernsOf(station).has("battery")) return "Battery low. Charge it soon.";
+    return undefined;
+  }
+}
+
+/** One that Decaid lists, but isn't connected to. It's a new one each time, so an old "Not found" is never still there. */
+function GoneDevice(props: { readonly device: Device; readonly onReconnect: () => void }) {
+  const station = useStation();
+  /** A scale is needed, and so is a machine. A thermometer isn't. */
+  const isMissed = () => props.device.type === "machine" || props.device.type === "scale";
+  const battery = () => (props.device.type === "scale" ? station.lastBattery[props.device.id] : undefined);
+  const command = createCommand(
+    () => station.reconnect(props.device.id),
+    (result) => (result.type === "notFound" ? `Not found. ${whatToDo()} try again.` : describeResult(result)),
+  );
+  /** A scale with an empty battery can't be turned on. */
+  const whatToDo = () =>
+    isBatteryLow(battery())
+      ? "Charge it, then"
+      : props.device.type === "scale"
+        ? "Turn the scale on and"
+        : "Turn it on and";
+  const advice = () =>
+    command.isBusy()
+      ? undefined
+      : (command.problem() ?? (isBatteryLow(battery()) ? "Charge it, then reconnect." : undefined));
+  return (
+    <div class={[styles.device, styles.gone]}>
+      <About device={props.device} state={command.isBusy() ? "looking" : isMissed() ? "missed" : "notConnected"}>
+        <Show when={battery() !== undefined}>
+          <small>Battery was {battery()}% when it was last here</small>
+        </Show>
+        <strong role="status">{advice()}</strong>
+      </About>
+      <Pill
+        isUrgent={props.device.type === "scale"}
+        isDisabled={command.isBusy()}
+        onPress={() => {
+          props.onReconnect();
+          command.run();
+        }}
+      >
+        {command.isBusy() ? "Looking…" : "Reconnect"}
+      </Pill>
+    </div>
+  );
+}
+
+const STATES = {
+  connected: "Connected",
+  looking: "Looking…",
+  missed: "Unavailable",
+  notConnected: "Not connected",
+} as const;
+
+interface AboutProps extends ParentProps {
+  readonly device: Device;
+  /** When there's a better one than Decaid's list has. */
+  readonly name?: string | undefined;
+  readonly state: keyof typeof STATES;
+}
+
+function About(props: AboutProps) {
+  return (
+    <>
       <span class={styles.icon}>
         <Icon name={ICONS[props.device.type]} size={28} />
       </span>
       <span class={styles.about}>
         <span>
-          <b>{props.device.name}</b>
-          <span class={styles.state} data-state={isConnected() ? "connected" : isMissed() ? "missed" : undefined}>
-            {isConnected() ? "Connected" : isMissed() ? "Unavailable" : "Not connected"}
+          <b>{props.name ?? props.device.name}</b>
+          <span class={styles.state} data-state={props.state}>
+            {STATES[props.state]}
           </span>
         </span>
-        <Show when={isConnected() && adviceFor(props.device)}>{(text) => <strong>{text()}</strong>}</Show>
+        {props.children}
       </span>
-      <Show when={isConnected()}>
-        <Show when={props.device.type === "machine"}>
-          <MachineReadings />
-        </Show>
-        <Show when={props.device.isShotScale && props.device.type === "scale" ? station.scale?.readings : undefined}>
-          {(readings) => (
-            <Show when={readings().battery !== undefined}>
-              <Battery percent={readings().battery ?? 0} isLow={isBatteryLow(readings().battery)} />
-            </Show>
-          )}
-        </Show>
-      </Show>
-    </div>
+    </>
   );
+}
 
-  function adviceFor(device: Device): string | undefined {
-    if (device.type === "machine") {
-      if (troubleOf(station) === "tankEmpty") return "Fill the water tank.";
-      const target = station.machine?.readings?.targetGroupTemperature;
-      if (concernsOf(station).has("heating") && target) return `Heating to ${liveNumber(target, 0)}°.`;
-    }
-    if (device.type === "scale" && device.isShotScale && concernsOf(station).has("battery")) {
-      return "Battery low. Charge it soon.";
-    }
-    return undefined;
-  }
+/** What somebody is asked for when they ask for help. */
+function Versions() {
+  const station = useStation();
+  return (
+    <p class={styles.versions}>
+      <span>Ritual {version}</span>
+      <Show when={station.decaid?.version}>{(decaid) => <span>Decaid {decaid()}</span>}</Show>
+      <Show when={station.decaid?.address}>{(address) => <span>This tablet: {address()}</span>}</Show>
+    </p>
+  );
 }
 
 function MachineReadings() {

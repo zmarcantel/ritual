@@ -4,7 +4,9 @@ import { expect, test } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
+import { version } from "../public/skin-manifest.json";
 import type { MachineState } from "../station/machine-state.ts";
+import type { ReconnectResult } from "../station/reconnect.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
 import { Shell } from "./Shell.tsx";
 
@@ -140,6 +142,72 @@ test("the panel lists devices in an order of its own, and says which are missed"
   fireEvent.keyDown(panel()!, { key: "Escape" });
   flush();
   expect(panel()).toBeNull();
+});
+
+test("the panel has what somebody is asked for when they ask for help", () => {
+  const station = show({
+    devices: [device("machine", "DE1"), device("scale", "Lunar")],
+    machine: { info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" } },
+    scale: { firmware: "1.0.16" },
+  });
+  openPanel();
+  expect(panel()).toHaveTextContent("DE1ProConnectedFirmware 1352. Serial number 4127");
+  expect(panel()).toHaveTextContent("LunarConnectedFirmware 1.0.16");
+  expect(panel()).toHaveTextContent(`Ritual ${version}`);
+  expect(panel()).toHaveTextContent("Decaid 0.9.5");
+  expect(panel()).toHaveTextContent("This tablet: 192.168.1.24");
+
+  station.change({
+    machine: { info: { model: undefined, firmware: undefined, serialNumber: "4127" } },
+    scale: { firmware: undefined },
+    decaid: { version: undefined, address: undefined },
+  });
+  expect(panel()).toHaveTextContent("DE1ConnectedSerial number 4127");
+  expect(panel()).not.toHaveTextContent("Firmware");
+  expect(panel()).not.toHaveTextContent("Decaid");
+  expect(panel()).not.toHaveTextContent("This tablet");
+});
+
+const LUNAR = device("scale", "Lunar", "disconnected");
+const isGone = { devices: [LUNAR], scale: undefined };
+
+test("Reconnect says that it's looking, and then what to do", async () => {
+  const station = show(isGone);
+  let answer!: (result: ReconnectResult) => void;
+  station.commands.reconnect.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  openPanel();
+  expect(panel()).toHaveTextContent("LunarUnavailable");
+  press("Reconnect");
+  expect(station.commands.reconnect).toHaveBeenCalledExactlyOnceWith(LUNAR.id);
+  expect(screen.getByRole("button", { name: "Looking…" })).toBeDisabled();
+  expect(panel()).not.toHaveTextContent("Unavailable");
+  // Otherwise Escape wouldn't close it any more.
+  expect(panel()).toHaveFocus();
+
+  answer({ type: "notFound" });
+  await screen.findByText("Not found. Turn the scale on and try again.");
+  press("Reconnect");
+  expect(panel()).not.toHaveTextContent("Not found");
+  answer({ type: "unreachable" });
+  await screen.findByText(/No answer from Decaid/);
+
+  // It came back, and is gone again. What was said the last time is over.
+  station.change({ devices: [device("scale", "Lunar")] });
+  expect(panel()).toHaveTextContent("LunarConnected");
+  station.change({ devices: [LUNAR] });
+  expect(panel()).not.toHaveTextContent("No answer");
+});
+
+test("a scale that's gone still says how full its battery was, and when that was low, to charge it", async () => {
+  const station = show({ ...isGone, lastBattery: { [LUNAR.id]: 64 } });
+  station.commands.reconnect.mockResolvedValue({ type: "notFound" });
+  openPanel();
+  expect(panel()).toHaveTextContent("Battery was 64% when it was last here");
+  expect(panel()).not.toHaveTextContent("Charge");
+  station.change({ lastBattery: { [LUNAR.id]: 3 } });
+  expect(panel()).toHaveTextContent("Charge it, then reconnect.");
+  press("Reconnect");
+  await screen.findByText("Not found. Charge it, then try again.");
 });
 
 test("the machine is put to sleep, and woken", async () => {

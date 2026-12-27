@@ -27,15 +27,19 @@ This is most of it:
 ```ts
 interface Station {
   readonly connection: Connection; // to Decaid itself
+  readonly decaid: DecaidInfo | undefined; // its version, and the tablet's address
   readonly devices: readonly Device[]; // all that Decaid knows, there or not
   readonly machine: Machine | undefined; // undefined when there isn't one
   readonly scale: Scale | undefined;
   readonly sensors: readonly Sensor[]; // all that Decaid has found
   readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
+  readonly lastBattery: LastBattery; // of each scale, also once it's gone
+  reconnect(id: DeviceId): Promise<ReconnectResult>;
 }
 
 interface Machine {
   readonly capabilities: ReadonlySet<Capability> | undefined; // undefined until it has said
+  readonly info: MachineInfo | undefined; // model, firmware and serial number
   readonly readings: Readings | undefined; // undefined when it's gone quiet
   readonly water: Water | undefined;
   readonly shotSettings: ShotSettings | undefined;
@@ -45,6 +49,7 @@ interface Machine {
 }
 
 interface Scale {
+  readonly firmware: string | undefined; // undefined until it has said, and many never do
   readonly readings: ScaleReadings | undefined; // weight, flow and battery
   tare(): Promise<CommandResult>;
 }
@@ -264,6 +269,22 @@ once, before any screen, and passed down with Solid's context. Whoever made it c
 There's no way to ask a device to read something again. Readings arrive by themselves, and what doesn't, such as
 capabilities, is read again on each connection.
 
+### Bringing one back
+
+`station.reconnect(id)` is for a device that Decaid lists and isn't connected to. Decaid can only connect to what it sees right
+now, so there are three steps:
+
+1. **Search**, with `POST /api/v1/devices/scan?connect=false`. Decaid answers once it's done, which takes about 15 seconds. Without
+   `connect=false`, it would also connect to whatever else it finds.
+2. **Connect**, with `PUT /api/v1/devices/connect`, if the search found it.
+3. **Wait** until Decaid's own list says that it's connected.
+
+It has one result that other commands don't, `notFound`, because what to do about that isn't the same: turn it on, or charge it.
+Both requests can take longer than the 10 seconds that an answer usually gets, so they have a `limitMs` of their own.
+
+`station.lastBattery` is how full each scale's battery was, also once it's gone, which often explains why it is. It's only in memory,
+so after Ritual is opened again there's none until the scale has been there.
+
 ## The scale
 
 `station.scale` is **the one scale that Decaid uses for a shot**. Others can be connected too, such as one for weighing beans.
@@ -286,7 +307,7 @@ Both are only a **shell**: the Station has them, with what they say, but nothing
   it's asked to, so there's no telling a quiet sensor from a broken one. Whatever uses a sensor has to decide how old is
   too old.
 - **`station.grinder.connected`** is a grinder that's connected, and what it's doing. **`station.grinder.records`** are Decaid's
-  notes about grinders, which is all there is for a manual one. How a grinder is set isn't there yet: that's a decision in
+  notes about grinders, which is all there is for a manual one. How a grinder is set isn't there yet. What was decided is in
   the plan, R0002C.
 
 **Ritual's own grinder is stored whole inside Decaid's record**, and it's what counts. The record has a map for skins, `extras`, and
@@ -402,6 +423,8 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `keep-asking.ts`           | Asks something until there's an answer                                                                          |
 | `devices.ts`               | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
 | `sensors.ts`, `grinder.ts` | [Sensors and grinders](#sensors-and-grinders)                                                                   |
+| `reconnect.ts`             | [Brings back a device](#bringing-one-back)                                                                      |
+| `text-of.ts`               | A text from Decaid, or `undefined` if it's empty                                                                |
 | `question.ts`              | Asks for something that can change                                                                              |
 | `sensor-kind.ts`           | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
 | `gateway-mode.ts`          | Asks Decaid for its mode                                                                                        |

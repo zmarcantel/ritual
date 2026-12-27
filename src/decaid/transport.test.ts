@@ -112,6 +112,27 @@ test("gives up on an answer that takes too long", async () => {
   expect(await answer).toEqual({ type: "unreachable" });
 });
 
+test("waits longer for what's known to take longer", async () => {
+  const asked = new Promise<void>((resolve) => {
+    decaid.devices.use(() => ({
+      onReply() {
+        resolve();
+        return silence();
+      },
+    }));
+  });
+  const settled = vi.fn<() => void>();
+  const limitMs = ANSWER_LIMIT_MS * 3;
+  const answer = transport
+    .request("POST /api/v1/devices/scan", { query: { connect: false }, limitMs })
+    .finally(settled);
+  await asked;
+  await vi.advanceTimersByTimeAsync(limitMs - 1);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await answer).toEqual({ type: "unreachable" });
+});
+
 /** Listens, and lets a test wait for the next thing to happen. */
 function recorder() {
   const happened: (string | number | undefined)[] = [];

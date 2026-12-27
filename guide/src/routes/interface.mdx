@@ -45,7 +45,8 @@ It's in `showcase/`, and has a build of its own, so it can't end up in the skin.
 - **When something acts.** Almost everything acts when the finger lifts, so use `onClick`. Two things act on touch: Stop, and − and +. After that, the browser still sends
   a click, so those ignore it unless it came from a keyboard (`event.detail === 0`).
 - **Reading `props.children` makes the children.** Read it twice, and there are two. If you need it more than once, use Solid's `children()`, as `Sheet.tsx` does.
-- **A command can fail.** `createCommand()` in `command.ts` runs one, and says whether it's busy and what went wrong. Show both.
+- **A command can fail.** `createCommand()` in `command.ts` runs one, and says whether it's busy and what went wrong. Show both. If the
+  command can end in a way of its own, as Reconnect's `notFound`, give it a function that says that in words too.
 
 ## Add a screen to a tab
 

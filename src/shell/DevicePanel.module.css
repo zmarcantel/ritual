@@ -47,6 +47,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* Room for what was last known and for what to do, so that nothing below it moves while it looks. */
+.gone {
+  min-height: 106px;
+}
+
 .icon {
   color: var(--dim);
 }
@@ -60,6 +65,11 @@
 .about b {
   font-size: var(--text-choice);
   font-weight: 600;
+}
+
+.about small {
+  color: var(--dim);
+  font-size: var(--text-small);
 }
 
 .about strong {
@@ -86,6 +96,20 @@
 .state[data-state="missed"] {
   color: var(--fault);
   font-weight: 600;
+}
+
+.versions {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  min-height: 56px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: var(--text-small);
+}
+
+.versions span:last-child:not(:first-child) {
+  margin-left: auto;
 }
 
 .readings {

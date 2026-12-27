@@ -31,7 +31,10 @@ type ParamsField<Path extends string> = Field<
 /** What to send along with a request. */
 export type RequestOptions<R extends Route> = ParamsField<R> &
   Field<"body", Routes[R]["body"]> &
-  Field<"query", Routes[R]["query"]>;
+  Field<"query", Routes[R]["query"]> & {
+    /** For what takes Decaid longer than an answer usually may. */
+    readonly limitMs?: number;
+  };
 /** The names in a channel's address. */
 export type ChannelOptions<C extends Channel> = ParamsField<C>;
 

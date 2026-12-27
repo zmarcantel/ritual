@@ -38,6 +38,24 @@ test("the list of devices is sent when it changes, and still has those that are 
   expect(await received()).toMatchObject([{ devices: [gone, gone, gone], connectionStatus: { phase: "idle" } }]);
 });
 
+test("only what a search finds can be connected to", async () => {
+  const search = () => request(mock, "POST", "/api/v1/devices/scan?connect=false");
+  const connect = (deviceId: string) => request(mock, "PUT", "/api/v1/devices/connect", { deviceId });
+  expect(await connect("mock-scale")).toMatchObject({ status: 200, body: { outcome: "alreadyConnected" } });
+  expect(await connect("unknown")).toMatchObject({ status: 404 });
+
+  decaid.scale.service.state.connected = false;
+  expect(await search()).toMatchObject({ body: [de1, { id: "mock-scale", ...gone }] });
+  expect(await connect("mock-scale")).toMatchObject({ status: 404 });
+
+  decaid.devices.service.state.inReach.add("mock-scale");
+  // Decaid doesn't know yet that it's back.
+  expect(await connect("mock-scale")).toMatchObject({ status: 404 });
+  expect(await search()).toMatchObject({ body: [de1, { id: "mock-scale", state: "disconnected", available: true }] });
+  expect(await connect("mock-scale")).toMatchObject({ status: 200, body: { outcome: "connected" } });
+  expect(await request(mock, "GET", "/api/v1/devices")).toMatchObject({ body: [de1, scale] });
+});
+
 test("the gateway mode can be read and changed", async () => {
   expect(await request(mock, "GET", "/api/v1/settings")).toEqual({ status: 200, body: { gatewayMode: "disabled" } });
   expect(await request(mock, "POST", "/api/v1/settings", { gatewayMode: "tracking" })).toEqual({

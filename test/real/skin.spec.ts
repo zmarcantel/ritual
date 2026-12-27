@@ -77,6 +77,19 @@ test("the machine sleeps and wakes up, and the scale with it", async ({ page }) 
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("a scale that's gone is brought back", async ({ page }) => {
+  await page.goto(process.env.SKIN_URL!);
+  await expect(status(page)).toHaveText("Ready");
+  await ask("PUT", "/devices/disconnect", { deviceId: "MockScale" });
+  await page.getByRole("button", { expanded: false }).click();
+  const panel = page.getByRole("dialog", { name: "Machine and devices" });
+  await press(page, "Reconnect");
+  await expect(panel.getByRole("button", { name: /Reconnect|Looking/ })).toHaveCount(0);
+  await expect(panel).not.toContainText("Unavailable");
+  await expect(panel).toContainText("Serial number");
+  await expect(panel).toContainText(/Decaid \d/);
+});
+
 // Not something we want, but something that Ritual has to allow for (R0004B). When this fails, Decaid has fixed it.
 test("Decaid misses a shot that starts while the last one is settling", async ({ page }) => {
   const before = await shotIds();

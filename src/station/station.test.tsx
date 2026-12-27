@@ -5,11 +5,12 @@ import { For, until } from "solid-js";
 import { afterEach, beforeEach, expect, expectTypeOf, test, vi } from "vitest";
 import { RETRY_AFTER_MS } from "../decaid/channel.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
+import { Basket } from "../../test/mock/devices/sensors.ts";
 import { disconnect, status, tampered } from "../../test/mock/faults/outcome.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
 import { millis } from "../../test/mock/server/units.ts";
 import { simulate } from "../../test/mock/simulate.ts";
-import { stopRitualsClock } from "../../test/simulation.ts";
+import { reach, stopRitualsClock, whileMoving } from "../../test/simulation.ts";
 import type { Machine } from "./machine.ts";
 import { createStation, type Connection, type Station } from "./station.ts";
 
@@ -86,6 +87,47 @@ test("a machine that comes back is a new one, and is asked again", async () => {
   const after = await machineIs("mock-de1");
   expect(after).not.toBe(before);
   expect(await isKnown(after)).toEqual(new Set(["preheat"]));
+});
+
+test("knows what the machine, the scale and Decaid say about themselves", async () => {
+  start();
+  const machine = await machineIs("mock-de1");
+  expect(await until(() => machine.info)).toMatchObject({ serialNumber: expect.any(String) as string });
+  expect(await until(() => station.scale?.firmware)).toBe("1.0");
+  expect(await until(() => station.decaid)).toEqual({ version: "0.9.5", address: "192.168.1.24" });
+  // As when the tablet has no network.
+  decaid.info.service.state.localIp = "";
+  station.close();
+  start();
+  expect(await until(() => station.decaid)).toEqual({ version: "0.9.5", address: undefined });
+});
+
+const idOf = (id: string) => until(() => station.devices.find((device) => device.id === id)?.id);
+
+test("a scale that was off is found once it's on again, and what its battery was is remembered", async () => {
+  start();
+  const id = await idOf("mock-scale");
+  await reach(mock, () => station.scale?.readings);
+  decaid.scale.service.state.connected = false;
+  await reach(mock, () => !station.scale);
+  expect(station.lastBattery).toEqual({ "mock-scale": 100 });
+
+  expect(await station.reconnect(id)).toEqual({ type: "notFound" });
+  expect(station.scale).toBeUndefined();
+
+  decaid.devices.service.state.inReach.add("mock-scale");
+  // Decaid's list comes a moment after its answer, and only then is it done.
+  expect(await whileMoving(mock, station.reconnect(id))).toEqual({ type: "done" });
+  expect(station.scale?.id).toBe("mock-scale");
+});
+
+test("a thermometer that Decaid sees can be connected to", async () => {
+  decaid.sensors.service.state.seen.set("basket", new Basket());
+  decaid.devices.service.state.inReach.add("basket");
+  start();
+  const id = await idOf("basket");
+  expect(station.sensors).toEqual([]);
+  expect(await whileMoving(mock, station.reconnect(id))).toEqual({ type: "done" });
 });
 
 test.for(["disabled", "full"] as const)("in the mode %s there's nothing but a way out of it", async (mode) => {

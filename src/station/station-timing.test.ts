@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { ScriptedTransport, settle } from "../../test/scripted-transport.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
+import { CONFIRM_WITHIN_MS } from "./live.ts";
 import { ASK_MODE_EVERY_MS, createStation, type Station } from "./station.ts";
 
 const MODE = "GET /api/v1/settings";
@@ -32,6 +33,21 @@ async function connect() {
 }
 const sendMachine = (id: string, state: "connected" | "disconnected" = "connected") =>
   decaid.send(DEVICES, { timestamp: "", scanning: false, devices: [{ id, name: id, type: "machine", state }] });
+
+test("a device that Decaid says it connected to, but never lists as connected, isn't back", async () => {
+  await connect();
+  await sendMachine("one", "disconnected");
+  const { id } = station.devices[0]!;
+  const settled = vi.fn<() => void>();
+  const result = station.reconnect(id).finally(settled);
+  const found = { id: "one", name: "one", type: "machine", state: "disconnected", available: true } as const;
+  await decaid.answer("POST /api/v1/devices/scan", { type: "ok", body: [found] });
+  await decaid.answer("PUT /api/v1/devices/connect", { type: "ok", body: undefined });
+  await vi.advanceTimersByTimeAsync(CONFIRM_WITHIN_MS - 1);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await result).toEqual({ type: "unconfirmed" });
+});
 
 test("asks for the mode every now and then", async () => {
   await connect();

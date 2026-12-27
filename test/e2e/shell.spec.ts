@@ -45,6 +45,29 @@ test("the page fills the tablet, without scrolling or cutting anything off", asy
   await info.attach("the panel", { body: await page.screenshot(), contentType: "image/png" });
 });
 
+test("a scale that was off can be brought back", async ({ page, tablet }, info) => {
+  const { scale, devices } = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  scale.service.state.connected = false;
+  await page.getByRole("button", { expanded: false }).tap();
+  const panel = page.getByRole("dialog", { name: "Machine and devices" });
+  await tablet.reach(() => panel.getByRole("button", { name: "Reconnect" }).isVisible());
+  const height = async () => (await panel.boundingBox())!.height;
+  const before = await height();
+  await tablet.press("Reconnect");
+  await expect(panel).toContainText("Not found. Turn the scale on and try again.");
+  // Nothing below it moves.
+  expect(await height()).toBe(before);
+  expect(await problems(page)).toEqual([]);
+  await info.attach("not found", { body: await page.screenshot(), contentType: "image/png" });
+
+  devices.service.state.inReach.add("mock-scale");
+  await tablet.press("Reconnect");
+  await tablet.reach(async () => (await panel.getByRole("button", { name: /Reconnect|Looking/ }).count()) === 0);
+  await expect(panel).not.toContainText("Unavailable");
+  await info.attach("back", { body: await page.screenshot(), contentType: "image/png" });
+});
+
 test("light is remembered", async ({ page, tablet }) => {
   await tablet.open("normalShot");
   await tablet.reachStatus("Ready");

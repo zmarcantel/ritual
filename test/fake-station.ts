@@ -28,10 +28,13 @@ type Change = Some<StationData>;
 
 const DEFAULTS = {
   connection: { type: "ready" },
+  decaid: { version: "0.9.5", address: "192.168.1.24" },
+  lastBattery: {},
   devices: [],
   machine: {
     id: "machine" as DeviceId,
     capabilities: new Set(),
+    info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" },
     readings: {
       state: { type: "ready" },
       pressure: 0,
@@ -53,7 +56,7 @@ const DEFAULTS = {
     profile: { title: "A profile", steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
     starting: { type: "atGroupHead" },
   },
-  scale: { id: "scale" as ScaleId, readings: { weight: 0, flow: 0, battery: undefined } },
+  scale: { id: "scale" as ScaleId, firmware: undefined, readings: { weight: 0, flow: 0, battery: undefined } },
   sensors: [],
   grinder: {
     connected: undefined,
@@ -72,6 +75,7 @@ function createCommands() {
     wake: command(),
     tare: command(),
     switchToTracking: command(),
+    reconnect: vi.fn<Station["reconnect"]>(async () => ({ type: "done" })),
   };
 }
 
@@ -94,7 +98,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
   // A store changes the objects it's given. Without a copy, those would be the defaults, and so every later station's.
   const [data, setData] = createStore<{ now: StationData }>({ now: structuredClone(now) });
   const commands = createCommands();
-  const { start, stop, sleep, wake, tare, switchToTracking } = commands;
+  const { start, stop, sleep, wake, tare, switchToTracking, reconnect } = commands;
 
   // The rules below are the real Station's too, so that a test can't show a screen what it would never get.
   const isReady = () => data.now.connection.type === "ready";
@@ -105,6 +109,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
     },
     get capabilities() {
       return data.now.machine?.capabilities;
+    },
+    get info() {
+      return data.now.machine?.info;
     },
     get readings() {
       return data.now.machine?.readings;
@@ -129,6 +136,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
     get id() {
       return data.now.scale?.id ?? DEFAULTS.scale.id;
     },
+    get firmware() {
+      return data.now.scale?.firmware;
+    },
     get readings() {
       return data.now.scale?.readings;
     },
@@ -141,6 +151,12 @@ export function createFakeStation(change: Change = {}): FakeStation {
       return connection.type === "wrongMode"
         ? { type: "wrongMode", mode: connection.mode, switchToTracking }
         : { type: connection.type };
+    },
+    get decaid() {
+      return isReady() ? data.now.decaid : undefined;
+    },
+    get lastBattery() {
+      return data.now.lastBattery;
     },
     get devices() {
       return isReady() ? data.now.devices : [];
@@ -162,6 +178,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
         return isReady() ? data.now.grinder.records : [];
       },
     },
+    reconnect,
     close() {},
     commands,
     change(change) {

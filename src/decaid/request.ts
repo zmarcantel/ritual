@@ -23,10 +23,16 @@ export async function sendRequest<R extends Route>(
   stopped: AbortSignal,
 ): Promise<Answer<R>> {
   // Which of these a route has is checked where it's called. In here, any can be missing.
-  const { params, query, body } = (options ?? {}) as {
+  const {
+    params,
+    query,
+    body,
+    limitMs = ANSWER_LIMIT_MS,
+  } = (options ?? {}) as {
     params?: Record<string, string>;
     query?: Record<string, unknown>;
     body?: unknown;
+    limitMs?: number;
   };
   const [method, path] = route.split(" ") as [string, string];
   const url = address.http + fillIn(path, params) + toQuery(query);
@@ -36,7 +42,7 @@ export async function sendRequest<R extends Route>(
   // AbortSignal.timeout and AbortSignal.any would do this, but the oldest tablets don't have them.
   const controller = new AbortController();
   const stop = () => controller.abort();
-  const limit = setTimeout(stop, ANSWER_LIMIT_MS);
+  const limit = setTimeout(stop, limitMs);
   stopped.addEventListener("abort", stop);
   if (stopped.aborted) stop();
 

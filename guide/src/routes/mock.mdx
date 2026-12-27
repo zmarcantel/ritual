@@ -25,18 +25,19 @@ requests and live channels, which a test starts and controls.
 
 **`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
 
-| File               | What it does                                                                   |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `machine.ts`       | `MockMachine`                                                                  |
-| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec          |
-| `espresso.ts`      | How water goes through a puck of coffee, following a profile                   |
-| `scale.ts`         | `MockScale`                                                                    |
-| `sensors.ts`       | `MockSensors`: baskets and milk probes                                         |
-| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`             |
-| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records                |
-| `shots.ts`         | `MockShots`                                                                    |
-| `settings.ts`      | Decaid's settings, of which it only has the gateway mode                       |
-| `devices.ts`       | Decaid's list of devices. It keeps listing those that are gone, as Decaid does |
+| File               | What it does                                                          |
+| ------------------ | --------------------------------------------------------------------- |
+| `machine.ts`       | `MockMachine`                                                         |
+| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec |
+| `espresso.ts`      | How water goes through a puck of coffee, following a profile          |
+| `scale.ts`         | `MockScale`                                                           |
+| `sensors.ts`       | `MockSensors`: baskets and milk probes                                |
+| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`    |
+| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records       |
+| `shots.ts`         | `MockShots`                                                           |
+| `settings.ts`      | Decaid's settings, of which it only has the gateway mode              |
+| `info.ts`          | What Decaid says about itself: its version, and the tablet's address  |
+| `devices.ts`       | Decaid's list of devices, searching for them, and connecting to them  |
 
 **`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
 
@@ -182,6 +183,21 @@ grinder there's `grinder.service.connect(id)`, and `grinder.service.addRecord(id
 
 A basket reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
 old it is. To disconnect a sensor, use `sensors.service.state.baskets.delete("basket")`.
+
+## Devices that come and go
+
+Decaid keeps listing a machine or a scale that's gone, and so does the mock. Whether a search finds it is up to the test:
+
+```ts
+const { scale, devices, sensors } = simulate(mock);
+scale.service.state.connected = false; // it's off
+devices.service.state.inReach.add("mock-scale"); // it's on again, and the next search finds it
+
+sensors.service.state.seen.set("basket", new Basket()); // Decaid lists it, but isn't connected to it
+```
+
+As in Decaid, connecting to something that no search has found is a 404. The mock's search is done at once, where a real one takes 15
+seconds.
 
 ## Recordings of a real Decaid
 

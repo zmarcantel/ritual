@@ -17,6 +17,7 @@ import {
 } from "./machine-messages.ts";
 import { isMaking, type MachineState, type Operation } from "./machine-state.ts";
 import { isOneOf } from "./one-of.ts";
+import { textOf } from "./text-of.ts";
 
 /** An extra that the machine itself has, rather than something that Decaid does for it. */
 export type Capability = MachineCapabilitiesCapabilitiesItem;
@@ -27,11 +28,21 @@ export type Starting =
   /** Only someone at the machine can start it, by tapping its group head. The machine sees to that, for safety. */
   | { readonly type: "atGroupHead" };
 
+/** What the machine says about itself. Each is `undefined` if it doesn't. */
+export interface MachineInfo {
+  /** Such as "DE1Pro". */
+  readonly model: string | undefined;
+  readonly firmware: string | undefined;
+  readonly serialNumber: string | undefined;
+}
+
 /** The machine that Decaid is connected to. When it comes back after being gone, it's a new one. */
 export interface Machine {
   readonly id: DeviceId;
   /** `undefined` until the machine has said. Most machines have none. */
   readonly capabilities: ReadonlySet<Capability> | undefined;
+  /** `undefined` until the machine has said. */
+  readonly info: MachineInfo | undefined;
   /** `undefined` when the machine has gone quiet, so that old readings never look live. */
   readonly readings: Readings | undefined;
   /** `undefined` when the machine has gone quiet, too. */
@@ -72,6 +83,7 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
   const readings = createLive<Readings>(QUIET_AFTER_MS);
   const [told, setTold] = createStore<Told>({});
   const [capabilities, setCapabilities] = createSignal<ReadonlySet<Capability>>();
+  const [info, setInfo] = createSignal<MachineInfo>();
   const [starting, setStarting] = createSignal<Starting>({ type: "atGroupHead" });
 
   function remember<Name extends keyof Told>(name: Name, value: Told[Name] & object): void {
@@ -122,9 +134,10 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
   const questions = [
     keepAsking(() => askCapabilities(transport), setCapabilities),
     keepAsking(
-      () => askGroupHead(transport),
-      (hasController) => {
-        if (!hasController) setStarting({ type: "fromScreen", start });
+      () => askInfo(transport),
+      ({ hasGroupHeadController, ...info }) => {
+        setInfo(info);
+        if (!hasGroupHeadController) setStarting({ type: "fromScreen", start });
       },
     ),
   ];
@@ -133,6 +146,9 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
     id,
     get capabilities() {
       return capabilities();
+    },
+    get info() {
+      return info();
     },
     get readings() {
       return readings.latest;
@@ -166,8 +182,17 @@ async function askCapabilities(transport: Transport): Promise<ReadonlySet<Capabi
   return Array.isArray(found) ? new Set(found.filter((each) => isOneOf(CAPABILITIES, each))) : undefined;
 }
 
-/** Whether it has a working group head controller, and so can only be started there. */
-async function askGroupHead(transport: Transport): Promise<boolean | undefined> {
+/** With a working group head controller, it can only be started there. An answer that doesn't say so isn't one yet. */
+async function askInfo(
+  transport: Transport,
+): Promise<(MachineInfo & { readonly hasGroupHeadController: boolean }) | undefined> {
   const answer = await transport.request("GET /api/v1/machine/info");
-  return answer.type === "ok" ? answer.body?.GHC : undefined;
+  const body = answer.type === "ok" ? answer.body : undefined;
+  if (typeof body?.GHC !== "boolean") return undefined;
+  return {
+    model: textOf(body.model),
+    firmware: textOf(body.version),
+    serialNumber: textOf(body.serialNumber),
+    hasGroupHeadController: body.GHC,
+  };
 }
