@@ -10,6 +10,7 @@ const KEY = "ritual.theme";
 export interface ThemeSwitch {
   readonly theme: Theme;
   toggle(): void;
+  choose(theme: Theme): void;
 }
 
 /** Dark, unless someone chose light on this tablet. It doesn't follow the tablet's own setting, because dark comes first. */
@@ -28,6 +29,9 @@ export function createTheme(): ThemeSwitch {
     },
     toggle() {
       setTheme((now) => (now === "dark" ? "light" : "dark"));
+    },
+    choose(theme) {
+      setTheme(theme);
     },
   };
 }

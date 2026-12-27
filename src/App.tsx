@@ -23,6 +23,9 @@ import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
 import { createDrink, DrinkContext } from "./drink/drink.ts";
 import { createFit } from "./shell/fit.ts";
+import { createSleeping, type Sleeping } from "./shell/asleep.ts";
+import { SleepScreen } from "./shell/SleepScreen.tsx";
+import { createWakeUps, WakeUpsContext } from "./shell/wake-ups.ts";
 import { Shell } from "./shell/Shell.tsx";
 import { useStation } from "./station/context.ts";
 import { createTheme, ThemeContext } from "./theme/theme.ts";
@@ -64,6 +67,9 @@ function Screen() {
       ...calibrating.settings,
     };
   });
+  // Here too, so that it also stays asleep.
+  const sleeping = createSleeping(station);
+  const wakeUps = createWakeUps(station, kitchen);
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
   const wrongMode = () => (station.connection.type === "wrongMode" ? station.connection : undefined);
@@ -93,7 +99,9 @@ function Screen() {
                 <TastingContext value={tasting}>
                   <CleaningContext value={cleaning}>
                     <CalibratingContext value={calibrating}>
-                      <Ready />
+                      <WakeUpsContext value={wakeUps}>
+                        <Ready sleeping={sleeping} />
+                      </WakeUpsContext>
                     </CalibratingContext>
                   </CleaningContext>
                 </TastingContext>
@@ -106,7 +114,7 @@ function Screen() {
   );
 }
 
-function Ready() {
+function Ready(props: { readonly sleeping: Sleeping }) {
   const fit = createFit();
   /** Narrowed to the kind that the shell is for. */
   const tablet = () => {
@@ -116,30 +124,35 @@ function Ready() {
   return (
     <Show when={tablet()} fallback={<Companion />}>
       {(now) => (
-        <Shell fit={now()}>
-          {(tab) => (
-            <Switch>
-              <Match when={tab.value === "drinks"}>
-                <DrinksTab />
-              </Match>
-              <Match when={tab.value === "brew"}>
-                <BrewTab />
-              </Match>
-              <Match when={tab.value === "steam"}>
-                <SteamTab />
-              </Match>
-              <Match when={tab.value === "hotWater"}>
-                <HotWaterTab />
-              </Match>
-              <Match when={tab.value === "clean"}>
-                <CleanTab />
-              </Match>
-              <Match when={tab.value === "coffee"}>
-                <CoffeeTab />
-              </Match>
-            </Switch>
-          )}
-        </Shell>
+        <>
+          <Shell fit={now()} isCovered={props.sleeping.screen !== "awake"}>
+            {(tab) => (
+              <Switch>
+                <Match when={tab.value === "drinks"}>
+                  <DrinksTab />
+                </Match>
+                <Match when={tab.value === "brew"}>
+                  <BrewTab />
+                </Match>
+                <Match when={tab.value === "steam"}>
+                  <SteamTab />
+                </Match>
+                <Match when={tab.value === "hotWater"}>
+                  <HotWaterTab />
+                </Match>
+                <Match when={tab.value === "clean"}>
+                  <CleanTab />
+                </Match>
+                <Match when={tab.value === "coffee"}>
+                  <CoffeeTab />
+                </Match>
+              </Switch>
+            )}
+          </Shell>
+          <Show when={props.sleeping.screen !== "awake"}>
+            <SleepScreen sleeping={props.sleeping} />
+          </Show>
+        </>
       )}
     </Show>
   );

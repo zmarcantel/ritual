@@ -1,7 +1,10 @@
 import type { Service } from "../server/service.ts";
 
 type R =
-  "GET /api/v1/store/{namespace}" | "GET /api/v1/store/{namespace}/{key}" | "POST /api/v1/store/{namespace}/{key}";
+  | "GET /api/v1/store/{namespace}"
+  | "GET /api/v1/store/{namespace}/{key}"
+  | "POST /api/v1/store/{namespace}/{key}"
+  | "DELETE /api/v1/store/{namespace}/{key}";
 
 /** Where skins keep things of their own. */
 export class MockStore implements Service<R, never> {
@@ -19,6 +22,10 @@ export class MockStore implements Service<R, never> {
     },
     "POST /api/v1/store/{namespace}/{key}": ({ params, body }) => {
       (this.state.kept[params.namespace] ??= {})[params.key] = body;
+      return { status: 200, body: {} };
+    },
+    "DELETE /api/v1/store/{namespace}/{key}": ({ params }) => {
+      delete this.state.kept[params.namespace]?.[params.key];
       return { status: 200, body: {} };
     },
   };

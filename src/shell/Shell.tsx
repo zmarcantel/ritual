@@ -8,8 +8,8 @@ import { useStation } from "../station/context.ts";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
 import { GrinderSheet } from "../screens/GrinderSheet.tsx";
+import { Settings } from "../screens/Settings.tsx";
 import { comeIn } from "../theme/motion.ts";
-import { useTheme } from "../theme/theme.ts";
 import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
 import { contentWidth, PageWidthContext } from "./page-width.ts";
@@ -25,6 +25,8 @@ import { TopBar } from "./TopBar.tsx";
 
 interface Props {
   readonly fit: Extract<Fit, { type: "tablet" }>;
+  /** While the screensaver is over it. Nothing on it can be reached then, also not with a keyboard or a screen reader. */
+  readonly isCovered?: boolean;
   /** What's on a tab. */
   readonly children: (tab: Tab) => Content;
 }
@@ -48,6 +50,13 @@ export function Shell(props: Props) {
   const calibrating = useCalibrating();
   const time = createClock();
   const [open, setOpen] = createSignal<TabName>("drinks");
+  const [areSettingsOpen, setAreSettingsOpen] = createSignal(false);
+  /** `undefined` while the settings have the page. */
+  const openTab = () => (areSettingsOpen() ? undefined : open());
+  function openFromSide(name: TabName): void {
+    setAreSettingsOpen(false);
+    setOpen(name);
+  }
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
   const [areGrindersOpen, setAreGrindersOpen] = createSignal(false);
   const tab = createMemo(() => tabCalled(open()));
@@ -74,6 +83,7 @@ export function Shell(props: Props) {
         return;
       }
       setIsPanelOpen(false);
+      setAreSettingsOpen(false);
       setAreGrindersOpen(false);
       // Its sheet stays over whatever was there.
       if (what === "steam" && untrack(() => calibrating.milk) !== undefined) return;
@@ -93,7 +103,7 @@ export function Shell(props: Props) {
 
   let content: HTMLElement | undefined;
   createEffect(
-    () => open(),
+    () => openTab() ?? "settings",
     (now, before) => {
       // What the machine does is on screen at once.
       if (!content || before === undefined || untrack(isRunning)) return;
@@ -102,14 +112,19 @@ export function Shell(props: Props) {
   );
 
   return (
-    <OpenTabContext value={setOpen}>
+    <OpenTabContext value={openFromSide}>
       <WeightOnPageContext value={createWeightOnPage()}>
         <div
           class={styles.shell}
+          data-covered={props.isCovered}
           style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
         >
-          <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
-          <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
+          <SideTabs side="left" tabs={TABS.left} open={openTab()} onOpen={openFromSide} isLocked={isRunning()} />
+          <div
+            class={styles.page}
+            data-corner={cornerOf(openTab())}
+            style={toned(areSettingsOpen() ? "home" : tab().tone)}
+          >
             <header class={styles.header}>
               <Sleep isLocked={isRunning()} />
               <div class={styles.bar} data-open={isPanelOpen()}>
@@ -119,17 +134,38 @@ export function Shell(props: Props) {
                   onPress={isRunning() ? undefined : () => (isPanelOpen() ? closePanel() : setIsPanelOpen(true))}
                 />
               </div>
-              <ThemeButton />
+              <button
+                type="button"
+                class={[styles.button, styles.settings]}
+                aria-label="Settings"
+                aria-pressed={areSettingsOpen() ? "true" : "false"}
+                disabled={isRunning()}
+                onClick={() => {
+                  closePanel();
+                  setAreSettingsOpen((are) => !are);
+                }}
+              >
+                <Icon name="settings" size={24} />
+              </button>
             </header>
             <main class={styles.main}>
-              <Show when={tab()} keyed>
-                {(now) => (
+              <Show
+                when={!areSettingsOpen()}
+                fallback={
                   <div class={styles.content} ref={(element) => (content = element)}>
-                    <PageWidthContext value={() => contentWidth(props.fit.width)}>
-                      {props.children(now)}
-                    </PageWidthContext>
+                    <Settings onDone={() => setAreSettingsOpen(false)} />
                   </div>
-                )}
+                }
+              >
+                <Show when={tab()} keyed>
+                  {(now) => (
+                    <div class={styles.content} ref={(element) => (content = element)}>
+                      <PageWidthContext value={() => contentWidth(props.fit.width)}>
+                        {props.children(now)}
+                      </PageWidthContext>
+                    </div>
+                  )}
+                </Show>
               </Show>
               {/* The sheet has its own. */}
               <Show when={!calibrating.milk}>
@@ -137,7 +173,7 @@ export function Shell(props: Props) {
               </Show>
             </main>
           </div>
-          <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+          <SideTabs side="right" tabs={TABS.right} open={openTab()} onOpen={openFromSide} isLocked={isRunning()} />
           <Show when={isPanelOpen()}>
             <DevicePanel
               onClose={closePanel}
@@ -160,8 +196,9 @@ export function Shell(props: Props) {
 }
 
 /** The corner of the page that the open tab meets, which is square then. */
-function cornerOf(open: TabName): string | undefined {
+function cornerOf(open: TabName | undefined): string | undefined {
   const { left, right } = TABS;
+  if (open === undefined) return undefined;
   if (open === left[0]?.value) return "top left";
   if (open === left[left.length - 1]?.value) return "bottom left";
   if (open === right[0]?.value) return "top right";
@@ -190,19 +227,5 @@ function Sleep(props: { readonly isLocked: boolean }) {
       </button>
       <Show when={command.problem()}>{(text) => <span role="alert">{text()}</span>}</Show>
     </div>
-  );
-}
-
-function ThemeButton() {
-  const theme = useTheme();
-  return (
-    <button
-      type="button"
-      class={`${styles.button} ${styles.theme}`}
-      aria-label={theme.theme === "dark" ? "Light" : "Dark"}
-      onClick={() => theme.toggle()}
-    >
-      <Icon name={theme.theme === "dark" ? "sun" : "moon"} size={24} />
-    </button>
   );
 }

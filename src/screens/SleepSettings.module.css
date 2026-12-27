@@ -1,0 +1,51 @@
+.wakeUp {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 18px;
+  border-radius: var(--round-row);
+  background: var(--raise);
+}
+
+.wakeUp > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 22px;
+  min-height: 76px;
+  padding: 6px 18px;
+  text-align: left;
+}
+
+.wakeUp b {
+  min-width: 92px;
+  font-size: 32px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wakeUp small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.wakeUp[data-off] > button:first-child {
+  color: var(--dim);
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 0 6px;
+}
+
+.add span {
+  color: var(--fault);
+}
+
+.note {
+  color: var(--dim);
+  font-size: var(--text-small);
+}

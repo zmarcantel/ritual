@@ -1,0 +1,119 @@
+/* The same in light and dark, because it's for a dark kitchen, and for photos. It fills the tablet, whatever its shape. */
+.screen {
+  --ink: #fff;
+  --raise: rgb(0 0 0 / 55%);
+  --home: #dcb394;
+  --on: #101214;
+
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  background: #000;
+  color: #9aa0a6;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.screen:focus {
+  outline: none;
+}
+
+.screen[data-photo] {
+  color: #fff;
+}
+
+.photo {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  animation: appear var(--slow) var(--ease);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* So that the words can be read on any photo, also a white one. */
+.shade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 55%;
+  background: linear-gradient(rgb(0 0 0 / 0%), rgb(0 0 0 / 80%));
+}
+
+.screen[data-clock="large"] .shade {
+  height: 100%;
+  background: rgb(0 0 0 / 50%);
+}
+
+.words {
+  position: absolute;
+  bottom: 44px;
+  left: 48px;
+  font-size: 24px;
+}
+
+.words time {
+  display: block;
+  font-size: 84px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.screen[data-clock="large"] .words {
+  top: 26%;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  font-size: 28px;
+  text-align: center;
+}
+
+.screen[data-clock="large"] .words time {
+  font-size: 20vw;
+}
+
+.choices {
+  position: absolute;
+  right: 48px;
+  bottom: 40px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: #fff;
+  font-size: var(--text-small);
+}
+
+.choices,
+.screen[data-clock="small"] .words {
+  animation: appear var(--quick) var(--ease);
+}
+
+.shade[data-leaving],
+.words[data-leaving],
+.choices[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease);
+}
+
+/* On a photo, an edge alone isn't enough. */
+.open button {
+  background: var(--raise);
+}
+
+.choices [role="alert"] {
+  color: #ff9a62;
+}

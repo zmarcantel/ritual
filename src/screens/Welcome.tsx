@@ -67,6 +67,12 @@ export function Welcome(props: { readonly onDone: () => void }) {
           />
         </Need>
       </div>
+      <p class={styles.later}>
+        <Icon name="steam" size={24} />
+        <span>
+          <b>For later:</b> steam times start as estimates. The Milk step offers to measure them.
+        </span>
+      </p>
       <p class={styles.note}>The last two are settings of Decaid, so they count for every skin.</p>
       <Show when={finish.problem()}>
         {(problem) => (

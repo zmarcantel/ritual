@@ -1,0 +1,147 @@
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createCommand } from "../components/command.ts";
+import { MainButton } from "../components/NextThing.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { useKitchen } from "../kitchen/kitchen.ts";
+import { isNight } from "../kitchen/screensaver.ts";
+import { dayInWords } from "../kitchen/wake-ups.ts";
+import { useStation } from "../station/context.ts";
+import type { PhotoId } from "../station/photos.ts";
+import { createStay } from "../theme/motion.ts";
+import { toned } from "../theme/tone.ts";
+import type { Sleeping } from "./asleep.ts";
+import { createMinutes, minutesOf, timeOfDay, timeOnClock } from "./clock.ts";
+import styles from "./SleepScreen.module.css";
+import { createTaps } from "./taps.ts";
+import { useWakeUps } from "./wake-ups.ts";
+
+interface Picture {
+  readonly id: PhotoId;
+  readonly source: string;
+}
+
+/** In px. The same words in the same place all night would stay visible in some screens. */
+const DRIFT = 12;
+const DRIFT_STEPS = 8;
+
+/**
+ * What's on the tablet while the machine sleeps. The screen itself stays on, because if the tablet slept, Decaid would too, and
+ * then nothing would wake the machine.
+ */
+export function SleepScreen(props: { readonly sleeping: Sleeping }) {
+  const station = useStation();
+  const wakeUps = useWakeUps();
+  const { screensaver } = useKitchen();
+  const now = createMinutes();
+  let page!: HTMLElement;
+  const isAsking = () => props.sleeping.screen === "asking";
+  /** What a tap brought goes by itself, so it fades. */
+  const choices = createStay(isAsking);
+  const clock = () => (screensaver.now.clock === "off" && choices() !== "gone" ? "small" : screensaver.now.clock);
+  const isClockLeaving = () => screensaver.now.clock === "off" && choices() === "leaving";
+  const waking = createCommand(async () => (await station.machine?.wake()) ?? { type: "unreachable" });
+  const taps = createTaps({
+    onTap: () => props.sleeping.ask(),
+    onDoubleTap: () => {
+      // So that it's clear that something is happening, and what went wrong if it doesn't.
+      props.sleeping.ask();
+      waking.run();
+    },
+  });
+  /** The second tap of two can land on a button that the first one brought. */
+  const unlessDouble = (act: () => void) => () => {
+    if (!taps.wasDouble()) act();
+  };
+
+  onSettled(() => page.focus());
+
+  const isDim = createMemo(() => choices() === "gone" && screensaver.now.dimsAtNight && isNight(now()));
+  createEffect(
+    () => isDim(),
+    (is) => station.display.dim(is),
+  );
+  createEffect(
+    () => wakeUps.next !== undefined,
+    (is) => station.display.keepOn(is),
+  );
+  onSettled(() => () => {
+    station.display.dim(false);
+    station.display.keepOn(false);
+  });
+
+  /** It follows from the time, so that it's the same one after a restart. */
+  const photo = createMemo((): PhotoId | undefined => {
+    const all = station.photos.all ?? [];
+    if (screensaver.now.shows === "black" || all.length === 0) return undefined;
+    const turn = Math.floor(now().getTime() / (screensaver.now.photoTime * 60_000));
+    return all[turn % all.length];
+  });
+  /** The one that's there, and below it the one that it covers. */
+  const [pictures, setPictures] = createSignal<readonly Picture[]>([]);
+  createEffect(
+    () => photo(),
+    (id) => {
+      if (!id) return void setPictures([]);
+      let isOld = false;
+      void station.photos.read(id, "large").then((source) => {
+        if (!isOld && source) setPictures((before) => [...before.slice(-1), { id, source }]);
+      });
+      return () => {
+        isOld = true;
+      };
+    },
+  );
+
+  const words = () => {
+    if (!station.machine) return "The machine isn't connected";
+    const { next } = wakeUps;
+    if (!next) return undefined;
+    const day = dayInWords(next, now());
+    return `Wakes at ${timeOnClock(minutesOf(next))}${day === "today" ? "" : ` ${day}`}`;
+  };
+  const drift = () => {
+    const angle = ((now().getMinutes() % DRIFT_STEPS) / DRIFT_STEPS) * 2 * Math.PI;
+    return `translate(${Math.round(Math.cos(angle) * DRIFT)}px, ${Math.round(Math.sin(angle) * DRIFT)}px)`;
+  };
+
+  return (
+    <main
+      class={styles.screen}
+      style={toned("home")}
+      data-clock={clock()}
+      data-photo={pictures().length > 0}
+      aria-label="Asleep"
+      tabindex="-1"
+      ref={page}
+      onKeyDown={(event) => event.target === event.currentTarget && props.sleeping.ask()}
+      {...taps.handlers}
+    >
+      <For each={pictures()} keyed={({ id }) => id}>
+        {(picture) => <img class={styles.photo} src={picture().source} alt="" decoding="sync" draggable="false" />}
+      </For>
+      <Show when={clock() !== "off"}>
+        <div class={styles.shade} data-leaving={isClockLeaving()} />
+        <div class={styles.words} data-leaving={isClockLeaving()} style={{ transform: drift() }}>
+          <time>{timeOfDay(now())}</time>
+          <Show when={words()}>{(text) => <p>{text()}</p>}</Show>
+        </div>
+      </Show>
+      <Show when={choices() !== "gone"}>
+        <div class={styles.choices} data-leaving={choices() === "leaving"}>
+          <Show when={waking.problem()}>{(problem) => <p role="alert">{problem()}</p>}</Show>
+          <Show when={station.machine}>
+            <MainButton onPress={unlessDouble(waking.run)}>
+              {waking.isBusy() ? "Waking…" : "Wake the machine"}
+            </MainButton>
+          </Show>
+          <div class={styles.open}>
+            <Pill onPress={unlessDouble(() => props.sleeping.leave())}>Just open Ritual</Pill>
+          </div>
+          <Show when={station.machine}>
+            <small>A double tap wakes it too</small>
+          </Show>
+        </div>
+      </Show>
+    </main>
+  );
+}

@@ -42,9 +42,9 @@ test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ 
   const drinks = (await page.getByRole("button", { name: "Hot Chocolate", exact: true }).boundingBox())!;
   expect(right.x + right.width).toBeCloseTo(drinks.x + drinks.width, 0);
   await attach(page, info, "an espresso to use");
-  await tablet.press("Light");
+  await tablet.look("light");
   await attach(page, info, "an espresso to use, in light");
-  await tablet.press("Dark");
+  await tablet.look("dark");
   expect(await cutOff(page)).toEqual([]);
   await expect(page.getByText("Rate the last Espresso?")).toBeVisible();
   await milk.tap();
@@ -123,9 +123,9 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.press("Steam settings");
   await expect(page.getByRole("button", { name: "Make 170g the minimum" })).toBeVisible();
   await look("08 settings");
-  await tablet.press("Light");
+  await tablet.look("light");
   await look("08a settings, light");
-  await tablet.press("Dark");
+  await tablet.look("dark");
   await tablet.press("Done");
 
   await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 37);
@@ -165,7 +165,7 @@ test("what becomes of the milk, for each drink", async ({ page, tablet }, info) 
   };
   await expect(layers).toHaveText(["Foam", "Milk", "Leftover"]);
   await look("1 cappuccino");
-  await tablet.press("Light");
+  await tablet.look("light");
   await look("2 cappuccino, light");
   await choose(page, "Latte");
   await expect(layers).toHaveText(["Foam", "Milk"]);

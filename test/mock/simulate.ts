@@ -5,6 +5,8 @@ import { MockHistory } from "./devices/history.ts";
 import { MockHotWater } from "./devices/hot-water.ts";
 import { MockInfo } from "./devices/info.ts";
 import { MockMachine, type MachineOptions } from "./devices/machine.ts";
+import { MockDisplay } from "./devices/display.ts";
+import { MockPresence } from "./devices/presence.ts";
 import { MockScale } from "./devices/scale.ts";
 import type { MockDecaid } from "./server/server.ts";
 import { MockSensors } from "./devices/sensors.ts";
@@ -25,6 +27,8 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
   const workflow = mock.add(new MockWorkflow(mock.clock, machine.service));
   const shots = mock.add(new MockShots(mock.clock, machine.service, scale.service, workflow.service));
   mock.add(new MockHotWater(mock.clock, machine.service, scale.service, workflow.service, shots.service));
+  const presence = mock.add(new MockPresence(mock.clock, machine.service));
+  const display = mock.add(new MockDisplay(machine.service));
   const store = mock.add(new MockStore());
   const settings = mock.add(new MockSettings(shots.service));
   const profiles = mock.add(new MockProfiles());
@@ -49,6 +53,8 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
     settings,
     profiles,
     store,
+    presence,
+    display,
     coffees,
     history,
     plugins,

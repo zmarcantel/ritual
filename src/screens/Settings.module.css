@@ -1,0 +1,80 @@
+.settings {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 14px 30px;
+  min-height: 0;
+  padding-top: 26px;
+}
+
+.settings nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group > * {
+  flex: none;
+}
+
+.settings nav button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: var(--round-row);
+  color: var(--dim);
+  font-size: var(--text);
+  white-space: nowrap;
+}
+
+.settings nav button[aria-current] {
+  background: var(--raise);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Room for the outline of what has the focus. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -5px;
+  padding: 5px;
+  font-size: var(--text);
+  overflow-y: auto;
+}
+
+.done {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 62px;
+  padding: 6px 0;
+}
+
+.option + .option {
+  border-top: 1px solid var(--line);
+}
+
+.option b {
+  font-weight: 600;
+}
+
+.option small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.option small:empty {
+  display: none;
+}

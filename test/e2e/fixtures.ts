@@ -114,6 +114,11 @@ export class Tablet {
     return Number.parseFloat((inBar ?? large ?? "").replace("−", "-"));
   }
 
+  /** As the settings do, but without leaving the page. */
+  async look(theme: "dark" | "light"): Promise<void> {
+    await this.#page.evaluate((now) => (document.documentElement.dataset.theme = now), theme);
+  }
+
   press(name: string): Promise<void> {
     return this.#page.getByRole("button", { name, exact: true }).tap();
   }

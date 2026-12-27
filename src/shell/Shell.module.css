@@ -11,6 +11,10 @@
   background: var(--bg);
 }
 
+.shell[data-covered] {
+  visibility: hidden;
+}
+
 .page {
   display: flex;
   flex: 1;
@@ -96,7 +100,13 @@
   color: var(--ink);
 }
 
-.theme {
+/* Far from Sleep, which nobody should hit by mistake. */
+.settings {
   justify-self: end;
   width: 54px;
+}
+
+.settings[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on);
 }

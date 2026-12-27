@@ -74,6 +74,7 @@ export default defineConfig({
                 { title: "Words and numbers", link: "/design/words" },
                 { title: "Components", link: "/design/components" },
                 { title: "The page around it", link: "/design/shell" },
+                { title: "Asleep, and the settings", link: "/design/sleep" },
               ],
             },
             {

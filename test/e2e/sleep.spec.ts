@@ -1,0 +1,124 @@
+// Asleep and awake again: the screensaver, wake-up times, and somebody's own photos.
+
+import type { Page } from "@playwright/test";
+import { attach, cutOff, expect, test } from "./fixtures.ts";
+
+const saver = (page: Page) => page.getByRole("main", { name: "Asleep" });
+
+/** As large as from a camera, and so noisy that it can't be made small easily. */
+const photo = async (page: Page, name: string, color: string) => {
+  const address = await page.evaluate((fill) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4032;
+    canvas.height = 3024;
+    const context = canvas.getContext("2d")!;
+    const sky = context.createLinearGradient(0, 0, 0, 3024);
+    sky.addColorStop(0, fill);
+    sky.addColorStop(1, "#fff");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, 4032, 3024);
+    for (let index = 0; index < 60_000; index++) {
+      context.fillStyle = `hsl(${(index * 47) % 360} 40% 50% / 25%)`;
+      context.fillRect((index * 7919) % 4032, (index * 104_729) % 3024, 14, 14);
+    }
+    return canvas.toDataURL("image/jpeg", 0.95);
+  }, color);
+  return { name, mimeType: "image/jpeg", buffer: Buffer.from(address.split(",")[1]!, "base64") };
+};
+
+test("the machine sleeps and wakes, with a double tap or a choice", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  await tablet.press("Put the machine to sleep");
+  await tablet.reach(() => saver(page).isVisible());
+  await attach(page, info, "1 asleep");
+  // One tap could be somebody who's wiping the screen.
+  await saver(page).tap({ position: { x: 300, y: 100 } });
+  await expect(page.getByRole("button", { name: "Wake the machine" })).toBeVisible();
+  // The one that matters most has the color, and not the look of the other.
+  await expect(page.getByRole("button", { name: "Wake the machine" })).toHaveCSS(
+    "background-color",
+    "rgb(220, 179, 148)",
+  );
+  await attach(page, info, "2 tapped");
+  expect(decaid.machine.service.status.state).toBe("sleeping");
+  await page.clock.runFor(1_000);
+  await tablet.press("Just open Ritual");
+  await expect(saver(page)).toHaveCount(0);
+  await tablet.reachStatus("Asleep");
+  await tablet.pass(61);
+  await expect(saver(page)).toBeVisible();
+
+  const woken = page.waitForResponse(/machine\/state\/idle$/);
+  await saver(page).tap({ position: { x: 300, y: 100 } });
+  await saver(page).tap({ position: { x: 300, y: 100 } });
+  await woken;
+  await tablet.reach(async () => (await saver(page).count()) === 0);
+  await expect(page.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "page");
+});
+
+test("a wake-up time wakes the machine, and Ritual with it", async ({ page, tablet, mock }, info) => {
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await attach(page, info, "3 nothing set");
+  await tablet.press("Add a wake-up time");
+  await attach(page, info, "4 a new one");
+  await tablet.press("Save");
+  await expect(page.getByText("Monday to Friday")).toBeVisible();
+  expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "5 set");
+  // The mock has a time of its own. This is what its clock says in two minutes.
+  const soon = new Date(new Date(mock.clock.timestamp).getTime() + 120_000);
+  const [schedule] = decaid.presence.service.state.schedules;
+  schedule!.time = [soon.getHours(), soon.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+  schedule!.daysOfWeek = [];
+  await tablet.press("Done");
+  await tablet.press("Put the machine to sleep");
+  await tablet.reach(() => saver(page).isVisible());
+  await tablet.reach(async () => (await saver(page).count()) === 0);
+  await expect(page.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "page");
+});
+
+test("somebody's own photos, which are still there after a restart", async ({ page, tablet }, info) => {
+  test.slow();
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screen");
+  const files = [await photo(page, "a.jpg", "#c9728a"), await photo(page, "b.jpg", "#7fb0d8")];
+  await page
+    .getByLabel("Photos to add")
+    .setInputFiles([...files, { name: "not a photo.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no") }]);
+  await expect(page.getByText("1 photo couldn't be added.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(2);
+  await expect(page.locator("button[aria-label^='Photo'] img")).toHaveCount(2);
+  await attach(page, info, "6 photos");
+  // Decaid takes no more at a time.
+  const kept = Object.values(decaid.store.service.state.kept["ritual-photos"]!);
+  expect(Math.max(...kept.map((value) => JSON.stringify(value).length))).toBeLessThan(1024 * 1024);
+  await tablet.press("Small");
+  await tablet.reachMock(() => "screensaver" in (decaid.store.service.state.kept.ritual ?? {}));
+
+  await tablet.reload();
+  await tablet.reachStatus("Ready");
+  await tablet.press("Put the machine to sleep");
+  await tablet.reach(() => saver(page).locator("img").isVisible());
+  await attach(page, info, "7 with a small clock");
+  await saver(page).tap({ position: { x: 300, y: 100 } });
+  await attach(page, info, "8 tapped");
+  await page.clock.runFor(1_000);
+  await tablet.press("Just open Ritual");
+
+  await tablet.press("Settings");
+  await tablet.press("Screen");
+  await tablet.press("Large");
+  await tablet.press("Photo 1");
+  await expect(page.getByRole("dialog", { name: "Photo" }).locator("img")).toBeVisible();
+  await attach(page, info, "9 one photo");
+  await tablet.press("Remove");
+  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(1);
+  await tablet.pass(61);
+  await expect(saver(page).locator("img")).toBeVisible();
+  await attach(page, info, "10 with a large clock");
+});

@@ -1,7 +1,7 @@
 // Ritual, installed in a real Decaid. The readings are Decaid's own, so this is what tells us that our mock is right.
 
 import { expect, test, type Page } from "@playwright/test";
-import { ask, forgetKept, connectSimulatedDevices, hear, shotIds } from "./decaid.ts";
+import { ask, forgetKept, connectSimulatedDevices, hear, OLD_PHOTO, shotIds } from "./decaid.ts";
 import { weightOn } from "./weight-on.ts";
 import type { Profile } from "../../.decaid/rest.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
@@ -268,5 +268,53 @@ test("a shot takes its dose out of the bag once, with DYE2 and without it", asyn
     await ask("DELETE", `/beans/${id}`);
     const none = { beanBatchId: null, coffeeName: null, coffeeRoaster: null, extras: { ritual: { coffeeId: null } } };
     await ask("PUT", "/workflow", { context: none });
+  }
+});
+
+test("a photo from before a restart and a new installation is on the screensaver, and a double tap ends it", async ({
+  page,
+}) => {
+  // Not dim, because on a Mac that would be the screen somebody is using.
+  await ask("POST", "/store/ritual/screensaver", {
+    shows: "photos",
+    clock: "small",
+    photoTime: 10,
+    dimsAtNight: false,
+  });
+  await page.goto(process.env.SKIN_URL!);
+  await expect(bar(page)).toContainText("Ready");
+  await press(page, "Settings");
+  await press(page, "Screen");
+  await expect(page.locator(`button[aria-label^="Photo"] img[src="${OLD_PHOTO.picture}"]`)).toHaveCount(1);
+  await press(page, "Done");
+  await press(page, "Put the machine to sleep");
+  const saver = page.getByRole("main", { name: "Asleep" });
+  await expect(saver.locator("img")).toBeVisible();
+  await saver.dblclick({ position: { x: 300, y: 100 } });
+  await expect(saver).toHaveCount(0);
+  await expect(bar(page)).toContainText("Ready");
+});
+
+test("a wake-up time is one of Decaid's own", async ({ page }) => {
+  interface Schedule {
+    readonly id: string;
+  }
+  const schedules = () => ask<Schedule[]>("GET", "/presence/schedules");
+  const before = (await schedules()).map(({ id }) => id);
+  const added = async () => (await schedules()).filter(({ id }) => !before.includes(id));
+  try {
+    await page.goto(process.env.SKIN_URL!);
+    await expect(bar(page)).toContainText("Ready");
+    await press(page, "Settings");
+    await press(page, "Add a wake-up time");
+    await press(page, "Save");
+    await expect
+      .poll(added)
+      .toMatchObject([{ time: "06:30", daysOfWeek: [1, 2, 3, 4, 5], enabled: true, keepAwakeFor: 60 }]);
+    await page.getByRole("button", { name: /^6:30/ }).last().click();
+    await press(page, "Remove");
+    await expect.poll(added).toEqual([]);
+  } finally {
+    for (const { id } of await added()) await ask("DELETE", `/presence/schedules/${id}`);
   }
 });

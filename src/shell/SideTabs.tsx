@@ -7,7 +7,8 @@ import type { Tab, TabName } from "./tabs.ts";
 interface Props {
   readonly side: "left" | "right";
   readonly tabs: readonly Tab[];
-  readonly open: TabName;
+  /** `undefined` while something else has the page, such as the settings. */
+  readonly open: TabName | undefined;
   readonly onOpen: (tab: TabName) => void;
   /** While the machine runs, there's no going anywhere else. */
   readonly isLocked: boolean;

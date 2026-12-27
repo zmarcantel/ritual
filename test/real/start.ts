@@ -5,7 +5,7 @@ import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { installApp, startApp } from "../../scripts/decaid/app.ts";
 import type { DecaidLock } from "../../scripts/decaid/sync.ts";
-import { ask, forgetKept, kept, installSkin, request, shotIds } from "./decaid.ts";
+import { ask, forgetKept, kept, installSkin, keepOldPhoto, removeOldPhoto, request, shotIds } from "./decaid.ts";
 
 const root = join(import.meta.dirname, "../..");
 const log = join(root, "build/decaid.log");
@@ -47,6 +47,7 @@ export default async function start(): Promise<() => Promise<void>> {
     // Without any devices, which takes a restart if there were some, and as Decaid is when it's new.
     const clean = { gatewayMode: "disabled", simulatedDevices: [], preferredMachineId: null, preferredScaleId: null };
     await ask("POST", "/settings", clean);
+    await keepOldPhoto();
     await decaid.stop();
     decaid = await startApp(executable, log);
 
@@ -62,6 +63,7 @@ export default async function start(): Promise<() => Promise<void>> {
         await ask("PUT", "/workflow", workflowBefore);
         await ask("POST", "/settings", before);
         await forgetKept();
+        await removeOldPhoto();
         for (const [name, value] of Object.entries(keptBefore)) await ask("POST", `/store/ritual/${name}`, value);
         await removeSkin();
       } finally {

@@ -87,6 +87,23 @@ export async function installSkin(zip: string, makeReachable?: (port: number) =>
   await ask("PUT", "/webui/skins/default", { skinId: "ritual" });
 }
 
+/** A photo as Ritual keeps it. It's there before Decaid restarts and Ritual is installed, and has to be there afterward. */
+export const OLD_PHOTO = {
+  id: "0-from-before",
+  // One gray pixel.
+  picture:
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOor6//DwAFhAKAjM1mJgAAAABJRU5ErkJggg==",
+};
+
+/** Beside those that may be there already, which are somebody's own. */
+export async function keepOldPhoto(): Promise<void> {
+  const { id, picture } = OLD_PHOTO;
+  for (const size of ["large", "small"]) await ask("POST", `/store/ritual-photos/${id}.${size}`, { picture });
+}
+export async function removeOldPhoto(): Promise<void> {
+  for (const size of ["large", "small"]) await ask("DELETE", `/store/ritual-photos/${OLD_PHOTO.id}.${size}`);
+}
+
 /** What Ritual itself has kept in Decaid. */
 export async function kept(): Promise<Record<string, unknown>> {
   const { status, body } = await request("GET", "/store/ritual?full=1");

@@ -7,6 +7,8 @@ import type { BagId, CoffeeId } from "../src/station/coffees.ts";
 import type { BrewsWith, LoadedProfile, SettingsChange, Starting } from "../src/station/machine.ts";
 import type { GrinderRecordId, RitualGrinder } from "../src/station/grinder.ts";
 import type { ProfileId } from "../src/station/profiles.ts";
+import type { PhotoId } from "../src/station/photos.ts";
+import type { WakeUpId } from "../src/station/rest.ts";
 import type { Connection, Station } from "../src/station/station.ts";
 
 type AnyFunction = (...args: never[]) => unknown;
@@ -74,6 +76,9 @@ const DEFAULTS = {
   store: { all: {} },
   guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
   safety: { isOn: true },
+  rest: { wakeUps: [], sleepsAfter: 30 },
+  display: {},
+  photos: { all: [] },
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
   history: { of: {}, ratings: {} },
@@ -115,6 +120,16 @@ function createCommands() {
     note: vi.fn<Station["history"]["note"]>(async () => {}),
     load: command<[before: LoadedProfile]>(),
     switchToTracking: command(),
+    addWakeUp: vi.fn<Station["rest"]["add"]>(async () => ({ type: "added", id: "new wake-up" as WakeUpId })),
+    changeWakeUp: command<Parameters<Station["rest"]["change"]>>(),
+    removeWakeUp: command<[id: WakeUpId]>(),
+    sleepAfter: command<[minutes: number]>(),
+    touched: vi.fn<Station["rest"]["touched"]>(),
+    dim: vi.fn<Station["display"]["dim"]>(),
+    keepOn: vi.fn<Station["display"]["keepOn"]>(),
+    addPhoto: vi.fn<Station["photos"]["add"]>(async () => ({ type: "added", id: "new photo" as PhotoId })),
+    removePhoto: command<[id: PhotoId]>(),
+    readPhoto: vi.fn<Station["photos"]["read"]>(async (id) => `data:image/jpeg;base64,${id}`),
     turnSafety: command<[isOn: boolean]>(),
     reconnect: vi.fn<Station["reconnect"]>(async () => ({ type: "done" })),
   };
@@ -270,6 +285,28 @@ export function createFakeStation(change: Change = {}): FakeStation {
         return data.now.safety.isOn;
       },
       turn: turnSafety,
+    },
+    rest: {
+      get wakeUps() {
+        return data.now.rest.wakeUps;
+      },
+      get sleepsAfter() {
+        return data.now.rest.sleepsAfter;
+      },
+      add: commands.addWakeUp,
+      change: commands.changeWakeUp,
+      remove: commands.removeWakeUp,
+      sleepAfter: commands.sleepAfter,
+      touched: commands.touched,
+    },
+    display: { dim: commands.dim, keepOn: commands.keepOn },
+    photos: {
+      get all() {
+        return data.now.photos.all;
+      },
+      add: commands.addPhoto,
+      remove: commands.removePhoto,
+      read: commands.readPhoto,
     },
     get lastBattery() {
       return data.now.lastBattery;

@@ -1,0 +1,201 @@
+import { createEffect, createSignal, For, Show } from "solid-js";
+import { createCommand } from "../components/command.ts";
+import { Pill } from "../components/Pill.tsx";
+import { Segments } from "../components/Segments.tsx";
+import { Sheet } from "../components/Sheet.tsx";
+import { Switch } from "../components/Switch.tsx";
+import { useKitchen } from "../kitchen/kitchen.ts";
+import { NIGHT, type Screensaver } from "../kitchen/screensaver.ts";
+import { timeOnClock } from "../shell/clock.ts";
+import { useStation } from "../station/context.ts";
+import { MOST_PHOTOS, type PhotoId, type PhotoSize } from "../station/photos.ts";
+import { useTheme } from "../theme/theme.ts";
+import styles from "./ScreenSettings.module.css";
+import { Option } from "./Settings.tsx";
+import { shrink } from "./shrink.ts";
+
+const PHOTO_TIMES = [
+  { value: "1", name: "1min", minutes: 1 },
+  { value: "10", name: "10min", minutes: 10 },
+  { value: "60", name: "1h", minutes: 60 },
+] as const;
+
+export function ScreenSettings() {
+  const theme = useTheme();
+  const { screensaver } = useKitchen();
+  const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
+  return (
+    <>
+      <Option name="Look">
+        <Segments
+          label="Look"
+          choices={[
+            { value: "dark", name: "Dark" },
+            { value: "light", name: "Light" },
+          ]}
+          chosen={theme.theme}
+          onChoose={(look) => theme.choose(look)}
+        />
+      </Option>
+      <Option name="While the machine sleeps">
+        <Segments
+          label="While the machine sleeps"
+          choices={[
+            { value: "photos", name: "Photos" },
+            { value: "black", name: "Black" },
+          ]}
+          chosen={screensaver.now.shows}
+          onChoose={(shows) => change({ shows })}
+        />
+      </Option>
+      <Show when={screensaver.now.shows === "photos"}>
+        <PhotoList />
+      </Show>
+      <Option name="Clock">
+        <Segments
+          label="Clock"
+          choices={[
+            { value: "large", name: "Large" },
+            { value: "small", name: "Small" },
+            { value: "off", name: "Off" },
+          ]}
+          chosen={screensaver.now.clock}
+          onChoose={(clock) => change({ clock })}
+        />
+      </Option>
+      <Show when={screensaver.now.shows === "photos"}>
+        <Option name="Next photo every">
+          <Segments
+            label="Next photo every"
+            choices={PHOTO_TIMES}
+            chosen={PHOTO_TIMES.find(({ minutes }) => minutes === screensaver.now.photoTime)?.value}
+            onChoose={(value) => change({ photoTime: PHOTO_TIMES.find((each) => each.value === value)?.minutes ?? 10 })}
+          />
+        </Option>
+      </Show>
+      <Option name="Dim at night" about={`From ${timeOnClock(NIGHT.from * 60)} to ${timeOnClock(NIGHT.to * 60)}`}>
+        <Switch
+          label="Dim at night"
+          hidesLabel
+          isOn={screensaver.now.dimsAtNight}
+          onChange={(dimsAtNight) => change({ dimsAtNight })}
+        />
+      </Option>
+    </>
+  );
+}
+
+function PhotoList() {
+  const { photos } = useStation();
+  const [open, setOpen] = createSignal<PhotoId>();
+  /** What it's doing with those that were chosen, or what went wrong. */
+  const [news, setNews] = createSignal<string>();
+  const [isBusy, setIsBusy] = createSignal(false);
+  let input!: HTMLInputElement;
+
+  async function add(files: readonly File[]): Promise<void> {
+    const room = MOST_PHOTOS - (photos.all?.length ?? 0);
+    const chosen = files.slice(0, room);
+    let failed = 0;
+    setIsBusy(true);
+    // One at a time, because each takes a lot of memory until it's smaller.
+    for (const [index, file] of chosen.entries()) {
+      setNews(`Adding ${index + 1} of ${chosen.length}…`);
+      const photo = await shrink(file);
+      const added = photo && (await photos.add(photo));
+      if (added?.type !== "added") failed++;
+    }
+    setIsBusy(false);
+    setNews(
+      failed > 0
+        ? `${failed === 1 ? "1 photo" : `${failed} photos`} couldn't be added.`
+        : files.length > room
+          ? `There's room for ${MOST_PHOTOS} photos.`
+          : undefined,
+    );
+  }
+
+  return (
+    <div class={styles.photos}>
+      <button type="button" class={styles.add} disabled={isBusy()} onClick={() => input.click()}>
+        <span aria-hidden="true">+</span>
+        Add photos
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        aria-label="Photos to add"
+        onChange={() => {
+          const files = [...(input.files ?? [])];
+          // So that the same ones can be chosen again.
+          input.value = "";
+          if (files.length > 0) void add(files);
+        }}
+      />
+      <For each={photos.all ?? []}>
+        {(id, index) => (
+          <button type="button" class={styles.photo} aria-label={`Photo ${index() + 1}`} onClick={() => setOpen(id)}>
+            <Picture id={id} size="small" />
+          </button>
+        )}
+      </For>
+      <Show when={news()}>
+        {(text) => (
+          <p class={styles.news} role="status">
+            {text()}
+          </p>
+        )}
+      </Show>
+      <Show when={open()}>{(id) => <PhotoSheet id={id()} onClose={() => setOpen(undefined)} />}</Show>
+    </div>
+  );
+}
+
+function PhotoSheet(props: { readonly id: PhotoId; readonly onClose: () => void }) {
+  const { photos } = useStation();
+  const removing = createCommand(async () => {
+    const result = await photos.remove(props.id);
+    if (result.type === "done") props.onClose();
+    return result;
+  });
+  return (
+    <Sheet
+      title="Photo"
+      onClose={() => props.onClose()}
+      actions={
+        <>
+          <Show when={removing.problem()}>{(problem) => <span role="alert">{problem()}</span>}</Show>
+          <Pill isDisabled={removing.isBusy()} onPress={removing.run}>
+            Remove
+          </Pill>
+        </>
+      }
+    >
+      <div class={styles.whole}>
+        <Picture id={props.id} size="large" />
+      </div>
+    </Sheet>
+  );
+}
+
+/** Empty until Decaid has sent it. */
+function Picture(props: { readonly id: PhotoId; readonly size: PhotoSize }) {
+  const { photos } = useStation();
+  const [source, setSource] = createSignal<string>();
+  createEffect(
+    () => ({ id: props.id, size: props.size }),
+    ({ id, size }) => {
+      let isOld = false;
+      void photos.read(id, size).then((picture) => {
+        if (!isOld) setSource(picture);
+      });
+      return () => {
+        isOld = true;
+      };
+    },
+  );
+  return <Show when={source()}>{(address) => <img src={address()} alt="" />}</Show>;
+}

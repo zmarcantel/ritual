@@ -12,8 +12,11 @@ import { createMachine, type Machine } from "./machine.ts";
 import { createGuard, type Guard } from "./guard.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
 import { createScale, listenToScale, type Scale } from "./scale.ts";
+import { createDisplay, type Display } from "./display.ts";
+import { createPhotos, type Photos } from "./photos.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
+import { createRest, type Rest } from "./rest.ts";
 import { createProfiles, type Profiles } from "./profiles.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
 import { createRuns, type Runs } from "./runs.ts";
@@ -72,6 +75,10 @@ export interface Station {
   readonly history: History;
   /** What Ritual itself remembers. */
   readonly store: Store;
+  /** When the machine sleeps and wakes by itself. */
+  readonly rest: Rest;
+  readonly display: Display;
+  readonly photos: Photos;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
   readonly safety: Safety;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
@@ -89,7 +96,7 @@ export interface Safety {
 
 export type LastBattery = Readonly<Record<ScaleId, number>>;
 
-/** Decaid doesn't tell us when its gateway mode, sensors or grinder records change, so we ask this often. */
+/** Decaid doesn't tell us when its gateway mode, sensors, grinder records or wake-up times change, so we ask this often. */
 export const ASK_MODE_EVERY_MS = 30_000;
 
 const NO_DEVICES: readonly Device[] = [];
@@ -167,6 +174,9 @@ export function createStation(transport: Transport): Station {
   const coffees = createCoffees(transport);
   const history = createHistory(transport);
   const store = createKeptStore(transport);
+  const rest = createRest(transport);
+  const display = createDisplay(transport);
+  const photos = createPhotos(transport);
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -190,6 +200,8 @@ export function createStation(transport: Transport): Station {
       void grinderRecords.ask();
       void coffees.ask();
       void decaidQuestion.ask();
+      void rest.ask();
+      void photos.ask();
       store.ask();
     } else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
     timer = setTimeout(() => void askAgain(), mode ? ASK_MODE_EVERY_MS : ASK_AGAIN_MS);
@@ -253,6 +265,8 @@ export function createStation(transport: Transport): Station {
     coffees.forget();
     history.forget();
     store.forget();
+    rest.forget();
+    photos.forget();
   }
 
   const grinder: Grinder = {
@@ -326,6 +340,9 @@ export function createStation(transport: Transport): Station {
     coffees,
     history,
     store,
+    rest,
+    display,
+    photos,
     reconnect: reconnectTo,
     close() {
       document.removeEventListener("visibilitychange", onVisible);

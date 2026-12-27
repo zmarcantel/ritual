@@ -72,3 +72,17 @@ Decaid may only ask an Acaia for its level when it connects. Until we've seen th
 
 `src/theme/theme.ts` puts `data-theme` on the page, and remembers the choice on this tablet. Dark is what you get without choosing, whatever the tablet's own setting is.
 A component never asks which it is: it uses [the tokens](/styles#colors-and-sizes-have-names), and those change.
+
+## Asleep
+
+`createSleeping` in `src/shell/asleep.ts` says whether the page or the screensaver is there. It's made in `App.tsx` above everything that goes when the connection does, so a tablet that loses Decaid at night stays dark.
+`SleepScreen.tsx` shows it over the page, which is hidden and not removed: whatever was open is still open in the morning.
+
+- **The tablet's screen is really on.** If the tablet slept, Decaid would too, and nothing would wake the machine. So with a wake-up time, Ritual asks Decaid to keep the screen on, and dims it.
+- **Dim is brightness 0**, not 5 or 10. Decaid only undoes a 0 when the machine wakes, so with anything else the screen would stay dark if Ritual were gone by then.
+- **Taps are our own**, in `taps.ts`, because browsers have no double tap that also works when the second one lands on another element.
+
+## Wake-up times
+
+`src/shell/wake-ups.ts` puts together Decaid's schedules and Ritual's note of which are only for once. Decaid's schedules repeat every week, so one for once is a weekly one that Ritual removes when it's over, and also when it starts and finds one that's over.
+It waits until it no longer keeps the machine on, because removing it earlier would end that too. **If Ritual isn't opened for a week, it wakes the machine again.**

@@ -104,12 +104,14 @@ test("it's up to date again after another app was on screen", async () => {
 
 test("light or dark is remembered when Decaid starts again", async () => {
   const page = await ritual();
-  const now = button(page, "Light").or(button(page, "Dark"));
-  const other = (await now.getAttribute("aria-label")) === "Light" ? "Dark" : "Light";
-  await tap(page, now);
-  await expect(button(page, other)).toBeVisible();
+  const look = page.locator("html");
+  const other = (await look.getAttribute("data-theme")) === "light" ? "dark" : "light";
+  await tap(page, button(page, "Settings"));
+  await tap(page, button(page, "Screen"));
+  await tap(page, button(page, other === "light" ? "Light" : "Dark"));
+  await expect(look).toHaveAttribute("data-theme", other);
   // The browser only writes it down after a few seconds, and closing it like this doesn't give it the time.
   await step("Giving the browser time to remember it", () => wait(BROWSER_REMEMBERS_MS));
   await closeDecaid();
-  await expect(button(await ritual(), other)).toBeVisible();
+  await expect((await ritual()).locator("html")).toHaveAttribute("data-theme", other);
 });

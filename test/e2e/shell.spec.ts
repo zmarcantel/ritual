@@ -71,10 +71,12 @@ test("a scale that was off can be brought back", async ({ page, tablet }, info) 
 test("light is remembered", async ({ page, tablet }) => {
   await tablet.open("normalShot");
   await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screen");
   await tablet.press("Light");
   await tablet.reload();
   await tablet.reachStatus("Ready");
-  await expect(page.getByRole("button", { name: "Dark" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("while it pours, Stop is large and in reach on any tab", async ({ page, tablet }, info) => {

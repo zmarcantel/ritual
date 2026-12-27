@@ -19,3 +19,5 @@ waits before it sleeps, are R00049.
 - Decaid already keeps the screen on while the machine is connected and awake (`display_controller.dart`). Ritual shouldn't
   manage that as well.
 - Decaid sets the brightness back on waking only if it was 0. A screensaver that dims has to undo that itself.
+
+Built: the screensaver with photos and a clock, one tap to choose and two to wake, the heartbeat, and the settings page behind the cog. Still open: whether it also dims by day, and on a real iPad whether Decaid's window can pick photos.

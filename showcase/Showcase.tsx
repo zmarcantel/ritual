@@ -336,6 +336,7 @@ function Small() {
           Looking…
         </Pill>
         <Switch label="Stop automatically" isOn={isOn()} onChange={setIsOn} />
+        <Switch label="Dim at night" hidesLabel isOn={isOn()} onChange={setIsOn} />
         <Segments
           label="Unit"
           choices={[

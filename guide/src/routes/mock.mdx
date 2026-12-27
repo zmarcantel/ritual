@@ -124,6 +124,8 @@ Each of these is what `mock.add` returned: `service` is the service itself, and 
 | `MockShots`    | The part of Decaid that follows a shot                                                         |
 | `MockHotWater` | The part of Decaid that zeroes the scale for hot water, and stops it by weight                 |
 | `MockStore`    | What skins keep in Decaid, in `store.service.state.kept`                                       |
+| `MockPresence` | Wake-up times and going to sleep, by the virtual clock                                         |
+| `MockDisplay`  | The tablet's brightness, and whether its screen is kept on                                     |
 
 **Who stops a shot at the target weight** depends on the machine. A Bengle does it itself. A DE1 can't, so Decaid does
 it, and that depends on its gateway mode, `settings.service.state.gatewayMode`:

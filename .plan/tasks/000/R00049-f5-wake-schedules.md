@@ -2,8 +2,9 @@
 id: R00049
 title: Wake schedules
 kind: task
-status: todo
+status: done
 parent: R00006
+finished: 2026-12-27
 ---
 
 # R00049: Wake schedules
@@ -30,3 +31,5 @@ machine can keep the schedule itself. Otherwise Decaid wakes it, and so has to b
 - After `keepAwakeFor`, Decaid's normal sleep timer still has to run out, so the machine sleeps later than that. The screen has to
   say so. To be checked against Decaid.
 - Touches count too, through the heartbeat (R00037): somebody who's using Ritual shouldn't have the machine go to sleep.
+
+Decaid's schedules only repeat, so one for once is a weekly one that Ritual removes afterward. If Ritual isn't opened for a week, it wakes the machine again. Leaving out one day isn't possible.

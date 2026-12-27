@@ -113,6 +113,25 @@ test("the last shot stops being offered after two minutes, and fades", async ({ 
   await expect(page.getByText("Next: Brew")).toBeVisible();
 });
 
+test("what a tap brings on the screensaver fades after ten seconds", async ({ page, tablet }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  await tablet.press("Put the machine to sleep");
+  const saver = page.getByRole("main", { name: "Asleep" });
+  await tablet.reach(() => saver.isVisible());
+  await saver.tap({ position: { x: 300, y: 100 } });
+  const wake = page.getByRole("button", { name: "Wake the machine" });
+  await page.clock.runFor(9_900);
+  await expect(saver.locator("[data-leaving]")).toHaveCount(0);
+  await page.clock.runFor(200);
+  // Ritual's clock stands still now, so this is how it ends.
+  await expect(saver.locator("[data-leaving]")).toHaveCSS("opacity", "0");
+  await page.clock.runFor(1_000);
+  await expect(wake).toHaveCount(0);
+  await expect(saver).toBeVisible();
+});
+
 test("nothing moves when the tablet is set to reduce motion", async ({ page, tablet }) => {
   await listen(page);
   await tablet.open("normalShot");
