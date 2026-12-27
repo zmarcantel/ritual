@@ -6,6 +6,7 @@ import { ScriptedTransport } from "../../test/scripted-transport.ts";
 import type { DeviceId } from "./devices.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
+import { createShots } from "./shots.ts";
 import { createMachine, QUIET_AFTER_MS, type Starting } from "./machine.ts";
 
 const INFO = "GET /api/v1/machine/info";
@@ -21,7 +22,11 @@ let machine: ReturnType<typeof createMachine>;
 beforeEach(() => {
   vi.useFakeTimers();
   decaid = new ScriptedTransport();
-  machine = createMachine(decaid, "one" as DeviceId);
+  machine = createMachine(
+    decaid,
+    "one" as DeviceId,
+    createShots({ weight: () => undefined, targetYield: () => undefined }),
+  );
 });
 afterEach(() => {
   machine.close();

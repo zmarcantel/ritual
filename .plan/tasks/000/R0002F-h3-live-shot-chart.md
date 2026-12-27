@@ -2,8 +2,9 @@
 id: R0002F
 title: Live shot chart
 kind: task
-status: todo
+status: in-progress
 parent: R00003
+started: 2026-12-27
 ---
 
 # R0002F: Live shot chart

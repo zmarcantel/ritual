@@ -14,6 +14,7 @@ import { Pill } from "../src/components/Pill.tsx";
 import { Ring } from "../src/components/Ring.tsx";
 import { Segments } from "../src/components/Segments.tsx";
 import { Sheet, SheetRow } from "../src/components/Sheet.tsx";
+import { ShotChart } from "../src/components/ShotChart.tsx";
 import { Stars, type StarCount } from "../src/components/Stars.tsx";
 import { Stat } from "../src/components/Stat.tsx";
 import { Stepper } from "../src/components/Stepper.tsx";
@@ -36,6 +37,7 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       <Dials />
       <Rings />
       <Steppers />
+      <Charts />
       <NextThings />
       <Choices />
       <StepRows />
@@ -62,6 +64,29 @@ function Shown(props: ParentProps<{ readonly name: string; readonly tone?: Tone 
 
 function Beside(props: ParentProps) {
   return <div class="beside">{props.children}</div>;
+}
+
+/** As a shot goes: water at a low pressure, then up to 9 bar, and slowly down again. */
+function shotOf(length: number, upTo = length) {
+  const samples = Array.from({ length: Math.floor(upTo * 4) + 1 }, (_, index) => {
+    const seconds = index / 4;
+    const pressure =
+      seconds < 7 ? Math.min(3, seconds * 3) : seconds < 10 ? 3 + (seconds - 7) * 2 : 9 - (seconds - 10) * 0.16;
+    const flow = seconds < 7 ? Math.min(4, seconds * 4) : seconds < 10 ? 4 - (seconds - 7) : 1 + (seconds - 10) * 0.06;
+    return { seconds, pressure, flow, weight: Math.max(0, ((seconds - 7) / (length - 7)) * 36) };
+  });
+  return { samples, targetYield: 36 };
+}
+
+function Charts() {
+  const sizes = { width: 860, height: 250 };
+  return (
+    <Shown name="Shot chart" tone="brew">
+      <ShotChart {...sizes} shot={shotOf(26, 18)} behind={shotOf(29)} caption="Faint: last shot, grind 2.4" />
+      <ShotChart {...sizes} shot={shotOf(28)} caption="This shot, grind 2.4" />
+      <ShotChart {...sizes} shot={undefined} />
+    </Shown>
+  );
 }
 
 function Dials() {

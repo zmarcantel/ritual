@@ -41,6 +41,12 @@ export interface Profile {
   readonly steps: readonly { readonly name: string }[];
 }
 
+/** What the next espresso is to be made with, in grams. Each is `undefined` if Decaid hasn't been told. */
+export interface Recipe {
+  readonly dose: number | undefined;
+  readonly targetYield: number | undefined;
+}
+
 export function toReadings(message: Message<"ws/v1/machine/snapshot">): Readings | undefined {
   const state = message.state && toState(message.state);
   const numbers = {
@@ -73,16 +79,32 @@ export function toShotSettings(message: Message<"ws/v1/machine/shotSettings">): 
   return areNumbers(steam) && areNumbers(hotWater) ? { steam, hotWater } : undefined;
 }
 
-/** The profile, if that's what an event is about. Decaid announces all sorts of things on the same channel. */
-export function toProfile({ event, data }: Message<"ws/v1/app/events">): Profile | undefined {
-  if (event !== "workflow.snapshot" && event !== "workflow.updated") return undefined;
-  const { profile } = (data?.workflow ?? {}) as { profile?: { title?: unknown; steps?: unknown } };
+/** The profile, if that's what an event is about. */
+export function toProfile(message: Message<"ws/v1/app/events">): Profile | undefined {
+  const { profile } = (workflowIn(message) ?? {}) as { profile?: { title?: unknown; steps?: unknown } };
   if (typeof profile?.title !== "string" || !Array.isArray(profile.steps)) return undefined;
   const steps = (profile.steps as { name?: unknown }[]).map(({ name }) => ({
     name: typeof name === "string" ? name : "",
   }));
   return { title: profile.title, steps };
 }
+
+/** The dose and the yield, if that's what an event is about. */
+export function toRecipe(message: Message<"ws/v1/app/events">): Recipe | undefined {
+  const workflow = workflowIn(message) as { context?: Record<string, unknown> } | undefined;
+  if (!workflow) return undefined;
+  const { targetDoseWeight, targetYield } = workflow.context ?? {};
+  return { dose: amountOf(targetDoseWeight), targetYield: amountOf(targetYield) };
+}
+
+/** Decaid announces all sorts of things on the same channel. */
+function workflowIn({ event, data }: Message<"ws/v1/app/events">): object | undefined {
+  if (event !== "workflow.snapshot" && event !== "workflow.updated") return undefined;
+  return typeof data?.workflow === "object" && data.workflow !== null ? data.workflow : undefined;
+}
+
+/** A target of 0 is none. */
+const amountOf = (value: unknown): number | undefined => (typeof value === "number" && value > 0 ? value : undefined);
 
 function areNumbers<Name extends string>(values: Record<Name, unknown>): values is Record<Name, number> {
   return Object.values(values).every((value) => typeof value === "number");

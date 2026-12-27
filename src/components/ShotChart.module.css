@@ -1,0 +1,68 @@
+.chart {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-size: var(--text-caption);
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.lines {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.lines[data-behind] {
+  stroke-width: 1.5;
+  opacity: 0.28;
+}
+
+.pressure {
+  fill: var(--pressure);
+}
+
+.flow {
+  fill: var(--flow);
+}
+
+.weight {
+  fill: var(--weight);
+}
+
+.lines .pressure {
+  fill: none;
+  stroke: var(--pressure);
+}
+
+.lines .flow {
+  fill: none;
+  stroke: var(--flow);
+}
+
+.lines .weight {
+  fill: none;
+  stroke: var(--weight);
+}
+
+.seconds {
+  fill: var(--dim);
+  text-anchor: middle;
+}
+
+.seconds[data-side="left"] {
+  text-anchor: start;
+}
+
+/* The page's color around it, so that a line behind it doesn't cross the letters. */
+.name {
+  font-size: var(--text-small);
+  /* stylelint-disable-next-line plugin/use-baseline -- The rule goes by HTML, where it's newer. On SVG text, every browser has had it since 2015. */
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-linejoin: round;
+  stroke-width: 6px;
+}

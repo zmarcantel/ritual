@@ -7,16 +7,19 @@ import { keepAsking } from "./keep-asking.ts";
 import { createLive, mergeInto } from "./live.ts";
 import {
   toProfile,
+  toRecipe,
   toReadings,
   toShotSettings,
   toWater,
   type Profile,
   type Readings,
+  type Recipe,
   type ShotSettings,
   type Water,
 } from "./machine-messages.ts";
 import { isMaking, type MachineState, type Operation } from "./machine-state.ts";
 import { isOneOf } from "./one-of.ts";
+import type { ShotRecorder } from "./shots.ts";
 import { textOf } from "./text-of.ts";
 
 /** An extra that the machine itself has, rather than something that Decaid does for it. */
@@ -47,9 +50,10 @@ export interface Machine {
   readonly readings: Readings | undefined;
   /** `undefined` when the machine has gone quiet, too. */
   readonly water: Water | undefined;
-  /** This and the profile are `undefined` until Decaid has said. */
+  /** This, the profile and the recipe are `undefined` until Decaid has said. */
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
+  readonly recipe: Recipe | undefined;
   /** `atGroupHead` unless we're told otherwise, because a Start button that does nothing is worse than none. */
   readonly starting: Starting;
   /** Stops whatever it's making. This works on every machine, but also wakes one that's asleep. */
@@ -77,9 +81,13 @@ interface Told {
   water?: Water;
   shotSettings?: ShotSettings;
   profile?: Profile;
+  recipe?: Recipe;
 }
 
-export function createMachine(transport: Transport, id: DeviceId): Machine & { close(): void } {
+/** What follows a shot, and needs every message as it comes. */
+type Follower = Pick<ShotRecorder, "onReadings" | "onFollowing" | "onGone">;
+
+export function createMachine(transport: Transport, id: DeviceId, shots: Follower): Machine & { close(): void } {
   const readings = createLive<Readings>(QUIET_AFTER_MS);
   const [told, setTold] = createStore<Told>({});
   const [capabilities, setCapabilities] = createSignal<ReadonlySet<Capability>>();
@@ -107,8 +115,10 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
     transport.subscribe("ws/v1/machine/snapshot", {
       onMessage: (message) => {
         const latest = toReadings(message);
-        if (latest) readings.receive(latest);
-        else console.error("Decaid sent incomplete readings:", message);
+        if (!latest) return console.error("Decaid sent incomplete readings:", message);
+        readings.receive(latest);
+        const at = Date.parse(message.timestamp ?? "");
+        shots.onReadings(latest, Number.isNaN(at) ? Date.now() : at);
       },
     }),
     transport.subscribe("ws/v1/machine/waterLevels", {
@@ -128,8 +138,11 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
       onMessage: (message) => {
         const profile = toProfile(message);
         if (profile) remember("profile", profile);
+        const recipe = toRecipe(message);
+        if (recipe) remember("recipe", recipe);
       },
     }),
+    transport.subscribe("ws/v1/machine/shotState", { onMessage: ({ state }) => shots.onFollowing(state) }),
   ];
   const questions = [
     keepAsking(() => askCapabilities(transport), setCapabilities),
@@ -162,6 +175,9 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
     get profile() {
       return told.profile;
     },
+    get recipe() {
+      return told.recipe;
+    },
     get starting() {
       return starting();
     },
@@ -169,6 +185,7 @@ export function createMachine(transport: Transport, id: DeviceId): Machine & { c
     sleep: () => request("sleeping", ({ type }) => type === "sleeping"),
     wake: () => request("idle", ({ type }) => type !== "sleeping"),
     close() {
+      shots.onGone();
       for (const channel of channels) channel.close();
       readings.close();
       for (const giveUp of questions) giveUp();

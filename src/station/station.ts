@@ -11,6 +11,7 @@ import { createScale, type Scale } from "./scale.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
+import { createShots, type Shots } from "./shots.ts";
 import { textOf } from "./text-of.ts";
 
 /** The connection to Decaid itself, not to the machine. */
@@ -52,6 +53,7 @@ export interface Station {
   /** Every sensor that Decaid has found, whatever it measures. There are none in the same cases. */
   readonly sensors: readonly Sensor[];
   readonly grinder: Grinder;
+  readonly shots: Shots;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
   reconnect(id: DeviceId): Promise<ReconnectResult>;
   /** Stops listening, for good. */
@@ -69,7 +71,11 @@ const NONE: readonly never[] = [];
 export function createStation(transport: Transport): Station {
   const [connection, setConnection] = createSignal<Connection>({ type: "connecting" }, { equals: isSame });
   const [known, setKnown] = createStore<{ devices: readonly Device[] }>({ devices: [] });
-  const machine = createPlace((id: DeviceId) => createMachine(transport, id));
+  const shots = createShots({
+    weight: () => scale.device?.readings?.weight,
+    targetYield: () => machine.device?.recipe?.targetYield,
+  });
+  const machine = createPlace((id: DeviceId) => createMachine(transport, id, shots));
   const [batteries, setBatteries] = createStore<{ last: Record<ScaleId, number> }>({ last: {} });
   const scale = createPlace((id: ScaleId) =>
     createScale(transport, id, (percent) =>
@@ -211,6 +217,7 @@ export function createStation(transport: Transport): Station {
       return isReady() ? sensors.all : NONE;
     },
     grinder,
+    shots,
     reconnect: reconnectTo,
     close() {
       document.removeEventListener("visibilitychange", onVisible);

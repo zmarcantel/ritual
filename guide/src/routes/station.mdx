@@ -34,6 +34,7 @@ interface Station {
   readonly sensors: readonly Sensor[]; // all that Decaid has found
   readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
   readonly lastBattery: LastBattery; // of each scale, also once it's gone
+  readonly shots: Shots; // the latest, and the one before
   reconnect(id: DeviceId): Promise<ReconnectResult>;
 }
 
@@ -44,6 +45,7 @@ interface Machine {
   readonly water: Water | undefined;
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
+  readonly recipe: Recipe | undefined; // the dose, and the yield to stop at
   readonly starting: Starting;
   stop(): Promise<CommandResult>; // and sleep() and wake()
 }
@@ -171,7 +173,7 @@ So there are two rules:
 2. **A screen never fetches.** The Station does, and stores the answer once it has come.
 
 The samples for a chart are collected in the Station too, as messages arrive. A chart that's hidden for a moment then
-doesn't lose any.
+doesn't lose any. See [Shots](#shots).
 
 ## Commands
 
@@ -298,6 +300,29 @@ They're only in `devices`, where `isShotScale` tells them apart.
 - **`tare` is done when the scale is within 1 g of 0.** Not exactly 0, because coffee may already be dripping in. Decaid tares
   by itself when a shot starts, and has a setting that refuses it during one.
 
+## Shots
+
+`station.shots` has the `latest` shot, which may still be running, and the `previous` one, to draw behind it. `shots.ts` puts
+them together from the machine's readings and the scale's weight:
+
+- **It starts with the first water**, not when the machine starts to get ready. That's also when Decaid starts to count.
+- **The time comes from the messages**, which say when the machine measured something. When they arrive depends on the network and on
+  how busy the tablet is.
+- **It has three phases.** While it's `pouring`, each reading adds a sample. After the water stops, the last drops still fall:
+  that's `settling`, in which only the weight goes on. It's `over` once Decaid says on `ws/v1/machine/shotState` that it's done with
+  the shot, or at once if Decaid wasn't following it.
+- **It remembers its own target yield**, because the next drink can have another.
+
+They're only in memory, so after Ritual is opened again there's no previous shot until one is made. Decaid does save each shot, and
+reading those comes with the list of shots.
+
+`ShotChart` in `src/components/` draws them. Where everything goes is worked out in `chart-shape.ts`, apart from the drawing, so
+that it can be tested without a page. Two things in it are on purpose:
+
+- The time axis has room for a usual shot, and grows by ten seconds at once when that isn't enough. An axis that keeps moving makes
+  every line look as if it's changing.
+- Above 10 bar or 10ml/s, the whole scale gets taller. A line that's cut off at the top would look steady.
+
 ## Sensors and grinders
 
 Both are only a **shell**: the Station has them, with what they say, but nothing in Ritual uses them yet.
@@ -423,6 +448,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `keep-asking.ts`           | Asks something until there's an answer                                                                          |
 | `devices.ts`               | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
 | `sensors.ts`, `grinder.ts` | [Sensors and grinders](#sensors-and-grinders)                                                                   |
+| `shots.ts`                 | [Collects each shot as it's made](#shots)                                                                       |
 | `reconnect.ts`             | [Brings back a device](#bringing-one-back)                                                                      |
 | `text-of.ts`               | A text from Decaid, or `undefined` if it's empty                                                                |
 | `question.ts`              | Asks for something that can change                                                                              |

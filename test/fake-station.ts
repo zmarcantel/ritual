@@ -54,10 +54,12 @@ const DEFAULTS = {
       hotWater: { temperature: 75, volume: 50, duration: 30 },
     },
     profile: { title: "A profile", steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
+    recipe: { dose: 18, targetYield: 36 },
     starting: { type: "atGroupHead" },
   },
   scale: { id: "scale" as ScaleId, firmware: undefined, readings: { weight: 0, flow: 0, battery: undefined } },
   sensors: [],
+  shots: { latest: undefined, previous: undefined },
   grinder: {
     connected: undefined,
     records: [],
@@ -125,6 +127,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
     get profile() {
       return data.now.machine?.profile;
     },
+    get recipe() {
+      return data.now.machine?.recipe;
+    },
     get starting(): Starting {
       return data.now.machine?.starting.type === "fromScreen" ? { type: "fromScreen", start } : { type: "atGroupHead" };
     },
@@ -154,6 +159,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
     },
     get decaid() {
       return isReady() ? data.now.decaid : undefined;
+    },
+    get shots() {
+      return data.now.shots;
     },
     get lastBattery() {
       return data.now.lastBattery;
