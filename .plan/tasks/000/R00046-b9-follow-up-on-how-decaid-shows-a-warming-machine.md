@@ -3,7 +3,7 @@ id: R00046
 title: Follow up on how Decaid shows a warming machine
 kind: task
 status: todo
-parent: R0000F
+parent: R00007
 labels: [decaid]
 requires:
   - link:
@@ -41,3 +41,8 @@ Ritual doesn't have to wait for this: it can already tell a warming machine by i
 ## Done when
 
 Both are in a stable release that we pin, and the mock and the Station agree with what it reports.
+
+## Notes
+
+It waits for a stable Decaid release, and holds up nothing else (@zach, 2026-12-26). On that day the newest was 0.9.6-beta.2. It has to be
+settled before v1.0.0, to know that Ritual can keep up with Decaid's releases after that. Do it sooner if the release is there.

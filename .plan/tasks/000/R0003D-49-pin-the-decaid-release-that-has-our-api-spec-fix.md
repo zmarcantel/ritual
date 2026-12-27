@@ -3,7 +3,7 @@ id: R0003D
 title: Pin the Decaid release that has our API spec fix
 kind: task
 status: todo
-parent: R0000F
+parent: R00007
 labels: [decaid]
 ---
 
@@ -18,3 +18,8 @@ if a correction is no longer needed, so we can't forget.
 ## Done when
 
 The pinned release has the fix, our corrections are deleted, and the guide's Decaid page no longer describes them.
+
+## Notes
+
+It waits for a stable Decaid release, and holds up nothing else (@zach, 2026-12-26). On that day the newest was 0.9.6-beta.2. It has to be
+settled before v1.0.0, to know that Ritual can keep up with Decaid's releases after that. Do it sooner if the release is there.

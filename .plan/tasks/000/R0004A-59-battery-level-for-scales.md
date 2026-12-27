@@ -19,13 +19,9 @@ The Station has it already: `scale.readings.battery`, in percent, or `undefined`
 it knows the unit. After that it depends on whether the scale sends it by itself. So until we've checked that, show it as a
 hint, not as a promise.
 
-## To settle with @zach
-
-- How low is low enough to stand out? Suggested: 20%.
-
 ## Done when
 
-- It shows for a scale that says, is hidden for one that doesn't, and stands out when it's low.
+- It shows for a scale that says, is hidden for one that doesn't, and stands out at 20% or less (@zach).
 - On @zach's Acaia Lunar, we know whether the level changes while it stays connected. If it doesn't, that's reported to
   Decaid, and the screen doesn't suggest that it's up to date.
 

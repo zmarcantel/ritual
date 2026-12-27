@@ -10,3 +10,8 @@ labels: [design, docs]
 # R0002B: Component showcase
 
 A page showing every component at tablet and phone sizes.
+
+## Notes
+
+- **Phone sizes are checked from the start** (@zach, 2026-12-26), so that no component has to be changed for phones later. Phone screens and
+  what they do still come after v1.0.0.
