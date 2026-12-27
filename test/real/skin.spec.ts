@@ -7,7 +7,7 @@ import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 const TARGET = 36;
 const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "idle");
 const status = (page: Page) => page.getByRole("status");
-const press = (page: Page, name: string) => page.getByRole("button", { name }).click();
+const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 async function weightOn(page: Page): Promise<number> {
   return Number.parseFloat(await page.getByLabel("Scale").getByRole("definition").first().innerText());
 }
