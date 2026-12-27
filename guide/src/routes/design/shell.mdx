@@ -65,9 +65,11 @@ When it **can wait**, only that reading is yellow, and everything else stays:
 
 <Screen name="bar-battery-milk" alt="The same without the weight: only the word scale, on yellow" />
 
-- **One warning never hides another.** While the whole bar is yellow or green, they're small dark labels in it:
+- **One warning never hides another.** While the whole bar is yellow or green, they're small dark labels in it. A scale that's gone is one too, when
+  something else has the bar:
 
 <Screen name="bar-heating-both" alt="Yellow: heating, 86 of 93°, with the dark labels scale and water" />
+<Screen name="bar-lost-heating" alt="Yellow: heating, 86 of 93°, with the dark label scale" />
 
 A scale that never says how full it is never turns yellow. For a screen reader, it's "Scale, battery low".
 
@@ -75,14 +77,20 @@ A scale that never says how full it is never turns yellow. For a screen reader, 
 
 <Screen name="bar-timer" alt="A leaf and 1:59, after Ready. The group temperature is gone" />
 
-A tea that's steeping counts down here on every tab, as a leaf and a time. Its name isn't here, because it could be any length. Tap it to see
-the timers with their names. With several, the next one is shown, and "+1" for the rest. The group's temperature makes way for it.
+A tea that's steeping counts down here on every tab, as a leaf and a time. Its name isn't here, because it could be any length. Tap it, and [the
+panel](#machine-and-devices) has every timer with its name. With several, the next one is shown, and "+1" for the rest. The group's temperature makes way for it.
 
 <Screen name="bar-tea-ready" alt="Green: tea ready" />
 
 When it's ready, the bar turns green with a soft chime. It says "Tea ready", or "2 teas ready", and not which. With two mugs of the same tea, a
-name wouldn't help either: you know which one you poured first. A tap on the words puts it away. While the machine runs, it waits: what's happening has the
-screen.
+name wouldn't help either: you know which one you poured first. The panel does say which.
+
+**It stays until you've opened the panel and closed it again.** Starting the next drink doesn't clear it, because then nobody would take the tea out. While the
+machine runs, it waits: what's happening has the screen, there's only the chime, and the bar turns green afterward.
+
+<Screen name="bar-tea-warnings" alt="Green: tea ready, heating, 86 of 93°, with the dark labels scale and water" />
+
+With a warning beside it, the timer of the next tea makes way.
 
 ### Machine and devices
 
@@ -103,7 +111,7 @@ Low water is yellow here too, with how many drinks it's enough for.
   </Mark>
   <Mark at="scale">
 
-One row for each device that Decaid knows: its name, whether it's connected, and its firmware if it says.
+One row for each device that Decaid lists: its name, whether it's connected, and its firmware if it says.
 
   </Mark>
   <Mark at="battery">
@@ -113,7 +121,7 @@ One row for each device that Decaid knows: its name, whether it's connected, and
   </Mark>
   <Mark at="sensor">
 
-A device that isn't connected stays in the list. It's quiet, because it may simply be off.
+Only when Decaid lists it. It doesn't remember a thermometer that isn't there, so somebody without one never sees this.
 
   </Mark>
   <Mark at="versions">
@@ -139,18 +147,54 @@ What was last known, which often explains it: a scale at 3% has probably run out
   </Mark>
 </Screen>
 
+<Screen name="details-teas" alt="Below the devices: Green Tea is ready, and Herbal Tea has a while to go. Take it out now">
+  <Mark at="ready">
+
+Which tea the green bar is about. It's gone once the panel is closed.
+
+  </Mark>
+  <Mark at="steeping">
+
+Every timer, the soonest first, below a thick line. They're at the bottom, so that the devices are always in the same place. Three and a half fit, and then
+they scroll: the half shows that there's more.
+
+  </Mark>
+  <Mark at="out">
+
+Ends it early. After a tap, these buttons ignore the next half a second. The row below moves up to where your finger is, and a double tap would end two.
+
+  </Mark>
+</Screen>
+
 - A tap outside it, on the bar, or Escape closes it. It also closes when the machine starts, and can't be opened until it's done.
-- Going somewhere else, such as to the tea timers, closes it too.
-- It only tells. The one thing to do in it is **Reconnect**. Settings are somewhere else.
+- It only tells. The only things to do in it are **Reconnect** and **Take it out now**. Settings are somewhere else.
+- With a keyboard, the focus moves into it when it opens, stays in it, and goes back to the bar when it closes.
+
+#### Reconnect
+
+- **If Decaid lists a device and it isn't connected, its row has Reconnect.** It's solid for the scale, because espresso can't start without one, and an outline for
+  what you can do without.
 - **Reconnect isn't in a tab's color**, because devices belong to no tab: teal would say steam, and blue would say water. It's light on dark, or
   dark on light.
 
+- Decaid can only connect to what it sees right now. For a device that was off, start a search first.
+- Decaid keeps machines and scales in its list until they're forgotten, so an old scale can be here too.
+
+<Screen name="details-thermometer" alt="The Milk Thermometer isn't connected, and has a Reconnect button with only an outline">
+  <Mark at="sensor">
+
+A thermometer that Decaid sees, but isn't connected to.
+
+  </Mark>
+</Screen>
+
 Reconnect says what comes of it. It shows "Looking…", and then either the scale is back, or this:
 
-<Screen name="details-not-found" alt="The scale is unavailable. Not found. Turn the scale on and try again. Reconnect">
+<Screen name="details-not-found" alt="The scale is unavailable. Not found. Charge it, then try again. Reconnect">
   <Mark at="scale">
 
-What to do next, in the brightest words of the row. If its battery was low, it says "Charge it, then reconnect" before you've tried.
+What to do next, in the brightest words of the row. With a battery that was low, it's "Charge it", because a flat scale can't be turned on. Otherwise it's "Not
+found. Turn the scale on and try again." The row keeps its height throughout, so that nothing below it moves.
 
   </Mark>
 </Screen>

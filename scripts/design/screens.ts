@@ -17,6 +17,14 @@ export interface Screen {
 
 const toBrew = (d: Drive) => d.tap("next");
 
+/** Herbal Tea, and then Green Tea, which is ready first. */
+const twoTeas = async (d: Drive): Promise<void> => {
+  await d.tap("tab:water", "tea:3", "tap:water");
+  await d.until('[data-a="steeped:0"]');
+  await d.tap("nopeek", "tea:1", "tap:water");
+  await d.until('[data-a="steeped:1"]');
+};
+
 const toMilk = async (d: Drive) => {
   await toBrew(d);
   await d.tap("tap:brew");
@@ -132,8 +140,29 @@ export const screens = {
     },
     crop: "header",
   },
+  "bar-tea-warnings": {
+    go: async (d) => {
+      await twoTeas(d);
+      await d.until("text=Tea ready");
+      await d.tap("sim:heat", "sim:low", "sim:flat");
+    },
+    crop: "header",
+  },
+  "bar-lost-heating": { go: (d) => d.tap("sim:heat", "sim:lost"), crop: "header" },
+  "details-teas": {
+    go: async (d) => {
+      await twoTeas(d);
+      await d.until("text=Tea ready");
+      await d.tap("tab:home", "info");
+    },
+    marks: { ready: ".tea.up", steeping: ".tea:not(.up)", out: '.drop [data-a^="steeped"]' },
+  },
+  "details-thermometer": {
+    go: (d) => d.tap("sim:probeoff", "info"),
+    marks: { sensor: ".dev:nth-child(3)" },
+  },
   details: {
-    go: (d) => d.tap("info"),
+    go: (d) => d.tap("sim:probe", "info"),
     marks: {
       bar: ".isle",
       machine: ".dev:nth-child(1)",
@@ -147,7 +176,7 @@ export const screens = {
   "details-no-scale": { go: (d) => d.tap("sim:lost", "info"), marks: { scale: ".dev:nth-child(2)" } },
   "details-not-found": {
     go: async (d) => {
-      await d.tap("sim:lost", "sim:off", "info", "found");
+      await d.tap("sim:flat", "sim:lost", "sim:off", "info", "found");
       await d.until("text=Not found");
     },
     marks: { scale: ".dev:nth-child(2)" },
@@ -753,12 +782,7 @@ export const screens = {
     marks: { timer: ".mid > div", out: '[data-a="steeped:0"]', another: '[data-a="nopeek"]' },
   },
   "tab-water-two-timers": {
-    go: async (d) => {
-      await d.tap("tab:water", "tea:3", "tap:water");
-      await d.until('[data-a="steeped:0"]');
-      await d.tap("nopeek", "tea:1", "tap:water");
-      await d.until('[data-a="steeped:1"]');
-    },
+    go: twoTeas,
   },
   "tab-water-guided": {
     go: (d) => d.tap("tab:water", "guide"),
