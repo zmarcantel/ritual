@@ -20,7 +20,7 @@ every machine and the space is never empty.
 
 | When      | Without a group head controller                      | With one                                    |
 | --------- | ---------------------------------------------------- | ------------------------------------------- |
-| Not ready | What's missing: "Heating, 88 of 93°", "Fill the tank" | The same                                    |
+| Not ready | What's missing: "Heating, 88° of 93°", "Fill the tank" | The same                                    |
 | Ready     | A Start button                                       | "Tap the group head to start", not a button |
 | Running   | A Stop button                                        | The same: remote stops are allowed          |
 | Done      | A Next step button                                   | The same                                    |

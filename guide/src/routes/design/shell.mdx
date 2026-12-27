@@ -31,10 +31,12 @@ setting, and Coffee is where coffees and bags are kept.
 It says what's happening and what's measured. **It's always the truth.** The scale's reading there is what the scale says,
 also when that's −312g because the pitcher was lifted.
 
-<Screen name="bar-ready" alt="Ready, 7:42, water 1.4L, group 93°" />
+<Screen name="bar-ready" alt="Ready, 7:42, water 32mm, group 93°" />
 
-From left to right: what the machine is doing, the scale, the time, water left, and the group's temperature. Doing is one of Ready,
+From left to right: what the machine is doing, the scale, the time, water left, and the group's temperature. Doing is one of Ready, Heating,
 Pouring, Settling, Steaming, Purging, Pouring water, Flushing or Cleaning.
+
+**It only says Ready when the machine can start.** With low water it can, and with a cold group it can't.
 
 The scale is left out while its reading is already large on the page.
 
@@ -47,19 +49,21 @@ The scale is left out while its reading is already large on the page.
 When you **can't go on**, the whole bar is yellow and says why:
 
 <Screen name="bar-empty" alt="Yellow: water tank empty" />
-<Screen name="bar-heating" alt="Yellow: heating, 86 of 93°" />
 <Screen name="bar-lost" alt="Yellow: scale unavailable" />
 
 Only one fits, so that's their order. **It's also said at the bottom**, where you look for what to do: "Fill the water tank".
 
 When it **can wait**, only that reading is yellow, and everything else stays:
 
-<Screen name="bar-low" alt="Ready, 7:42, water 0.3L on a small yellow background, group 93°" />
-<Screen name="bar-battery" alt="Ready, scale 0.0g on yellow, 7:42, water 1.4L, group 93°" />
+<Screen name="bar-low" alt="Ready, 7:42, water 9mm on a small yellow background, group 93°" />
+<Screen name="bar-battery" alt="Ready, scale 0.0g on yellow, 7:42, water 32mm, group 93°" />
 <Screen name="bar-low-both" alt="Both the scale and the water on yellow" />
+<Screen name="bar-heating" alt="Heating with a yellow dot, 7:42, water 32mm, and group 86° on yellow" />
 
-- **Water** when there isn't much left, and **the scale** when its battery is at 20% or less.
-- The bar doesn't explain. **Yellow means "tap here"**, and [the panel below](#machine-and-devices) says "Enough for about 4 drinks", or "Battery low.
+- **The group** while it's heating. All you can do is wait, and the bottom of the page says how far it is: "Heating, 86° of 93°". With a tea timer too, the group
+  stays, and the water makes way unless it's yellow.
+- **Water** when it's low, or not enough for this drink. See [Water in the tank](/design/water). And **the scale** when its battery is at 20% or less.
+- The bar doesn't explain. **Yellow means "tap here"**, and [the panel below](#machine-and-devices) says "Water low. Refill it soon", or "Battery low.
   Charge it soon".
 - Where the weight is left out, "Scale" comes back for this:
 
@@ -68,8 +72,8 @@ When it **can wait**, only that reading is yellow, and everything else stays:
 - **One warning never hides another.** While the whole bar is yellow or green, they're small dark labels in it. A scale that's gone is one too, when
   something else has the bar:
 
-<Screen name="bar-heating-both" alt="Yellow: heating, 86 of 93°, with the dark labels scale and water" />
-<Screen name="bar-lost-heating" alt="Yellow: heating, 86 of 93°, with the dark label scale" />
+<Screen name="bar-heating-both" alt="Heating, with the scale, the water and the group all on yellow" />
+<Screen name="bar-lost-heating" alt="Yellow: scale unavailable, with the dark label group" />
 
 A scale that never says how full it is never turns yellow. For a screen reader, it's "Scale, battery low".
 
@@ -88,7 +92,7 @@ name wouldn't help either: you know which one you poured first. The panel does s
 **It stays until you've opened the panel and closed it again.** Starting the next drink doesn't clear it, because then nobody would take the tea out. While the
 machine runs, it waits: what's happening has the screen, there's only the chime, and the bar turns green afterward.
 
-<Screen name="bar-tea-warnings" alt="Green: tea ready, heating, 86 of 93°, with the dark labels scale and water" />
+<Screen name="bar-tea-warnings" alt="Green: tea ready, with the dark labels scale, water and group" />
 
 With a warning beside it, the timer of the next tea makes way.
 
@@ -106,7 +110,7 @@ The arrow says that there's more. The whole bar can be tapped, also while it's y
   <Mark at="machine">
 
 Its model, firmware and serial number, with the group and the water. Those are left out of a yellow bar, so here they're always found.
-Low water is yellow here too, with how many drinks it's enough for.
+Low water is yellow here too, and says whether it's enough for this drink.
 
   </Mark>
   <Mark at="scale">

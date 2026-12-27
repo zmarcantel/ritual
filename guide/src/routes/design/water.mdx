@@ -1,0 +1,92 @@
+---
+title: Water in the tank
+---
+
+import { Screen, Mark } from "../../design/Screen";
+
+# Water in the tank
+
+Running out of water in the middle of a drink costs you the drink, and a pump shouldn't run dry. So Ritual doesn't only say how much water is left. **It knows
+what the drink you picked takes, and says so before you grind.**
+
+## Millimeters
+
+The machine measures how high the water stands, in millimeters. Decaid passes that on, and Ritual shows it as it is: "Water 32mm". The two settings are in
+millimeters too, and so is what a drink takes, so nothing has to be converted. Liters would depend on the shape of the tank, and nothing here needs them.
+
+## Three states
+
+| State                         | When                                                                    | What Ritual shows                                                         |
+| ----------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Low**                       | The level is at or below **Warn at**                                    | The water turns yellow. The panel says "Water low. Refill it soon."       |
+| **Not enough for this drink** | The level, less what the drink takes, is below **Block at**             | The water turns yellow, and "Add water. Not enough for this Flat White"   |
+| **Empty**                     | The level is at or below **Block at**, or the machine says `needsWater` | The whole bar is yellow: "Water tank empty". Below: "Fill the water tank" |
+
+The second doesn't depend on the first. With a warning at 10mm, a drink that takes 12mm is stopped at 16mm, long before the warning.
+
+<Screen name="water-short" alt="Setup with water 7mm in yellow, and at the bottom: Add water. Not enough for this Flat White">
+  <Mark at="what to do">
+
+Instead of "Next: Brew", so it comes **before the beans are ground**. On the other tabs, it's in the place of "Tap Steam".
+
+  </Mark>
+  <Mark at="level">
+
+Yellow, as when it's low. The rest of the bar stays: the machine itself is ready, and a smaller drink may still be possible.
+
+  </Mark>
+</Screen>
+
+- **Only what's still to come counts.** After the shot, that's the milk.
+- **A tap on the group head still works.** The machine doesn't ask Ritual first. Ritual doesn't stop that shot either: that would waste the coffee for certain, to
+  prevent something that may not happen. It has warned, and Block at is still there.
+- **Cleaning is never held back** by an estimate. If it's wrong there, no coffee, tea or milk is lost.
+- **With a refill kit, there's no low warning.** Such a machine is nearly always close to its refill level. `MachineInfo.extra.refillKit` says whether it has one.
+
+## The two settings
+
+<Screen name="water-settings" alt="Water: warn at 10mm, block at 5mm, and what an Espresso, the milk and a flush take">
+  <Mark at="warn at">
+
+Ritual's own. It's never below Block at.
+
+  </Mark>
+  <Mark at="block at">
+
+**This is Decaid's refill level**, under a name that says what it does. It's sent to the machine through `POST /api/v1/machine/waterLevels`, so it also counts in
+other skins. Decaid keeps it for each machine, and sends it again after a restart. It takes whole millimeters.
+
+  </Mark>
+  <Mark at="learned">
+
+What the drinks made here have taken, to help with choosing the two numbers.
+
+  </Mark>
+</Screen>
+
+:::note[The numbers are made up]
+10mm, 5mm, and what each drink takes are the prototype's. Real ones come from a real machine.
+:::
+
+## Learning what a drink takes
+
+Ritual reads the level before and after each step, and keeps a moving average of **what a step takes for its size**, not for each drink. A Latte with 48g of espresso
+then gets a good estimate from Lattes with 36g, and a new drink has one from the start.
+
+| Step      | What's kept                         | Why                                                                             |
+| --------- | ----------------------------------- | ------------------------------------------------------------------------------- |
+| Espresso  | mm for each gram of dose and yield  | The puck keeps roughly its own weight in water, however much ends up in the cup |
+| Steam     | mm for each ml: seconds × flow      | It still holds when the flow is changed                                         |
+| Hot water | mm for each ml                      | The amount is known in ml. What the tank drops by gives the mm                  |
+| Cleaning  | mm for each kind, such as one flush | They're always the same                                                         |
+
+A Flat White is then its espresso plus its steam. What the machine lets go into the drip tray is included, because it's the tank that's measured.
+
+- **Wait until the level is still** before reading it.
+- **Skip a step during which the level went up.** Somebody filled the tank.
+- **Say nothing until it's been measured a few times.** Until then, only Warn at and Block at count. A drink is only as well known as its least known step.
+
+:::note[To see on a real machine]
+Whether the machine refuses to start below the refill level, and what it does when it gets there in the middle of a shot. How still the level is, and for how long it moves
+after a step. Whether these sums hold. If they don't, only the sums change, and not the screens.
+:::

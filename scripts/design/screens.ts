@@ -111,6 +111,14 @@ export const screens = {
   },
   "bar-heating": { go: (d) => d.tap("sim:heat"), crop: "header" },
   "bar-low": { go: (d) => d.tap("sim:low"), crop: "header" },
+  "water-short": {
+    go: (d) => d.tap("sim:short"),
+    marks: { "what to do": ".act.block", level: ".isle .sc" },
+  },
+  "water-settings": {
+    go: (d) => d.tap("waterset"),
+    marks: { "warn at": ".wline:nth-of-type(1)", "block at": ".wline:nth-of-type(2)", learned: ".wuse" },
+  },
   "bar-empty": { go: (d) => d.tap("sim:dry"), crop: "header" },
   "bar-low-both": { go: (d) => d.tap("tab:steam", "sim:low", "sim:flat"), crop: "header" },
   "bar-heating-both": { go: (d) => d.tap("sim:heat", "sim:low", "sim:flat"), crop: "header" },

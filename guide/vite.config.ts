@@ -30,6 +30,7 @@ export default defineConfig({
               title: "Start here",
               items: [
                 { title: "Getting started", link: "/" },
+                { title: "Why Ritual", link: "/why" },
                 { title: "How the project is laid out", link: "/layout" },
               ],
             },
@@ -97,6 +98,7 @@ export default defineConfig({
               title: "Design: the thinking",
               items: [
                 { title: "How it behaves", link: "/design/behavior" },
+                { title: "Water in the tank", link: "/design/water" },
                 { title: "Decisions", link: "/design/decisions" },
                 { title: "Open questions", link: "/design/open" },
               ],
