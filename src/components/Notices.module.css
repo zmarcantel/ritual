@@ -36,3 +36,8 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+.lines b[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease);
+}

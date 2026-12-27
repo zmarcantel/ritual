@@ -157,7 +157,7 @@ shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines
 
 ## Motion
 
-**Only when a whole page changes, or something opens over it.** It shows where something came from, and it's never decoration.
+**Only when a whole page changes, something opens over it, or something leaves by itself.** It shows where something came from, and it's never decoration.
 
 | What                              | How it moves                                                                                       | Time |
 | --------------------------------- | -------------------------------------------------------------------------------------------------- | ---- |
@@ -167,6 +167,7 @@ shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines
 | A sheet opens and closes          | Up from below, and back down, while the page behind darkens                                        | 0.2s |
 | The machine starts                | Tabs and drinks fade to 35%, because they can't be used until later                                | 0.2s |
 | The steam starts                  | [The pitcher](/design/milk#the-pitcher) moves to the middle of the space that minus and plus leave | 0.3s |
+| An offer runs out                 | [Convert last shot](/design/setup) and its sentence fade                                           | 0.3s |
 
 - **0.2s for what answers a tap, and 0.3s for what moves by itself.** Nothing takes longer. These are `--quick` and `--slow` in `src/theme/tokens.css`.
 - **One curve for everything**, `--ease`: it eases in and out, and more at the end. So it starts as soon as somebody taps, and lands softly.
@@ -174,6 +175,7 @@ shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines
 - **What the machine does is on screen at once.** A shot, steam or water that starts never slides in, because Stop has to be there. Only the pitcher beside the timer moves then.
 - **It only slides 24px**, and nothing crosses the screen. An old tablet can draw that, because nothing has to be laid out again.
 - **Nothing moves when the tablet is set to reduce motion.** Everything is just in its place.
+- **What leaves by itself fades.** Gone at once, it would draw somebody's eye when there's nothing to do. It can be used until it's gone, and nothing else moves. `createStay` in `src/theme/motion.ts` does it.
 - Rings, numbers and the chart follow what's measured, as it comes in. Nothing bounces, counts up, or moves within a page, and the pitcher is the only exception.
 
 ## Touch

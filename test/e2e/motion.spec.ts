@@ -90,6 +90,29 @@ test.describe("when motion is welcome", () => {
   });
 });
 
+test("the last shot stops being offered after two minutes, and fades", async ({ page, tablet }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const { machine } = await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  await tablet.press("Next: Brew");
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachText("Another Espresso");
+  await page.getByRole("button", { name: "Flat White", exact: true }).tap();
+  const offer = page.getByRole("button", { name: "Convert last shot" });
+  const sentence = page.getByText("You just pulled an Espresso.");
+  await tablet.pass(118);
+  await expect(offer).toBeVisible();
+  const leaving = page.locator("[data-leaving]");
+  while ((await leaving.count()) === 0) await page.clock.runFor(100);
+  // Ritual's clock stands still now, so this is how both end.
+  await expect(leaving).toHaveCount(2);
+  for (const each of await leaving.all()) await expect(each).toHaveCSS("opacity", "0");
+  await tablet.pass(1);
+  await expect(offer).toHaveCount(0);
+  await expect(sentence).toHaveCount(0);
+  await expect(page.getByText("Next: Brew")).toBeVisible();
+});
+
 test("nothing moves when the tablet is set to reduce motion", async ({ page, tablet }) => {
   await listen(page);
   await tablet.open("normalShot");

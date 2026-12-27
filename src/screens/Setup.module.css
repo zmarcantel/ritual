@@ -34,3 +34,8 @@
 .strip {
   padding-top: 12px;
 }
+
+.offer[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease);
+}

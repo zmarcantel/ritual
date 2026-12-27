@@ -23,6 +23,7 @@ import { MilkButton } from "./MilkSheet.tsx";
 import { RateLast } from "./Rating.tsx";
 import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
+import { createStay } from "../theme/motion.ts";
 import styles from "./Setup.module.css";
 import { SettleGrinder } from "./SettleGrinder.tsx";
 import { doseFit } from "../drink/dose.ts";
@@ -48,7 +49,9 @@ function CoffeeSetup() {
   const tasting = useTasting();
   const [isChoosing, setIsChoosing] = createSignal(false);
   const [hasNewBag, setHasNewBag] = createSignal(false);
-  const offersShot = () => drink.spareShot !== undefined && drink.isSpareShotFresh;
+  const offer = createStay(() => drink.isSpareShotFresh);
+  const offersShot = () => drink.spareShot !== undefined && offer() !== "gone";
+  const isLeaving = () => offersShot() && offer() === "leaving";
   /** One thing at a time, and what matters most comes first. */
   const first = () => {
     if (drink.hasOldPuck) return "Knock out the old puck.";
@@ -96,6 +99,7 @@ function CoffeeSetup() {
           <Changed
             fields={["dose", "grind"]}
             first={first()}
+            isLeaving={isLeaving()}
             otherwise={lastTaste()}
             left={
               <Show when={isLow()}>
@@ -118,9 +122,11 @@ function CoffeeSetup() {
         }
         skip={
           <Show when={offersShot() && !cleaning.hasDetergent}>
-            <Pill tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
-              Convert last shot
-            </Pill>
+            <div class={styles.offer} data-leaving={isLeaving()}>
+              <Pill tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
+                Convert last shot
+              </Pill>
+            </div>
           </Show>
         }
       >

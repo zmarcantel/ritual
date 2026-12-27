@@ -17,6 +17,8 @@ interface Props {
   readonly fields: readonly [RecipeField, RecipeField];
   /** Something more important than a change, in the place of the first line. */
   readonly first?: string | undefined;
+  /** It goes by itself, so it fades. */
+  readonly isLeaving?: boolean;
   /** What only matters when there's nothing else to say. */
   readonly otherwise?: string | undefined;
   /** What can be done about that, at the left. */
@@ -41,7 +43,7 @@ export function Changed(props: Props) {
           when={recipe.problem ?? props.first}
           fallback={line(props.fields[0]) || (isAnyChanged() ? "" : props.otherwise)}
         >
-          {(text) => <b>{text()}</b>}
+          {(text) => <b data-leaving={props.isLeaving}>{text()}</b>}
         </Show>,
         line(props.fields[1]),
       ]}

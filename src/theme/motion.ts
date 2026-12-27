@@ -1,3 +1,5 @@
+import { createEffect, createMemo, createSignal, untrack } from "solid-js";
+
 /** How far something comes from, in px. Enough to see from which side, and less than the 30 that the page has at its edges. */
 const FAR = 24;
 
@@ -12,12 +14,18 @@ const FROM: Readonly<Record<Side, string>> = {
 /** What answers a tap is quick, and what moves by itself is slow. */
 type Pace = "quick" | "slow";
 
+/** From `tokens.css`. 0 with reduced motion, and in a test without a style sheet. */
+function millisecondsOf(pace: Pace): number {
+  const seconds = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--${pace}`));
+  return seconds > 0 ? seconds * 1000 : 0;
+}
+
 /** Moves with the times and the curve in `tokens.css`. Undefined when nothing should move, as with reduced motion. */
 function move(element: Element, frames: Keyframe[], pace: Pace = "quick"): Animation | undefined {
-  const tokens = getComputedStyle(document.documentElement);
-  const seconds = Number.parseFloat(tokens.getPropertyValue(`--${pace}`));
-  if (!(seconds > 0)) return undefined;
-  return element.animate(frames, { duration: seconds * 1000, easing: tokens.getPropertyValue("--ease").trim() });
+  const duration = millisecondsOf(pace);
+  if (duration === 0) return undefined;
+  const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease").trim();
+  return element.animate(frames, { duration, easing });
 }
 
 /** What it looks like at the start. It may already have a transform, which stays. */
@@ -67,4 +75,24 @@ export function openOver(dialog: HTMLElement, side: Side): () => void {
     if (picture) move(picture, [{}, away(picture, side)]);
     going.addEventListener("finish", () => copy.remove());
   };
+}
+
+export type Stay = "there" | "leaving" | "gone";
+
+/**
+ * For something that leaves by itself, and not because of a tap. While it's `leaving` it's still there, and can be used. Give
+ * it `data-leaving` then, and it fades in as much time as this waits.
+ */
+export function createStay(isThere: () => boolean): () => Stay {
+  const [stay, setStay] = createSignal<Stay>(untrack(isThere) ? "there" : "gone");
+  createEffect(createMemo(isThere), (now) => {
+    if (now) return void setStay("there");
+    if (untrack(stay) === "gone") return;
+    const wait = millisecondsOf("slow");
+    if (wait === 0) return void setStay("gone");
+    setStay("leaving");
+    const timer = setTimeout(() => setStay("gone"), wait);
+    return () => clearTimeout(timer);
+  });
+  return stay;
 }
