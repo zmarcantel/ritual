@@ -36,6 +36,6 @@
 }
 
 .flaky {
-  color: var(--warn);
+  color: var(--warn-text);
   font-size: var(--text-control);
 }

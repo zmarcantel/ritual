@@ -1,6 +1,6 @@
 // The Milk step: how much, how long to steam it, and the timer. The guide's page on milk shows each of these.
 
-import { createSignal, Match, Show, Switch as Either } from "solid-js";
+import { createSignal, Match, Show, Switch as Either, type ParentProps } from "solid-js";
 import { within, type Range } from "../components/range.ts";
 import { DialFace } from "../components/Dial.tsx";
 import { Figure } from "../components/Figure.tsx";
@@ -13,10 +13,17 @@ import { Switch } from "../components/Switch.tsx";
 import { TimerRing } from "../components/TimerRing.tsx";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
-import { NEAR } from "../drink/milk.ts";
+import { NEAR, type MilkStep } from "../drink/milk.ts";
 import { DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { LEAST_MILKS, STEAM_TIMES } from "../kitchen/steaming.ts";
+import {
+  EXTRA_TIMES,
+  LEAST_MILKS,
+  STEAM_FLOWS,
+  STEAM_TEMPERATURES,
+  STEAM_TIMES,
+  type SteamOptions,
+} from "../kitchen/steaming.ts";
 import { isShotThere } from "../drink/weighing.ts";
 import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
@@ -27,8 +34,7 @@ import { Frame } from "./Frame.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import styles from "./MilkPage.module.css";
 import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
-import { SteamDials } from "./SteamDials.tsx";
-import { Steaming } from "./Steaming.tsx";
+import { Steaming, TIMER } from "./Steaming.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { secondsOf } from "./words.ts";
 
@@ -62,9 +68,13 @@ export function MilkSteaming(props: { readonly run: Run; readonly top?: Paramete
       target={drink.milk.time}
       end={drink.milk.end}
       what={`${drink.milk.milk.name} Milk`}
+      then={pourSome(drink.milk)}
     />
   );
 }
+
+/** The cup is right there then, and the numbers of the scale aren't. */
+const pourSome = ({ pours }: MilkStep) => (pours === undefined ? undefined : `Pour ${pours}g into the cup`);
 
 const SkipMilk = () => {
   const drink = useDrink();
@@ -159,6 +169,7 @@ function HowMuch() {
             unit="g"
             range={MILK_AMOUNTS}
             showsValue
+            note="in the drink"
             onChange={(grams) => step.changeInDrink(grams)}
           />
           <Show when={step.weighing.type === "pitcher" && readings()} fallback={<WhichMilk />}>
@@ -168,7 +179,9 @@ function HowMuch() {
           </Show>
         </div>
         <div class={styles.which}>
-          <SteamedAndDrunk />
+          <Show when={step.isTooLittle} fallback={step.target > step.inDrink && `${step.target}g to steam`}>
+            <TooLittle />
+          </Show>
         </div>
       </div>
       <div class={styles.side}>
@@ -187,27 +200,6 @@ function HowMuch() {
         </Either>
       </div>
     </section>
-  );
-}
-
-/** What's in the pitcher isn't what's in the drink, unless the drink takes all of it. */
-function SteamedAndDrunk() {
-  const step = useDrink().milk;
-  return (
-    <Show when={step.isTooLittle} fallback={<ToSteam />}>
-      <TooLittle />
-    </Show>
-  );
-}
-
-function ToSteam() {
-  const step = useDrink().milk;
-  return (
-    <Show when={step.target > step.inDrink}>
-      <span>
-        {step.target}g to steam, {step.inDrink}g in the drink
-      </span>
-    </Show>
   );
 }
 
@@ -285,7 +277,7 @@ function HowLong(props: { readonly onSettings: () => void }) {
         </div>
       </div>
       <div class={styles.side}>
-        <Pill onPress={() => props.onSettings()}>All settings</Pill>
+        <Pill onPress={() => props.onSettings()}>Steam settings</Pill>
       </div>
     </section>
   );
@@ -346,7 +338,7 @@ function Lifted() {
           onChange={(seconds) => step.changeTime(seconds)}
         >
           <TimerRing
-            size={340}
+            size={TIMER}
             number={String(Math.floor(drink.added))}
             unit="s"
             below={`of ${step.time}s`}
@@ -354,25 +346,25 @@ function Lifted() {
             targetAt={step.time / step.end}
           />
         </Stepper>
-        <p class={styles.warning}>
+        <div class={styles.below}>
           <Show
             when={step.isCalibrationOff}
             fallback={
-              <Show
-                when={step.isTooLittle}
-                fallback={
-                  <>
-                    {step.grams}g of {step.milk.name} Milk. Stops at {step.end}s
-                  </>
-                }
-              >
-                <TooLittle />
-              </Show>
+              <p>
+                {step.grams}g of {step.milk.name} Milk. Stops at {step.end}s
+              </p>
             }
           >
-            <CalibrationOff />
+            <p class={styles.calibration}>
+              <CalibrationOff />
+            </p>
           </Show>
-        </p>
+          <p>
+            <Show when={step.isTooLittle} fallback={<b>{pourSome(step)}</b>}>
+              <TooLittle />
+            </Show>
+          </p>
+        </div>
       </div>
     </Frame>
   );
@@ -403,10 +395,11 @@ function Stopped() {
   );
 }
 
+/** What's set once and then left alone. What changes from day to day is on the page before this. */
 function Settings(props: { readonly onDone: () => void }) {
-  const drink = useDrink();
   const { steamOptions } = useKitchen();
-  const step = drink.milk;
+  const step = useDrink().milk;
+  const change = (part: Partial<SteamOptions>) => steamOptions.change((now) => ({ ...now, ...part }));
   return (
     <Frame
       tone="steam"
@@ -418,60 +411,106 @@ function Settings(props: { readonly onDone: () => void }) {
       }
     >
       <div class={styles.settings}>
-        <SteamDials size={124} steam={step.steam} onChange={(part) => step.changeSteam(part)}>
+        <section>
+          <h2>{step.milk.name} Milk</h2>
+          <Setting name="Flow">
+            <Stepper
+              label="Flow"
+              value={step.steam.flow}
+              unit="ml/s"
+              range={STEAM_FLOWS}
+              showsValue
+              onChange={(flow) => step.changeSteam({ flow })}
+            />
+          </Setting>
+          <Setting name="Temperature">
+            <Stepper
+              label="Temperature"
+              value={step.steam.temperature}
+              unit="°"
+              range={STEAM_TEMPERATURES}
+              showsValue
+              onChange={(temperature) => step.changeSteam({ temperature })}
+            />
+          </Setting>
+        </section>
+        <section>
+          <h2>Stopping</h2>
+          <Switch
+            label="Stop automatically"
+            isOn={steamOptions.now.stopsItself}
+            onChange={(stopsItself) => change({ stopsItself })}
+          />
+          <Show when={steamOptions.now.stopsItself}>
+            <Setting name="Extra time">
+              <Stepper
+                label="Extra time"
+                value={step.extra}
+                unit="s"
+                range={EXTRA_TIMES}
+                showsValue
+                onChange={(seconds) => change({ extraPart: seconds / step.time })}
+              />
+            </Setting>
+          </Show>
+        </section>
+        <section>
+          <h2>Pitcher</h2>
           <Switch
             label="Weigh the milk"
             isOn={steamOptions.now.weighsMilk}
-            onChange={(weighsMilk) => steamOptions.change((now) => ({ ...now, weighsMilk }))}
+            onChange={(weighsMilk) => change({ weighsMilk })}
           />
-          <Show when={steamOptions.now.weighsMilk}>
-            <Switch
-              label="Fit time to milk"
-              isOn={steamOptions.now.fitsTime}
-              onChange={(fitsTime) => steamOptions.change((now) => ({ ...now, fitsTime }))}
+          <Setting name="Least to steam">
+            <Stepper
+              label="Least to steam"
+              value={steamOptions.now.leastMilk}
+              unit="g"
+              range={LEAST_MILKS}
+              showsValue
+              onChange={(leastMilk) => change({ leastMilk })}
             />
-          </Show>
-          <Switch
-            label={`Own time for ${DRINKS[drink.kind].name}`}
-            isOn={step.hasOwnTime}
-            onChange={(isOwn) => step.setOwnTime(isOwn)}
-          />
-          <LeastMilk />
-        </SteamDials>
-        <Show when={step.isCalibrationOff}>
-          <p class={styles.warning}>
+          </Setting>
+        </section>
+        <div class={styles.note}>
+          <Show when={step.isCalibrationOff} fallback={<MakeItTheLeast />}>
             <CalibrationOff />
-          </p>
-        </Show>
+          </Show>
+        </div>
       </div>
     </Frame>
   );
 }
 
-/** The least that this pitcher needs. Somebody who has just steamed the right amount doesn't have to type it. */
-function LeastMilk() {
+function Setting(props: ParentProps<{ readonly name: string }>) {
+  return (
+    <div class={styles.setting}>
+      <span>{props.name}</span>
+      {props.children}
+    </div>
+  );
+}
+
+/** Somebody who has just weighed what steams well doesn't have to type it. */
+function MakeItTheLeast() {
   const { steamOptions } = useKitchen();
   const step = useDrink().milk;
-  const change = (leastMilk: number) =>
-    steamOptions.change((now) => ({ ...now, leastMilk: within(LEAST_MILKS, leastMilk) }));
   const weighed = () => {
-    const { type } = step.weighing;
-    return type === "weighed" || type === "lifted" ? within(LEAST_MILKS, step.grams ?? 0) : 0;
+    const now = step.weighing;
+    return now.type === "weighed" || now.type === "lifted" ? within(LEAST_MILKS, now.grams) : undefined;
+  };
+  /** Less than the drink takes is a short pour, and not what the pitcher needs. */
+  const offered = () => {
+    const grams = weighed();
+    return grams !== undefined && grams >= step.inDrink && grams !== steamOptions.now.leastMilk ? grams : undefined;
   };
   return (
-    <span class={styles.least}>
-      <span>Least to steam</span>
-      <Stepper
-        label="Least to steam"
-        value={steamOptions.now.leastMilk}
-        unit="g"
-        range={LEAST_MILKS}
-        showsValue
-        onChange={change}
-      />
-      <Show when={weighed() > 0 && weighed() !== steamOptions.now.leastMilk}>
-        <Pill onPress={() => change(weighed())}>Use {weighed()}g</Pill>
-      </Show>
-    </span>
+    <Show when={offered()}>
+      {(grams) => (
+        <Pill onPress={() => steamOptions.change((now) => ({ ...now, leastMilk: grams() }))}>
+          Make {grams()}g the least
+        </Pill>
+      )}
+    </Show>
   );
 }

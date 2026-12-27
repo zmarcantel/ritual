@@ -34,10 +34,15 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 78px;
+  width: var(--between, 78px);
   height: 56px;
   text-align: center;
   white-space: nowrap;
+}
+
+.between small {
+  color: var(--dim);
+  font-size: var(--text-caption);
 }
 
 .between b {

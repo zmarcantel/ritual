@@ -49,6 +49,8 @@
   --good: #93d17f;
   --near: #ffc53d;
   --warn: #ffc53d;
+  /* For words on the page. The other one is too light for that on white. */
+  --warn-text: #ffc53d;
   --on-warn: #1b1400;
   --fault: #ff9a62;
   --stop: #ef5350;
@@ -106,6 +108,7 @@
 
   --good: #2f7d1f;
   --near: #a86400;
+  --warn-text: #985a00;
   --fault: #a84300;
   --stop: #c62828;
 }

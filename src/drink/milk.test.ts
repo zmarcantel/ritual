@@ -173,18 +173,33 @@ test("a pitcher needs more milk than a small drink, and the time is for what's s
   expect([step().target, step().inDrink]).toEqual([180, 180]);
 });
 
-test("somebody can steam less than the pitcher needs, and is only warned", () => {
+test("somebody can steam another amount for this drink, and is only warned", () => {
   setLeast(150);
-  act(() => step().changeTarget(140));
-  expect([step().target, step().inDrink, step().isTooLittle]).toEqual([140, 130, true]);
+  on(PITCHER);
   act(() => step().changeTarget(100));
   expect([step().target, step().inDrink, step().isTooLittle]).toEqual([100, 100, true]);
+  // The drink's own amount is still there.
+  act(() => step().changeTarget(200));
+  expect([step().target, step().inDrink, step().isTooLittle, step().pours]).toEqual([200, 130, false, 130]);
+  become("latte");
+  expect(step().target).toBe(180);
+  become("flatWhite");
+  act(() => step().changeTarget(100));
   act(() => step().changeInDrink(110));
   expect([step().target, step().inDrink]).toEqual([110, 110]);
-  // Back at what it would be anyway, it follows the pitcher again.
-  act(() => step().changeTarget(150));
-  setLeast(180);
-  expect([step().target, step().isTooLittle]).toEqual([180, false]);
+  act(() => milk.forget());
+  expect([step().target, step().inDrink, step().isTooLittle]).toEqual([150, 110, false]);
+});
+
+test("how much to pour into the cup is only said when some is left over", () => {
+  setLeast(150);
+  expect(step().pours).toBe(130);
+  pour(170);
+  expect(step().pours).toBe(130);
+  on(PITCHER + 133);
+  expect(step().pours).toBeUndefined();
+  become("latte");
+  expect(step().pours).toBeUndefined();
 });
 
 test("too little in the pitcher is said once it's poured, and not while it's running in", () => {

@@ -34,7 +34,7 @@
 }
 
 .unwatched p {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .result {

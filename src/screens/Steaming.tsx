@@ -14,9 +14,14 @@ interface Props {
   readonly end: number;
   /** What's being steamed, such as "Whole Milk". */
   readonly what?: string | undefined;
+  /** What to do with it afterward. */
+  readonly then?: string | undefined;
   /** What was steamed before this, when it goes on after a stop. */
   readonly before?: number;
 }
+
+/** How large the timer is on a page with steps at the top. */
+export const TIMER = 316;
 
 /** The timer while it steams. It counts up, because that's what a recipe says. */
 export function Steaming(props: Props) {
@@ -37,7 +42,7 @@ export function Steaming(props: Props) {
     >
       <div class={styles.steaming}>
         <TimerRing
-          size={props.top ? 340 : 360}
+          size={props.top ? TIMER : 340}
           number={String(Math.floor(seconds()))}
           unit="s"
           below={`of ${props.target}s`}
@@ -49,6 +54,9 @@ export function Steaming(props: Props) {
           <Show when={!isPurging() && said(timing())} fallback={stopsWhen(props)}>
             {(words) => <b>{words()}</b>}
           </Show>
+        </p>
+        <p class={styles.words}>
+          <b>{props.then}</b>
         </p>
       </div>
     </Frame>

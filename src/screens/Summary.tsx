@@ -172,12 +172,12 @@ function AddedStats() {
         }
       >
         <Stat
-          label="Milk"
+          label="Milk steamed"
           number={settledNumber(drink.milk.grams ?? drink.milk.target)}
           unit="g"
           note={drink.milk.milk.name}
         />
-        <Stat label="Steamed" number={String(Math.round(drink.added))} unit="s" note="" />
+        <Stat label="Steam time" number={String(Math.round(drink.added))} unit="s" note="" />
       </Show>
     </Show>
   );

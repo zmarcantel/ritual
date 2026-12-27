@@ -16,6 +16,8 @@ const RISES = 3;
 /** How long something has to stay the same before it counts, in ms. */
 const LANDED_MS = 500;
 const POURED_MS = 1_000;
+/** Long enough to go by, if the pitcher is lifted before `POURED_MS`. */
+const BRIEFLY_MS = 300;
 const CHANGED_MS = 600;
 const LIFTED_MS = 1_000;
 
@@ -35,7 +37,13 @@ export type Weighing =
   /** The scale was asked to zero. */
   | { readonly type: "zeroing"; readonly pitcher: number; readonly from: number }
   /** `zero` is what the scale says with only the pitcher on it. */
-  | { readonly type: "pouring"; readonly zero: number; readonly pitcher: number }
+  | {
+      readonly type: "pouring";
+      readonly zero: number;
+      readonly pitcher: number;
+      /** The milk that it last said for a moment, in g. */
+      readonly briefly?: number | undefined;
+    }
   | { readonly type: "weighed"; readonly zero: number; readonly pitcher: number; readonly grams: number }
   /** The pitcher is under the steam wand. */
   | { readonly type: "lifted"; readonly empty: number; readonly pitcher: number; readonly grams: number };
@@ -72,9 +80,17 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
     case "pouring": {
       const milk = weight - before.zero;
       if (milk < -before.pitcher / 2) {
-        return forMs < LIFTED_MS ? before : { type: "waiting", empty: weight, seen: before.pitcher };
+        if (forMs < LIFTED_MS) return before;
+        const { pitcher, briefly } = before;
+        // Somebody in a hurry poured, and lifted it at once.
+        if (briefly !== undefined) return { type: "lifted", empty: weight, pitcher, grams: briefly };
+        return { type: "waiting", empty: weight, seen: pitcher };
       }
-      return milk > MILK && forMs >= POURED_MS ? { ...before, type: "weighed", grams: milk } : before;
+      if (forMs < BRIEFLY_MS) return before;
+      const { zero, pitcher } = before;
+      if (milk <= MILK) return before.briefly === undefined ? before : { type: "pouring", zero, pitcher };
+      if (forMs >= POURED_MS) return { type: "weighed", zero, pitcher, grams: milk };
+      return Math.abs(milk - (before.briefly ?? 0)) < ANOTHER ? before : { ...before, briefly: milk };
     }
     case "weighed": {
       const milk = weight - before.zero;

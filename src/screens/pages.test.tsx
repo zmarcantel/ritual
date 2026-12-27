@@ -237,10 +237,9 @@ test("milk that isn't weighed has only its time", () => {
   show(DrinksTab);
   press("Hot Chocolate");
   press("Next: Milk");
-  press("All settings");
+  press("Steam settings");
   fireEvent.click(screen.getByRole("switch", { name: "Weigh the milk" }));
   flush();
-  expect(screen.queryByRole("switch", { name: "Fit time to milk" })).toBeNull();
   press("Done");
   expect(screen.queryByRole("region", { name: "How much milk" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Plus 6s extra" })).toBeVisible();

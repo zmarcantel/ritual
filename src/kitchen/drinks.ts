@@ -67,8 +67,6 @@ export interface AddedWater {
 export interface DrinkSettings {
   /** What goes into the cup, in g. */
   readonly milk: number;
-  /** What's steamed, in g, if somebody wants something else than `steamedFor` says. */
-  readonly steams?: number | undefined;
   /** Seconds of steam for each gram, by milk, where this drink has a time of its own. */
   readonly ownTimes: Readonly<Record<string, number>>;
   readonly water: AddedWater;
@@ -100,20 +98,7 @@ export const FIRST_DRINKS: Drinks = {
 };
 
 /** How much milk to steam, in g. A pitcher needs `least`, even when the drink doesn't. The rest is left over. */
-export const steamedFor = ({ milk, steams }: DrinkSettings, least: number): number => steams ?? Math.max(milk, least);
-
-/** With another amount in the drink. What's steamed can't be less. */
-export const withMilkIn = ({ steams }: DrinkSettings, milk: number): Partial<DrinkSettings> => ({
-  milk,
-  steams: steams === undefined ? undefined : Math.max(steams, milk),
-});
-
-/** With another amount to steam, also below `least`. There can't be more in the drink. */
-export function withMilkSteamed(now: DrinkSettings, steams: number, least: number): Partial<DrinkSettings> {
-  const milk = Math.min(now.milk, steams);
-  // Then it follows the drink and the pitcher again.
-  return { milk, steams: steams === Math.max(milk, least) ? undefined : steams };
-}
+export const steamedFor = ({ milk }: DrinkSettings, least: number): number => Math.max(milk, least);
 
 /** How much chocolate a hot chocolate takes, in g. */
 export const chocolateFor = ({ of, chocolate }: Drinks): number =>
@@ -152,7 +137,6 @@ function readSettings(kept: unknown, first: DrinkSettings): DrinkSettings {
   const times = isParts(kept.ownTimes) ? kept.ownTimes : {};
   return {
     milk: positive(kept.milk, first.milk),
-    steams: positive(kept.steams, 0) || undefined,
     ownTimes: Object.fromEntries(
       Object.entries(times).filter((entry): entry is [string, number] => positive(entry[1], 0) > 0),
     ),

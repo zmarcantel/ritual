@@ -1,14 +1,7 @@
 import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { within } from "../components/range.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import {
-  steamedFor,
-  withDrink,
-  withMilkIn,
-  withMilkSteamed,
-  type DrinkKind,
-  type DrinkSettings,
-} from "../kitchen/drinks.ts";
+import { steamedFor, withDrink, type DrinkKind } from "../kitchen/drinks.ts";
 import { chosenMilk, paceOf, secondsPerGram, STOPS_KEPT, withMilk, type Milk } from "../kitchen/milks.ts";
 import { extraTime, STEAM_TIMES, stopsAt, type SteamSettings } from "../kitchen/steaming.ts";
 import type { CommandResult } from "../station/command.ts";
@@ -40,10 +33,13 @@ export interface MilkStep {
   readonly milk: Milk;
   /** How much to steam, in g. Some of it may be left over. */
   readonly target: number;
+  /** For this drink only, because it's the drink's own amount that's kept. */
   changeTarget(grams: number): void;
   /** How much of it goes into the drink, in g. */
   readonly inDrink: number;
   changeInDrink(grams: number): void;
+  /** How much of the pitcher to pour into the cup, in g. `undefined` when that's all of it. */
+  readonly pours: number | undefined;
   /** What's in the pitcher, or what will be, is less than it takes to steam well. */
   readonly isTooLittle: boolean;
   readonly weighing: Weighing;
@@ -93,7 +89,13 @@ export function createMilk(station: Station, kitchen: Kitchen, kind: () => Drink
   const settings = createMemo(() => drinks.now.of[kind()]);
   const ownTime = createMemo(() => settings().ownTimes[milk().id]);
   const perGram = createMemo(() => ownTime() ?? secondsPerGram(milk()));
-  const target = createMemo(() => steamedFor(settings(), steamOptions.now.leastMilk));
+  /** What somebody wants to steam this time, whatever the drink and the pitcher need. */
+  const [chosen, setChosen] = createSignal<{ readonly kind: DrinkKind; readonly grams: number }>();
+  const target = createMemo(() => {
+    const now = chosen();
+    return now?.kind === kind() ? now.grams : steamedFor(settings(), steamOptions.now.leastMilk);
+  });
+  const inDrink = createMemo(() => Math.min(settings().milk, target()));
   const weight = () => station.scale?.readings?.weight;
   const grams = createMemo(() => {
     if (!steamOptions.now.weighsMilk) return undefined;
@@ -165,10 +167,11 @@ export function createMilk(station: Station, kitchen: Kitchen, kind: () => Drink
     return undefined;
   });
 
-  function changeAmount(change: (now: DrinkSettings) => Partial<DrinkSettings>): void {
-    const which = untrack(kind);
-    drinks.change((now) => withDrink(now, which, change(now.of[which])));
-  }
+  /** What's steamed, in g: what was poured, or until that's known, what should be. */
+  const inPitcher = () => {
+    const now = weighing();
+    return now.type === "weighed" || now.type === "lifted" ? now.grams : target();
+  };
 
   const step: MilkStep = {
     get milk() {
@@ -177,16 +180,22 @@ export function createMilk(station: Station, kitchen: Kitchen, kind: () => Drink
     get target() {
       return target();
     },
-    changeTarget: (grams) => changeAmount((now) => withMilkSteamed(now, grams, steamOptions.now.leastMilk)),
+    changeTarget: (grams) => setChosen({ kind: untrack(kind), grams }),
     get inDrink() {
-      return settings().milk;
+      return inDrink();
     },
-    changeInDrink: (grams) => changeAmount((now) => withMilkIn(now, grams)),
+    changeInDrink(grams) {
+      const which = untrack(kind);
+      // There can't be more in the drink than what's steamed.
+      setChosen((now) => now && { ...now, grams: Math.max(now.grams, grams) });
+      drinks.change((now) => withDrink(now, which, { milk: grams }));
+    },
+    get pours() {
+      const steamed = inPitcher();
+      return steamed - inDrink() > steamed * NEAR ? inDrink() : undefined;
+    },
     get isTooLittle() {
-      const now = weighing();
-      // While it's being poured, there's always too little.
-      if (now.type === "pouring") return false;
-      return (grams() ?? target()) < steamOptions.now.leastMilk * (1 - NEAR);
+      return inPitcher() < steamOptions.now.leastMilk * (1 - NEAR);
     },
     get weighing() {
       return weighing();
@@ -274,6 +283,7 @@ export function createMilk(station: Station, kitchen: Kitchen, kind: () => Drink
     /** For another drink. */
     forget(): void {
       setBefore(undefined);
+      setChosen(undefined);
       setSteamed(0);
       show(WAITING);
     },

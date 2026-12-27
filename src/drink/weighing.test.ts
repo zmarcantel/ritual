@@ -67,6 +67,14 @@ test("lifted, and put back", () => {
   expect(play(lifted, [128, 1])).toEqual(weighed(128));
 });
 
+test("lifted right after pouring, before it was steady for long", () => {
+  const poured = play({ type: "zeroing", pitcher: PITCHER, from: PITCHER }, [0, 1], ...pouring(0, 118), [118, 0.6]);
+  expect(poured.type).toBe("pouring");
+  expect(play(poured, [-PITCHER, 1.5])).toMatchObject({ type: "lifted", grams: expect.closeTo(118, 0) });
+  // Poured back out, there's nothing to go by.
+  expect(play(poured, [0, 0.5], [-PITCHER, 1.5])).toMatchObject({ type: "waiting" });
+});
+
 test("the scale may be zeroed while the pitcher is off", () => {
   const lifted = play(POURED, [-PITCHER, 1.5], [0, 1]);
   expect(lifted).toMatchObject({ type: "lifted", empty: 0, grams: 130 });

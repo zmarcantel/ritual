@@ -26,3 +26,5 @@ the wand needs some depth in the pitcher. @zach noticed it on a real machine.
 - Not designed yet. Open: where the pitcher's least amount comes from, and whether there can be several pitchers.
 
 @zach decided: one soft minimum for whichever pitcher is used, no list of pitchers, and a warning but no block. Both amounts are said on screen.
+
+@zach agreed to what a design review found: the ring counts for this drink only, "Pour 130g into the cup" while steaming, and a page of its own for what's rarely changed, without dials.

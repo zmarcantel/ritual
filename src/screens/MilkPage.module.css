@@ -1,4 +1,6 @@
 .rows {
+  --between: 92px;
+
   display: grid;
   gap: 26px;
 }
@@ -61,6 +63,23 @@
 
 .below {
   color: var(--dim);
+  text-align: center;
+}
+
+.below b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.below p {
+  min-height: 27px;
+}
+
+.calibration {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
 }
 
 .notFound {
@@ -95,33 +114,13 @@
 }
 
 .off {
-  color: var(--warn);
-}
-
-.least {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.least > span {
-  color: var(--dim);
-  font-size: var(--text-control);
+  color: var(--warn-text);
 }
 
 .lifted {
   display: grid;
   justify-items: center;
   gap: 8px;
-}
-
-.warning {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-height: 48px;
-  color: var(--dim);
 }
 
 .stopped {
@@ -139,8 +138,50 @@
   color: var(--dim);
 }
 
+/* A row for each group, with what's in it below what's in the others. */
 .settings {
   display: grid;
-  gap: 4px;
-  text-align: center;
+  gap: 10px;
+}
+
+.settings section {
+  display: grid;
+  grid-template-columns: 150px 300px 1fr;
+  align-items: center;
+  gap: 24px;
+  min-height: 88px;
+  padding: 0 24px;
+  border-radius: var(--round-panel);
+  background: var(--raise);
+}
+
+.settings h2 {
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.setting {
+  --between: 84px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.setting > span {
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.setting button {
+  background: var(--track);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 48px;
 }

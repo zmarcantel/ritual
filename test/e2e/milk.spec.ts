@@ -61,7 +61,8 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await zeroed;
   await tablet.pass(1);
   await tablet.reachText("150g to go");
-  await expect(page.getByText("150g to steam, 130g in the drink")).toBeVisible();
+  await expect(page.getByText("150g to steam")).toBeVisible();
+  await expect(page.getByText("in the drink")).toBeVisible();
   scale.service.state.load = grams(PITCHER + 77);
   await tablet.pass(1);
   await tablet.reachText("73g to go");
@@ -79,14 +80,19 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.reachText("Only Flat White");
   await look("07 every drink");
   await page.getByRole("button", { name: "More time" }).tap();
-  await tablet.press("All settings");
+  await tablet.press("Steam settings");
+  await expect(page.getByRole("button", { name: "Make 170g the least" })).toBeVisible();
   await look("08 settings");
+  await tablet.press("Light");
+  await look("08a settings, light");
+  await tablet.press("Dark");
   await tablet.press("Done");
 
   await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 37);
   scale.service.state.load = grams(0);
   await tablet.pass(2);
   await expect(page.getByText("170g of Whole Milk. Stops at 37s")).toBeVisible();
+  await expect(page.getByText("Pour 130g into the cup")).toBeVisible();
   await look("09 lifted");
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Steaming");

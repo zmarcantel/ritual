@@ -1,4 +1,4 @@
-import { Show, type ParentProps } from "solid-js";
+import { Show } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -14,13 +14,13 @@ import {
 import { Dials } from "./Dials.tsx";
 import styles from "./SteamDials.module.css";
 
-interface Props extends ParentProps {
+interface Props {
   readonly size: number;
   readonly steam: SteamSettings;
   readonly onChange: (part: Partial<SteamSettings>) => void;
 }
 
-/** Everything about steam: its time, flow and temperature, and when it stops. More switches go after that. */
+/** Everything about steam: its time, flow and temperature, and when it stops. */
 export function SteamDials(props: Props) {
   const { steamOptions } = useKitchen();
   const extra = () => extraTime(props.steam.seconds, steamOptions.now);
@@ -73,7 +73,6 @@ export function SteamDials(props: Props) {
             }}
           />
         </Show>
-        {props.children}
       </div>
     </>
   );
