@@ -35,6 +35,7 @@ requests and live channels, which a test starts and controls.
 | `profiles.ts`      | `MockProfiles`: a few made-up profiles, in folders and not, and some that aren't for espresso   |
 | `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`                              |
 | `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records, which can be added and changed |
+| `plugins.ts`       | `MockPlugins`: DYE2, which takes each dose out of its bag                                       |
 | `shots.ts`         | `MockShots`                                                                                     |
 | `settings.ts`      | Decaid's settings, of which it only has those that Ritual uses                                  |
 | `info.ts`          | What Decaid says about itself: its version, and the tablet's address                            |
@@ -201,6 +202,8 @@ old it is. To disconnect a sensor, use `sensors.service.state.baskets.delete("ba
 const { coffees } = simulate(mock);
 coffees.service.add({ roaster: "Harbor", name: "Kieni" }, { weight: 250, weightRemaining: 231 });
 ```
+
+DYE2 is on, as in a new Decaid, and takes each shot's dose out of the bag. For a test in which Ritual has to, use `plugins.service.state.dye2.isLoaded = false`.
 
 ### Saved shots
 

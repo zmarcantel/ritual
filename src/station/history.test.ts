@@ -108,3 +108,19 @@ test("a note about a shot that Decaid is still saving is sent again", async () =
     ritual: { version: 1, seconds: 28 },
   });
 });
+
+test("how long a shot ran is sent at once, apart from what somebody says about it", async () => {
+  add("one", 0, context());
+  const sent = vi.spyOn(transport, "request");
+  const bodies = () => sent.mock.calls.filter(([route]) => route.startsWith("PUT")).map(([, now]) => now);
+  void station.history.note("one" as ShotId, { seconds: 28 });
+  await wait(0, () => bodies().length === 1);
+  void station.history.note("one" as ShotId, { stars: 4 });
+  await vi.advanceTimersByTimeAsync(KEEP_NOTE_AFTER_MS - 1);
+  expect(bodies()).toHaveLength(1);
+  await wait(1, () => bodies().length === 2);
+  expect(bodies()).toMatchObject([
+    { body: { annotations: { extras: { ritual: { seconds: 28 } } } } },
+    { body: { annotations: { enjoyment: 8 } } },
+  ]);
+});

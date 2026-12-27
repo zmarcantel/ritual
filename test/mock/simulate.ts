@@ -8,6 +8,7 @@ import { MockMachine, type MachineOptions } from "./devices/machine.ts";
 import { MockScale } from "./devices/scale.ts";
 import type { MockDecaid } from "./server/server.ts";
 import { MockSensors } from "./devices/sensors.ts";
+import { MockPlugins } from "./devices/plugins.ts";
 import { MockProfiles } from "./devices/profiles.ts";
 import { MockSettings } from "./devices/settings.ts";
 import { MockShots } from "./devices/shots.ts";
@@ -29,7 +30,11 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
   const profiles = mock.add(new MockProfiles());
   const coffees = mock.add(new MockCoffees(mock.clock));
   const history = mock.add(new MockHistory(mock.clock, workflow.service, coffees.service));
-  shots.service.onFinished = (id, weight) => history.service.save(id, weight);
+  const plugins = mock.add(new MockPlugins(coffees.service, history.service));
+  shots.service.onFinished = (id, weight) => {
+    history.service.save(id, weight);
+    plugins.service.onShotStored(id);
+  };
   const info = mock.add(new MockInfo());
   const sensors = mock.add(new MockSensors(mock.clock));
   const grinder = mock.add(new MockGrinder(mock.clock));
@@ -46,6 +51,7 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
     store,
     coffees,
     history,
+    plugins,
     info,
     sensors,
     grinder,

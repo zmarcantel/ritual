@@ -18,3 +18,5 @@ Questions before this can be designed. Each coffee already keeps a recipe, and e
 - Where are they chosen: among the drinks at the top, or on a page of their own?
 - Can one coffee have several recipes, such as an 18g espresso and a 20g one for milk? Today the last saved one counts for every drink.
 - If its coffee is finished, does a saved drink wait for a new bag, or take the coffee that's in use?
+
+**Answered: a saved drink has its own recipe.** It's usually the same as the coffee's, but it may not be. For example, somebody else in the house prefers a longer shot, for more bitterness, and warmer milk in the same Latte. So it needs its own yield, milk temperature and so on, not only a name. DYE2's recipes are close to this: see Open questions in the design guide.

@@ -339,6 +339,7 @@ that it can be tested without a page. Two things in it are on purpose:
   id too, so a new coffee with an old name doesn't get the old one's shots.
 - **The time isn't in Decaid's list**, only in the thousands of measurements of each shot. So Ritual adds it when the shot is over. A shot from another skin has none, and the list says "–".
 - **What's noted counts at once** on every screen, and is sent half a second later, because Decaid writes the whole shot again for each change.
+- **The time is sent at once**, by every tablet that's open. Decaid loses one of two changes that come at the same moment, and that could be somebody's stars.
 - **Decaid says no while it's still saving the shot**, so a note that's refused is sent again a few times.
 - **Decaid's ratings go to 10**, so a star is two of them. It has no place for tastes, so they're in `extras.ritual`.
 
@@ -364,7 +365,9 @@ same ones. Some things about them aren't obvious:
 
 - **Decaid doesn't say when they change**, so the Coffee tab asks again each time it's opened, and every change of ours is followed by another question.
 - **Removing a coffee only puts it away.** Decaid would delete its bags with it, and Undo couldn't bring those back.
-- **Decaid doesn't count a bag down.** `takeFrom` does, and leaves the shot's id in the bag, so that two tablets don't both take the same dose.
+- **Decaid doesn't count a bag down, but DYE2 does.** That's a plugin that comes with Decaid, and it's on unless somebody turned it off. So `takeFrom` first asks
+  whether DYE2 counts (`dye2.ts`), after every shot, and then leaves it alone. Otherwise each dose would come off twice.
+- **When Ritual counts, it leaves the shot's id in the bag**, so that two tablets don't both take the same dose.
 - **Changing `extras` replaces all of it**, and some can be another skin's. So the rest is sent back as it was.
 - **A roast date is a day, but Decaid keeps a time.** Ritual sends noon. Midnight in UTC, which others may send, would still be the day before in America.
 
@@ -555,6 +558,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `runs.ts`                  | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
 | `coffees.ts`               | [Coffees and their bags](#coffees-and-bags)                                                                     |
 | `history.ts`               | [Shots that Decaid saved](#shots-from-before), and what's said about them                                       |
+| `dye2.ts`                  | Whether [DYE2 counts the bags down](#coffees-and-bags)                                                          |
 | `store.ts`                 | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`              | Asks Decaid for the settings that Ritual goes by                                                                |
 | `guard.ts`                 | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |

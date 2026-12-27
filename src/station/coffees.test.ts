@@ -57,7 +57,22 @@ test("a coffee and its bags are Decaid's own records", async () => {
   await reach(mock, () => station.coffees.all!.length === 2);
 });
 
+test.for([
+  ["DYE2 counts", true, {}, 144],
+  ["DYE2 is there, but was told not to", true, { decrementBatchWeight: false }, 126],
+  ["DYE2 is off", false, {}, 126],
+] as const)("when %s, Ritual only takes the dose if nobody else does", async ([, isLoaded, settings, left]) => {
+  decaid.plugins.service.state.dye2 = { isLoaded, settings };
+  decaid.coffees.service.add({ roaster: "Harbor", name: "Kieni" }, { weight: 250, weightRemaining: 144 });
+  await station.coffees.ask();
+  await reach(mock, () => station.coffees.all?.length === 1);
+  const bag = station.coffees.all![0]!.bags[0]!.id;
+  expect(await station.coffees.takeFrom(bag, 18, "shot-1" as ShotId)).toEqual({ type: "done" });
+  expect(decaid.coffees.service.state.batches.get(bag)?.weightRemaining).toBe(left);
+});
+
 test("a shot's dose comes off once, whoever takes it, and other skins' extras stay", async () => {
+  decaid.plugins.service.state.dye2.isLoaded = false;
   const { id } = decaid.coffees.service.add(
     { roaster: "Harbor", name: "Kieni" },
     { weight: 250, weightRemaining: 144.1, extras: { theirs: { a: 1 } } },

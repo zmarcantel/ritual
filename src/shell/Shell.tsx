@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon.tsx";
 import { useStation } from "../station/context.ts";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
+import { GrinderSheet } from "../screens/GrinderSheet.tsx";
 import { useTheme } from "../theme/theme.ts";
 import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
@@ -47,6 +48,7 @@ export function Shell(props: Props) {
   const time = createClock();
   const [open, setOpen] = createSignal<TabName>("drinks");
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
+  const [areGrindersOpen, setAreGrindersOpen] = createSignal(false);
   const tab = createMemo(() => tabCalled(open()));
   const running = createMemo((): Operation | undefined => {
     const state = station.machine?.readings?.state;
@@ -71,6 +73,7 @@ export function Shell(props: Props) {
         return;
       }
       setIsPanelOpen(false);
+      setAreGrindersOpen(false);
       // Its sheet stays over whatever was there.
       if (what === "steam" && untrack(() => calibrating.milk) !== undefined) return;
       calibrating.close();
@@ -125,7 +128,16 @@ export function Shell(props: Props) {
           </div>
           <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
           <Show when={isPanelOpen()}>
-            <DevicePanel onClose={closePanel} />
+            <DevicePanel
+              onClose={closePanel}
+              onGrinders={() => {
+                closePanel();
+                setAreGrindersOpen(true);
+              }}
+            />
+          </Show>
+          <Show when={areGrindersOpen()}>
+            <GrinderSheet onClose={() => setAreGrindersOpen(false)} />
           </Show>
           <Show when={calibrating.milk}>
             <CalibrationSheet />

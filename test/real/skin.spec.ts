@@ -126,6 +126,7 @@ test("a shot that starts while the last one is settling is stopped, because Deca
 });
 
 test("a profile that's chosen is what Decaid brews with, at the temperature that's set", async ({ page }) => {
+  const before = await ask<object>("GET", "/workflow");
   await page.goto(process.env.SKIN_URL!);
   await page.getByRole("button", { name: /^Profile:/ }).click();
   const sheet = page.getByRole("dialog", { name: "Profile" });
@@ -143,6 +144,8 @@ test("a profile that's chosen is what Decaid brews with, at the temperature that
   await press(page, "Less temperature");
   await expect.poll(async () => (await temperatures())[0]).toBe(first! - 0.5);
   expect((await temperatures()).slice(1)).toEqual(others.map((temperature) => temperature - 0.5));
+  // The simulated machine never gets past this one's soak, so the next shot would have nothing in the cup.
+  await ask("PUT", "/workflow", before);
 });
 
 test("a cleaning runs without a scale, and the recipe comes back", async ({ page }) => {
@@ -186,11 +189,12 @@ test("a grinder is saved whole, goes with the shots, and can be read by other sk
   const added = async () => (await ask<Record[]>("GET", "/grinders")).filter(({ id }) => !before.includes(id));
   try {
     await page.goto(process.env.SKIN_URL!);
-    await press(page, "Coffee");
-    await press(page, "Grinders");
-    const add = page.getByRole("button", { name: "Add a grinder", exact: true });
+    await expect(bar(page)).toContainText("Ready");
+    await bar(page).click();
+    const change = page.getByRole("button", { name: "Change", exact: true });
     // With other grinders there's a list first.
-    if (await add.isVisible()) await add.click();
+    if (before.length > 0 && (await change.isVisible())) await change.click();
+    await press(page, "Add a grinder");
     await page.getByLabel("Brand", { exact: true }).fill("Ritual");
     await page.getByLabel("Model", { exact: true }).fill("Test");
     await page.getByLabel("Size (mm)", { exact: true }).fill("63");
@@ -223,6 +227,46 @@ test("a grinder is saved whole, goes with the shots, and can be read by other sk
   } finally {
     for (const { id } of await added()) await ask("DELETE", `/grinders/${id}`);
     const none = { grinderId: null, grinderModel: null, grinderBurrs: null, extras: { ritual: { burrsId: null } } };
+    await ask("PUT", "/workflow", { context: none });
+  }
+});
+
+test("a shot takes its dose out of the bag once, with DYE2 and without it", async ({ page }) => {
+  const DYE2 = "dye2.reaplugin";
+  const turn = (how: "enable" | "disable") => ask("POST", `/plugins/${DYE2}/${how}`);
+  // Somebody may have turned it off in this Decaid.
+  const plugins = await ask<{ id: string; autoLoad: boolean }[]>("GET", "/plugins");
+  const wasOn = plugins.find(({ id }) => id === DYE2)!.autoLoad;
+  const { id } = await ask<{ id: string }>("POST", "/beans", { roaster: "Ritual", name: "Test coffee" });
+  const bag = await ask<{ id: string }>("POST", `/beans/${id}/batches`, { weight: 250 });
+  const left = async () => (await ask<{ weightRemaining: number }>("GET", `/bean-batches/${bag.id}`)).weightRemaining;
+  /** After a shot, once everybody who counts has had the time to. */
+  async function leftAfterShot(before: number): Promise<number> {
+    await startShot(page);
+    await expect(bar(page)).toContainText("Pouring");
+    await expect.poll(() => weightOn(page)).toBeLessThan(1);
+    await expect.poll(() => weightOn(page)).toBeGreaterThan(5);
+    await press(page, "Stop");
+    await isSettled();
+    await expect.poll(left).toBeLessThan(before);
+    await page.waitForTimeout(3000);
+    return left();
+  }
+  try {
+    await turn("enable");
+    await ask("PUT", "/workflow", { context: { targetDoseWeight: 18 } });
+    await page.goto(process.env.SKIN_URL!);
+    await page.getByRole("button", { name: /^Coffee:/ }).click();
+    await page.getByRole("button", { name: /^Test coffee/ }).click();
+    await expect.poll(() => ask("GET", "/workflow")).toMatchObject({ context: { beanBatchId: bag.id } });
+    expect(await leftAfterShot(250)).toBe(232);
+    await turn("disable");
+    await press(page, "Brew again");
+    expect(await leftAfterShot(232)).toBe(214);
+  } finally {
+    await turn(wasOn ? "enable" : "disable");
+    await ask("DELETE", `/beans/${id}`);
+    const none = { beanBatchId: null, coffeeName: null, coffeeRoaster: null, extras: { ritual: { coffeeId: null } } };
     await ask("PUT", "/workflow", { context: none });
   }
 });

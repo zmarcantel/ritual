@@ -10,6 +10,7 @@ import { useTea } from "../drink/hot-water.ts";
 import { clockTime } from "../kitchen/teas.ts";
 import { version } from "../public/skin-manifest.json";
 import { useStation } from "../station/context.ts";
+import { grinderName } from "../screens/words.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
 import styles from "./DevicePanel.module.css";
 import { concernsOf, isBatteryLow, troubleOf } from "./status.ts";
@@ -24,8 +25,13 @@ const ICONS: Readonly<Record<DeviceType, IconName>> = {
 /** The order they're in. Decaid's own changes when one connects. */
 const ORDER: readonly DeviceType[] = ["machine", "scale", "sensor", "grinder", "other"];
 
+interface Props {
+  readonly onClose: () => void;
+  readonly onGrinders: () => void;
+}
+
 /** Everything about the machine and what's connected, below the top bar. */
-export function DevicePanel(props: { readonly onClose: () => void }) {
+export function DevicePanel(props: Props) {
   const station = useStation();
   const { ref, ...overlay } = createOverlay(() => props.onClose());
   let panel!: HTMLElement;
@@ -56,6 +62,7 @@ export function DevicePanel(props: { readonly onClose: () => void }) {
             </Contained>
           )}
         </For>
+        <Grinders onOpen={() => props.onGrinders()} />
         <Versions />
         <Teas />
       </div>
@@ -177,6 +184,24 @@ function About(props: AboutProps) {
         {props.children}
       </span>
     </>
+  );
+}
+
+/** Most aren't connected to anything, so they're only what somebody wrote down. That's rarely done, so it's not on a page. */
+function Grinders(props: { readonly onOpen: () => void }) {
+  const station = useStation();
+  const names = () => station.grinder.records.map((grinder) => grinderName(grinder)).join(", ");
+  return (
+    <div class={styles.device}>
+      <span class={styles.icon}>
+        <Icon name="coffee" size={28} />
+      </span>
+      <span class={styles.about}>
+        <b>Grinders</b>
+        <small>{names() || "Each keeps its own grind for each coffee"}</small>
+      </span>
+      <Pill onPress={() => props.onOpen()}>{names() ? "Change" : "Add a grinder"}</Pill>
+    </div>
   );
 }
 

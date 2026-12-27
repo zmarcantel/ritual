@@ -5,6 +5,7 @@ import { attach, cutOff, expect, test } from "./fixtures.ts";
 
 const tap = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true }).tap();
 const type = (page: Page, label: string | RegExp, text: string) => page.getByLabel(label, { exact: true }).fill(text);
+const openPanel = (page: Page) => page.getByRole("banner").getByRole("button", { expanded: false }).tap();
 const grind = (page: Page) => page.getByRole("textbox", { name: "Grind", exact: true });
 
 test("two grinders, each with its own grind", async ({ page, tablet }, info) => {
@@ -21,8 +22,9 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await tap(page, /^Coffee:/);
   await tap(page, /^Huila/);
 
-  await tap(page, "Coffee");
-  await tablet.press("Grinders");
+  await openPanel(page);
+  await look("00 panel");
+  await tablet.press("Add a grinder");
   await type(page, "Brand", "Niche");
   await type(page, "Model", "Zero");
   await type(page, "Size (mm)", "63mm");
@@ -32,15 +34,14 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await expect(page.getByRole("button", { name: "Niche Zero 63mm conical" })).toBeVisible();
   await look("02 one");
   await tablet.press("Close");
-  await tap(page, "Drinks");
   await tablet.reachMock(() => context().grinderModel === "Niche Zero");
   await tablet.reachText("Niche Zero");
   // There's nothing to choose.
   await expect(page.getByRole("button", { name: /^Grinder:/ })).toHaveCount(0);
   await look("03 setup");
 
-  await tap(page, "Coffee");
-  await tablet.press("Grinders");
+  await openPanel(page);
+  await tablet.press("Change");
   await tablet.press("Add a grinder");
   await type(page, "Model", "DF64");
   await type(page, "Size (mm)", "64");
@@ -54,7 +55,6 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await look("05 list");
   await tap(page, /^DF64\s*64mm flat/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await tap(page, "Drinks");
   await tablet.reachText("First time on the DF64.");
   await tablet.reachMock(() => context().grinderSetting === undefined && context().grinderModel === "DF64");
   await look("06 first time");

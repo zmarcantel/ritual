@@ -25,7 +25,6 @@ import { useStation } from "../station/context.ts";
 import type { SavedShot } from "../station/history.ts";
 import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
 import styles from "./CoffeeTab.module.css";
-import { GrinderSheet } from "./GrinderSheet.tsx";
 import { ShotList } from "./ShotList.tsx";
 import { doseAtGrind, exactDaysAgo, resultOf } from "./words.ts";
 
@@ -33,7 +32,6 @@ type Open =
   | { readonly type: "add" }
   | { readonly type: "edit" }
   | { readonly type: "newBag" }
-  | { readonly type: "grinders" }
   | { readonly type: "correct"; readonly bag: Bag };
 
 /** Every coffee that somebody has, and what's left of it. */
@@ -74,7 +72,6 @@ export function CoffeeTab() {
                 </For>
                 <div class={styles.add}>
                   <Pill onPress={() => setOpen({ type: "add" })}>Add a coffee</Pill>
-                  <Pill onPress={() => setOpen({ type: "grinders" })}>Grinders</Pill>
                 </div>
               </div>
               <About coffee={now()} onOpen={setOpen} />
@@ -86,16 +83,12 @@ export function CoffeeTab() {
             <h1>No coffees yet</h1>
             <p>Each one keeps its own recipe, and Ritual counts what's left in the bag.</p>
             <MainButton onPress={() => setOpen({ type: "add" })}>Add a coffee</MainButton>
-            <Pill onPress={() => setOpen({ type: "grinders" })}>Grinders</Pill>
             <Undo />
           </div>
         </Match>
       </Switch>
       <Show when={open()?.type === "add"}>
         <AddCoffee onClose={close} onAdded={setLooking} />
-      </Show>
-      <Show when={open()?.type === "grinders"}>
-        <GrinderSheet onClose={close} />
       </Show>
       <Show when={open()?.type === "edit" && coffee()}>{(now) => <EditCoffee coffee={now()} onClose={close} />}</Show>
       <Show when={open()?.type === "newBag" && coffee()}>{(now) => <NewBag coffee={now()} onClose={close} />}</Show>

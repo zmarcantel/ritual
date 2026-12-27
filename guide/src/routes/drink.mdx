@@ -117,7 +117,7 @@ that stays until something changes in Ritual.
 - **A recipe only changes when somebody says so.** Turning a dial is for this drink. A coffee that has none, such as one from another skin, gets what's set when it's first chosen.
 - **After the shot, another coffee is for the next drink.** `choose` works out which. It's put in when a new drink starts.
 - **During a cleaning** the machine has the cleaning's profile, and has to keep it. The coffee's recipe then takes the place of the one that comes back afterwards.
-- **Each shot takes its dose out of the bag in use**, also one that was stopped early, because the coffee is ground either way.
+- **Each shot takes its dose out of the bag in use**, also one that was stopped early, because the coffee is ground either way. Ritual leaves that to [DYE2](/station#coffees-and-bags) if it's on.
 - **Undo puts back one thing.** What was chosen since then stays.
 
 Without a coffee, Ritual leaves the names that Decaid has alone, because another skin may have set them.
@@ -127,6 +127,7 @@ Without a coffee, Ritual leaves the names that Decaid has alone, because another
 **Each set of burrs has its own grind for each coffee.** The rest of a recipe is the same on any grinder. `shelf.recipeOf` puts the two together, so a screen
 never has to know. In the kitchen they're apart: `recipes`, and `grinds` by coffee and then by burrs.
 
+- **They're in the panel below the top bar**, with the machine and the scale, because hardly anybody adds one twice. Once there are two, Setup has a button to switch.
 - **None is in use until somebody chooses one.** Decaid can have records of grinders that were sold years ago.
 - **Without a grinder, everything still works.** Those grinds are under `WITHOUT_GRINDER`, and the first grinder that somebody chooses gets a copy of them,
   because that's what they were for.

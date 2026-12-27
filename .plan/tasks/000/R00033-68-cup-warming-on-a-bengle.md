@@ -11,3 +11,7 @@ labels: [station]
 
 An optional cup-warming step, shown only when the machine reports the `cupWarmer` capability, and off by
 default.
+
+## Notes
+
+**On hold.** Only a Bengle needs this, and it can't be bought yet.

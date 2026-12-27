@@ -13,7 +13,7 @@ type R =
 
 const NOT_FOUND = { status: 404, body: undefined } as const;
 
-/** The coffees that Decaid keeps, and their bags. It never counts what's left in one down by itself. */
+/** The coffees that Decaid keeps, and their bags. It never counts what's left in one down by itself, but `MockPlugins` does. */
 export class MockCoffees implements Service<R, never> {
   readonly state = { beans: new Map<string, Bean>(), batches: new Map<string, BeanBatch>() };
   readonly channels = {};

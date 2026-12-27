@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { toAdded, type Added } from "./added.ts";
 import { whyNot, type CommandResult } from "./command.ts";
+import { doesDye2Count } from "./dye2.ts";
 import type { ShotId } from "./history.ts";
 import { numberOf } from "./number-of.ts";
 import { createQuestion } from "./question.ts";
@@ -56,7 +57,10 @@ export interface Coffees {
   restore(id: CoffeeId): Promise<CommandResult>;
   addBag(coffee: CoffeeId, bag: BagChange): Promise<Added<BagId>>;
   changeBag(id: BagId, change: BagChange): Promise<CommandResult>;
-  /** Takes what a shot used out of a bag, but only once for each shot: every tablet that's open wants to. */
+  /**
+   * Takes what a shot used out of a bag, but only once for each shot: every tablet that's open wants to. If DYE2 does it,
+   * Ritual doesn't.
+   */
   takeFrom(id: BagId, grams: number, shotId: ShotId): Promise<CommandResult>;
 }
 
@@ -106,6 +110,10 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
       return thenAsk(putBag(id, body));
     },
     async takeFrom(id, grams, shotId) {
+      const isTaken = await doesDye2Count(transport);
+      // Without knowing, one dose too few is better than one too many: that would grow with every shot.
+      if (isTaken === undefined) return { type: "unconfirmed" };
+      if (isTaken) return { type: "done" };
       const answer = await transport.request("GET /api/v1/bean-batches/{id}", { params: { id } });
       const problem = whyNot(answer);
       if (problem) return problem;

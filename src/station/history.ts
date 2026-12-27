@@ -151,7 +151,10 @@ function createWriter(transport: Transport, id: ShotId) {
     write(note: ShotNote): Promise<void> {
       unsent = { ...unsent, ...note };
       clearTimeout(timer);
-      timer = setTimeout(() => void send(), KEEP_NOTE_AFTER_MS);
+      // Every tablet that's open notes how long a shot ran. Decaid loses one of two changes that come at the same moment, so
+      // that's sent before anybody can have said anything.
+      const isTyped = Object.keys(unsent).some((name) => name !== "seconds");
+      timer = setTimeout(() => void send(), isTyped ? KEEP_NOTE_AFTER_MS : 0);
       return new Promise((resolve) => waiting.push(resolve));
     },
   };
