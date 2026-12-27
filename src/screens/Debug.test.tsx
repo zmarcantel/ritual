@@ -49,14 +49,14 @@ test("a machine that can be started from the screen is told what to make", () =>
   expect(station.commands.start).toHaveBeenCalledExactlyOnceWith("steam");
 });
 
-test("Stop is there even when the machine isn't responding, and says when it didn't work", async () => {
+test("a command that didn't work says so", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const station = show({ machine: { readings: undefined } });
   expect(screen.getByText("The machine isn't responding.")).toBeVisible();
-  station.commands.stop.mockResolvedValue({ type: "refused", reason: "no" });
-  fireEvent.click(button("Stop")!);
+  station.commands.sleep.mockResolvedValue({ type: "refused", reason: "no" });
+  fireEvent.click(button("Sleep")!);
   expect(await screen.findByRole("alert")).toHaveTextContent("Decaid didn't allow it.");
-  expect(station.commands.stop).toHaveBeenCalledOnce();
+  expect(station.commands.sleep).toHaveBeenCalledOnce();
   log.mockRestore();
 });
 

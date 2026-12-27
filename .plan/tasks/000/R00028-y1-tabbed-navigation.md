@@ -2,11 +2,12 @@
 id: R00028
 title: Tabbed navigation
 kind: task
-status: todo
+status: done
 parent: R00002
 labels: [design]
 requires:
   - R00026
+finished: 2026-12-26
 ---
 
 # R00028: Tabbed navigation

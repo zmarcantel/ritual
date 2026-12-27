@@ -1,0 +1,74 @@
+// What the top bar says, worked out from the Station. It has no layout in it, so it can be tested by itself.
+
+import type { MachineState, Operation, Phase } from "../station/machine-state.ts";
+import type { Station } from "../station/station.ts";
+
+/** In percent. From here down, a scale's battery stands out. */
+export const LOW_BATTERY = 20;
+
+/** Why nothing can be made, until somebody does something about it. The first that's true is the one that shows. */
+export type Trouble = "noMachine" | "machineError" | "tankEmpty" | "noScale";
+
+/** What needs attention, but can wait. */
+export type Concern = "battery" | "heating";
+
+export function troubleOf(station: Station): Trouble | undefined {
+  const state = station.machine?.readings?.state;
+  if (!state) return "noMachine";
+  if (state.type === "error") return "machineError";
+  if (state.type === "needsWater") return "tankEmpty";
+  // Nothing can be weighed while the machine sleeps, because Decaid lets go of the scale then.
+  if (state.type !== "sleeping" && !station.scale?.readings) return "noScale";
+  return undefined;
+}
+
+export function concernsOf(station: Station): ReadonlySet<Concern> {
+  const concerns = new Set<Concern>();
+  if (isBatteryLow(station.scale?.readings?.battery)) concerns.add("battery");
+  if (station.machine?.readings?.state.type === "heating") concerns.add("heating");
+  return concerns;
+}
+
+/** Never for a scale that doesn't say. */
+export function isBatteryLow(battery: number | undefined): boolean {
+  return battery !== undefined && battery <= LOW_BATTERY;
+}
+
+export const TROUBLES: Readonly<Record<Trouble, string>> = {
+  noMachine: "Machine unavailable",
+  machineError: "The machine has a problem",
+  tankEmpty: "Water tank empty",
+  noScale: "Scale unavailable",
+};
+
+const MAKING: Readonly<Record<Operation, string>> = {
+  espresso: "Pouring",
+  steam: "Steaming",
+  hotWater: "Pouring water",
+  flush: "Flushing",
+};
+
+/** The first word. It's only "Ready" when the machine can start. */
+export function doing(state: MachineState): string {
+  switch (state.type) {
+    case "sleeping":
+      return "Asleep";
+    case "heating":
+      return "Heating";
+    case "ready":
+      return "Ready";
+    case "needsWater":
+      return TROUBLES.tankEmpty;
+    case "error":
+      return TROUBLES.machineError;
+    case "busy":
+      return "Busy";
+    default:
+      return making(state.type, state.phase);
+  }
+}
+
+function making(what: Operation, phase: Phase): string {
+  if (phase === "ending") return what === "steam" ? "Purging" : what === "espresso" ? "Settling" : MAKING[what];
+  return MAKING[what];
+}

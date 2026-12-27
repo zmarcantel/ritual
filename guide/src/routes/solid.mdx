@@ -171,8 +171,8 @@ where they happen.
 - **Put each part of a screen in a `<Section title="…">`, and each number in a `<Contained what="…">`** (both in
   `src/components/`). What fails says "Unavailable", so that an old number is never taken for a live one, and the rest
   carries on.
-- **Give what someone needs in an emergency a section of its own.** Stop isn't in the same one as the machine's readings: if
-  those can't be shown, it still has to be there.
+- **What someone needs in an emergency depends on nothing else.** Stop is in the shell, and not in a screen: if a screen can't be
+  shown, it still has to be there.
 - **`App` has one around everything**, for what no section catches. It shows `src/screens/Failed.tsx`, which can stop the
   machine and restart Ritual. That uses as little as possible, because anything it relied on could be what failed.
 - **`CommandButton` catches errors in its command**, because `<Errored>` doesn't.

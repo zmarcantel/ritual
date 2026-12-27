@@ -2,11 +2,13 @@
 id: R0004A
 title: Battery level for scales
 kind: task
-status: todo
+status: in-progress
 parent: R00002
 labels: [design, station]
+assignees: [zach]
 requires:
   - R0002A
+started: 2026-12-26
 ---
 
 # R0004A: Battery level for scales

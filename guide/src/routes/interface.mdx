@@ -1,0 +1,73 @@
+---
+title: Building the interface
+---
+
+# Building the interface
+
+What's on screen is made of three layers, and each only knows the one below it:
+
+| Layer          | Where             | What it is                                                                  |
+| -------------- | ----------------- | --------------------------------------------------------------------------- |
+| **The shell**  | `src/shell/`      | What stays the same: tabs, top bar, scaling, and Stop while something runs  |
+| **Screens**    | `src/screens/`    | What's in the middle. They read [the Station](/station), and use components |
+| **Components** | `src/components/` | Buttons, dials, sheets. They know nothing about the machine                 |
+
+`src/theme/` is under all of them: colors, sizes and the font. [The design guide](/design) says how everything should look and why. This page is about the code.
+
+## See every component
+
+```sh
+npm run showcase
+```
+
+opens a page with every component, in every state that matters, at `http://localhost:5175`. There's no machine behind it. Make the window as narrow as a
+phone too: components are the same there, so they have to work at that size from the start.
+
+It's in `showcase/`, and has a build of its own, so it can't end up in the skin.
+
+## Add a component
+
+1. Make `src/components/Name.tsx`, and `Name.module.css` beside it.
+2. **Give it values and callbacks, not the Station.** Then it can be shown and tested without a machine.
+3. Add it to `showcase/Showcase.tsx`. A test fails until you do.
+4. Test what it does in `Name.test.tsx`. How it fits on a tablet and a phone is tested in the showcase, by `test/e2e/showcase.spec.ts`: nothing may stick out,
+   and everything that's touched has to be at least 44 × 44. The pictures it takes are in `npm run e2e:report`. Look at them, in both themes.
+
+### Types say what's possible
+
+- **A number has a unit.** A dial or a figure doesn't compile without one, because the design says that a unit is never implied. Grind really has none, and says
+  so: `unit="none"`. `written()` in `quantity.ts` makes "18g", and `liveNumber()` is for what's being measured, which keeps its decimal.
+- **Choices are a union of names**, such as `"ml" | "oz"`, not text. `<Segments>` only accepts one of its own choices as `chosen`.
+- **An icon is one of `IconName`**, and a color for a kind of work is a `Tone`.
+
+### Things that are easy to get wrong
+
+- **When something acts.** Almost everything acts when the finger lifts, so use `onClick`. Two things act on touch: Stop, and − and +. After that, the browser still sends
+  a click, so those ignore it unless it came from a keyboard (`event.detail === 0`).
+- **Reading `props.children` makes the children.** Read it twice, and there are two. If you need it more than once, use Solid's `children()`, as `Sheet.tsx` does.
+- **A command can fail.** `createCommand()` in `command.ts` runs one, and says whether it's busy and what went wrong. Show both.
+
+## Add a screen to a tab
+
+`src/App.tsx` decides what each tab shows. A tab without a screen shows `ComingTab`. What you return goes in the middle of the page, 865 wide on an iPad mini, and up to 978 on a
+wider tablet. Don't add a Stop button: the shell has it on every tab, whenever the machine runs or has gone quiet.
+
+`src/shell/tabs.ts` lists the tabs, with their icons and colors.
+
+## The top bar
+
+`src/shell/status.ts` works out what it says, apart from how it looks. There are two sorts:
+
+- **Trouble** is why nothing can be made: no machine, an error, an empty tank, no scale. It turns the whole bar yellow. Only one fits, so the first that's true wins.
+- **A concern** can wait: the scale's battery is at 20% or less, or the group is still heating. It turns only that reading yellow, and stays visible during trouble.
+
+To add one, add it to the type. The compiler then shows where else it's needed.
+
+:::note[The battery may be out of date]
+Decaid may only ask an Acaia for its level when it connects. Until we've seen that on a real scale, take it as a hint.
+:::
+
+## Light and dark
+
+`src/theme/theme.ts` puts `data-theme` on the page, and remembers the choice on this tablet. Dark is what you get without choosing, whatever the tablet's own setting is.
+A component never asks which it is: it uses [the tokens](/styles#colors-and-sizes-have-names), and those change.

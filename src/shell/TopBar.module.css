@@ -1,0 +1,67 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: var(--round-full);
+  background: var(--bg);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.bar:disabled {
+  cursor: default;
+}
+
+.bar b {
+  font-size: var(--text);
+  font-weight: 600;
+}
+
+.bar[data-trouble] {
+  background: var(--warn);
+  color: var(--on-warn);
+}
+
+/* Something that can wait. It's always dark on yellow: yellow text can't be read on a light bar. */
+.concern {
+  margin: 0 -6px;
+  padding: 3px 12px;
+  border-radius: var(--round-full);
+  background: var(--warn);
+  color: var(--on-warn);
+  font-weight: 600;
+}
+
+.bar[data-trouble] .concern {
+  background: var(--on-warn);
+  color: var(--warn);
+}
+
+.doing::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--steam);
+}
+
+.doing[data-heating]::before {
+  background: var(--warn);
+}
+
+/* Only for a screen reader. The color says it to everybody else. */
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+}
+
+.more {
+  margin: 0 -8px 0 -8px;
+  opacity: 0.7;
+}

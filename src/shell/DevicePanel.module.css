@@ -1,0 +1,104 @@
+/* The top bar stays above it, so that a second tap on it closes the panel. */
+.scrim {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--scrim);
+}
+
+.panel {
+  position: absolute;
+  top: 82px;
+  left: 50%;
+  width: 620px;
+  max-width: calc(100% - 24px);
+  max-height: 640px;
+  margin: 0 auto;
+  padding: 6px 26px;
+  border-radius: var(--round-page);
+  background: var(--page);
+  box-shadow: 0 0 0 1px var(--line);
+  font-size: var(--text);
+  overflow-y: auto;
+  transform: translateX(-50%);
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.none {
+  padding: 24px 0;
+  color: var(--dim);
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 82px;
+  padding: 14px 0;
+}
+
+.device + .device {
+  border-top: 1px solid var(--line);
+}
+
+.icon {
+  color: var(--dim);
+}
+
+.about {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.about b {
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.about strong {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.state {
+  margin-left: 12px;
+  color: var(--dim);
+  font-size: var(--text-small);
+}
+
+.state[data-state="connected"]::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.state[data-state="missed"] {
+  color: var(--fault);
+  font-weight: 600;
+}
+
+.readings {
+  display: flex;
+  gap: 18px;
+  white-space: nowrap;
+}
+
+.concern {
+  margin: 0 -6px;
+  padding: 3px 12px;
+  border-radius: var(--round-full);
+  background: var(--warn);
+  color: var(--on-warn);
+  font-weight: 600;
+}

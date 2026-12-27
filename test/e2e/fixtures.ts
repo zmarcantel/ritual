@@ -41,6 +41,12 @@ export class Tablet {
     if (this.#isOld) await helpPlaywright(this.#page);
   }
 
+  /** Restarts Ritual, as closing and opening it would. */
+  async reload(): Promise<void> {
+    await this.#page.reload();
+    if (this.#isOld) await helpPlaywright(this.#page);
+  }
+
   /** Moves the simulation on until something is true. */
   async reach(isTrue: () => Promise<boolean>): Promise<void> {
     while (!(await isTrue())) this.#mock.advance(millis(100));

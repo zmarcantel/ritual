@@ -1,0 +1,105 @@
+.tabs {
+  --gap: 12px;
+
+  display: grid;
+  flex: none;
+  grid-template-rows: repeat(3, 1fr);
+  gap: var(--gap);
+  width: 82px;
+}
+
+.tabs button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: var(--round-panel);
+  background: var(--tab);
+  color: var(--tone);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  transition: opacity var(--fade-time);
+}
+
+.tabs button:disabled {
+  opacity: var(--faded);
+}
+
+.tabs span {
+  color: var(--dim);
+}
+
+/*
+ * The open tab has the page's color, and reaches over the gap to it. One pixel more, or a hairline shows between them when
+ * the page is scaled.
+ */
+.tabs button[aria-current] {
+  width: calc(100% + var(--gap) + 1px);
+  background: var(--page);
+  font-weight: 600;
+}
+
+.tabs button[aria-current] span {
+  color: var(--ink);
+}
+
+.tabs[data-side="left"] button[aria-current] {
+  padding-right: var(--gap);
+  border-radius: var(--round-panel) 0 0 var(--round-panel);
+}
+
+.tabs[data-side="right"] button[aria-current] {
+  margin-left: calc(-1 * var(--gap) - 1px);
+  padding-left: var(--gap);
+  border-radius: 0 var(--round-panel) var(--round-panel) 0;
+}
+
+/* Where the tab meets the page, the corners are rounded inwards. A tab at the end of its side has only one. */
+.tabs button[aria-current]::before,
+.tabs button[aria-current]::after {
+  content: "";
+  position: absolute;
+  width: var(--gap);
+  height: var(--gap);
+}
+
+.tabs button[aria-current]::before {
+  bottom: 100%;
+}
+
+.tabs button[aria-current]::after {
+  top: 100%;
+}
+
+.tabs button:first-child::before,
+.tabs button:last-child::after {
+  display: none;
+}
+
+.tabs[data-side="left"] button[aria-current]::before,
+.tabs[data-side="left"] button[aria-current]::after {
+  right: 1px;
+}
+
+.tabs[data-side="right"] button[aria-current]::before,
+.tabs[data-side="right"] button[aria-current]::after {
+  left: 1px;
+}
+
+.tabs[data-side="left"] button[aria-current]::before {
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--page) 12px);
+}
+
+.tabs[data-side="left"] button[aria-current]::after {
+  background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--page) 12px);
+}
+
+.tabs[data-side="right"] button[aria-current]::before {
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--page) 12px);
+}
+
+.tabs[data-side="right"] button[aria-current]::after {
+  background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--page) 12px);
+}

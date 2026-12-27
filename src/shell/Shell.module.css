@@ -1,0 +1,100 @@
+/* Made for 1133 × 744, and scaled as a whole. The page takes what extra width there is. */
+.shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  gap: 12px;
+  height: 744px;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px 30px 24px;
+  border-radius: var(--round-page);
+  background: var(--page);
+}
+
+.page[data-corner="top left"] {
+  border-top-left-radius: 0;
+}
+
+.page[data-corner="bottom left"] {
+  border-bottom-left-radius: 0;
+}
+
+.page[data-corner="top right"] {
+  border-top-right-radius: 0;
+}
+
+.page[data-corner="bottom right"] {
+  border-bottom-right-radius: 0;
+}
+
+.header {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+}
+
+.bar[data-open] {
+  position: relative;
+  z-index: 6;
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Screens are made to fit. One that doesn't scrolls, rather than being cut off. */
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.button {
+  display: grid;
+  place-content: center;
+  height: 46px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+}
+
+.button:disabled {
+  opacity: var(--faded);
+}
+
+.sleep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fault);
+  font-size: var(--text-caption);
+  line-height: 1.2;
+}
+
+.sleep .button {
+  flex: none;
+  width: 92px;
+  color: var(--ink);
+}
+
+.theme {
+  justify-self: end;
+  width: 54px;
+}

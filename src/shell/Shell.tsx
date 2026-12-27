@@ -1,0 +1,124 @@
+import { createEffect, createMemo, createSignal, Show, type Element as Content } from "solid-js";
+import { createCommand } from "../components/command.ts";
+import { Icon } from "../components/Icon.tsx";
+import { useStation } from "../station/context.ts";
+import { isMaking } from "../station/machine-state.ts";
+import { useTheme } from "../theme/theme.ts";
+import { toned } from "../theme/tone.ts";
+import { createClock } from "./clock.ts";
+import { DevicePanel } from "./DevicePanel.tsx";
+import type { Fit } from "./screen-size.ts";
+import styles from "./Shell.module.css";
+import { SideTabs } from "./SideTabs.tsx";
+import { StopNow } from "./StopNow.tsx";
+import { TABS, type Tab, type TabName } from "./tabs.ts";
+import { TopBar } from "./TopBar.tsx";
+
+interface Props {
+  readonly fit: Extract<Fit, { type: "tablet" }>;
+  /** What's on a tab. */
+  readonly children: (tab: Tab) => Content;
+}
+
+const ALL: readonly Tab[] = [...TABS.left, ...TABS.right];
+const tabCalled = (name: TabName): Tab => ALL.find(({ value }) => value === name) ?? ALL[0]!;
+
+/** What stays the same on a tablet while the middle of the page changes: the tabs, the top bar, and the scale of it all. */
+export function Shell(props: Props) {
+  const station = useStation();
+  const time = createClock();
+  const [open, setOpen] = createSignal<TabName>("drinks");
+  const [isPanelOpen, setIsPanelOpen] = createSignal(false);
+  const tab = createMemo(() => tabCalled(open()));
+  const isRunning = createMemo(() => {
+    const state = station.machine?.readings?.state;
+    return state !== undefined && isMaking(state);
+  });
+  // What's happening comes first.
+  createEffect(
+    () => isRunning(),
+    (runs) => {
+      if (runs) setIsPanelOpen(false);
+    },
+  );
+
+  return (
+    <div
+      class={styles.shell}
+      style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
+    >
+      <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+      <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
+        <header class={styles.header}>
+          <Sleep isLocked={isRunning()} />
+          <div class={styles.bar} data-open={isPanelOpen()}>
+            <TopBar
+              time={time()}
+              isOpen={isPanelOpen()}
+              onPress={isRunning() ? undefined : () => setIsPanelOpen((is) => !is)}
+            />
+          </div>
+          <ThemeButton />
+        </header>
+        <main class={styles.main}>
+          <Show when={tab()} keyed>
+            {(now) => <div class={styles.content}>{props.children(now)}</div>}
+          </Show>
+          <StopNow />
+        </main>
+      </div>
+      <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+      <Show when={isPanelOpen()}>
+        <DevicePanel onClose={() => setIsPanelOpen(false)} />
+      </Show>
+    </div>
+  );
+}
+
+/** The corner of the page that the open tab meets, which is square then. */
+function cornerOf(open: TabName): string | undefined {
+  const { left, right } = TABS;
+  if (open === left[0]?.value) return "top left";
+  if (open === left[left.length - 1]?.value) return "bottom left";
+  if (open === right[0]?.value) return "top right";
+  if (open === right[right.length - 1]?.value) return "bottom right";
+  return undefined;
+}
+
+function Sleep(props: { readonly isLocked: boolean }) {
+  const station = useStation();
+  const isAsleep = () => station.machine?.readings?.state.type === "sleeping";
+  const command = createCommand(async () => {
+    const { machine } = station;
+    if (!machine) return { type: "unreachable" };
+    return isAsleep() ? machine.wake() : machine.sleep();
+  });
+  return (
+    <div class={styles.sleep}>
+      <button
+        type="button"
+        class={styles.button}
+        aria-label={isAsleep() ? "Wake the machine" : "Put the machine to sleep"}
+        disabled={props.isLocked || command.isBusy() || !station.machine}
+        onClick={command.run}
+      >
+        <Icon name="power" size={24} />
+      </button>
+      <Show when={command.problem()}>{(text) => <span role="alert">{text()}</span>}</Show>
+    </div>
+  );
+}
+
+function ThemeButton() {
+  const theme = useTheme();
+  return (
+    <button
+      type="button"
+      class={`${styles.button} ${styles.theme}`}
+      aria-label={theme.theme === "dark" ? "Light" : "Dark"}
+      onClick={() => theme.toggle()}
+    >
+      <Icon name={theme.theme === "dark" ? "sun" : "moon"} size={24} />
+    </button>
+  );
+}

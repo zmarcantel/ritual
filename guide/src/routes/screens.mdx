@@ -9,7 +9,7 @@ title: Screens and sizes
 A phone, or a tablet held upright, is a **companion**. It can have entirely different screens and buttons, and it isn't
 expected to match the tablet or to do everything the tablet does. Companions come after version 1.
 
-None of the layout described here is built yet. This is the decision it will follow.
+The tablet's layout is in `src/shell/`. A companion shows a plain list of everything for now: `src/screens/Companion.tsx`.
 
 ## On a tablet: one design, scaled
 
@@ -43,12 +43,23 @@ Other tablets do the same with different numbers. The Teclast sizes are from Dec
 Scaling doesn't make things too small. By calculation, text on an M50 Mini comes out within about 3% of its real size on
 an iPad mini, and on the older 8-inch tablets about 7% smaller. Those screens are less sharp, so avoid very small text.
 
-### How it will be done
+### How it's done
 
-The `viewport` tag in `index.html` says how wide the page is. It says the device's own width now. On a tablet, a few
-lines of script will set it to 744 times the screen's width divided by its height, and the browser does the scaling.
+`fitTo` in `src/shell/screen-size.ts` works out how much to scale and how wide the page is, and whether the screen is a tablet's at all. `Shell.tsx` then draws the whole
+page at 744 tall, and scales it with a `transform`. Inside it, a pixel is always one of the design's.
 
-This has been tried in Playwright, but not yet in Decaid on a real tablet.
+- **A tablet** is at least 500 tall, and wider than it is tall. Anything else is a companion.
+- A screen of another shape, such as an old iPad, gets space around the page. Nothing is cut off.
+- **While you're typing, it stays the size it is.** On some tablets the keyboard makes the window lower, and the page would shrink just then.
+
+`getBoundingClientRect()` gives sizes after scaling, and CSS sizes are from before it. So don't mix them. The dial only uses the direction from its middle, which is the same in both.
+
+:::note[Why not the `viewport` tag]
+That was the first idea: set the page's width there, and let the browser scale it. It only works on a phone or tablet, so on a computer you would never see what a
+tablet shows, and it depends on how Decaid's WebView treats it. A `transform` works the same everywhere.
+:::
+
+It still has to be seen in Decaid on a real tablet.
 
 ### Why not one layout that adapts to every size
 

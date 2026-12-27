@@ -1,3 +1,6 @@
+import "./theme/tokens.css";
+import "./theme/base.css";
+// Before the components, so that their own styles win.
 import { render } from "@solidjs/web";
 import { App } from "./App.tsx";
 import { decaidAddress } from "./decaid/address.ts";

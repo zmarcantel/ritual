@@ -21,13 +21,13 @@ const OPERATIONS: Readonly<Record<Operation, string>> = {
 export function Debug() {
   const station = useStation();
   return (
-    <main class="debug">
+    <div class="debug">
       <h1>Ritual</h1>
       <Show when={station.machine} fallback={<p>No machine.</p>}>
         {(machine) => (
           <>
             <MachinePanel machine={machine()} />
-            {/* By themselves, so that Stop is still there if the readings can't be shown. */}
+            {/* By themselves, so that they're still there if the readings can't be shown. */}
             <Section title="Controls">
               <MachineControls machine={machine()} />
             </Section>
@@ -73,7 +73,7 @@ export function Debug() {
           </For>
         </ul>
       </Section>
-    </main>
+    </div>
   );
 }
 
@@ -154,10 +154,6 @@ function MachineControls(props: { readonly machine: Machine }) {
   return (
     <div class="controls">
       <Show when={!isAsleep()} fallback={<CommandButton command={() => props.machine.wake()}>Wake</CommandButton>}>
-        {/* Also when the machine isn't responding, because it may still be making something. */}
-        <CommandButton canRepeat command={() => props.machine.stop()}>
-          Stop
-        </CommandButton>
         <Show when={canStart()}>
           <Show when={fromScreen()} fallback={<p>Tap the group head to start.</p>}>
             {(starting) => (

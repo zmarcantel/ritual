@@ -1,0 +1,12 @@
+.companion {
+  min-height: 100vh;
+  padding: 16px 16px 0;
+  background: var(--page);
+}
+
+/* Stop is always there, however far down the page is. */
+.bottom {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: 16px;
+}
