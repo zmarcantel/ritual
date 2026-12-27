@@ -122,6 +122,22 @@ that stays until something changes in Ritual.
 
 Without a coffee, Ritual leaves the names that Decaid has alone, because another skin may have set them.
 
+## Grinders
+
+**Each set of burrs has its own grind for each coffee.** The rest of a recipe is the same on any grinder. `shelf.recipeOf` puts the two together, so a screen
+never has to know. In the kitchen they're apart: `recipes`, and `grinds` by coffee and then by burrs.
+
+- **None is in use until somebody chooses one.** Decaid can have records of grinders that were sold years ago.
+- **Without a grinder, everything still works.** Those grinds are under `WITHOUT_GRINDER`, and the first grinder that somebody chooses gets a copy of them,
+  because that's what they were for.
+- **A coffee that was never on this grinder has no grind.** `guessGrind` in `grinds.ts` works one out from the coffees that were on both, and Setup says that
+  it's a guess. Without one, the grind is empty, because the other grinder's number would be wrong for sure.
+- **The first shot there becomes its grind.** After that, only "Save as my recipe" changes it.
+- **Shots from another grinder aren't compared with.**
+
+`SettleGrinder` is for a record that another app changed. It's the only sheet that opens by itself, once for each change, and never while the machine is
+doing something. After that a strip on Setup stays until it's settled.
+
 ## Tasting
 
 `createTasting` in `tasting.ts` is about what somebody thought of a shot, and what it's compared with. Screens get it with `useTasting()`.

@@ -1,6 +1,8 @@
 import { createSignal, For, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { written, type Unit } from "../components/quantity.ts";
+import { useShelf } from "../drink/shelf.ts";
+import { WITHOUT_GRINDER, type GrindKey } from "../kitchen/shelf-notes.ts";
 import type { SavedShot, ShotId } from "../station/history.ts";
 import styles from "./ShotList.module.css";
 import { exactDaysAgo, secondsOf, tasteName } from "./words.ts";
@@ -9,6 +11,7 @@ const HOW_MANY = 5;
 
 /** The last shots of a coffee. What was changed since the one before is bold, so a dial-in can be read from the bottom up. */
 export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
+  const shelf = useShelf();
   /** The one whose note is shown in full. */
   const [open, setOpen] = createSignal<ShotId>();
   const rows = () => props.shots.slice(0, HOW_MANY).map((shot, index) => ({ shot, before: props.shots[index + 1] }));
@@ -33,6 +36,8 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
               const shot = () => row().shot;
               const isChanged = (field: "grind" | "dose" | "temperature") => {
                 const { before } = row();
+                // A number on another grinder says nothing about this one.
+                if (field === "grind" && before?.grinder?.burrs !== shot().grinder?.burrs) return false;
                 return before !== undefined && before.recipe[field] !== shot().recipe[field];
               };
               return (
@@ -54,7 +59,7 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
                     </Show>
                   </td>
                   <td class={styles.said}>
-                    <Show when={saidAbout(shot())}>
+                    <Show when={saidAbout(shot(), shelf.grindKey)}>
                       {(words) => (
                         <button
                           type="button"
@@ -79,9 +84,10 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
 const capital = (words: string) => words[0]!.toUpperCase() + words.slice(1);
 const amount = (value: number | undefined, unit: Unit) => (value === undefined ? "–" : written({ value, unit }));
 
-/** The tastes, and then the note in quotes. */
-function saidAbout({ rating }: SavedShot): string {
+/** The grinder if it isn't the one in use, the tastes, and then the note in quotes. */
+function saidAbout({ rating, grinder }: SavedShot, grindKey: GrindKey): string {
+  const isOther = grinder?.burrs !== undefined && grindKey !== WITHOUT_GRINDER && grinder.burrs !== grindKey;
   const tastes = rating.tastes.map(tasteName).join(", ");
   const note = rating.notes === "" ? "" : `“${rating.notes}”`;
-  return [tastes, note].filter((part) => part !== "").join(". ");
+  return [isOther ? grinder.name : "", tastes, note].filter((part) => part !== "").join(". ");
 }

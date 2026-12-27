@@ -262,6 +262,10 @@ export function createStation(transport: Transport): Station {
     get records() {
       return isReady() ? grinderRecords.all : NONE;
     },
+    add: grinderRecords.add,
+    change: grinderRecords.change,
+    remove: grinderRecords.remove,
+    restore: grinderRecords.restore,
   };
 
   const channel = transport.subscribe("ws/v1/devices", {

@@ -18,13 +18,15 @@ import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
 import { CoffeeButton } from "./CoffeeSheet.tsx";
 import { NewBag } from "./CoffeeForms.tsx";
+import { GrinderButton } from "./GrinderSheet.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import { RateLast } from "./Rating.tsx";
 import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import styles from "./Setup.module.css";
+import { SettleGrinder } from "./SettleGrinder.tsx";
 import { WeighingRing } from "./WeighingRing.tsx";
-import { tastesInWords, whatMayHelp } from "./words.ts";
+import { grinderName, tastesInWords, whatMayHelp } from "./words.ts";
 
 /** The whole order on one screen, and weighing and grinding, which people do as one. */
 export function Setup() {
@@ -50,9 +52,15 @@ function CoffeeSetup() {
     if (drink.spareShot) return "You just pulled an Espresso.";
     if (isLow()) return `Only ${settledNumber(shelf.tooLittle ?? 0)}g left in this bag.`;
     if (shelf.isBagFresh) return "New bag: the grind may need a change.";
-    const { grinderWasAt } = shelf;
+    const { grinder, grinderWasAt } = shelf;
+    if (grinder && shelf.isNewToGrinder) {
+      const guess = shelf.guessedGrind;
+      const name = grinderName(grinder.grinder);
+      return `First time on the ${name}.${guess !== undefined && guess === recipe.grind ? ` ${guess} is only a guess.` : ""}`;
+    }
     return grinderWasAt && `Set the grinder to ${recipe.grind}. It was at ${grinderWasAt}.`;
   };
+  const hasStrip = () => shelf.unsettled !== undefined || tasting.asksNow;
   const lastTaste = () => {
     const { lastTastes } = tasting;
     return lastTastes.length === 0
@@ -72,9 +80,11 @@ function CoffeeSetup() {
         top={
           <>
             <DrinkSteps />
-            <Show when={tasting.asksNow}>
-              <div class={styles.rate}>
-                <RateLast canWait />
+            <Show when={hasStrip()}>
+              <div class={styles.strip}>
+                <Show when={shelf.unsettled} fallback={<RateLast canWait />}>
+                  <SettleGrinder />
+                </Show>
               </div>
             </Show>
           </>
@@ -111,7 +121,7 @@ function CoffeeSetup() {
       >
         <div class={styles.columns}>
           <div class={styles.column}>
-            <WeighingRing label="Dose" target={recipe.dose} isSmall={tasting.asksNow} />
+            <WeighingRing label="Dose" target={recipe.dose} isSmall={hasStrip()} />
             <Stepper
               label="Dose"
               value={recipe.dose}
@@ -137,7 +147,12 @@ function CoffeeSetup() {
           </div>
           <div class={styles.column}>
             <div class={styles.label}>Grind</div>
-            <GrindField value={recipe.grind} range={GRINDS} onChange={(grind) => recipe.change({ grind })} />
+            <GrindField
+              value={recipe.grind}
+              range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
+              onChange={(grind) => recipe.change({ grind })}
+            />
+            <GrinderButton />
           </div>
         </div>
       </Frame>

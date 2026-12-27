@@ -1,0 +1,49 @@
+.add {
+  display: flex;
+  flex: 1;
+}
+
+.about {
+  color: var(--dim);
+  font-size: var(--text-small);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.burrs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 96px auto;
+  align-items: end;
+  gap: 14px;
+}
+
+.problem {
+  flex: 1;
+  align-self: center;
+  color: var(--fault);
+  font-size: var(--text-small);
+}
+
+.remove {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: var(--touch);
+}
+
+/* Where the button would be, but there's nothing to choose. */
+.only {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+
+.only small {
+  color: var(--dim);
+  font-size: var(--text-caption);
+}

@@ -79,7 +79,7 @@ test("the same records again don't count as a change", async () => {
 
   // Each of these differs from the one before in a single thing.
   const saved = (model: string, brand: string, ourModel: string) => [
-    { id: "one", model, extras: { ritual: { version: 1, brand, model: ourModel } } },
+    { id: "one", model, settingSmallStep: 0.1, extras: { ritual: { version: 1, brand, model: ourModel } } },
   ];
   decaid.list = saved("Niche Duo", "Niche", "Duo");
   await records.ask();
@@ -99,7 +99,7 @@ test("the same records again don't count as a change", async () => {
   expect(records.all).toMatchObject([{ brand: "Fellow", model: "Duo", changedElsewhere: undefined }]);
 });
 
-test.for<[string, { model: string; extras: unknown }, Omit<GrinderRecord, "id">]>([
+test.for<[string, { model: string; extras: unknown }, Pick<GrinderRecord, "brand" | "model" | "changedElsewhere">]>([
   [
     "Ritual's own",
     { model: "Fellow Ode Gen 2", extras: { ritual: { version: 1, brand: "Fellow", model: "Ode Gen 2" } } },
@@ -122,15 +122,19 @@ test.for<[string, { model: string; extras: unknown }, Omit<GrinderRecord, "id">]
     { ritual: null },
     { ritual: { version: 1, model: 5 } },
     { ritual: { version: 2, brand: "Niche", model: "Zero" } },
-  ].map((extras): [string, { model: string; extras: unknown }, Omit<GrinderRecord, "id">] => [
-    `one with ${JSON.stringify(extras)}, which isn't ours`,
-    { model: "Niche Zero", extras },
-    { brand: undefined, model: "Niche Zero", changedElsewhere: undefined },
-  ]),
+  ].map(
+    (
+      extras,
+    ): [string, { model: string; extras: unknown }, Pick<GrinderRecord, "brand" | "model" | "changedElsewhere">] => [
+      `one with ${JSON.stringify(extras)}, which isn't ours`,
+      { model: "Niche Zero", extras },
+      { brand: undefined, model: "Niche Zero", changedElsewhere: undefined },
+    ],
+  ),
 ])("a grinder record: %s", async ([, record, expected]) => {
-  const { transport } = decaidWith([{ id: "one", ...record }]);
+  const { transport } = decaidWith([{ id: "one", settingSmallStep: 0.1, ...record }]);
   const records = createGrinderRecords(transport);
   await records.ask();
   flush();
-  expect(records.all).toEqual([{ id: "one", ...expected }]);
+  expect(records.all).toMatchObject([{ id: "one", ...expected }]);
 });

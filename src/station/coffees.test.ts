@@ -91,7 +91,7 @@ test("a roast date is a day, however somebody else wrote it", async () => {
 test("the coffee goes with every shot, and stays out of other skins' extras", async () => {
   const { context } = decaid.workflow.service.state.current;
   context.extras = { theirs: 1 };
-  await station.machine!.useCoffee({ id: "c", name: "Huila", roaster: "Northside", bagId: "b" });
+  await station.machine!.brewWith({ coffee: { id: "c", name: "Huila", roaster: "Northside", bagId: "b" } });
   const now = () => decaid.workflow.service.state.current.context;
   expect(now()).toMatchObject({
     beanBatchId: "b",
@@ -99,7 +99,7 @@ test("the coffee goes with every shot, and stays out of other skins' extras", as
     coffeeRoaster: "Northside",
     extras: { theirs: 1, ritual: { coffeeId: "c" } },
   });
-  await station.machine!.useCoffee(undefined);
+  await station.machine!.brewWith({ coffee: null });
   expect(now().beanBatchId).toBeUndefined();
   expect(now().coffeeName).toBeUndefined();
 });

@@ -2,7 +2,7 @@
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import type { DrinkKind } from "../kitchen/drinks.ts";
-import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
+import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey } from "../kitchen/shelf-notes.ts";
 import type { Coffee } from "../station/coffees.ts";
 import { NOT_RATED, type Rating, type SavedShot, type ShotId, type Taste } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
@@ -52,6 +52,7 @@ interface Made {
   readonly kind: DrinkKind;
   readonly coffee: Coffee | undefined;
   readonly profile: CoffeeRecipe["profile"];
+  readonly grindKey: GrindKey;
 }
 
 export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tasting {
@@ -76,7 +77,12 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     () => station.shots.latest,
     (shot) => {
       if (!shot) return;
-      const now = untrack(() => ({ kind: drink.kind, coffee: shelf.chosen, profile: shelf.current.profile }));
+      const now = untrack(() => ({
+        kind: drink.kind,
+        coffee: shelf.chosen,
+        profile: shelf.current.profile,
+        grindKey: shelf.grindKey,
+      }));
       if (shot.number > begun) {
         begun = shot.number;
         setMade((before) => ({ ...lastOf(before), [shot.number]: now }));
@@ -105,16 +111,23 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     const id = idOf(drink.shot);
     return id && (history.ratings[id] ?? NOT_RATED);
   });
-  /** This coffee's others that ran to the end, the latest first. */
+  /** One that doesn't say what ground it can be from before there was more than one. */
+  const isSameGrinder = ({ grinder }: SavedShot) =>
+    grinder?.burrs === undefined || shelf.grindKey === WITHOUT_GRINDER || grinder.burrs === shelf.grindKey;
+  /** This coffee's others on this grinder that ran to the end, the latest first. */
   const earlier = createMemo(() => {
     const { chosen } = shelf;
     const mine = drink.shot?.id;
-    return (chosen ? (history.of[chosen.id] ?? []) : []).filter((shot) => shot.id !== mine && isWhole(shot));
+    return (chosen ? (history.of[chosen.id] ?? []) : []).filter(
+      (shot) => shot.id !== mine && isWhole(shot) && isSameGrinder(shot),
+    );
   });
-  /** Another coffee's shot says nothing about this one. */
+  /** Another coffee's shot says nothing about this one, and nor does another grinder's. */
   const behind = createMemo(() => {
     const { lastShot } = drink;
-    return lastShot && made()[lastShot.number]?.coffee?.id === shelf.chosen?.id ? lastShot : undefined;
+    const its = lastShot && made()[lastShot.number];
+    const isAlike = its?.coffee?.id === shelf.chosen?.id && (!its || its.grindKey === shelf.grindKey);
+    return isAlike ? lastShot : undefined;
   });
   /** Decaid's list doesn't have it yet, for a moment. */
   const isNewer = () => {
@@ -130,6 +143,8 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     const others = earlier().flatMap((one) => one.rating.stars ?? []);
     const average = others.reduce((sum, one) => sum + one, 0) / Math.max(1, others.length);
     if (stars < average) return [];
+    // Its grind would be saved for the wrong one.
+    if (made()[shot.number]?.grindKey !== shelf.grindKey) return [];
     const now = shot.recipe;
     const found: RecipeChange[] = FIELDS.flatMap((field) => {
       const to = now[field];

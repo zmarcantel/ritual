@@ -1,6 +1,8 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
+import { aGrinder } from "../../test/grinders.ts";
+import type { BurrsId } from "../station/grinder.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import { NOT_RATED, type Rating, type SavedShot, type ShotId } from "../station/history.ts";
@@ -28,6 +30,7 @@ const saved = (id: string, rating: Partial<Rating> = {}, weight = 36): SavedShot
   weight,
   seconds: 27,
   rating: { ...NOT_RATED, ...rating },
+  grinder: undefined,
 });
 const idOf = (number: number) => `shot-${number}` as ShotId;
 
@@ -148,4 +151,17 @@ test("a drink that wasn't rated is asked about once, now or later", async () => 
   await act(() => drink.startNew());
   await act(() => tasting.dismiss());
   expect(tasting.unrated).toBeUndefined();
+});
+
+test("a shot from another grinder is nothing to compare with", async () => {
+  await act(() => station.change({ grinder: { records: [aGrinder("niche", "Zero"), aGrinder("df64", "DF64")] } }));
+  const [niche, df64] = station.grinder.records;
+  const from = (id: string, name: string) => ({ ...saved(id), grinder: { name, burrs: name as BurrsId } });
+  await act(() => shelf.useGrinder(niche!.id, niche!.burrsIn));
+  await act(() =>
+    station.change({ history: { of: { [HUILA.id]: [from("a", "df64"), from("b", "niche"), saved("c")] } } }),
+  );
+  expect(tasting.last).toMatchObject({ id: "b" });
+  await act(() => shelf.useGrinder(df64!.id, df64!.burrsIn));
+  expect(tasting.last).toMatchObject({ id: "a" });
 });

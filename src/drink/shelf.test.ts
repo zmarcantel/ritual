@@ -1,7 +1,9 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
+import { aGrinder, aSetOfBurrs } from "../../test/grinders.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
+import { WITHOUT_GRINDER } from "../kitchen/shelf-notes.ts";
 import type { Bag, BagId, Coffee, CoffeeId } from "../station/coffees.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { ShotId } from "../station/history.ts";
@@ -72,19 +74,22 @@ const pull = async (number = 1) => {
 
 test("a coffee brings its recipe, and says so to Decaid", async () => {
   expect(shelf.chosen).toBeUndefined();
-  expect(station.commands.useCoffee).not.toHaveBeenCalled();
+  expect(station.commands.brewWith).not.toHaveBeenCalled();
   await act(() => shelf.choose(HUILA.id));
   // It had none, so it's made as what's set now.
   expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 18, targetYield: 36, grind: "2.4", profile: LOADED.profile });
   expect(station.commands.load).not.toHaveBeenCalled();
-  expect(station.commands.useCoffee).toHaveBeenLastCalledWith({
-    id: "huila",
-    name: "Huila",
-    roaster: "Northside",
-    bagId: "old",
+  expect(station.commands.brewWith).toHaveBeenLastCalledWith({
+    coffee: { id: "huila", name: "Huila", roaster: "Northside", bagId: "old" },
   });
-  const recipe = { dose: 17, targetYield: 43, grind: "2.2", temperature: 94, profile: LOADED.profile };
-  await act(() => kitchen.shelf.change((now) => ({ ...now, recipes: { ...now.recipes, [KIENI.id]: recipe } })));
+  const recipe = { dose: 17, targetYield: 43, temperature: 94, profile: LOADED.profile };
+  await act(() =>
+    kitchen.shelf.change((now) => ({
+      ...now,
+      recipes: { ...now.recipes, [KIENI.id]: recipe },
+      grinds: { ...now.grinds, [KIENI.id]: { [WITHOUT_GRINDER]: "2.2" } },
+    })),
+  );
   await act(() => shelf.choose(KIENI.id));
   expect(station.commands.load).toHaveBeenCalledExactlyOnceWith({
     profile: LOADED.profile,
@@ -177,13 +182,108 @@ test("a recipe only changes when somebody says so, and a break brings back the u
 test("a coffee that's removed goes out of the next shots, and out of a cleaning's way", async () => {
   await act(() => shelf.choose(HUILA.id));
   await act(() => shelf.remove(HUILA));
-  expect(station.commands.useCoffee).toHaveBeenLastCalledWith(undefined);
+  expect(station.commands.brewWith).toHaveBeenLastCalledWith({ coffee: null });
   await act(() => shelf.saveRecipe(shelf.current));
 
-  const recipe = { dose: 17, targetYield: 43, grind: "2.2", temperature: 94, profile: LOADED.profile };
-  await act(() => kitchen.shelf.change((now) => ({ ...now, recipes: { [KIENI.id]: recipe } })));
+  const recipe = { dose: 17, targetYield: 43, temperature: 94, profile: LOADED.profile };
+  await act(() =>
+    kitchen.shelf.change((now) => ({
+      ...now,
+      recipes: { [KIENI.id]: recipe },
+      grinds: { [KIENI.id]: { [WITHOUT_GRINDER]: "2.2" } },
+    })),
+  );
   await act(() => station.change({ machine: { profile: { isForDrinking: false } } }));
   await act(() => shelf.choose(KIENI.id));
   expect(station.commands.load).not.toHaveBeenCalled();
   expect(kitchen.cleanings.now.recipe).toMatchObject({ profile: LOADED.profile, dose: 17, grind: "2.2" });
+});
+
+const NICHE = aGrinder("niche", "Zero", { brand: "Niche" });
+const DF64 = aGrinder("df64", "DF64", {
+  burrs: [aSetOfBurrs("stock"), aSetOfBurrs("ssp")],
+  burrsIn: aSetOfBurrs("stock").id,
+  step: 1,
+});
+const grinds = () => kitchen.shelf.now.grinds;
+const ground = (grind: string) => act(() => station.change({ machine: { recipe: { grind } } }));
+
+test("each grinder has its own grind for each coffee, and the first one has what was known before", async () => {
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => station.change({ grinder: { records: [NICHE, DF64] } }));
+  // Decaid can have records of grinders that somebody doesn't have any more.
+  expect(shelf.grinder).toBeUndefined();
+  await act(() => shelf.useGrinder(NICHE.id, NICHE.burrsIn));
+  expect(station.commands.changeRecipe).not.toHaveBeenCalled();
+  expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.4");
+  expect(shelf.isNewToGrinder).toBe(false);
+  expect(station.commands.brewWith).toHaveBeenLastCalledWith({
+    coffee: expect.anything(),
+    grinder: { id: "niche", name: "Niche Zero", burrs: "", burrsId: "niche" },
+  });
+
+  await act(() => shelf.useGrinder(DF64.id, DF64.burrsIn));
+  // 2.4 would mean something else there, and there's nothing to guess from.
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith({ grind: null });
+  expect([shelf.isNewToGrinder, shelf.guessedGrind]).toEqual([true, undefined]);
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 18, grind: undefined });
+  await ground("24");
+  await act(() =>
+    station.change({ shots: { latest: { ...shot("over"), recipe: { ...shot("over").recipe!, grind: "24" } } } }),
+  );
+  expect(shelf.isNewToGrinder).toBe(false);
+  expect(grinds()[HUILA.id]).toEqual({ [WITHOUT_GRINDER]: "2.4", niche: "2.4", stock: "24" });
+
+  await act(() => shelf.useGrinder(NICHE.id, NICHE.burrsIn));
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith({ grind: "2.4" });
+});
+
+test("another coffee on a grinder that it was never on gets a guess", async () => {
+  await act(() => station.change({ grinder: { records: [NICHE, DF64] } }));
+  await act(() => shelf.useGrinder(DF64.id, DF64.burrsIn));
+  const recipe = { dose: 18, targetYield: 36, temperature: 93, profile: undefined };
+  await act(() =>
+    kitchen.shelf.change((now) => ({
+      ...now,
+      recipes: { [HUILA.id]: recipe, [KIENI.id]: recipe },
+      grinds: { [HUILA.id]: { niche: "2.4", stock: "24" }, [KIENI.id]: { niche: "2.2" } },
+    })),
+  );
+  await act(() => shelf.choose(KIENI.id));
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith(expect.objectContaining({ grind: "22" }));
+  expect([shelf.isNewToGrinder, shelf.guessedGrind]).toEqual([true, "22"]);
+});
+
+test("other burrs are another grind too, and Decaid hears which are in", async () => {
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => station.change({ grinder: { records: [DF64] } }));
+  await act(() => shelf.useGrinder(DF64.id, DF64.burrsIn));
+  await act(() => shelf.useGrinder(DF64.id, DF64.burrs[1]!.id));
+  expect(station.commands.changeGrinder).toHaveBeenCalledExactlyOnceWith(
+    "df64",
+    expect.objectContaining({ burrsIn: "ssp" }),
+  );
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith({ grind: null });
+});
+
+test("without its grinder, a coffee keeps the grind that it had", async () => {
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => station.change({ grinder: { records: [NICHE] } }));
+  await act(() => shelf.useGrinder(NICHE.id, NICHE.burrsIn));
+  await act(() => shelf.removeGrinder(NICHE.id));
+  await act(() => station.change({ grinder: { records: [] } }));
+  expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.4");
+  expect(station.commands.brewWith).toHaveBeenLastCalledWith({ coffee: expect.anything(), grinder: null });
+});
+
+test("a record that another app changed is asked about once, and again if it changes again", async () => {
+  await act(() => station.change({ grinder: { records: [NICHE] } }));
+  expect([shelf.unsettled, shelf.asksToSettle]).toEqual([undefined, false]);
+  const changed = (model: string) => ({ ...NICHE, changedElsewhere: { model } });
+  await act(() => station.change({ grinder: { records: [changed("Mignon")] } }));
+  expect(shelf.asksToSettle).toBe(true);
+  await act(() => shelf.settleLater());
+  expect([shelf.unsettled?.id, shelf.asksToSettle]).toEqual(["niche", false]);
+  await act(() => station.change({ grinder: { records: [changed("Duo")] } }));
+  expect(shelf.asksToSettle).toBe(true);
 });

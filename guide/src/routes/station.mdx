@@ -368,7 +368,7 @@ same ones. Some things about them aren't obvious:
 - **Changing `extras` replaces all of it**, and some can be another skin's. So the rest is sent back as it was.
 - **A roast date is a day, but Decaid keeps a time.** Ritual sends noon. Midnight in UTC, which others may send, would still be the day before in America.
 
-`machine.useCoffee` says which coffee is in the drink, and Decaid saves that with each shot. Decaid has a place for the bag and for the coffee's name, but not for the
+`machine.brewWith` says which coffee is in the drink, and which grinder, and Decaid saves that with each shot. Decaid has a place for the bag and for the coffee's name, but not for the
 coffee itself, so Ritual adds its id in `extras`. Otherwise the shots of a coffee without a bag couldn't be found once its name changes.
 
 ## What Ritual itself remembers
@@ -412,15 +412,14 @@ is, a good shot would be stopped during preinfusion.
 
 ## Sensors and grinders
 
-Both are only a **shell**: the Station has them, with what they say, but nothing in Ritual uses them yet.
+Nothing in Ritual uses sensors yet, or a grinder that's connected. The records of grinders are used, because everybody has a grinder.
 
 - **`station.sensors`** has every sensor, with its [kind](/devices#which-sensor-it-is) and its `lastReading`. One that measures
   a temperature in °C also has a `thermometer`. It's called _last_ because it can be old: a DiFluid R2, say, measures when
   it's asked to, so there's no telling a quiet sensor from a broken one. Whatever uses a sensor has to decide how old is
   too old.
 - **`station.grinder.connected`** is a grinder that's connected, and what it's doing. **`station.grinder.records`** are Decaid's
-  notes about grinders, which is all there is for a manual one. How a grinder is set isn't there yet. What was decided is in
-  the plan, R0002C.
+  notes about grinders, which is all there is for a manual one. `add`, `change`, `remove` and `restore` are beside them.
 
 **Ritual's own grinder is stored whole inside Decaid's record**, and it's what counts. The record has a map for skins, `extras`, and
 ours is `ritual` in there:
@@ -428,18 +427,31 @@ ours is `ritual` in there:
 ```json
 {
   "model": "Niche Zero",
-  "extras": { "ritual": { "version": 1, "brand": "Niche", "model": "Zero" } }
+  "burrSize": 63,
+  "burrType": "conical",
+  "settingSmallStep": 0.1,
+  "extras": {
+    "ritual": {
+      "version": 1,
+      "brand": "Niche",
+      "model": "Zero",
+      "burrs": [{ "id": "4f1c", "size": 63, "shape": "conical" }],
+      "burrsIn": "4f1c",
+      "step": 0.1
+    }
+  }
 }
 ```
 
-Decaid has no field for the brand, and other skins show its `model`. So `toDecaid` in `grinder.ts` makes Decaid's fields from ours, and
-both are to be saved together. Nothing is ever worked out from Decaid's text.
+Decaid has no field for the brand, and only one set of burrs. So `toDecaid` in `grinder.ts` makes Decaid's fields from ours, for other
+skins, and both are always saved together. Nothing is ever worked out from Decaid's text.
 
 - **If they don't match**, another skin or program changed the record. Ritual keeps its own values, and `changedElsewhere` has
-  Decaid's. Only a person can say which is right.
+  Decaid's. Only a person can say which is right, on [a sheet of its own](/drink#grinders). `withDecaid` puts what they pick into ours.
 - **A record that Ritual didn't make** has no brand, and all of Decaid's `model` as its model.
-
-Nothing writes a record yet. That comes with the screen for updating a grinder.
+- **Each set of burrs has an id**, because a grind only means something for the burrs it was used with. Every grinder has at least one set,
+  even when nobody said anything about it.
+- **A change asks for the record first.** Decaid replaces all of `extras`, and some of it can be another skin's.
 
 Decaid doesn't announce when its list of sensors or records changes, so the Station **asks**: every 30 seconds and when Ritual is
 back on screen, together with the gateway mode, and for the sensors also whenever the list of devices changes. A milk probe

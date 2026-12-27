@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
+import { toAdded, type Added } from "./added.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import type { ShotId } from "./history.ts";
 import { numberOf } from "./number-of.ts";
@@ -42,7 +43,6 @@ export interface BagChange {
   readonly roastedAt?: number | null;
   readonly isFinished?: boolean;
 }
-export type Added<Id> = { readonly type: "added"; readonly id: Id } | Exclude<CommandResult, { type: "done" }>;
 
 export interface Coffees {
   /** Without those that were removed, in the order that they were added. `undefined` until Decaid has answered. */
@@ -124,13 +124,6 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
 }
 
 const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);
-
-function toAdded<Id extends string>(answer: { readonly type: string; readonly body?: unknown }): Added<Id> {
-  const problem = whyNot(answer as Parameters<typeof whyNot>[0]);
-  if (problem && problem.type !== "done") return problem;
-  const id = isRaw(answer.body) ? answer.body.id : undefined;
-  return typeof id === "string" ? { type: "added", id: id as Id } : { type: "unconfirmed" };
-}
 
 async function askCoffees(transport: Transport): Promise<readonly Coffee[] | undefined> {
   const [beans, batches] = await Promise.all([

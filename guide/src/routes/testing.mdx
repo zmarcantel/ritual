@@ -118,6 +118,8 @@ await reachOnPage(mock, () => screen.queryByText("Ready") !== null); // the same
 const result = await whileMoving(mock, machine.stop()); // the same, until a promise is settled
 ```
 
+All three wait for what Ritual has asked Decaid for before they move on. Otherwise a busy computer could let half a shot go by before the mock hears that it has to stop.
+
 To test the limits themselves, use `ScriptedTransport`, where the test decides when everything happens.
 
 ### Long tests

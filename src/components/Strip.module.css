@@ -15,7 +15,7 @@
   flex: 1;
 }
 
-.strip > button:last-child {
+.strip > button[aria-label="Close"] {
   display: grid;
   place-content: center;
   width: var(--touch);

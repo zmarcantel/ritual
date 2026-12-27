@@ -11,14 +11,36 @@ export function stopRitualsClock(): void {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 }
 
+let onItsWay = 0;
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (...request) => {
+  onItsWay++;
+  try {
+    return await realFetch(...request);
+  } finally {
+    onItsWay--;
+  }
+};
+/** Some answers only come once the simulation has moved on, so it can't wait for ever. */
+const MOST_TURNS = 200;
+
+/**
+ * Lets the network have a turn, and what Ritual asked for arrive. Otherwise the simulation could be a second further before
+ * the mock hears that a shot has to stop, on a computer that's busy.
+ */
+async function letItArrive(): Promise<void> {
+  let turns = 0;
+  do await new Promise((resolve) => setImmediate(resolve));
+  while (onItsWay > 0 && ++turns < MOST_TURNS);
+}
+
 /** Moves the simulation on, a tick at a time, until the promise is settled. */
 export async function whileMoving<T>(mock: MockDecaid, promise: Promise<T>): Promise<T> {
   let isSettled = false;
   void promise.finally(() => (isSettled = true));
   while (!isSettled) {
     mock.advance(millis(100));
-    // Lets the network have a turn.
-    await new Promise((resolve) => setImmediate(resolve));
+    await letItArrive();
   }
   return promise;
 }
@@ -30,7 +52,6 @@ export const reach = <T>(mock: MockDecaid, isTrue: () => T) => whileMoving(mock,
 export async function reachOnPage(mock: MockDecaid, isTrue: () => boolean): Promise<void> {
   while (!isTrue()) {
     mock.advance(millis(100));
-    // Lets the network have a turn.
-    await new Promise((resolve) => setImmediate(resolve));
+    await letItArrive();
   }
 }

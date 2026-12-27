@@ -78,9 +78,9 @@ export interface Machine {
   /** What isn't in it stays as it is. */
   changeSettings(change: SettingsChange): Promise<CommandResult>;
   /** Changes some of the recipe, for every shot from now on. The temperature moves all of the profile's steps by as much. */
-  changeRecipe(change: RecipeChange): Promise<CommandResult>;
-  /** Says which coffee is in the next shots. */
-  useCoffee(coffee: CoffeeInUse | undefined): Promise<CommandResult>;
+  changeRecipe(change: RecipeOrder): Promise<CommandResult>;
+  /** Says which coffee is in the next shots, and what grinds it. What isn't in it stays as it is. */
+  brewWith(what: BrewsWith): Promise<CommandResult>;
   /** `atGroupHead` unless we're told otherwise, because a Start button that does nothing is worse than none. */
   readonly starting: Starting;
   /** Stops whatever it's making. This works on every machine, but also wakes one that's asleep. */
@@ -96,7 +96,8 @@ export interface LoadedProfile {
   readonly targetYield: number | undefined;
   /** Left as they are if they aren't here. */
   readonly dose?: number | undefined;
-  readonly grind?: string | undefined;
+  /** `null` when nobody knows what this grinder should be at. */
+  readonly grind?: string | null | undefined;
 }
 
 /** Which coffee it brews. Decaid saves that with every shot. */
@@ -107,8 +108,25 @@ export interface CoffeeInUse {
   readonly bagId: string | undefined;
 }
 
+/** Which grinder, and which burrs. Decaid saves that with every shot too. */
+export interface GrinderInUse {
+  readonly id: string;
+  readonly name: string;
+  /** For other skins, such as "63mm conical". */
+  readonly burrs: string;
+  readonly burrsId: string;
+}
+
+/** `null` is for none any more. */
+export interface BrewsWith {
+  readonly coffee?: CoffeeInUse | null;
+  readonly grinder?: GrinderInUse | null;
+}
+
 /** What isn't in it stays as it is. */
 export type RecipeChange = { readonly [Name in keyof Recipe]?: NonNullable<Recipe[Name]> };
+/** `null` is for another grinder, where the number of the one before means nothing. */
+export type RecipeOrder = Omit<RecipeChange, "grind"> & { readonly grind?: string | null };
 
 export interface SettingsChange {
   readonly steam?: Partial<SteamSettings>;
@@ -314,15 +332,23 @@ export function createMachine(
       if (temperature !== undefined && original) body.profile = toSend(atTemperature(original, temperature));
       return changeWorkflow(body);
     },
-    useCoffee(coffee) {
-      const context: WorkflowContextPatch = {
-        beanBatchId: coffee?.bagId ?? null,
-        coffeeName: coffee?.name ?? null,
-        coffeeRoaster: coffee?.roaster ?? null,
-        // Decaid only has a place for the bag, and a shot without one would only have a name, which can change.
-        extras: { ritual: { coffeeId: coffee?.id ?? null } },
-      };
-      return changeWorkflow({ context });
+    brewWith({ coffee, grinder }) {
+      const context: WorkflowContextPatch = {};
+      // Decaid only has a place for the bag, and a shot without one would only have a name, which can change.
+      const ritual: Record<string, string | null> = {};
+      if (coffee !== undefined) {
+        context.beanBatchId = coffee?.bagId ?? null;
+        context.coffeeName = coffee?.name ?? null;
+        context.coffeeRoaster = coffee?.roaster ?? null;
+        ritual.coffeeId = coffee?.id ?? null;
+      }
+      if (grinder !== undefined) {
+        context.grinderId = grinder?.id ?? null;
+        context.grinderModel = grinder?.name ?? null;
+        context.grinderBurrs = grinder?.burrs || null;
+        ritual.burrsId = grinder?.burrsId ?? null;
+      }
+      return changeWorkflow({ context: { ...context, extras: { ritual } } });
     },
     useProfile: (profile, targetYield) =>
       changeWorkflow({ profile: toSend(profile), ...(targetYield === undefined ? {} : { context: { targetYield } }) }),

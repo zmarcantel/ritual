@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { expect, test, vi } from "vitest";
+import { aGrinder } from "../../test/grinders.ts";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { StationContext } from "../station/context.ts";
-import type { GrinderRecordId } from "../station/grinder.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import { Debug } from "./Debug.tsx";
 
@@ -72,8 +72,8 @@ test("the scale can go, and come back", () => {
 });
 
 test("a grinder record that something else changed says so, and keeps what Ritual saved", () => {
-  const record = { id: "one" as GrinderRecordId, brand: "Niche", model: "Zero" };
-  const station = show({ grinder: { records: [{ ...record, changedElsewhere: undefined }] } });
+  const record = aGrinder("one", "Zero", { brand: "Niche" });
+  const station = show({ grinder: { records: [record] } });
   expect(screen.getByText("Niche Zero")).toBeVisible();
   station.change({ grinder: { records: [{ ...record, changedElsewhere: { model: "Eureka Mignon" } }] } });
   expect(screen.getByText("Niche Zero (changed elsewhere)")).toBeVisible();

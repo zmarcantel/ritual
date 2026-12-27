@@ -12,8 +12,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   station = createFakeStation();
   // As Decaid does.
-  station.commands.changeRecipe.mockImplementation(async (change) => {
-    station.change({ machine: { recipe: change } });
+  station.commands.changeRecipe.mockImplementation(async ({ grind, ...others }) => {
+    station.change({ machine: { recipe: { ...others, ...(grind ? { grind } : {}) } } });
     return { type: "done" };
   });
   recipe = createRoot((end) => {

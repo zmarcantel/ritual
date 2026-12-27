@@ -2,12 +2,22 @@
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import type { CoffeeRecipe, ShelfNotes } from "../kitchen/shelf-notes.ts";
-import type { Added, Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
+import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey, type ShelfNotes } from "../kitchen/shelf-notes.ts";
+import type { Added } from "../station/added.ts";
+import type { Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
-import type { CoffeeInUse } from "../station/machine.ts";
+import {
+  burrsText,
+  makeOf,
+  USUAL_STEP,
+  type BurrsId,
+  type GrinderRecord,
+  type GrinderRecordId,
+} from "../station/grinder.ts";
+import type { BrewsWith } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
 import type { Drink } from "./drink.ts";
+import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { createTelling } from "./tell-machine.ts";
 
 export interface Undo {
@@ -31,6 +41,21 @@ export interface Shelf {
   readonly tooLittle: number | undefined;
   /** Whether nobody has made a shot from the bag in use yet, so that the grind may be off. */
   readonly isBagFresh: boolean;
+  readonly grinder: GrinderUsed | undefined;
+  /** Which grinds count now. */
+  readonly grindKey: GrindKey;
+  /** From now on, this one grinds, with these burrs. */
+  useGrinder(id: GrinderRecordId, burrs: BurrsId): Promise<CommandResult>;
+  removeGrinder(id: GrinderRecordId): Promise<CommandResult>;
+  /** One whose record another app changed. */
+  readonly unsettled: GrinderRecord | undefined;
+  /** Whether somebody has yet to see that. */
+  readonly asksToSettle: boolean;
+  /** Doesn't ask by itself any more, until it's changed again. */
+  settleLater(): void;
+  /** Whether this coffee was never on this grinder, but on another. Then the grind is only a guess, if there's any. */
+  readonly isNewToGrinder: boolean;
+  readonly guessedGrind: string | undefined;
   /** Where the grinder was left, if this drink needs it somewhere else and nobody turned a dial for that. */
   readonly grinderWasAt: string | undefined;
   readonly countsBags: boolean;
@@ -69,6 +94,24 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     const first = bags.find((bag) => bag.id === notes.now.bagInUse[id]) ?? bags[0];
     return first ? [first, ...bags.filter((bag) => bag !== first)] : [];
   }
+  const grinder = createMemo(() => grinderUsed(station.grinder.records, notes.now.grinder));
+  const grindKey = () => keyOf(grinder());
+  const [settledLater, setSettledLater] = createSignal<string>();
+  const unsettled = () => station.grinder.records.find(({ changedElsewhere }) => changedElsewhere !== undefined);
+  const changeIn = (record: GrinderRecord | undefined) =>
+    record && JSON.stringify([record.id, record.changedElsewhere]);
+  const recipeOf = (id: CoffeeId): CoffeeRecipe | undefined => {
+    const recipe = notes.now.recipes[id];
+    return recipe && { ...recipe, grind: notes.now.grinds[id]?.[grindKey()] };
+  };
+  const withRecipe = (all: ShelfNotes, id: CoffeeId, { grind, ...recipe }: CoffeeRecipe, key: GrindKey) => ({
+    ...all,
+    recipes: { ...all.recipes, [id]: recipe },
+    grinds: grind === undefined ? all.grinds : { ...all.grinds, [id]: { ...all.grinds[id], [key]: grind } },
+  });
+  const guess = (id: CoffeeId) => guessGrind(notes.now.grinds, id, grindKey(), grinder()?.grinder.step ?? USUAL_STEP);
+  const isNewToGrinder = (id: CoffeeId) =>
+    notes.now.grinds[id]?.[grindKey()] === undefined && Object.keys(notes.now.grinds[id] ?? {}).length > 0;
   const current = (): CoffeeRecipe => {
     const { dose, targetYield, grind, temperature } = drink.recipe;
     const { profile, loaded } = station.machine ?? {};
@@ -78,14 +121,17 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
 
   /** Puts it into the drink, made as its recipe says. */
   async function apply(id: CoffeeId): Promise<void> {
-    const recipe = notes.now.recipes[id];
+    const recipe = recipeOf(id);
+    const key = grindKey();
     note({ chosen: id, next: undefined });
     // One from another skin has none yet, so it's made like the last one.
     if (!recipe) {
       const now = current();
-      return notes.change((all) => ({ ...all, recipes: { ...all.recipes, [id]: now } }));
+      return notes.change((all) => withRecipe(all, id, now, key));
     }
-    const { dose, grind, targetYield, temperature, profile } = recipe;
+    const { dose, targetYield, temperature, profile } = recipe;
+    // The last coffee's would be wrong for sure.
+    const grind = recipe.grind ?? guess(id) ?? null;
     if (profile && station.machine?.profile?.isForDrinking === false) {
       // The cleaning's own profile has to stay until it's done. This is what comes after it.
       kitchen.cleanings.change((now) => ({ ...now, recipe: { profile, targetYield, dose, grind } }));
@@ -96,8 +142,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       : await station.machine?.changeRecipe({
           dose,
           targetYield,
-          ...(grind === undefined ? {} : { grind }),
           ...(temperature === undefined ? {} : { temperature }),
+          grind,
         });
     if (result?.type === "done") drink.recipe.settle();
     else console.error("The machine didn't take the coffee's recipe:", result);
@@ -111,16 +157,30 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   );
   /** Without one, what Decaid has may be another skin's, so that stays. Only one that was removed here has to go. */
   const [isGone, setIsGone] = createSignal(false);
-  const inDrink = createMemo((): { readonly coffee: CoffeeInUse | null } | undefined => {
+  const [hasNoGrinder, setHasNoGrinder] = createSignal(false);
+  const inDrink = createMemo((): BrewsWith | undefined => {
     const now = chosen();
-    if (!now) return isGone() ? { coffee: null } : undefined;
-    return { coffee: { id: now.id, name: now.name, roaster: now.roaster, bagId: bagsOf(now)[0]?.id } };
+    const used = grinder();
+    const coffee = now
+      ? { id: now.id, name: now.name, roaster: now.roaster, bagId: bagsOf(now)[0]?.id }
+      : isGone()
+        ? null
+        : undefined;
+    const itsGrinder = used
+      ? { id: used.grinder.id, name: makeOf(used.grinder), burrs: burrsText(used.burrs), burrsId: used.burrs.id }
+      : hasNoGrinder()
+        ? null
+        : undefined;
+    if (coffee === undefined && itsGrinder === undefined) return undefined;
+    return {
+      ...(coffee === undefined ? {} : { coffee }),
+      ...(itsGrinder === undefined ? {} : { grinder: itsGrinder }),
+    };
   });
   createTelling(
     station,
     inDrink,
-    async ({ coffee }) =>
-      (await untrack(() => station.machine)?.useCoffee(coffee ?? undefined)) ?? { type: "unreachable" },
+    async (what) => (await untrack(() => station.machine)?.brewWith(what)) ?? { type: "unreachable" },
   );
 
   let counted = untrack(() => station.shots.latest?.number ?? 0);
@@ -132,7 +192,15 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       if (shot.phase !== "over") return;
       counted = shot.number;
       const grind = shot.recipe?.grind;
-      if (grind !== undefined) note({ grinderAt: grind });
+      if (grind !== undefined) {
+        const { key, id } = untrack(() => ({ key: grindKey(), id: chosen()?.id }));
+        notes.change((now) => ({
+          ...now,
+          grinderAt: { ...now.grinderAt, [key]: grind },
+          // The first time on this grinder, there's no recipe for it to keep.
+          grinds: id ? { ...now.grinds, [id]: { [key]: grind, ...now.grinds[id] } } : now.grinds,
+        }));
+      }
       const { bag, counts } = untrack(() => {
         const now = chosen();
         return { bag: now && bagsOf(now)[0], counts: notes.now.countsBags };
@@ -165,7 +233,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const hasTwin = coffees.all?.some((other) => other.id !== id && isSame(other.name, name));
       return hasTwin && roaster ? `${name}, ${roaster}` : name;
     },
-    recipeOf: (id) => notes.now.recipes[id],
+    recipeOf,
     bagsOf,
     get tooLittle() {
       const now = chosen();
@@ -177,9 +245,65 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const bag = now && bagsOf(now)[0];
       return bag !== undefined && notes.now.freshBag === bag.id;
     },
+    get grinder() {
+      return grinder();
+    },
+    get grindKey() {
+      return grindKey();
+    },
+    async useGrinder(id, burrs) {
+      const { before, record } = untrack(() => ({
+        before: grinder(),
+        record: station.grinder.records.find((each) => each.id === id),
+      }));
+      if (record && record.burrsIn !== burrs) {
+        const result = await station.grinder.change(id, { ...record, burrsIn: burrs });
+        if (result.type !== "done") return result;
+      }
+      if (!before) {
+        // All that was ground before had to be on this one.
+        notes.change((now) => ({ ...now, ...copyGrinds(now, WITHOUT_GRINDER, burrs), grinder: id }));
+        return { type: "done" };
+      }
+      if (before.grinder.id === id && before.burrs.id === burrs) return { type: "done" };
+      const grind = untrack(() => {
+        const { chosen: coffee, grinds, grinderAt } = notes.now;
+        const step = record?.step ?? USUAL_STEP;
+        return coffee ? (grinds[coffee]?.[burrs] ?? guessGrind(grinds, coffee, burrs, step)) : grinderAt[burrs];
+      });
+      note({ grinder: id });
+      const result = (await station.machine?.changeRecipe({ grind: grind ?? null })) ?? { type: "unreachable" };
+      if (result.type === "done") drink.recipe.settle(["grind"]);
+      return result;
+    },
+    async removeGrinder(id) {
+      const used = untrack(grinder);
+      const result = await station.grinder.remove(id);
+      if (result.type === "done" && used?.grinder.id === id) {
+        setHasNoGrinder(true);
+        notes.change((now) => ({ ...now, ...copyGrinds(now, used.burrs.id, WITHOUT_GRINDER), grinder: undefined }));
+      }
+      return result;
+    },
+    get unsettled() {
+      return unsettled();
+    },
+    get asksToSettle() {
+      const change = changeIn(unsettled());
+      return change !== undefined && change !== settledLater();
+    },
+    settleLater: () => setSettledLater(untrack(() => changeIn(unsettled()))),
+    get isNewToGrinder() {
+      const now = chosen();
+      return now !== undefined && isNewToGrinder(now.id);
+    },
+    get guessedGrind() {
+      const now = chosen();
+      return now && guess(now.id);
+    },
     get grinderWasAt() {
       const { grind } = drink.recipe;
-      const { grinderAt } = notes.now;
+      const grinderAt = notes.now.grinderAt[grindKey()];
       const isElsewhere = grind !== undefined && grind !== grinderAt && drink.recipe.was("grind") === undefined;
       return isElsewhere ? grinderAt : undefined;
     },
@@ -197,11 +321,11 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       coffees.all?.some((each) => each.id !== besides && isSame(each.name, name) && isSame(each.roaster, roaster)) ??
       false,
     async add(names, bag, like) {
-      const recipe = untrack(() => (like && notes.now.recipes[like]) || current());
+      const { recipe, key } = untrack(() => ({ recipe: (like && recipeOf(like)) || current(), key: grindKey() }));
       const added = await coffees.add(names);
       if (added.type !== "added") return added;
       const { id } = added;
-      notes.change((now) => ({ ...now, usual: now.usual ?? id, recipes: { ...now.recipes, [id]: recipe } }));
+      notes.change((now) => ({ ...withRecipe(now, id, recipe, key), usual: now.usual ?? id }));
       if (bag.size || bag.roastedAt) {
         const itsBag = await coffees.addBag(id, bag);
         // The coffee is there, and its page says that it has no bag, with a button for one.
@@ -271,8 +395,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       return current();
     },
     saveRecipe(recipe) {
-      const id = untrack(() => notes.now.chosen);
-      if (id) notes.change((now) => ({ ...now, recipes: { ...now.recipes, [id]: recipe } }));
+      const { id, key } = untrack(() => ({ id: notes.now.chosen, key: grindKey() }));
+      if (id) notes.change((now) => withRecipe(now, id, recipe, key));
     },
     backToUsual() {
       const { usual, now } = untrack(() => ({ usual: find(notes.now.usual), now: notes.now.chosen }));

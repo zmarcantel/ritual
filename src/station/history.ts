@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import type { Coffee, CoffeeId } from "./coffees.ts";
+import type { BurrsId } from "./grinder.ts";
 import { toRecipe, type Recipe, type Workflow } from "./machine-messages.ts";
 import { numberOf } from "./number-of.ts";
 import { textOf } from "./text-of.ts";
@@ -32,6 +33,8 @@ export interface SavedShot {
   /** Decaid only has it with all the measurements, so it's Ritual's own. Shots from another skin don't have it. */
   readonly seconds: number | undefined;
   readonly rating: Rating;
+  /** `undefined` if nobody said. */
+  readonly grinder: { readonly name: string; readonly burrs: BurrsId | undefined } | undefined;
 }
 
 /** What Ritual adds to a shot. What isn't in it stays as it is. */
@@ -197,14 +200,18 @@ const partOf = (value: unknown, name: string): Raw => {
   const part = isRaw(value) ? value[name] : undefined;
   return isRaw(part) ? part : {};
 };
-const coffeeIn = ({ workflow }: Raw) =>
-  textOf(partOf(partOf(partOf(workflow, "context"), "extras"), "ritual").coffeeId);
+/** What Ritual said that a shot was made with. */
+const ritualIn = ({ workflow }: Raw) => partOf(partOf(partOf(workflow, "context"), "extras"), "ritual");
+const coffeeIn = (raw: Raw) => textOf(ritualIn(raw).coffeeId);
 
-function toSaved({ id, timestamp, workflow, annotations }: Raw): SavedShot | undefined {
+function toSaved(raw: Raw): SavedShot | undefined {
+  const { id, timestamp, workflow, annotations } = raw;
   const madeAt = typeof timestamp === "string" ? new Date(timestamp).getTime() : NaN;
   if (typeof id !== "string" || Number.isNaN(madeAt)) return undefined;
   const notes = isRaw(annotations) ? annotations : {};
   const { seconds, tastes } = partOf(partOf(annotations, "extras"), "ritual");
+  const grinder = textOf(partOf(workflow, "context").grinderModel);
+  const burrs = textOf(ritualIn(raw).burrsId) as BurrsId | undefined;
   return {
     id: id as ShotId,
     madeAt,
@@ -216,6 +223,7 @@ function toSaved({ id, timestamp, workflow, annotations }: Raw): SavedShot | und
       tastes: TASTES.filter((taste) => Array.isArray(tastes) && tastes.includes(taste)),
       notes: textOf(notes.espressoNotes) ?? "",
     },
+    grinder: grinder === undefined ? undefined : { name: grinder, burrs },
   };
 }
 

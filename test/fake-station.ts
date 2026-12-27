@@ -4,7 +4,8 @@ import type { CommandResult } from "../src/station/command.ts";
 import type { DeviceId, ScaleId } from "../src/station/devices.ts";
 import type { Operation } from "../src/station/machine-state.ts";
 import type { BagId, CoffeeId } from "../src/station/coffees.ts";
-import type { CoffeeInUse, LoadedProfile, RecipeChange, SettingsChange, Starting } from "../src/station/machine.ts";
+import type { BrewsWith, LoadedProfile, SettingsChange, Starting } from "../src/station/machine.ts";
+import type { GrinderRecordId, RitualGrinder } from "../src/station/grinder.ts";
 import type { ProfileId } from "../src/station/profiles.ts";
 import type { Connection, Station } from "../src/station/station.ts";
 
@@ -12,7 +13,7 @@ type AnyFunction = (...args: never[]) => unknown;
 /** Has a `type` that says which of several variants it is, like an enum in Rust. */
 type Variant = { readonly type: string };
 /** Has no parts of its own to change. An id is text too. */
-type Whole = string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown> | LoadedProfile;
+type Whole = string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown> | LoadedProfile | RitualGrinder;
 
 /** What there is to know in `T`, so without its commands. */
 type Data<T> = T extends Whole
@@ -26,6 +27,7 @@ type Some<T> = T extends Whole | Variant | readonly unknown[] ? T : { readonly [
 
 /** Everything that a Station can say. It follows from the real one's type, so it can't fall behind. */
 export type StationData = Data<Station>;
+type Machine = NonNullable<Station["machine"]>;
 type Change = Some<StationData>;
 
 const DEFAULTS = {
@@ -91,12 +93,12 @@ function createCommands() {
     sleep: command(),
     wake: command(),
     tare: command(),
-    changeRecipe: command<[change: RecipeChange]>(),
+    changeRecipe: command<Parameters<Machine["changeRecipe"]>>(),
     changeSettings: command<[change: SettingsChange]>(),
     keep: command<[name: string, value: object]>(),
     askProfiles: vi.fn<() => Promise<void>>(async () => {}),
     useProfile: command<[id: ProfileId]>(),
-    useCoffee: command<[coffee: CoffeeInUse | undefined]>(),
+    brewWith: command<[what: BrewsWith]>(),
     askCoffees: vi.fn<() => Promise<void>>(async () => {}),
     addCoffee: vi.fn<Station["coffees"]["add"]>(async () => ({ type: "added", id: "new" as CoffeeId })),
     changeCoffee: command<Parameters<Station["coffees"]["change"]>>(),
@@ -105,6 +107,10 @@ function createCommands() {
     addBag: vi.fn<Station["coffees"]["addBag"]>(async () => ({ type: "added", id: "new bag" as BagId })),
     changeBag: command<Parameters<Station["coffees"]["changeBag"]>>(),
     takeFrom: command<Parameters<Station["coffees"]["takeFrom"]>>(),
+    addGrinder: vi.fn<Station["grinder"]["add"]>(async () => ({ type: "added", id: "new grinder" as GrinderRecordId })),
+    changeGrinder: command<Parameters<Station["grinder"]["change"]>>(),
+    removeGrinder: command<[id: GrinderRecordId]>(),
+    restoreGrinder: command<[id: GrinderRecordId]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
     note: vi.fn<Station["history"]["note"]>(async () => {}),
     load: command<[before: LoadedProfile]>(),
@@ -181,7 +187,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       return data.now.machine?.loaded;
     },
     load: commands.load,
-    useCoffee: commands.useCoffee,
+    brewWith: commands.brewWith,
     changeRecipe,
     changeSettings,
     stop,
@@ -287,6 +293,10 @@ export function createFakeStation(change: Change = {}): FakeStation {
       get records() {
         return isReady() ? data.now.grinder.records : [];
       },
+      add: commands.addGrinder,
+      change: commands.changeGrinder,
+      remove: commands.removeGrinder,
+      restore: commands.restoreGrinder,
     },
     reconnect,
     close() {},

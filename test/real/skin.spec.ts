@@ -179,3 +179,50 @@ test("a cleaning runs without a scale, and the recipe comes back", async ({ page
   await press(page, "Done");
   await expect(page.getByRole("button", { name: /^Forward Flush\s*Last done today/ })).toBeVisible();
 });
+
+test("a grinder is saved whole, goes with the shots, and can be read by other skins", async ({ page }) => {
+  type Record = { id: string; model: string };
+  const before = (await ask<Record[]>("GET", "/grinders?includeArchived=true")).map(({ id }) => id);
+  const added = async () => (await ask<Record[]>("GET", "/grinders")).filter(({ id }) => !before.includes(id));
+  try {
+    await page.goto(process.env.SKIN_URL!);
+    await press(page, "Coffee");
+    await press(page, "Grinders");
+    const add = page.getByRole("button", { name: "Add a grinder", exact: true });
+    // With other grinders there's a list first.
+    if (await add.isVisible()) await add.click();
+    await page.getByLabel("Brand", { exact: true }).fill("Ritual");
+    await page.getByLabel("Model", { exact: true }).fill("Test");
+    await page.getByLabel("Size (mm)", { exact: true }).fill("63");
+    await press(page, "Conical");
+    await press(page, "Add");
+    const row = page.getByRole("button", { name: /^Ritual Test/ });
+    await row.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await added()).toMatchObject([
+      {
+        model: "Ritual Test",
+        burrSize: 63,
+        burrType: "conical",
+        settingSmallStep: 0.1,
+        extras: { ritual: { brand: "Ritual", model: "Test" } },
+      },
+    ]);
+    await expect
+      .poll(() => ask("GET", "/workflow"))
+      .toMatchObject({ context: { grinderModel: "Ritual Test", grinderBurrs: "63mm conical" } });
+
+    // What another skin changes is noticed, and can be settled.
+    const [{ id }] = (await added()) as [Record];
+    await ask("PUT", `/grinders/${id}`, { burrSize: 64 });
+    await page.reload();
+    await page.getByRole("dialog").getByRole("button", { name: "64mm" }).click();
+    await press(page, "Save");
+    await expect(page.getByText("Another app changed")).toHaveCount(0);
+    expect(await added()).toMatchObject([{ burrSize: 64, extras: { ritual: { burrs: [{ size: 64 }] } } }]);
+  } finally {
+    for (const { id } of await added()) await ask("DELETE", `/grinders/${id}`);
+    const none = { grinderId: null, grinderModel: null, grinderBurrs: null, extras: { ritual: { burrsId: null } } };
+    await ask("PUT", "/workflow", { context: none });
+  }
+});

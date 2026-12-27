@@ -1,6 +1,7 @@
 // Short sentences about a shot, which more than one page has.
 
 import type { Taste } from "../station/history.ts";
+import { makeOf, type RitualGrinder } from "../station/grinder.ts";
 import { settledNumber, written } from "../components/quantity.ts";
 import type { Shot } from "../station/shots.ts";
 
@@ -9,6 +10,9 @@ export function doseAtGrind(dose: number, grind: string | undefined): string {
   const weight = written({ value: dose, unit: "g" });
   return grind === undefined ? weight : `${weight} at ${grind}`;
 }
+
+/** What its owner calls it, or else what it is. */
+export const grinderName = (grinder: RitualGrinder): string => grinder.nickname ?? makeOf(grinder);
 
 /** "36.3g in 28s". Without a scale there's only the time. */
 export function resultOf({ weight, seconds }: Pick<Shot, "weight"> & { readonly seconds: number | undefined }): string {
