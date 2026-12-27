@@ -1,0 +1,21 @@
+.settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+}
+
+.leaf {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+
+/* Always as tall, so that nothing below it moves when there's no leaf. */
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  color: var(--dim);
+}

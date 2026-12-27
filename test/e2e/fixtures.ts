@@ -72,6 +72,26 @@ export class Tablet {
     return this.reach(() => this.#page.getByText(text, { exact: true }).isVisible());
   }
 
+  /** Moves Ritual's own clock on until the mock has heard something that it only says a moment later. */
+  async reachMock(hasHeard: () => boolean): Promise<void> {
+    while (!hasHeard()) await this.#page.clock.runFor(100);
+  }
+
+  /** Presses Stop, and waits for the mock to hear it. The simulation would run on meanwhile, and a shot could be over by then. */
+  async stop(): Promise<void> {
+    const answer = this.#page.waitForResponse(/machine\/state\/idle$/);
+    await this.press("Stop");
+    await answer;
+  }
+
+  /** Moves the simulation and Ritual's own clock on together, for what takes minutes. */
+  async pass(seconds: number): Promise<void> {
+    for (let second = 0; second < seconds; second++) {
+      this.#mock.advance(millis(1_000));
+      await this.#page.clock.runFor(1_000);
+    }
+  }
+
   /** What's on the scale, as the top bar shows it. NaN without one. */
   async weight(): Promise<number> {
     const [bar] = await this.#bar.allInnerTexts();

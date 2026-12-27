@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
+import { createHotWater, TeaContext } from "../drink/hot-water.ts";
+import { createSteeping, type Steeping } from "../drink/steeping.ts";
+import { createKitchen } from "../kitchen/kitchen.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
 import { version } from "../public/skin-manifest.json";
@@ -10,15 +13,23 @@ import type { ReconnectResult } from "../station/reconnect.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
 import { Shell } from "./Shell.tsx";
 
+let steeping: Steeping;
+const chime = vi.fn<() => void>();
 function show(...change: Parameters<typeof createFakeStation>) {
   const station = createFakeStation(...change);
-  render(() => (
-    <ThemeContext value={createTheme()}>
-      <StationContext value={station}>
-        <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
-      </StationContext>
-    </ThemeContext>
-  ));
+  render(() => {
+    steeping = createSteeping(chime);
+    const hotWater = createHotWater(station, createKitchen(station), steeping);
+    return (
+      <ThemeContext value={createTheme()}>
+        <StationContext value={station}>
+          <TeaContext value={{ hotWater, steeping }}>
+            <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+          </TeaContext>
+        </StationContext>
+      </ThemeContext>
+    );
+  });
   return station;
 }
 function press(name: string) {
@@ -243,4 +254,61 @@ test("the machine is put to sleep, and woken", async () => {
   await waitFor(() => expect(wake).toBeEnabled());
   fireEvent.click(wake);
   expect(station.commands.wake).toHaveBeenCalledOnce();
+});
+
+afterEach(() => vi.useRealTimers());
+/** Teas that are ready after so many seconds, and the time that passes. */
+function steep(teas: Readonly<Record<string, number>>) {
+  for (const [name, seconds] of Object.entries(teas)) steeping.start(name, seconds);
+  flush();
+}
+function pass(seconds: number) {
+  vi.advanceTimersByTime(seconds * 1_000);
+  flush();
+}
+
+test("a tea counts down in the bar, and the group makes way for it", () => {
+  vi.useFakeTimers();
+  const station = show();
+  expect(bar()).toHaveTextContent("Group 93°");
+  steep({ "Herbal Tea": 300, "Green Tea": 120 });
+  pass(1);
+  expect(bar()).toHaveTextContent("1:59+1");
+  expect(bar()).not.toHaveTextContent("Group");
+  station.change({ machine: { readings: { state: { type: "heating" }, groupTemperature: 80 } } });
+  expect(bar()).toHaveTextContent("Group 80°");
+  expect(bar()).not.toHaveTextContent("Water");
+});
+
+test("a tea that's ready stays until somebody has seen it", () => {
+  vi.useFakeTimers();
+  const station = show();
+  steep({ "Herbal Tea": 300, "Green Tea": 120 });
+  station.change(POURING);
+  pass(120);
+  expect(chime).toHaveBeenCalledOnce();
+  expect(screen.queryByText("Tea ready")).toBeNull();
+  station.change({ machine: { readings: { state: { type: "ready" } } } });
+  expect(bar()).toHaveTextContent("Tea ready3:00");
+  station.change({ scale: undefined });
+  expect(bar()).toHaveTextContent("Tea readyScale");
+  openPanel();
+  expect(
+    within(panel()!)
+      .getAllByRole("listitem")
+      .map((tea) => tea.textContent),
+  ).toEqual(["Green TeaReady", "Herbal Tea3:00Take it out now"]);
+  fireEvent.keyDown(panel()!, { key: "Escape" });
+  flush();
+  expect(bar()).toHaveTextContent("Scale unavailable");
+});
+
+test("a mug that's half full keeps its tab", () => {
+  const station = show();
+  const run = { number: 1, what: "hotWater", seconds: 5, volume: 40, weight: 40 } as const;
+  const pouring = { type: "hotWater", phase: "pouring" } as const;
+  station.change({ machine: { readings: { state: pouring } }, runs: { latest: { ...run, phase: "running" } } });
+  expect(title()).toBe("Hot Water");
+  station.change({ machine: { readings: { state: { type: "ready" } } }, runs: { latest: { ...run, phase: "over" } } });
+  expect(title()).toBe("Hot Water");
 });

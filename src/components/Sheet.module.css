@@ -95,8 +95,19 @@
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.line .row {
+  flex: 1;
+}
+
 .about {
   display: grid;
+  flex: 1;
   gap: 2px;
 }
 

@@ -12,6 +12,9 @@ What Ritual itself has to remember, because Decaid has no place for it. Decaid k
 | ----------------- | ---------------------------------------------------------------------------- |
 | `steam`           | Time, flow and temperature for steam that's for no drink in particular       |
 | `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk |
+| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen      |
+| `mugs`            | Somebody's own mugs, and which one is chosen                                 |
+| `preferences`     | Ounces or milliliters                                                        |
 
 Each is a `Kept`:
 
@@ -48,3 +51,11 @@ People will have what an older Ritual kept. So nothing there is trusted: `create
 
 The rules for how long are in `steaming.ts`, without anything of Solid, so they can be tested as plain functions. [How it behaves](/design/behavior) has the
 reasons.
+
+## Water
+
+**Ritual counts in milliliters everywhere**, and only a screen turns that into ounces, with `volume.ts`. A dial goes by half ounces or 10ml, so an amount that was set in one
+doesn't have to be a round number in the other.
+
+`mugs.ts` and `teas.ts` have how much goes in a mug and how much leaf that needs. The four mugs everybody knows aren't kept, only somebody's own are. The teas are, because
+their temperature and time can be changed. One that a newer Ritual comes with is added to what was kept.

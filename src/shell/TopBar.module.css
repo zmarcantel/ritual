@@ -24,6 +24,11 @@
   color: var(--on-warn);
 }
 
+.bar[data-ready] {
+  background: var(--good);
+  color: var(--on);
+}
+
 /* Something that can wait. It's always dark on yellow: yellow text can't be read on a light bar. */
 .concern {
   margin: 0 -6px;
@@ -34,9 +39,16 @@
   font-weight: 600;
 }
 
-.bar[data-trouble] .concern {
+.bar[data-trouble] .concern,
+.bar[data-ready] .concern {
   background: var(--on-warn);
   color: var(--warn);
+}
+
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .doing::before {

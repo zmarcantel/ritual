@@ -6,6 +6,8 @@ import { Icon, type IconName } from "../components/Icon.tsx";
 import { createOverlay } from "../components/overlay.ts";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
+import { useTea } from "../drink/hot-water.ts";
+import { clockTime } from "../kitchen/teas.ts";
 import { version } from "../public/skin-manifest.json";
 import { useStation } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
@@ -55,6 +57,7 @@ export function DevicePanel(props: { readonly onClose: () => void }) {
           )}
         </For>
         <Versions />
+        <Teas />
       </div>
     </div>
   );
@@ -174,6 +177,36 @@ function About(props: AboutProps) {
         {props.children}
       </span>
     </>
+  );
+}
+
+/** Every tea, below the devices, so that those are always in the same place. */
+function Teas() {
+  const { steeping } = useTea();
+  return (
+    <Show when={steeping.ready.length + steeping.running.length > 0}>
+      <ul class={styles.teas}>
+        <For each={steeping.ready} keyed={({ id }) => id}>
+          {(tea) => (
+            <li data-ready="true">
+              <Icon name="leaf" size={24} />
+              <b>{tea().name}</b>
+              <strong>Ready</strong>
+            </li>
+          )}
+        </For>
+        <For each={steeping.running} keyed={({ id }) => id}>
+          {(tea) => (
+            <li>
+              <Icon name="leaf" size={24} />
+              <b>{tea().name}</b>
+              <strong>{clockTime(tea().left)}</strong>
+              <Pill onPress={() => steeping.takeOut(tea().id)}>Take it out now</Pill>
+            </li>
+          )}
+        </For>
+      </ul>
+    </Show>
   );
 }
 

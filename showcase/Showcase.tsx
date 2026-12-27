@@ -10,6 +10,7 @@ import { Figure } from "../src/components/Figure.tsx";
 import { GrindField } from "../src/components/GrindField.tsx";
 import { Icon, ICON_NAMES } from "../src/components/Icon.tsx";
 import { InTheWay, MainButton, StopButton, TapPrompt } from "../src/components/NextThing.tsx";
+import { MugPicture } from "../src/components/MugPicture.tsx";
 import { Notices } from "../src/components/Notices.tsx";
 import { Pill } from "../src/components/Pill.tsx";
 import { Ring } from "../src/components/Ring.tsx";
@@ -22,7 +23,9 @@ import { Stepper } from "../src/components/Stepper.tsx";
 import { Steps } from "../src/components/Steps.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
+import { TextField } from "../src/components/TextField.tsx";
 import { TimerRing } from "../src/components/TimerRing.tsx";
+import { MUG_SHAPES } from "../src/kitchen/mugs.ts";
 import type { CommandResult } from "../src/station/command.ts";
 import type { ThemeSwitch } from "../src/theme/theme.ts";
 import { toned, type Tone } from "../src/theme/tone.ts";
@@ -44,11 +47,15 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       <Choices />
       <StepRows />
       <Small />
+      <Fields />
       <Words />
       <Sheets />
       <Shown name="Icons">
         <Beside>
           <For each={ICON_NAMES}>{(name) => <Icon name={name} />}</For>
+        </Beside>
+        <Beside>
+          <For each={MUG_SHAPES}>{(shape) => <MugPicture shape={shape} size={40} />}</For>
         </Beside>
       </Shown>
     </main>
@@ -78,6 +85,15 @@ function shotOf(length: number, upTo = length) {
     return { seconds, pressure, flow, weight: Math.max(0, ((seconds - 7) / (length - 7)) * 36) };
   });
   return { samples, targetYield: 36 };
+}
+
+function Fields() {
+  const [name, setName] = createSignal("");
+  return (
+    <Shown name="Text field">
+      <TextField label="Name" placeholder="Sencha" value={name()} onInput={setName} />
+    </Shown>
+  );
 }
 
 function Charts() {

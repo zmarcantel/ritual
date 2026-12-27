@@ -9,23 +9,3 @@
   color: var(--fault);
   text-align: center;
 }
-
-/* The ring is in the middle, whatever is beside it. */
-.running {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 48px;
-}
-
-.running > :first-child {
-  grid-column: 2;
-}
-
-.water dt {
-  color: var(--dim);
-}
-
-.water dd + dt {
-  margin-top: 14px;
-}

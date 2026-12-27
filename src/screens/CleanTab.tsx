@@ -1,9 +1,6 @@
 import { createMemo, Match, Switch } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
-import { Figure } from "../components/Figure.tsx";
-import { settledNumber } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
-import { TimerRing } from "../components/TimerRing.tsx";
 import { createDraft } from "../drink/draft.ts";
 import { useStation } from "../station/context.ts";
 import type { FlushSettings } from "../station/machine-messages.ts";
@@ -11,6 +8,7 @@ import type { Run } from "../station/runs.ts";
 import styles from "./CleanTab.module.css";
 import { Dials } from "./Dials.tsx";
 import { Frame } from "./Frame.tsx";
+import { Running } from "./Running.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 
 const TIMES: Range = { min: 2, max: 30, step: 1 };
@@ -78,26 +76,15 @@ export function CleanTab() {
 
 function Flushing(props: { readonly run: Run; readonly flush: FlushSettings }) {
   return (
-    <Frame>
-      <div class={styles.running}>
-        <TimerRing
-          size={300}
-          number={String(Math.floor(props.run.seconds))}
-          unit="s"
-          below={`of ${props.flush.seconds}s`}
-          part={props.run.seconds / props.flush.seconds}
-        />
-        <dl class={styles.water}>
-          <dt>Water</dt>
-          <dd>
-            <Figure number={settledNumber(props.flush.temperature)} unit="°" size={34} />
-          </dd>
-          <dt>Flow</dt>
-          <dd>
-            <Figure number={settledNumber(props.flush.flow)} unit="ml/s" size={34} />
-          </dd>
-        </dl>
-      </div>
-    </Frame>
+    <Running
+      number={String(Math.floor(props.run.seconds))}
+      unit="s"
+      below={`of ${props.flush.seconds}s`}
+      part={props.run.seconds / props.flush.seconds}
+      facts={[
+        { label: "Water", value: props.flush.temperature, unit: "°" },
+        { label: "Flow", value: props.flush.flow, unit: "ml/s" },
+      ]}
+    />
   );
 }

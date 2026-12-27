@@ -77,6 +77,16 @@ Nobody presses anything on the tablet before they tap the group head. So the mac
 to that. It works out what's wanted in `App.tsx`, and tells the machine when that changes, once it isn't running. It doesn't argue: if another skin changes the machine,
 that stays until something changes in Ritual.
 
+## Tea
+
+Tea isn't a drink with steps, so `createDrink` has nothing to do with it. `hot-water.ts` is about the mug that's being filled, and `steeping.ts` has the timers. Both are made in
+`App.tsx`, because a tea goes on behind every tab. Screens get them with `useTea()`.
+
+**One mug can take several taps.** Somebody stops it, or it's more than [the 255ml that the machine can count](/station#steam-hot-water-and-flushes). Decaid zeroes the scale
+for each, so what's in the mug is added up here. From 90% it's full, because no pour is exact. Then it starts to steep.
+
+The timers go by the time of day and not by counting, because a tablet that sleeps doesn't count. They aren't kept, so closing Ritual ends them.
+
 ## What's in the way
 
 `inTheWayOf("espresso", station)` says why it can't start yet, or `undefined`. Only the first reason is shown, so **their order matters**: first what

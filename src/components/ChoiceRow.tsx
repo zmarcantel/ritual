@@ -8,6 +8,8 @@ interface Props<T extends string> extends ChoicesProps<T> {
   readonly height?: "low" | "normal" | "tall";
   /** While the machine runs. */
   readonly isLocked?: boolean;
+  /** Then there's a plus at the end, for one more of them. */
+  readonly add?: { readonly label: string; readonly onPress: () => void };
 }
 
 /** A row across the page, for drinks, teas and cleaning. It scrolls sideways when there are too many. */
@@ -30,6 +32,19 @@ export function ChoiceRow<T extends string>(props: Props<T>) {
           </button>
         )}
       </For>
+      <Show when={props.add}>
+        {(add) => (
+          <button
+            type="button"
+            class={styles.add}
+            aria-label={add().label}
+            disabled={props.isLocked}
+            onClick={() => add().onPress()}
+          >
+            +
+          </button>
+        )}
+      </Show>
     </div>
   );
 }

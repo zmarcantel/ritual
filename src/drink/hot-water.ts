@@ -1,0 +1,137 @@
+import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
+import type { Kitchen } from "../kitchen/kitchen.ts";
+import { chosenMug, pourFor } from "../kitchen/mugs.ts";
+import { canSteep, chosenTea } from "../kitchen/teas.ts";
+import { MOST_HOT_WATER_ML, type SettingsChange } from "../station/machine.ts";
+import type { Run } from "../station/runs.ts";
+import type { Station } from "../station/station.ts";
+import type { Steeping } from "./steeping.ts";
+
+/** Milk needs an ounce. */
+const ROOM_ML = 30;
+/** From here on it's a full mug, because no pour is exact. */
+const FULL = 0.9;
+/** Less than this is a drip, and not a mug that somebody began. */
+const DRIP_ML = 5;
+
+/** The mug that's being filled on the Hot Water tab. */
+export interface HotWater {
+  /** How much goes in this mug, in ml. */
+  readonly amount: number;
+  /** The mug's own amount, if this one is different. */
+  readonly was: number | undefined;
+  changeAmount(ml: number | undefined): void;
+  readonly hasRoomForMilk: boolean;
+  leaveRoom(leaves: boolean): void;
+  /** What should be in it at the end, and what's in it now, in ml. */
+  readonly full: number;
+  readonly poured: number;
+  /** Something is in it, but not all, and nothing is running. */
+  readonly isPartlyPoured: boolean;
+  /** The machine can't pour a large mug at once. */
+  readonly pours: number;
+  /** The one that's running now. */
+  readonly run: Run | undefined;
+  /** What the next tap should make. */
+  readonly settings: SettingsChange;
+  /** What's in it is enough, so it starts to steep. */
+  finish(): void;
+  /** Forgets what's in it. */
+  startOver(): void;
+}
+
+export function createHotWater(station: Station, kitchen: Kitchen, steeping: Steeping): HotWater {
+  const [changed, setChanged] = createSignal<number>();
+  const [hasRoom, setHasRoom] = createSignal(false);
+  /** What was poured in this mug by runs up to this one. Kept beside its signal, because Solid applies a change a moment later. */
+  let counted = { upTo: 0, ml: 0 };
+  const [before, setBefore] = createSignal(counted);
+  const count = (next: typeof counted) => setBefore((counted = next));
+
+  const own = createMemo(() => pourFor(chosenMug(kitchen.mugs.now), kitchen.preferences.now.volumeUnit));
+  const amount = () => changed() ?? own();
+  const full = createMemo(() => amount() - (hasRoom() ? ROOM_ML : 0));
+  const latest = createMemo(() => {
+    const run = station.runs.latest;
+    return run?.what === "hotWater" ? run : undefined;
+  });
+  /** A gram of water is a milliliter. If the scale goes away meanwhile, its last weight is too old. */
+  const amountOf = ({ weight, volume }: Run) => (station.scale ? (weight ?? volume) : volume);
+  const poured = createMemo(() => {
+    const run = latest();
+    return before().ml + (run && run.number > before().upTo ? Math.max(0, amountOf(run)) : 0);
+  });
+  const run = createMemo(() => (latest()?.phase === "over" ? undefined : latest()));
+  const isPartlyPoured = createMemo(() => !run() && poured() > DRIP_ML && poured() < full() * FULL);
+  const left = () => Math.max(0, full() - before().ml);
+  const pours = createMemo(() => Math.max(1, Math.ceil(left() / MOST_HOT_WATER_ML)));
+
+  function startOver(): void {
+    count({ upTo: untrack(() => station.runs.latest?.number ?? 0), ml: 0 });
+  }
+  function finish(): void {
+    const tea = untrack(() => chosenTea(kitchen.teas.now));
+    if (canSteep(tea) && tea.steeps > 0) steeping.start(tea.name, tea.steeps);
+    setChanged(undefined);
+    startOver();
+  }
+
+  createEffect(
+    () => {
+      const over = latest();
+      return over?.phase === "over"
+        ? { number: over.number, ml: poured(), isFull: poured() >= full() * FULL }
+        : undefined;
+    },
+    (over) => {
+      if (!over || over.number <= counted.upTo) return;
+      if (over.isFull) finish();
+      else count({ upTo: over.number, ml: over.ml > DRIP_ML ? over.ml : 0 });
+    },
+  );
+
+  return {
+    get amount() {
+      return amount();
+    },
+    get was() {
+      return changed() === undefined ? undefined : own();
+    },
+    changeAmount: (ml) => void setChanged(ml),
+    get hasRoomForMilk() {
+      return hasRoom();
+    },
+    leaveRoom: (leaves) => void setHasRoom(leaves),
+    get full() {
+      return full();
+    },
+    get poured() {
+      return poured();
+    },
+    get isPartlyPoured() {
+      return isPartlyPoured();
+    },
+    get pours() {
+      return pours();
+    },
+    get run() {
+      return run();
+    },
+    get settings() {
+      const { temperature, flow } = chosenTea(kitchen.teas.now);
+      const volume = Math.round(left() / pours());
+      // The amount stops it. The time is only for when that fails.
+      return { hotWater: { temperature, flow, volume, seconds: Math.ceil((volume / flow) * 1.5) + 10 } };
+    },
+    finish,
+    startOver,
+  };
+}
+
+/** Tea, from the mug to when it's ready. It goes on behind every tab. */
+export interface TeaTime {
+  readonly hotWater: HotWater;
+  readonly steeping: Steeping;
+}
+export const TeaContext = createContext<TeaTime>();
+export const useTea = (): TeaTime => useContext(TeaContext);

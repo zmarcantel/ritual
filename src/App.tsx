@@ -4,11 +4,15 @@ import { BrewTab } from "./screens/BrewTab.tsx";
 import { CleanTab } from "./screens/CleanTab.tsx";
 import { Companion } from "./screens/Companion.tsx";
 import { DrinksTab } from "./screens/DrinksTab.tsx";
+import { HotWaterTab } from "./screens/HotWaterTab.tsx";
 import { Failed } from "./screens/Failed.tsx";
 import { SteamTab } from "./screens/SteamTab.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
 import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
+import { createChime } from "./drink/chime.ts";
+import { createHotWater, TeaContext } from "./drink/hot-water.ts";
+import { createSteeping } from "./drink/steeping.ts";
 import { tellMachine } from "./drink/tell-machine.ts";
 import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
@@ -35,9 +39,11 @@ function Screen() {
   // Here, so that a drink survives losing the connection for a moment.
   const drink = createDrink(station);
   const kitchen = createKitchen(station);
+  const steeping = createSteeping(createChime());
+  const hotWater = createHotWater(station, kitchen, steeping);
   tellMachine(station, () => {
     const { flow, temperature, seconds } = kitchen.steam.now;
-    return { steam: { flow, temperature, seconds: stopsAt(seconds, kitchen.steamOptions.now) } };
+    return { steam: { flow, temperature, seconds: stopsAt(seconds, kitchen.steamOptions.now) }, ...hotWater.settings };
   });
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
@@ -63,7 +69,9 @@ function Screen() {
       <Match when={station.connection.type === "ready"}>
         <DrinkContext value={drink}>
           <KitchenContext value={kitchen}>
-            <Ready />
+            <TeaContext value={{ hotWater, steeping }}>
+              <Ready />
+            </TeaContext>
           </KitchenContext>
         </DrinkContext>
       </Match>
@@ -92,6 +100,9 @@ function Ready() {
               </Match>
               <Match when={tab.value === "steam"}>
                 <SteamTab />
+              </Match>
+              <Match when={tab.value === "hotWater"}>
+                <HotWaterTab />
               </Match>
               <Match when={tab.value === "clean"}>
                 <CleanTab />

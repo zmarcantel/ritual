@@ -30,6 +30,12 @@
   transition: opacity var(--fade-time);
 }
 
+.row .add {
+  flex: none;
+  width: 58px;
+  font-size: var(--text-title);
+}
+
 .row[data-height="low"] button {
   height: 48px;
 }

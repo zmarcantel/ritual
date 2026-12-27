@@ -12,6 +12,17 @@
   text-align: left;
 }
 
+.choice[data-low] {
+  width: 296px;
+  height: 54px;
+}
+
+.choice[data-low] .text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
 .choice:active {
   background: var(--track);
 }

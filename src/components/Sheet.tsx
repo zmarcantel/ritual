@@ -48,10 +48,17 @@ interface RowProps {
   readonly detail?: string;
   /** Beside the name, such as "Your usual". */
   readonly caption?: string;
+  /** What it looks like, before its name. */
+  readonly picture?: ParentProps["children"];
   /** One number, at the right. */
   readonly figure?: string;
   readonly isChosen: boolean;
   readonly onPress: () => void;
+}
+
+/** A row with a button beside it, such as Edit. */
+export function SheetLine(props: ParentProps) {
+  return <div class={styles.line}>{props.children}</div>;
 }
 
 /** One of a list in a sheet. */
@@ -63,6 +70,7 @@ export function SheetRow(props: RowProps) {
       aria-pressed={props.isChosen ? "true" : "false"}
       onClick={() => props.onPress()}
     >
+      {props.picture}
       <span class={styles.about}>
         <span>
           <b>{props.name}</b>

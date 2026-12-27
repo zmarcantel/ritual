@@ -1,4 +1,6 @@
 import { Show } from "solid-js";
+import { useTea } from "../drink/hot-water.ts";
+import { clockTime } from "../kitchen/teas.ts";
 import { Contained } from "../components/Contained.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { liveNumber } from "../components/quantity.ts";
@@ -17,19 +19,35 @@ interface Props {
 /** What's happening, and what's measured. All of it is a button, for the panel with the machine and devices. */
 export function TopBar(props: Props) {
   const station = useStation();
+  const { steeping } = useTea();
+  /** What's running has the screen, so a tea waits until it's done. */
+  const isTeaReady = () => steeping.ready.length > 0 && props.onPress !== undefined && trouble() === undefined;
+  /** Tea can be taken out without a scale, so that's no reason to hide that it's ready. */
+  const trouble = () => {
+    const now = troubleOf(station);
+    return now === "noScale" && steeping.ready.length > 0 ? undefined : now;
+  };
   return (
     <Contained what="The top bar">
       <button
         type="button"
         class={styles.bar}
-        data-trouble={troubleOf(station) !== undefined}
+        data-trouble={trouble() !== undefined}
+        data-ready={isTeaReady()}
         aria-expanded={props.isOpen ? "true" : "false"}
         aria-haspopup="dialog"
         disabled={!props.onPress}
         onClick={() => props.onPress?.()}
       >
-        <Show when={troubleOf(station)} fallback={<Readings time={props.time} />}>
-          {(trouble) => <InTrouble trouble={trouble()} time={props.time} />}
+        <Show
+          when={trouble()}
+          fallback={
+            <Show when={isTeaReady()} fallback={<Readings time={props.time} />}>
+              <TeaReady time={props.time} />
+            </Show>
+          }
+        >
+          {(now) => <InTrouble trouble={now()} time={props.time} />}
         </Show>
         <Show when={props.onPress}>
           <span class={styles.more}>
@@ -56,13 +74,61 @@ function InTrouble(props: { readonly trouble: Trouble; readonly time: string }) 
       <Show when={has("heating")}>
         <span class={styles.concern}>Group</span>
       </Show>
+      <Show when={useTea().steeping.ready.length > 0}>
+        <span class={styles.concern}>Tea ready</span>
+      </Show>
       <b>{props.time}</b>
     </>
   );
 }
 
+/** The whole bar is green. What needs attention is still in it. */
+function TeaReady(props: { readonly time: string }) {
+  const station = useStation();
+  const { steeping } = useTea();
+  const isScaleGone = () => troubleOf(station) === "noScale";
+  const needsAttention = () => isScaleGone() || concernsOf(station).size > 0;
+  return (
+    <>
+      <b>{readyText(steeping.ready.length)}</b>
+      <Show when={!needsAttention()}>
+        <TeaTimer />
+      </Show>
+      <Show when={isScaleGone() || concernsOf(station).has("battery")}>
+        <span class={styles.concern}>Scale</span>
+      </Show>
+      <Show when={concernsOf(station).has("heating")}>
+        <span class={styles.concern}>Group</span>
+      </Show>
+      <b>{props.time}</b>
+    </>
+  );
+}
+
+const readyText = (count: number) => (count > 1 ? `${count} teas ready` : "Tea ready");
+
+/** The next tea, and how many come after it. Its name could be any length, so it's in the panel. */
+function TeaTimer() {
+  const { steeping } = useTea();
+  return (
+    <Show when={steeping.running[0]}>
+      {(next) => (
+        <span class={styles.timer}>
+          <Icon name="leaf" size={20} />
+          <b>{clockTime(next().left)}</b>
+          <Show when={steeping.running.length > 1}>
+            <small>+{steeping.running.length - 1}</small>
+          </Show>
+        </span>
+      )}
+    </Show>
+  );
+}
+
 function Readings(props: { readonly time: string }) {
   const station = useStation();
+  const { steeping } = useTea();
+  const isSteeping = () => steeping.running.length > 0;
   const has = (concern: Concern) => concernsOf(station).has(concern);
   const state = (): MachineState | undefined => station.machine?.readings?.state;
   return (
@@ -74,6 +140,7 @@ function Readings(props: { readonly time: string }) {
           </span>
         )}
       </Show>
+      <TeaTimer />
       <Show when={station.scale?.readings}>
         {(scale) => (
           <span class={has("battery") ? styles.concern : undefined}>
@@ -85,8 +152,10 @@ function Readings(props: { readonly time: string }) {
         )}
       </Show>
       <b>{props.time}</b>
-      <Show when={station.machine?.water}>{(water) => <span>Water {liveNumber(water().level, 0)}mm</span>}</Show>
-      <Show when={station.machine?.readings}>
+      <Show when={!(isSteeping() && has("heating")) && station.machine?.water}>
+        {(water) => <span>Water {liveNumber(water().level, 0)}mm</span>}
+      </Show>
+      <Show when={(!isSteeping() || has("heating")) && station.machine?.readings}>
         {(readings) => (
           <span class={has("heating") ? styles.concern : undefined}>
             {/* Rounded down, because 93° has to mean that it's there. */}

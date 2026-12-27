@@ -126,3 +126,43 @@
   color: var(--on-warn);
   font-weight: 600;
 }
+
+/* Three and a half fit, and the half shows that there's more. */
+.teas {
+  max-height: 224px;
+  margin: 0 -26px;
+  padding: 0 26px;
+  border-top: 6px solid var(--bg);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.teas li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 62px;
+}
+
+.teas li + li {
+  border-top: 1px solid var(--line);
+}
+
+.teas svg {
+  color: var(--water);
+}
+
+.teas b {
+  flex: 1;
+  font-weight: 600;
+}
+
+.teas strong {
+  font-size: var(--text-action);
+  font-weight: 600;
+}
+
+.teas [data-ready] svg,
+.teas [data-ready] strong {
+  color: var(--good);
+}

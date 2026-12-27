@@ -47,9 +47,11 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   // Decaid misses a shot that starts right as the last one ends, and Ritual would stop it.
   await tablet.reach(async () => shots.service.state.shot === undefined);
   machine.service.tapGroupHead("espresso");
-  await tablet.reach(async () => (await tablet.weight()) > 10 && (await tablet.weight()) < 20);
+  // The last cup is still on the scale, until Decaid zeroes it.
+  await tablet.reach(async () => (await tablet.weight()) < 1);
+  await tablet.reach(async () => (await tablet.weight()) > 10);
   await attach(page, info, "pouring, with the last one behind it");
-  await tablet.press("Stop");
+  await tablet.stop();
   await tablet.reachText("Brew again");
   await attach(page, info, "stopped early");
   expect(await cutOff(page)).toEqual([]);

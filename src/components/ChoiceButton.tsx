@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { Show, type ParentProps } from "solid-js";
 import type { Tone } from "../theme/tone.ts";
 import { toned } from "../theme/tone.ts";
 import styles from "./ChoiceButton.module.css";
@@ -11,6 +11,10 @@ interface Props {
   readonly name: string;
   readonly detail?: string;
   readonly icon?: IconName;
+  /** Instead of an icon, such as the shape of a mug. */
+  readonly picture?: ParentProps["children"];
+  /** Beside the name, where there's no room for two lines. */
+  readonly isLow?: boolean;
   /** The color of its icon. */
   readonly tone?: Tone;
   readonly onPress: () => void;
@@ -24,6 +28,7 @@ export function ChoiceButton(props: Props) {
     <button
       type="button"
       class={styles.choice}
+      data-low={props.isLow}
       style={props.tone && toned(props.tone)}
       aria-label={`${props.label}: ${props.name}${props.isLocked ? "" : ". Change"}`}
       disabled={props.isLocked}
@@ -35,6 +40,9 @@ export function ChoiceButton(props: Props) {
             <Icon name={icon()} size={24} />
           </span>
         )}
+      </Show>
+      <Show when={props.picture}>
+        <span class={styles.icon}>{props.picture}</span>
       </Show>
       <span class={styles.text}>
         <b>{props.name}</b>

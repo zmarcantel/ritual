@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, Show, untrack, type Element as Content } from "solid-js";
+import { useTea } from "../drink/hot-water.ts";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
 import { useStation } from "../station/context.ts";
@@ -35,6 +36,7 @@ const tabCalled = (name: TabName): Tab => ALL.find(({ value }) => value === name
 /** What stays the same on a tablet while the middle of the page changes: the tabs, the top bar, and the scale of it all. */
 export function Shell(props: Props) {
   const station = useStation();
+  const { hotWater, steeping } = useTea();
   const time = createClock();
   const [open, setOpen] = createSignal<TabName>("drinks");
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
@@ -44,15 +46,20 @@ export function Shell(props: Props) {
     return state && isMaking(state) ? state.type : undefined;
   });
   const isRunning = () => running() !== undefined;
+  /** Whoever closes the panel has seen which teas are ready. */
+  function closePanel(): void {
+    setIsPanelOpen(false);
+    steeping.seen();
+  }
   /** The tab that made way for what's running, and comes back after it. */
   let cameFrom: TabName | undefined;
   // What's happening has the screen, whatever was on it.
   createEffect(
-    () => running(),
-    (what) => {
+    () => ({ what: running(), hasMore: hotWater.isPartlyPoured }),
+    ({ what, hasMore }) => {
       if (!what) {
-        // An espresso stays, because it isn't over when the water stops.
-        if (cameFrom !== undefined) setOpen(cameFrom);
+        // An espresso stays, because it isn't over when the water stops. Neither is a mug that's half full.
+        if (cameFrom !== undefined && !hasMore) setOpen(cameFrom);
         cameFrom = undefined;
         return;
       }
@@ -80,7 +87,7 @@ export function Shell(props: Props) {
             <TopBar
               time={time()}
               isOpen={isPanelOpen()}
-              onPress={isRunning() ? undefined : () => setIsPanelOpen((is) => !is)}
+              onPress={isRunning() ? undefined : () => (isPanelOpen() ? closePanel() : setIsPanelOpen(true))}
             />
           </div>
           <ThemeButton />
@@ -98,7 +105,7 @@ export function Shell(props: Props) {
       </div>
       <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
       <Show when={isPanelOpen()}>
-        <DevicePanel onClose={() => setIsPanelOpen(false)} />
+        <DevicePanel onClose={closePanel} />
       </Show>
     </div>
   );
