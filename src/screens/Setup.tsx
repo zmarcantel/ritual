@@ -118,11 +118,7 @@ function CoffeeSetup() {
         }
         skip={
           <Show when={offersShot() && !cleaning.hasDetergent}>
-            <Pill
-              isMain
-              tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"}
-              onPress={() => drink.useSpareShot()}
-            >
+            <Pill tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
               Convert last shot
             </Pill>
           </Show>

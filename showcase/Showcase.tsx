@@ -329,6 +329,9 @@ function Small() {
         <Pill isMain onPress={nothing}>
           Use 27s
         </Pill>
+        <Pill tone="steam" onPress={nothing}>
+          Convert last shot
+        </Pill>
         <Pill isDisabled onPress={nothing}>
           Looking…
         </Pill>

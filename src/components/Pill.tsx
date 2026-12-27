@@ -8,7 +8,7 @@ interface Props extends ParentProps {
   readonly isMain?: boolean;
   /** For something that can't wait to be noticed but belongs to no kind of work, such as reconnecting the scale. */
   readonly isUrgent?: boolean;
-  /** When it goes to something of another kind, such as Milk. */
+  /** When it goes to something of another kind, such as Milk. If it isn't the main one, only its edge has the color. */
   readonly tone?: Tone;
   readonly isDisabled?: boolean;
 }
@@ -20,7 +20,7 @@ export function Pill(props: Props) {
       type="button"
       class={styles.pill}
       style={props.tone && toned(props.tone)}
-      data-look={props.isUrgent ? "urgent" : props.isMain ? "main" : undefined}
+      data-look={props.isUrgent ? "urgent" : props.isMain ? "main" : props.tone ? "edged" : undefined}
       disabled={props.isDisabled}
       onClick={() => props.onPress()}
     >

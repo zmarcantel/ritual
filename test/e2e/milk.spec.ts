@@ -42,6 +42,9 @@ test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ 
   const drinks = (await page.getByRole("button", { name: "Hot Chocolate", exact: true }).boundingBox())!;
   expect(right.x + right.width).toBeCloseTo(drinks.x + drinks.width, 0);
   await attach(page, info, "an espresso to use");
+  await tablet.press("Light");
+  await attach(page, info, "an espresso to use, in light");
+  await tablet.press("Dark");
   expect(await cutOff(page)).toEqual([]);
   await expect(page.getByText("Rate the last Espresso?")).toBeVisible();
   await milk.tap();
