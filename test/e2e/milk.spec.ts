@@ -300,6 +300,8 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
   await look("3 the milk");
   await tablet.press("Next");
   await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 120);
+  await expect(page.getByText("What does it say now?")).toBeVisible();
+  await page.getByRole("button", { name: "More temperature before steaming" }).tap();
   await look("4 ready");
   machine.service.tapGroupHead("steam");
   await tablet.reach(() => page.getByRole("dialog").getByText("21s").isVisible());

@@ -121,22 +121,23 @@ export function CalibrationSheet() {
             <Ring size={210} part={Math.max(0, (weight() ?? 0) / ABOUT)} below={`about ${ABOUT}g`}>
               <Figure number={liveNumber(weight() ?? 0, 0)} unit="g" size={56} />
             </Ring>
-            <div class={styles.temperature}>
-              Milk from the fridge is about
-              <Stepper
-                label="Milk from the fridge is about"
-                value={calibrating.start}
-                unit="°"
-                range={START_TEMPERATURES}
-                showsValue
-                onChange={(value) => calibrating.changeStart(value)}
-              />
-            </div>
+            <p>You need the thermometer next.</p>
           </Match>
           <Match when={poured()}>
             {(grams) => (
               <>
                 <h3>{grams()}g. Thermometer in the pitcher</h3>
+                <div class={styles.temperature}>
+                  What does it say now?
+                  <Stepper
+                    label="Temperature before steaming"
+                    value={calibrating.start}
+                    unit="°"
+                    range={START_TEMPERATURES}
+                    showsValue
+                    onChange={(value) => calibrating.changeStart(value)}
+                  />
+                </div>
                 <WhatsNext what="steam" />
                 <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
               </>

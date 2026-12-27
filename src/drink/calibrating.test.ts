@@ -71,6 +71,17 @@ test("it says which drinks lose their own time, and can be for other milks too",
   expect(kitchen.milks.now.all.every(({ pace }) => pace === whole()?.pace)).toBe(true);
 });
 
+test("milk that starts warmer takes longer for each degree that's left", async () => {
+  await weigh(122);
+  act(() => calibrating.changeStart(9));
+  steam(1, 21);
+  act(() => calibrating.save(false));
+  expect(whole()?.pace).toBeCloseTo(21 / (122 * 51));
+  // The next milk is out of the fridge again.
+  act(() => calibrating.begin("whole"));
+  expect(calibrating.start).toBe(4);
+});
+
 test("a purge doesn't count", async () => {
   await weigh(122);
   steam(1, 3);
