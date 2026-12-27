@@ -129,3 +129,38 @@ test("a profile that's chosen is what Decaid brews with, at the temperature that
   await expect.poll(async () => (await temperatures())[0]).toBe(first! - 0.5);
   expect((await temperatures()).slice(1)).toEqual(others.map((temperature) => temperature - 0.5));
 });
+
+test("a cleaning runs without a scale, and the recipe comes back", async ({ page }) => {
+  test.setTimeout(300_000);
+  const inDecaid = async () => {
+    const { profile, context } = (await ask("GET", "/workflow")) as {
+      profile: Profile;
+      context: { targetYield?: number };
+    };
+    return { title: profile.title, steps: profile.steps, targetYield: context.targetYield };
+  };
+  const recipe = await inDecaid();
+  const before = await shotIds();
+  await page.goto(process.env.SKIN_URL!);
+  await expect(bar(page)).toContainText("Ready");
+  await ask("PUT", "/devices/disconnect", { deviceId: "MockScale" });
+  await press(page, "Clean");
+  // All three that Ritual has instructions for.
+  await expect(page.getByRole("button", { name: /^Forward Flush ×5/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Spring Clean/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Forward Flush\s*(Not|Last)/ }).click();
+  await press(page, "Next: Run");
+  await press(page, "Start");
+  await expect(bar(page)).toContainText("Cleaning");
+  await expect(page.getByText("3s", { exact: true })).toBeVisible();
+  await press(page, "Stop");
+  await expect(page.getByText("There may still be detergent inside.")).toBeVisible();
+  expect((await inDecaid()).targetYield).toBe(0);
+  await press(page, "Next: Water Only");
+  await press(page, "Start");
+  await expect(page.getByText("Your recipe is loaded again.")).toBeVisible({ timeout: 120_000 });
+  expect(await inDecaid()).toEqual(recipe);
+  expect(await shotIds()).toEqual(before);
+  await press(page, "Done");
+  await expect(page.getByRole("button", { name: /^Forward Flush\s*Last done today/ })).toBeVisible();
+});

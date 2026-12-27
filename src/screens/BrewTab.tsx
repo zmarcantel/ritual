@@ -4,10 +4,10 @@ import { settledNumber, type Unit } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stepper } from "../components/Stepper.tsx";
+import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, GRINDS, TEMPERATURES, YIELDS } from "../drink/recipe.ts";
 import { usePageWidth } from "../shell/page-width.ts";
-import { useStation } from "../station/context.ts";
 import styles from "./BrewTab.module.css";
 import { Frame } from "./Frame.tsx";
 import { Pouring } from "./Pouring.tsx";
@@ -31,7 +31,7 @@ export function BrewTab() {
 }
 
 function Ready() {
-  const station = useStation();
+  const cleaning = useCleaning();
   const drink = useDrink();
   const width = usePageWidth();
   const { recipe } = drink;
@@ -47,7 +47,7 @@ function Ready() {
   return (
     <Frame next={<WhatsNext what="espresso" />}>
       <p class={styles.about}>
-        <b>{station.machine?.profile?.title}</b>
+        <b>{cleaning.coffeeProfile}</b>
         <Show when={recipe.problem}>{(problem) => <span role="alert">{problem()}</span>}</Show>
       </p>
       <ShotChart width={width()} height={290} shot={shot()} caption={caption()} />

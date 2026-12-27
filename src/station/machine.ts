@@ -69,6 +69,9 @@ export interface Machine {
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
   readonly recipe: Recipe | undefined;
+  /** To keep while something else takes its place, and give back to `load`. */
+  readonly loaded: LoadedProfile | undefined;
+  load(before: LoadedProfile): Promise<CommandResult>;
   /** How it makes steam and hot water, and flushes. `undefined` until Decaid has said. */
   readonly settings: MachineSettings | undefined;
   /** What isn't in it stays as it is. */
@@ -81,6 +84,13 @@ export interface Machine {
   stop(): Promise<CommandResult>;
   sleep(): Promise<CommandResult>;
   wake(): Promise<CommandResult>;
+}
+
+/** All that the machine brews with, as Decaid wants it back. */
+export interface LoadedProfile {
+  readonly profile: DecaidProfile;
+  /** In grams. */
+  readonly targetYield: number | undefined;
 }
 
 /** What isn't in it stays as it is. */
@@ -156,7 +166,10 @@ export function createMachine(
       original = workflow.profile as DecaidProfile;
       remember("profile", profile);
     }
-    remember("recipe", toRecipe(workflow));
+    const recipe = toRecipe(workflow);
+    const { targetYield, temperature } = told.recipe ?? { targetYield: undefined, temperature: undefined };
+    // A cleaning takes the recipe's place, but nobody should see how hot it is and take that for their coffee's.
+    remember("recipe", profile?.isForDrinking === false ? { ...recipe, targetYield, temperature } : recipe);
     const settings = toSettings(workflow);
     if (settings) remember("settings", settings);
   }
@@ -245,6 +258,10 @@ export function createMachine(
     get recipe() {
       return told.recipe;
     },
+    get loaded() {
+      return original && { profile: original, targetYield: told.recipe?.targetYield };
+    },
+    load: ({ profile, targetYield = 0 }) => changeWorkflow({ profile: toSend(profile), context: { targetYield } }),
     get settings() {
       return told.settings;
     },
@@ -265,6 +282,9 @@ export function createMachine(
       return changeWorkflow(body);
     },
     changeRecipe({ dose, targetYield, grind, temperature }) {
+      if (told.profile?.isForDrinking === false && (targetYield !== undefined || temperature !== undefined)) {
+        return Promise.resolve({ type: "refused", reason: "A cleaning is loaded." });
+      }
       const context: WorkflowContextPatch = {};
       if (dose !== undefined) context.targetDoseWeight = dose;
       if (targetYield !== undefined) context.targetYield = targetYield;

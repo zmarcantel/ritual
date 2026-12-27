@@ -52,6 +52,17 @@ const profile = (
   tank_temperature: 0,
 });
 
+const until7Bar = (name: string): ProfileStep => ({
+  ...hold(name, { flow: 6 }, 15, 85),
+  exit: { type: "pressure", condition: "over", value: 7 },
+});
+
+const fiveTimes = (): ProfileStep[] =>
+  [1, 2, 3, 4, 5].flatMap((time) => [
+    ...(time > 1 ? [hold(`Pause ${time - 1}`, { pressure: 0 }, 5, 85)] : []),
+    hold(`Rise ${time}`, { pressure: 9 }, 5, 85),
+  ]);
+
 export const PROFILES: readonly Profile[] = [
   DEFAULT_PROFILE,
   profile("Lever / Light", "A long, gentle start, and then the pressure falls all the way. For light roasts.", 40, [
@@ -75,7 +86,22 @@ export const PROFILES: readonly Profile[] = [
   ]),
   profile("Slow and sweet", "", 0, [hold("Fill", { flow: 2 }, 15, 90), hold("Pour", { flow: 1.6 }, 35, 90, "smooth")]),
   profile("Steam only", "Only for steaming, without a shot.", 0, [hold("Nothing", { flow: 0 }, 1, 90)]),
-  profile("Clean / With detergent", "", 0, [hold("Flush", { pressure: 9 }, 10, 90)], "cleaning"),
+  // With the titles that Decaid's have, because Ritual knows these by name.
+  profile(
+    "Cleaning/Forward flush",
+    "",
+    36,
+    [until7Bar("Rise 1"), hold("Pause 1", { pressure: 0 }, 12, 85), until7Bar("Rise 2")],
+    "cleaning",
+  ),
+  profile("Cleaning/Forward Flush x5", "", 0, fiveTimes(), "cleaning"),
+  profile(
+    "Cleaning/Weber Spring Clean",
+    "",
+    0,
+    [hold("Fill", { flow: 8 }, 20, 98), hold("Soak", { flow: 0 }, 100, 98), hold("Flush", { pressure: 0 }, 30, 98)],
+    "cleaning",
+  ),
   profile("Long pour-over", "", 250, [hold("Pour", { flow: 5 }, 60, 95)], "pourover"),
 ];
 

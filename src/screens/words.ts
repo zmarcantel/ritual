@@ -19,3 +19,22 @@ export const secondsOf = (seconds: number): string => `${Math.round(seconds)}s`;
 
 /** "1:2", or "1:2.4". */
 export const ratioOf = (dose: number, amount: number): string => `1:${settledNumber(amount / dose)}`;
+
+const DAY_MS = 86_400_000;
+
+/** "today", "6 days ago", or "5 weeks ago". Days begin at midnight. */
+export function daysAgo(at: number, now: number): string {
+  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  // A day with a clock change is an hour longer or shorter.
+  const days = Math.max(0, Math.round((midnight(now) - midnight(at)) / DAY_MS));
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 14) return `${days} days ago`;
+  return days < 70 ? `${Math.floor(days / 7)} weeks ago` : `${Math.floor(days / 30)} months ago`;
+}
+
+/** "about 32s", or "at most 7min" if nobody has seen how long it takes here. */
+export function lengthOf({ seconds, isMeasured }: { readonly seconds: number; readonly isMeasured: boolean }): string {
+  const length = seconds < 120 ? secondsOf(seconds) : `${Math.round(seconds / 60)}min`;
+  return `${isMeasured ? "about" : "at most"} ${length}`;
+}

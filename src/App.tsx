@@ -11,6 +11,7 @@ import { Welcome } from "./screens/Welcome.tsx";
 import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
 import { CalibratingContext, createCalibrating } from "./drink/calibrating.ts";
+import { CleaningContext, createCleaning } from "./drink/cleaning.ts";
 import { createChime } from "./drink/chime.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
@@ -39,6 +40,7 @@ function Screen() {
   const welcomed = createWelcomed();
   // Here, so that a drink survives losing the connection for a moment.
   const kitchen = createKitchen(station);
+  const cleaning = createCleaning(station, kitchen);
   const calibrating = createCalibrating(station, kitchen);
   const drink = createDrink(station, kitchen, () => calibrating.milk !== undefined);
   const steeping = createSteeping(createChime());
@@ -77,9 +79,11 @@ function Screen() {
         <DrinkContext value={drink}>
           <KitchenContext value={kitchen}>
             <TeaContext value={{ hotWater, steeping }}>
-              <CalibratingContext value={calibrating}>
-                <Ready />
-              </CalibratingContext>
+              <CleaningContext value={cleaning}>
+                <CalibratingContext value={calibrating}>
+                  <Ready />
+                </CalibratingContext>
+              </CleaningContext>
             </TeaContext>
           </KitchenContext>
         </DrinkContext>

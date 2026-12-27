@@ -22,7 +22,11 @@ let machine: ReturnType<typeof createMachine>;
 beforeEach(() => {
   vi.useFakeTimers();
   decaid = new ScriptedTransport();
-  machine = createMachine(decaid, "one" as DeviceId, createShots({ weight: () => undefined, recipe: () => undefined }));
+  machine = createMachine(
+    decaid,
+    "one" as DeviceId,
+    createShots({ weight: () => undefined, recipe: () => undefined, isForDrinking: () => true }),
+  );
 });
 afterEach(() => {
   machine.close();

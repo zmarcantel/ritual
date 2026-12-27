@@ -17,6 +17,8 @@ export interface PlannedStep {
   /** It gets there little by little, instead of at once. */
   readonly isGradual: boolean;
   readonly seconds: number;
+  /** It goes on when it gets to some pressure or flow. */
+  readonly canEndEarly: boolean;
 }
 
 /** A way to brew, from Decaid's collection. */
@@ -40,6 +42,8 @@ export interface SavedProfile {
 export interface Profiles {
   /** Those that make an espresso, by name. `undefined` until they've been asked for, and Decaid has answered. */
   readonly all: readonly SavedProfile[] | undefined;
+  /** Those that clean the machine, which it runs as an espresso. */
+  readonly forCleaning: readonly SavedProfile[] | undefined;
   /** Asks Decaid again. It doesn't announce when they change. */
   ask(): Promise<void>;
   /** From now on, the machine brews with this one. */
@@ -54,28 +58,35 @@ export function createProfiles(
   use: (profile: DecaidProfile, targetYield: number | undefined) => Promise<CommandResult>,
 ): Profiles & { forget(): void } {
   const [all, setAll] = createSignal<readonly SavedProfile[]>();
+  const [forCleaning, setForCleaning] = createSignal<readonly SavedProfile[]>();
   /** As Decaid sent them, because that's how it wants them back. */
   let originals = new Map<string, DecaidProfile>();
   const question = createQuestion(
     () => askProfiles(transport),
     (found) => {
       originals = found;
-      setAll(
+      const those = (isWanted: (profile: DecaidProfile) => boolean) =>
         [...found]
+          .filter(([, profile]) => isWanted(profile))
           .map(([id, profile]) => toSaved(id as ProfileId, profile))
-          .sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true })),
-      );
+          .sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true }));
+      setAll(those(isEspresso));
+      setForCleaning(those(isCleaning));
     },
   );
   return {
     get all() {
       return all();
     },
+    get forCleaning() {
+      return forCleaning();
+    },
     ask: () => question.ask(),
     async use(id) {
       const profile = originals.get(id);
       if (!profile) return { type: "refused", reason: `There's no profile ${id}.` };
-      return use(profile, toSaved(id, profile).targetYield);
+      // Whatever is on the scale must not stop a cleaning, and Decaid would go by the last yield. 0 is for none.
+      return use(profile, isCleaning(profile) ? 0 : toSaved(id, profile).targetYield);
     },
     forget: () => question.giveUp(),
   };
@@ -87,16 +98,19 @@ async function askProfiles(transport: Transport): Promise<Map<string, DecaidProf
   if (!Array.isArray(body)) return undefined;
   const found = new Map<string, DecaidProfile>();
   for (const { id, profile } of body as Partial<Record<"id" | "profile", unknown>>[]) {
-    if (typeof id === "string" && isEspresso(profile)) found.set(id, profile);
+    if (typeof id === "string" && isWhole(profile)) found.set(id, profile);
   }
   return found;
 }
 
-function isEspresso(profile: unknown): profile is DecaidProfile {
-  const { title, steps, beverage_type: beverage } = (profile ?? {}) as Partial<Record<keyof DecaidProfile, unknown>>;
-  if (typeof title !== "string" || title === NOT_ESPRESSO || !Array.isArray(steps) || steps.length === 0) return false;
-  return beverage === undefined || beverage === "espresso";
+function isWhole(profile: unknown): profile is DecaidProfile {
+  const { title, steps } = (profile ?? {}) as Partial<Record<keyof DecaidProfile, unknown>>;
+  return typeof title === "string" && Array.isArray(steps) && steps.length > 0;
 }
+
+const isEspresso = ({ title, beverage_type: beverage }: DecaidProfile) =>
+  title !== NOT_ESPRESSO && (beverage === undefined || beverage === "espresso");
+const isCleaning = ({ beverage_type: beverage }: DecaidProfile) => beverage === "cleaning";
 
 function toSaved(id: ProfileId, profile: DecaidProfile): SavedProfile {
   const slash = profile.title.indexOf("/");
@@ -117,11 +131,12 @@ function toSaved(id: ProfileId, profile: DecaidProfile): SavedProfile {
   };
 }
 
-function toPlanned({ pump, pressure, flow, transition, seconds }: DecaidStep): PlannedStep {
+function toPlanned({ pump, pressure, flow, transition, seconds, exit }: DecaidStep): PlannedStep {
   return {
     controls: pump,
     target: numberOf(pump === "pressure" ? pressure : flow) ?? 0,
     isGradual: transition === "smooth",
     seconds: numberOf(seconds) ?? 0,
+    canEndEarly: exit != null,
   };
 }

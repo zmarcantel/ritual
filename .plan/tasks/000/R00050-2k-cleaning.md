@@ -2,9 +2,11 @@
 id: R00050
 title: Cleaning
 kind: task
-status: todo
+status: done
 parent: R00004
 labels: [design, station]
+started: 2026-12-27
+finished: 2026-12-27
 ---
 
 # R00050: Cleaning

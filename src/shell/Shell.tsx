@@ -14,6 +14,7 @@ import { contentWidth, PageWidthContext } from "./page-width.ts";
 import { DevicePanel } from "./DevicePanel.tsx";
 import type { Fit } from "./screen-size.ts";
 import styles from "./Shell.module.css";
+import { OpenTabContext } from "./open-tab.ts";
 import { createWeightOnPage, WeightOnPageContext } from "./weight-on-page.ts";
 import { SideTabs } from "./SideTabs.tsx";
 import { StopNow } from "./StopNow.tsx";
@@ -87,47 +88,51 @@ export function Shell(props: Props) {
   );
 
   return (
-    <WeightOnPageContext value={createWeightOnPage()}>
-      <div
-        class={styles.shell}
-        style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
-      >
-        <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
-        <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
-          <header class={styles.header}>
-            <Sleep isLocked={isRunning()} />
-            <div class={styles.bar} data-open={isPanelOpen()}>
-              <TopBar
-                time={time()}
-                isOpen={isPanelOpen()}
-                onPress={isRunning() ? undefined : () => (isPanelOpen() ? closePanel() : setIsPanelOpen(true))}
-              />
-            </div>
-            <ThemeButton />
-          </header>
-          <main class={styles.main}>
-            <Show when={tab()} keyed>
-              {(now) => (
-                <div class={styles.content}>
-                  <PageWidthContext value={() => contentWidth(props.fit.width)}>{props.children(now)}</PageWidthContext>
-                </div>
-              )}
-            </Show>
-            {/* The sheet has its own. */}
-            <Show when={!calibrating.milk}>
-              <StopNow />
-            </Show>
-          </main>
+    <OpenTabContext value={setOpen}>
+      <WeightOnPageContext value={createWeightOnPage()}>
+        <div
+          class={styles.shell}
+          style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
+        >
+          <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+          <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
+            <header class={styles.header}>
+              <Sleep isLocked={isRunning()} />
+              <div class={styles.bar} data-open={isPanelOpen()}>
+                <TopBar
+                  time={time()}
+                  isOpen={isPanelOpen()}
+                  onPress={isRunning() ? undefined : () => (isPanelOpen() ? closePanel() : setIsPanelOpen(true))}
+                />
+              </div>
+              <ThemeButton />
+            </header>
+            <main class={styles.main}>
+              <Show when={tab()} keyed>
+                {(now) => (
+                  <div class={styles.content}>
+                    <PageWidthContext value={() => contentWidth(props.fit.width)}>
+                      {props.children(now)}
+                    </PageWidthContext>
+                  </div>
+                )}
+              </Show>
+              {/* The sheet has its own. */}
+              <Show when={!calibrating.milk}>
+                <StopNow />
+              </Show>
+            </main>
+          </div>
+          <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+          <Show when={isPanelOpen()}>
+            <DevicePanel onClose={closePanel} />
+          </Show>
+          <Show when={calibrating.milk}>
+            <CalibrationSheet />
+          </Show>
         </div>
-        <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
-        <Show when={isPanelOpen()}>
-          <DevicePanel onClose={closePanel} />
-        </Show>
-        <Show when={calibrating.milk}>
-          <CalibrationSheet />
-        </Show>
-      </div>
-    </WeightOnPageContext>
+      </WeightOnPageContext>
+    </OpenTabContext>
   );
 }
 

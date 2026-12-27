@@ -5,6 +5,7 @@ import { MainButton } from "../components/NextThing.tsx";
 import { curveOf } from "../components/profile-curve.ts";
 import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
+import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useStation } from "../station/context.ts";
 import type { ProfileId, SavedProfile } from "../station/profiles.ts";
@@ -18,6 +19,7 @@ interface Folder {
 
 /** Choosing what to brew with. Looking at one changes nothing until it's used. */
 export function ProfileSheet(props: { readonly onClose: () => void }) {
+  const cleaning = useCleaning();
   const station = useStation();
   const drink = useDrink();
   const recent = recentProfiles();
@@ -26,7 +28,7 @@ export function ProfileSheet(props: { readonly onClose: () => void }) {
   onSettled(() => void station.profiles.ask());
 
   const all = () => station.profiles.all ?? [];
-  const isInUse = (profile: SavedProfile) => profile.title === station.machine?.profile?.title;
+  const isInUse = (profile: SavedProfile) => profile.title === cleaning.coffeeProfile;
   const chosen = createMemo(() => all().find(({ id }) => id === chosenId()) ?? all().find(isInUse) ?? all()[0]);
   /** The one in use is there too, whoever chose it. */
   const lately = createMemo(() => {

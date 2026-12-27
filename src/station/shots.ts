@@ -42,6 +42,8 @@ export interface Shots {
 interface Around {
   readonly weight: () => number | undefined;
   readonly recipe: () => Recipe | undefined;
+  /** Cleaning runs as an espresso too, and isn't a shot. */
+  readonly isForDrinking: () => boolean;
 }
 
 /** Collects each shot as its messages come, so that a chart that isn't on screen misses nothing. */
@@ -70,7 +72,10 @@ export function createShots(around: Around) {
     },
     /** `at` is when the machine measured it, in milliseconds. A message can come late, so the time that it comes doesn't count. */
     onReadings({ state, pressure, flow }: Readings, at: number): void {
-      const isPouring = state.type === "espresso" && (state.phase === "preinfusion" || state.phase === "pouring");
+      const isPouring =
+        around.isForDrinking() &&
+        state.type === "espresso" &&
+        (state.phase === "preinfusion" || state.phase === "pouring");
       const weight = around.weight();
       if (isPouring) {
         if (shot?.phase !== "pouring") {

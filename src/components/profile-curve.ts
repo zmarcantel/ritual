@@ -2,6 +2,8 @@
 
 import type { PlannedStep } from "../station/profiles.ts";
 
+type AimedStep = Omit<PlannedStep, "canEndEarly">;
+
 /** One line for each. Where the other is in control, there's a gap. */
 export type Curve = Readonly<Record<PlannedStep["controls"], string>>;
 
@@ -9,13 +11,13 @@ export type Curve = Readonly<Record<PlannedStep["controls"], string>>;
 const USUAL = 10;
 
 /** Every step takes as long as it may, so a real shot is often shorter. */
-export function curveOf(steps: readonly PlannedStep[], width: number, height: number): Curve {
+export function curveOf(steps: readonly AimedStep[], width: number, height: number): Curve {
   const total = steps.reduce((sum, { seconds }) => sum + seconds, 0) || 1;
   const highest = Math.max(USUAL, ...steps.map(({ target }) => target));
   const y = (target: number) => round(height - (target / highest) * height);
   const curve = { pressure: "", flow: "" };
   let elapsed = 0;
-  let before: PlannedStep | undefined;
+  let before: AimedStep | undefined;
   for (const step of steps) {
     const from = round((elapsed / total) * width);
     elapsed += step.seconds;

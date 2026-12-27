@@ -101,3 +101,31 @@ test("what Ritual keeps is asked for again after the connection was lost, becaus
   await reach(mock, () => JSON.stringify(again.all?.milks) === '{"chosen":"whole"}');
   again.forget();
 });
+
+test("a cleaning is a run, and not a shot", async () => {
+  await station.profiles.ask();
+  await reach(mock, () => station.profiles.forCleaning !== undefined);
+  const titles = station.profiles.forCleaning!.map(({ title }) => title);
+  expect(titles).toContain("Cleaning/Forward Flush x5");
+  expect(station.profiles.all!.some(({ title }) => titles.includes(title))).toBe(false);
+  const { recipe } = station.machine!;
+  const before = { ...recipe };
+  const { loaded } = station.machine!;
+  const id = station.profiles.forCleaning!.find(({ title }) => title === "Cleaning/Forward Flush x5")!.id;
+  expect(await station.profiles.use(id)).toEqual({ type: "done" });
+  // What's on the scale must not stop it, and what it's like isn't the recipe.
+  expect(decaid.workflow.service.state.current.context.targetYield).toBe(0);
+  await reach(mock, () => station.machine!.profile?.isForDrinking === false);
+  expect(station.machine!.recipe).toEqual(before);
+  expect(await station.machine!.changeRecipe({ temperature: 91 })).toMatchObject({ type: "refused" });
+
+  decaid.machine.service.tapGroupHead("espresso");
+  await over();
+  expect(latest()).toMatchObject({ what: "cleaning", furthestStep: 8 });
+  expect(latest()!.seconds).toBeCloseTo(45, 0);
+  expect(latest()!.secondsAtStep).toBeCloseTo(5, 0);
+  expect(station.shots.latest).toBeUndefined();
+  expect(await station.machine!.load(loaded!)).toEqual({ type: "done" });
+  await reach(mock, () => station.machine!.profile?.isForDrinking === true);
+  expect(decaid.workflow.service.state.current.context.targetYield).toBe(before.targetYield);
+});

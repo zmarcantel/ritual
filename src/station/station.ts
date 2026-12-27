@@ -59,7 +59,7 @@ export interface Station {
   readonly sensors: readonly Sensor[];
   readonly grinder: Grinder;
   readonly shots: Shots;
-  /** Steam, hot water and flushes. */
+  /** Steam, hot water, flushes and cleanings. */
   readonly runs: Runs;
   readonly guard: Guard;
   /** Everything that an espresso can be brewed with. */
@@ -92,15 +92,17 @@ const NONE: readonly never[] = [];
 export function createStation(transport: Transport): Station {
   const [connection, setConnection] = createSignal<Connection>({ type: "connecting" }, { equals: isSame });
   const [known, setKnown] = createStore<{ devices: readonly Device[] }>({ devices: [] });
+  const isForDrinking = () => machine.device?.profile?.isForDrinking !== false;
   const shots = createShots({
+    isForDrinking,
     weight: () => scale.device?.readings?.weight,
     recipe: () => machine.device?.recipe,
   });
-  const runs = createRuns(() => scale.device?.readings?.weight);
+  const runs = createRuns(() => scale.device?.readings?.weight, isForDrinking);
   const [needsScale, setNeedsScale] = createSignal<boolean>();
   const guard = createGuard({
     isOn: () => needsScale() !== false,
-    isForDrinking: () => machine.device?.profile?.isForDrinking !== false,
+    isForDrinking,
     targetYield: () => machine.device?.recipe?.targetYield,
     // Not whether it has said anything yet: one that's connected can be slow at rest, and then a good shot would be stopped.
     hasScale: () => scale.current !== undefined,

@@ -1,6 +1,7 @@
 import { createContext, useContext } from "solid-js";
 import type { Station } from "../station/station.ts";
 import { createKept, readFlat, type Kept, type Parts } from "./kept.ts";
+import { NO_CLEANINGS, readCleanings, type Cleanings } from "./cleanings.ts";
 import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
@@ -19,6 +20,7 @@ export interface Kitchen {
   readonly milks: Kept<Milks>;
   readonly drinks: Kept<Drinks>;
   readonly teas: Kept<Teas>;
+  readonly cleanings: Kept<Cleanings>;
   readonly mugs: Kept<Mugs>;
   readonly preferences: Kept<Preferences>;
 }
@@ -30,6 +32,7 @@ export function createKitchen(station: Station): Kitchen {
     milks: createKept(station, "milks", FIRST_MILKS, readMilks),
     drinks: createKept(station, "drinks", FIRST_DRINKS, readDrinks),
     teas: createKept(station, "teas", NO_TEAS, readTeas),
+    cleanings: createKept(station, "cleanings", NO_CLEANINGS, readCleanings),
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
     preferences: createKept(station, "preferences", { volumeUnit: "oz" }, readPreferences),
   };

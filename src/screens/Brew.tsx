@@ -4,6 +4,7 @@ import { Pill } from "../components/Pill.tsx";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { usePageWidth } from "../shell/page-width.ts";
 import { createCommand } from "../components/command.ts";
+import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { TEMPERATURES, YIELDS } from "../drink/recipe.ts";
 import { useStation } from "../station/context.ts";
@@ -19,6 +20,7 @@ import { doseAtGrind, ratioOf, resultOf } from "./words.ts";
 
 /** Everything is ground. What's left to set is what the machine does. */
 export function Brew() {
+  const cleaning = useCleaning();
   const station = useStation();
   const drink = useDrink();
   const { recipe } = drink;
@@ -33,7 +35,7 @@ export function Brew() {
           <WeighingRing label="In the cup" target={recipe.targetYield} />
         </Show>
         <div class={styles.loaded}>
-          <b>{station.machine?.profile?.title}</b>
+          <b>{cleaning.coffeeProfile}</b>
           <p>{doseAtGrind(recipe.dose, recipe.grind)}</p>
           <Show when={drink.lastShot}>{(shot) => <p>Last shot: {resultOf(shot())}</p>}</Show>
           <Show when={station.safety.isOn === false}>

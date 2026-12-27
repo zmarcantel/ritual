@@ -5,6 +5,7 @@ import { flush } from "solid-js";
 import { afterEach, expect, test } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
+import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PageWidthContext } from "../shell/page-width.ts";
@@ -26,13 +27,15 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
-          <CalibratingContext value={createCalibrating(station, kitchen)}>
-            <DrinkContext value={createDrink(station, kitchen)}>
-              <PageWidthContext value={() => 861}>
-                <Page />
-              </PageWidthContext>
-            </DrinkContext>
-          </CalibratingContext>
+          <CleaningContext value={createCleaning(station, kitchen)}>
+            <CalibratingContext value={createCalibrating(station, kitchen)}>
+              <DrinkContext value={createDrink(station, kitchen)}>
+                <PageWidthContext value={() => 861}>
+                  <Page />
+                </PageWidthContext>
+              </DrinkContext>
+            </CalibratingContext>
+          </CleaningContext>
         </KitchenContext>
       </StationContext>
     );
@@ -139,7 +142,7 @@ const profile = (title: string, folder?: string): SavedProfile => ({
   notes: undefined,
   temperature: 90,
   targetYield: 40,
-  steps: [{ controls: "pressure", target: 9, isGradual: false, seconds: 30 }],
+  steps: [{ controls: "pressure", target: 9, isGradual: false, seconds: 30, canEndEarly: false }],
 });
 function openProfiles(count = 0) {
   const others = Array.from({ length: count }, (_, i) => profile(`Other ${i}`));

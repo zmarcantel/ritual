@@ -3,6 +3,7 @@ import { MainButton } from "../components/NextThing.tsx";
 import { settledNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
+import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
@@ -38,6 +39,7 @@ interface Props {
 }
 
 function About(props: Props) {
+  const cleaning = useCleaning();
   const station = useStation();
   const drink = useDrink();
   const width = usePageWidth();
@@ -65,7 +67,7 @@ function About(props: Props) {
     <>
       <section class={styles.panel} aria-label={DRINKS[drink.kind].name}>
         <h1>
-          {DRINKS[drink.kind].name} <small>{station.machine?.profile?.title}</small>
+          {DRINKS[drink.kind].name} <small>{cleaning.coffeeProfile}</small>
         </h1>
         <div class={styles.stats}>
           <Stat

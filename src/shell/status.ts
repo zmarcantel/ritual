@@ -17,6 +17,8 @@ export function troubleOf(station: Station): Trouble | undefined {
   if (!state) return "noMachine";
   if (state.type === "error") return "machineError";
   if (state.type === "needsWater") return "tankEmpty";
+  // There's nothing to weigh in a cleaning.
+  if (state.type === "espresso" && station.machine?.profile?.isForDrinking === false) return undefined;
   // Nothing can be weighed while the machine sleeps, because Decaid lets go of the scale then.
   if (state.type !== "sleeping" && !station.scale?.readings) return "noScale";
   return undefined;
@@ -49,7 +51,8 @@ const MAKING: Readonly<Record<Operation, string>> = {
 };
 
 /** The first word. It's only "Ready" when the machine can start. */
-export function doing(state: MachineState): string {
+export function doing(state: MachineState, isCleaning = false): string {
+  if (isCleaning && state.type === "espresso") return "Cleaning";
   switch (state.type) {
     case "sleeping":
       return "Asleep";

@@ -1,0 +1,5 @@
+.problem {
+  min-height: 25px;
+  color: var(--fault);
+  text-align: center;
+}

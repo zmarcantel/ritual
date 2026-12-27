@@ -11,10 +11,12 @@ const READY = { type: "ready" } as const;
 
 const RECIPE = { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 };
 let weight: number | undefined;
+let isForDrinking = true;
 let shots: ReturnType<typeof createShots>;
 beforeEach(() => {
   weight = 0;
-  shots = createShots({ weight: () => weight, recipe: () => RECIPE });
+  isForDrinking = true;
+  shots = createShots({ weight: () => weight, recipe: () => RECIPE, isForDrinking: () => isForDrinking });
 });
 function read(state: MachineState, at: number, pressure = 9) {
   shots.onReadings({ state, pressure, flow: 2 } as Readings, at);
@@ -57,6 +59,7 @@ test("the last drops count, for as long as Decaid waits for them, but not in the
   expect(shots.latest).toMatchObject({ phase: "over", weight: 36.2 });
   // Somebody takes the cup away.
   weight = 0;
+  isForDrinking = true;
   read(READY, 40_000);
   shots.onFollowing("idle");
   flush();
@@ -93,4 +96,11 @@ test("without a scale there's still a shot, and when the machine is gone, it's o
   shots.onGone();
   flush();
   expect(shots.latest?.phase).toBe("over");
+});
+
+test("a cleaning isn't a shot", () => {
+  isForDrinking = false;
+  read(POURING, 1_000);
+  read(READY, 2_000);
+  expect(shots.latest).toBeUndefined();
 });

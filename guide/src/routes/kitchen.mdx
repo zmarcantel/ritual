@@ -8,15 +8,16 @@ What Ritual itself has to remember, because Decaid has no place for it. Decaid k
 
 `src/kitchen/` has what there is and the rules that go with it, and no screens. It's made once in `App.tsx`, and screens get it with `useKitchen()`.
 
-| In `useKitchen()` | What it is                                                                      |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `steam`           | Time, flow and temperature for steam that's for no drink in particular          |
-| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk    |
-| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen |
-| `drinks`          | The chosen drink, and how much milk or water goes in each                       |
-| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen         |
-| `mugs`            | Somebody's own mugs, and which one is chosen                                    |
-| `preferences`     | Ounces or milliliters                                                           |
+| In `useKitchen()` | What it is                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `steam`           | Time, flow and temperature for steam that's for no drink in particular                |
+| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk          |
+| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen       |
+| `drinks`          | The chosen drink, and how much milk or water goes in each                             |
+| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen               |
+| `mugs`            | Somebody's own mugs, and which one is chosen                                          |
+| `cleanings`       | When each cleaning was last done, how long a run takes here, and one that's under way |
+| `preferences`     | Ounces or milliliters                                                                 |
 
 Each is a `Kept`:
 

@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import type { CommandResult } from "../src/station/command.ts";
 import type { DeviceId, ScaleId } from "../src/station/devices.ts";
 import type { Operation } from "../src/station/machine-state.ts";
-import type { RecipeChange, SettingsChange, Starting } from "../src/station/machine.ts";
+import type { LoadedProfile, RecipeChange, SettingsChange, Starting } from "../src/station/machine.ts";
 import type { ProfileId } from "../src/station/profiles.ts";
 import type { Connection, Station } from "../src/station/station.ts";
 
@@ -11,7 +11,7 @@ type AnyFunction = (...args: never[]) => unknown;
 /** Has a `type` that says which of several variants it is, like an enum in Rust. */
 type Variant = { readonly type: string };
 /** Has no parts of its own to change. An id is text too. */
-type Whole = string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown>;
+type Whole = string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown> | LoadedProfile;
 
 /** What there is to know in `T`, so without its commands. */
 type Data<T> = T extends Whole
@@ -56,6 +56,7 @@ const DEFAULTS = {
     },
     profile: { title: "A profile", isForDrinking: true, steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
     recipe: { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 },
+    loaded: undefined,
     settings: {
       steam: { temperature: 150, flow: 0.8, seconds: 50 },
       hotWater: { temperature: 75, flow: 10, volume: 50, seconds: 30 },
@@ -70,7 +71,7 @@ const DEFAULTS = {
   store: { all: {} },
   guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
   safety: { isOn: true },
-  profiles: { all: undefined },
+  profiles: { all: undefined, forCleaning: undefined },
   grinder: {
     connected: undefined,
     records: [],
@@ -92,6 +93,7 @@ function createCommands() {
     keep: command<[name: string, value: object]>(),
     askProfiles: vi.fn<() => Promise<void>>(async () => {}),
     useProfile: command<[id: ProfileId]>(),
+    load: command<[before: LoadedProfile]>(),
     switchToTracking: command(),
     turnSafety: command<[isOn: boolean]>(),
     reconnect: vi.fn<Station["reconnect"]>(async () => ({ type: "done" })),
@@ -159,6 +161,10 @@ export function createFakeStation(change: Change = {}): FakeStation {
     get settings() {
       return data.now.machine?.settings;
     },
+    get loaded() {
+      return data.now.machine?.loaded;
+    },
+    load: commands.load,
     changeRecipe,
     changeSettings,
     stop,
@@ -206,6 +212,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
     profiles: {
       get all() {
         return profiles().all;
+      },
+      get forCleaning() {
+        return profiles().forCleaning;
       },
       ask: askProfiles,
       use: useProfile,

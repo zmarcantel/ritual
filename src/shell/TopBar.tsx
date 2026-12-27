@@ -138,7 +138,7 @@ function Readings(props: { readonly time: string }) {
       <Show when={state()}>
         {(now) => (
           <span class={styles.doing} data-heating={has("heating")}>
-            {doing(now())}
+            {doing(now(), station.machine?.profile?.isForDrinking === false)}
           </span>
         )}
       </Show>

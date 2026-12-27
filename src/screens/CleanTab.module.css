@@ -1,11 +1,25 @@
-.title {
-  font-size: var(--text-heading);
-  font-weight: 600;
+.words {
+  max-width: 560px;
+  margin-inline: auto;
   text-align: center;
 }
 
-.problem {
-  min-height: 25px;
-  color: var(--fault);
-  text-align: center;
+/* People do this every few weeks and forget how, so the words are the point. It's the largest text in Ritual. */
+.what {
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.about {
+  margin-top: 14px;
+  color: var(--dim);
+}
+
+.clean {
+  font-size: 42px;
+  font-weight: 600;
+}
+
+.steps {
+  padding-top: 14px;
 }

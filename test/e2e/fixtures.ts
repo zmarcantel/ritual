@@ -13,6 +13,8 @@ interface Options extends MachineOptions {
   readonly gatewayMode?: GatewayMode;
   /** Whether nobody has been through first-time setup yet. */
   readonly isNew?: boolean;
+  /** Whether there's one from the start. */
+  readonly hasScale?: boolean;
 }
 
 /** Ritual on a tablet, with a mock Decaid of its own. Time only passes in `reach`. */
@@ -28,8 +30,12 @@ export class Tablet {
   }
 
   /** Opens Ritual, with a machine and a scale that do what the scenario says. */
-  async open(scenario: ScenarioName, { gatewayMode = "tracking", isNew = false, ...options }: Options = {}) {
+  async open(
+    scenario: ScenarioName,
+    { gatewayMode = "tracking", isNew = false, hasScale = true, ...options }: Options = {},
+  ) {
     const decaid = play(this.#mock, scenario, options);
+    decaid.scale.service.state.connected = hasScale;
     // As first-time setup leaves it.
     Object.assign(decaid.settings.service.state, { gatewayMode, blockOnNoScale: !isNew });
     await this.show({ isNew });

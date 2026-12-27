@@ -3,6 +3,7 @@ import { flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
+import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
@@ -29,9 +30,11 @@ function show(...change: Parameters<typeof createFakeStation>) {
         <StationContext value={station}>
           <DrinkContext value={(drink = createDrink(station, kitchen))}>
             <TeaContext value={{ hotWater, steeping }}>
-              <CalibratingContext value={createCalibrating(station, kitchen)}>
-                <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
-              </CalibratingContext>
+              <CleaningContext value={createCleaning(station, kitchen)}>
+                <CalibratingContext value={createCalibrating(station, kitchen)}>
+                  <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+                </CalibratingContext>
+              </CleaningContext>
             </TeaContext>
           </DrinkContext>
         </StationContext>

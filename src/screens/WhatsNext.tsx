@@ -1,8 +1,10 @@
-import { Match, Show, Switch } from "solid-js";
+import { Match, Show, Switch, useContext } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { InTheWay, MainButton, TapPrompt } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
+import { useCleaning } from "../drink/cleaning.ts";
+import { OpenTabContext } from "../shell/open-tab.ts";
 import { inTheWayOf, type Obstacle } from "../drink/in-the-way.ts";
 import type { CommandResult } from "../station/command.ts";
 import { useStation } from "../station/context.ts";
@@ -11,8 +13,11 @@ import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 
 /** What to do to start: what's in the way, or where to tap, or a button on a machine that can be started from here. */
-export function WhatsNext(props: { readonly what: Operation }) {
+export function WhatsNext(props: { readonly what: Operation | "cleaning" }) {
   const station = useStation();
+  const cleaning = useCleaning();
+  /** What it's called on the group head. */
+  const operation = () => (props.what === "cleaning" ? "espresso" : props.what);
   const state = () => station.machine?.readings?.state;
   /** Then there's a Stop button instead. */
   const isRunning = () => {
@@ -25,9 +30,11 @@ export function WhatsNext(props: { readonly what: Operation }) {
   };
   return (
     <Show when={!isRunning()}>
-      <Switch fallback={<TapPrompt what={props.what} />}>
-        <Match when={inTheWayOf(props.what, station)}>{(obstacle) => <Blocked obstacle={obstacle()} />}</Match>
-        <Match when={fromScreen()}>{(starting) => <Start command={() => starting().start(props.what)} />}</Match>
+      <Switch fallback={<TapPrompt what={operation()} />}>
+        <Match when={inTheWayOf(props.what, station, cleaning.hasDetergent)}>
+          {(obstacle) => <Blocked obstacle={obstacle()} />}
+        </Match>
+        <Match when={fromScreen()}>{(starting) => <Start command={() => starting().start(operation())} />}</Match>
       </Switch>
     </Show>
   );
@@ -49,10 +56,29 @@ function Blocked(props: { readonly obstacle: Obstacle }) {
       <Match when={props.obstacle.type === "asleep"}>
         <Wake />
       </Match>
+      <Match when={props.obstacle.type === "detergent"}>
+        <RinseFirst />
+      </Match>
       <Match when={props.obstacle.type === "noScale" ? lostScale() : undefined}>
         {(scale) => <ReconnectScale scale={scale()} />}
       </Match>
     </Switch>
+  );
+}
+
+/** After a cleaning that was stopped, there's no coffee until it's rinsed. */
+export function RinseFirst() {
+  const openTab = useContext(OpenTabContext);
+  return (
+    <InTheWay
+      action={
+        <Pill isUrgent onPress={() => openTab("clean")}>
+          Rinse
+        </Pill>
+      }
+    >
+      Detergent inside: rinse first
+    </InTheWay>
   );
 }
 
@@ -89,6 +115,8 @@ function describe(obstacle: Obstacle): string {
       return "The machine is busy";
     case "noScale":
       return "Scale unavailable";
+    case "detergent":
+      return "Detergent inside: rinse first";
     case "settling":
       return "The last shot is still settling";
     case "heating":

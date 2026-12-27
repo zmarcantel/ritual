@@ -6,15 +6,16 @@ import { Figure } from "../components/Figure.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber } from "../components/quantity.ts";
 import { Stepper } from "../components/Stepper.tsx";
+import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, GRINDS } from "../drink/recipe.ts";
 import { chocolateFor, CHOCOLATE_AMOUNTS, DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { useStation } from "../station/context.ts";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
+import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import styles from "./Setup.module.css";
 import { WeighingRing } from "./WeighingRing.tsx";
@@ -30,7 +31,7 @@ export function Setup() {
 }
 
 function CoffeeSetup() {
-  const station = useStation();
+  const cleaning = useCleaning();
   const drink = useDrink();
   const { recipe } = drink;
   const [isChoosing, setIsChoosing] = createSignal(false);
@@ -51,7 +52,11 @@ function CoffeeSetup() {
             }
           />
         }
-        next={<MainButton onPress={() => drink.open("brew")}>Next: Brew</MainButton>}
+        next={
+          <Show when={!cleaning.hasDetergent} fallback={<RinseFirst />}>
+            <MainButton onPress={() => drink.open("brew")}>Next: Brew</MainButton>
+          </Show>
+        }
       >
         <div class={styles.columns}>
           <div class={styles.column}>
@@ -68,10 +73,10 @@ function CoffeeSetup() {
           <div class={styles.choices}>
             <ChoiceButton
               label="Profile"
-              name={station.machine?.profile?.title ?? "Unavailable"}
+              name={cleaning.coffeeProfile ?? "Unavailable"}
               detail="Profile"
               icon="brew"
-              isLocked={!station.machine?.profile}
+              isLocked={!cleaning.coffeeProfile}
               onPress={() => setIsChoosing(true)}
             />
             <Show when={DRINKS[drink.kind].adds === "milk"}>
@@ -129,7 +134,7 @@ function ChocolateSetup() {
 
 /** Setup after the shot: what it was made with, as plain numbers. */
 export function SetupLookBack() {
-  const station = useStation();
+  const cleaning = useCleaning();
   const drink = useDrink();
   const used = () => drink.shot?.recipe;
   return (
@@ -146,7 +151,7 @@ export function SetupLookBack() {
         <div class={styles.choices}>
           <ChoiceButton
             label="Profile"
-            name={station.machine?.profile?.title ?? "Unavailable"}
+            name={cleaning.coffeeProfile ?? "Unavailable"}
             detail="Profile"
             icon="brew"
             isLocked

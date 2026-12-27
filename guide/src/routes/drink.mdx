@@ -118,6 +118,23 @@ for each, so what's in the mug is added up here. From 90% it's full, because no 
 
 The timers go by the time of day and not by counting, because a tablet that sleeps doesn't count. They aren't kept, so closing Ritual ends them.
 
+## Cleaning
+
+`createCleaning` in `cleaning.ts` goes from detergent to a last run with only water. The profiles are Decaid's own, and `station.profiles.forCleaning` has
+them. Ritual knows the three that come with Decaid by their titles, for a shorter name and an order; any other is there under its own name.
+
+**When the machine gets the cleaning profile matters**, because the button on the group head is the same as for coffee:
+
+- Before there's detergent inside, only while the page that says to tap Espresso is on screen. If you go and look at another tab, the recipe is loaded again.
+- From the first water with detergent on, always, until it's rinsed. Whoever taps Espresso then rinses, whatever is on screen.
+
+The recipe from before is kept in Decaid, like how far the cleaning is. So both survive if Ritual is closed halfway.
+
+**The machine doesn't say whether a run was stopped.** `gotToTheEnd` works it out: a run is whole if it got to its last step, and that step took its time or may
+end early. A run that was stopped never counts as rinsed.
+
+A profile only says how long it takes at most, and Forward Flush is often much faster. So it's "at most 75s" until one run was whole, and after that how long it took here.
+
 ## What's in the way
 
 `inTheWayOf("espresso", station)` says why it can't start yet, or `undefined`. Only the first reason is shown, so **their order matters**: first what
