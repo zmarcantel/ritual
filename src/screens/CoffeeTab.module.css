@@ -121,7 +121,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 82px minmax(0, 1fr);
+  grid-template-columns: 82px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   min-height: 76px;
@@ -130,12 +130,12 @@
   border-top: 1px solid var(--line);
 }
 
-.row > :last-child {
-  justify-self: start;
+.row > .bags {
+  grid-column: span 2;
 }
 
-.row > .bags {
-  justify-self: stretch;
+.row > button {
+  justify-self: start;
 }
 
 .label {

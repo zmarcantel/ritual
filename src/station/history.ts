@@ -1,0 +1,226 @@
+import { createSignal } from "solid-js";
+import type { Transport } from "../decaid/transport.ts";
+import type { Coffee, CoffeeId } from "./coffees.ts";
+import { toRecipe, type Recipe, type Workflow } from "./machine-messages.ts";
+import { numberOf } from "./number-of.ts";
+import { textOf } from "./text-of.ts";
+
+declare const isShotId: unique symbol;
+/** What Decaid saves a shot as. */
+export type ShotId = string & { readonly [isShotId]: true };
+
+export type StarCount = 1 | 2 | 3 | 4 | 5;
+export const TASTES = ["sour", "bitter", "thin", "strong"] as const;
+export type Taste = (typeof TASTES)[number];
+
+/** What somebody said about a shot. */
+export interface Rating {
+  readonly stars: StarCount | undefined;
+  readonly tastes: readonly Taste[];
+  readonly notes: string;
+}
+export const NOT_RATED: Rating = { stars: undefined, tastes: [], notes: "" };
+
+/** A shot from before, as Decaid keeps it. */
+export interface SavedShot {
+  readonly id: ShotId;
+  /** In ms. */
+  readonly madeAt: number;
+  readonly recipe: Recipe;
+  /** What was in the cup. */
+  readonly weight: number | undefined;
+  /** Decaid only has it with all the measurements, so it's Ritual's own. Shots from another skin don't have it. */
+  readonly seconds: number | undefined;
+  readonly rating: Rating;
+}
+
+/** What Ritual adds to a shot. What isn't in it stays as it is. */
+export interface ShotNote extends Partial<Rating> {
+  readonly seconds?: number;
+}
+
+export interface History {
+  /** The last shots of each coffee that was asked about, the latest first. */
+  readonly of: Readonly<Record<CoffeeId, readonly SavedShot[]>>;
+  /** What was said since Ritual was opened, also about shots that aren't in `of`. */
+  readonly ratings: Readonly<Record<ShotId, Rating>>;
+  /** Decaid doesn't announce new shots to skins. */
+  ask(coffee: Pick<Coffee, "id" | "name" | "roaster">): Promise<void>;
+  /** It counts here at once, and is kept a moment later. It's over when Decaid has it. */
+  note(id: ShotId, note: ShotNote): Promise<void>;
+}
+
+/** Notes come letter by letter, and Decaid writes the whole shot again for each change. */
+export const KEEP_NOTE_AFTER_MS = 500;
+export const TRY_NOTE_AGAIN_MS = 3_000;
+/** Decaid says no while it's still saving the shot. After this many times, it isn't there. */
+const MOST_REFUSALS = 5;
+/** More than anybody looks at, because some may have been stopped early. */
+const HOW_MANY = 20;
+
+type Raw = Partial<Record<string, unknown>>;
+
+export function createHistory(transport: Transport): History & { forget(): void } {
+  const [saved, setSaved] = createSignal<Readonly<Record<CoffeeId, readonly SavedShot[]>>>({});
+  const [ratings, setRatings] = createSignal<Readonly<Record<ShotId, Rating>>>({});
+  const questions = new Map<CoffeeId, number>();
+  const writers = new Map<ShotId, ReturnType<typeof createWriter>>();
+  /** The same as `saved`, but up to date at once. */
+  let known: Readonly<Record<CoffeeId, readonly SavedShot[]>> = {};
+  let said: Readonly<Record<ShotId, Rating>> = {};
+
+  const ratingOf = (id: ShotId) =>
+    said[id] ??
+    Object.values(known)
+      .flat()
+      .find((shot) => shot.id === id)?.rating;
+
+  return {
+    get of() {
+      const now = ratings();
+      const withRatings = (shots: readonly SavedShot[]) =>
+        shots.map((shot) => (now[shot.id] ? { ...shot, rating: now[shot.id]! } : shot));
+      return Object.fromEntries(Object.entries(saved()).map(([id, shots]) => [id, withRatings(shots)]));
+    },
+    get ratings() {
+      return ratings();
+    },
+    async ask(coffee) {
+      const question = (questions.get(coffee.id) ?? 0) + 1;
+      questions.set(coffee.id, question);
+      const shots = await askShots(transport, coffee);
+      if (!shots || questions.get(coffee.id) !== question) return;
+      known = { ...known, [coffee.id]: shots };
+      setSaved(known);
+    },
+    note(id, note) {
+      const { seconds: _, ...rating } = note;
+      if (Object.keys(rating).length > 0) {
+        said = { ...said, [id]: { ...NOT_RATED, ...ratingOf(id), ...rating } };
+        setRatings(said);
+      }
+      const writer = writers.get(id) ?? createWriter(transport, id);
+      writers.set(id, writer);
+      return writer.write(note);
+    },
+    forget() {
+      // An answer that's on its way may be from before.
+      for (const [id, question] of questions) questions.set(id, question + 1);
+    },
+  };
+}
+
+/** Sends what's noted about one shot, in order, until Decaid has it. */
+function createWriter(transport: Transport, id: ShotId) {
+  let unsent: ShotNote = {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let refusals = 0;
+  let isSending = false;
+  let waiting: (() => void)[] = [];
+
+  async function send(): Promise<void> {
+    if (isSending) return;
+    isSending = true;
+    const note = unsent;
+    unsent = {};
+    const answer = await transport.request("PUT /api/v1/shots/{id}", { params: { id }, body: toBody(note) });
+    isSending = false;
+    if (answer.type !== "ok") {
+      // What was said since then counts, and not this.
+      unsent = { ...note, ...unsent };
+      if (answer.type === "refused" && ++refusals >= MOST_REFUSALS) {
+        console.error("Decaid doesn't keep what's noted about a shot:", answer.reason);
+        return finish();
+      }
+      timer = setTimeout(() => void send(), TRY_NOTE_AGAIN_MS);
+      return;
+    }
+    refusals = 0;
+    if (Object.keys(unsent).length > 0) return void send();
+    finish();
+  }
+  function finish(): void {
+    const all = waiting;
+    waiting = [];
+    for (const resolve of all) resolve();
+  }
+  return {
+    write(note: ShotNote): Promise<void> {
+      unsent = { ...unsent, ...note };
+      clearTimeout(timer);
+      timer = setTimeout(() => void send(), KEEP_NOTE_AFTER_MS);
+      return new Promise((resolve) => waiting.push(resolve));
+    },
+  };
+}
+
+function toBody({ stars, tastes, notes, seconds }: ShotNote) {
+  const ritual = { version: 1, ...(tastes ? { tastes } : {}), ...(seconds === undefined ? {} : { seconds }) };
+  return {
+    annotations: {
+      // Decaid counts to 10.
+      ...(stars === undefined ? {} : { enjoyment: stars * 2 }),
+      ...(notes === undefined ? {} : { espressoNotes: notes }),
+      // Decaid merges it with what other skins have there.
+      extras: { ritual },
+    },
+  };
+}
+
+/** Decaid finds a coffee's shots by their bag, and those without one only by the name that it had. */
+async function askShots(
+  transport: Transport,
+  { id, name, roaster }: Pick<Coffee, "id" | "name" | "roaster">,
+): Promise<readonly SavedShot[] | undefined> {
+  const names = { coffeeName: name, ...(roaster ? { coffeeRoaster: roaster } : {}) };
+  const answers = await Promise.all(
+    [{ beanId: id }, names].map((which) =>
+      transport.request("GET /api/v1/shots", { query: { ...which, limit: HOW_MANY } }),
+    ),
+  );
+  const found = new Map<string, SavedShot>();
+  for (const answer of answers) {
+    const body: unknown = answer.type === "ok" ? answer.body : undefined;
+    if (!isRaw(body) || !Array.isArray(body.items)) return undefined;
+    for (const raw of body.items.filter(isRaw)) {
+      const shot = toSaved(raw);
+      const coffee = coffeeIn(raw);
+      // A new coffee can have the name of an old one.
+      if (shot && (coffee === undefined || coffee === id)) found.set(shot.id, shot);
+    }
+  }
+  return [...found.values()].sort((a, b) => b.madeAt - a.madeAt).slice(0, HOW_MANY);
+}
+
+const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);
+const partOf = (value: unknown, name: string): Raw => {
+  const part = isRaw(value) ? value[name] : undefined;
+  return isRaw(part) ? part : {};
+};
+const coffeeIn = ({ workflow }: Raw) =>
+  textOf(partOf(partOf(partOf(workflow, "context"), "extras"), "ritual").coffeeId);
+
+function toSaved({ id, timestamp, workflow, annotations }: Raw): SavedShot | undefined {
+  const madeAt = typeof timestamp === "string" ? new Date(timestamp).getTime() : NaN;
+  if (typeof id !== "string" || Number.isNaN(madeAt)) return undefined;
+  const notes = isRaw(annotations) ? annotations : {};
+  const { seconds, tastes } = partOf(partOf(annotations, "extras"), "ritual");
+  return {
+    id: id as ShotId,
+    madeAt,
+    recipe: toRecipe((isRaw(workflow) ? workflow : {}) as Workflow),
+    weight: numberOf(notes.actualYield),
+    seconds: numberOf(seconds),
+    rating: {
+      stars: toStars(notes.enjoyment),
+      tastes: TASTES.filter((taste) => Array.isArray(tastes) && tastes.includes(taste)),
+      notes: textOf(notes.espressoNotes) ?? "",
+    },
+  };
+}
+
+function toStars(enjoyment: unknown): StarCount | undefined {
+  const of10 = numberOf(enjoyment);
+  // Others leave a 0 for what nobody rated.
+  return of10 ? (Math.min(5, Math.max(1, Math.round(of10 / 2))) as StarCount) : undefined;
+}

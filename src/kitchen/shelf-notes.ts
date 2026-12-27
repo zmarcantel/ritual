@@ -28,6 +28,8 @@ export interface ShelfNotes {
   readonly countsBags: boolean;
   /** A bag that no shot was made from yet. */
   readonly freshBag: BagId | undefined;
+  /** What the last shot was ground at, so where the grinder was left. */
+  readonly grinderAt: string | undefined;
 }
 export const EMPTY_SHELF: ShelfNotes = {
   chosen: undefined,
@@ -37,6 +39,7 @@ export const EMPTY_SHELF: ShelfNotes = {
   bagInUse: {},
   countsBags: true,
   freshBag: undefined,
+  grinderAt: undefined,
 };
 
 export function readShelfNotes(kept: Parts): ShelfNotes {
@@ -56,6 +59,7 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
     bagInUse: Object.fromEntries(inUse) as ShelfNotes["bagInUse"],
     countsBags: kept.countsBags !== false,
     freshBag: id<BagId>(kept.freshBag),
+    grinderAt: id<string>(kept.grinderAt),
   };
 }
 

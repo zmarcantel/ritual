@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
+import type { ShotId } from "./history.ts";
 import { numberOf } from "./number-of.ts";
 import { createQuestion } from "./question.ts";
 import { textOf } from "./text-of.ts";
@@ -56,7 +57,7 @@ export interface Coffees {
   addBag(coffee: CoffeeId, bag: BagChange): Promise<Added<BagId>>;
   changeBag(id: BagId, change: BagChange): Promise<CommandResult>;
   /** Takes what a shot used out of a bag, but only once for each shot: every tablet that's open wants to. */
-  takeFrom(id: BagId, grams: number, shotId: string): Promise<CommandResult>;
+  takeFrom(id: BagId, grams: number, shotId: ShotId): Promise<CommandResult>;
 }
 
 type Raw = Partial<Record<string, unknown>>;

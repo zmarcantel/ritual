@@ -12,6 +12,8 @@ interface Props {
   readonly label: string;
   /** In grams. */
   readonly target: number;
+  /** When something above it needs room. */
+  readonly isSmall?: boolean;
 }
 
 /** What's on the scale now, on its way to a target, and Zero. */
@@ -21,15 +23,15 @@ export function WeighingRing(props: Props) {
   const weight = () => station.scale?.readings?.weight;
   const zero = createCommand(async () => (await station.scale?.tare()) ?? { type: "unreachable" });
   return (
-    <div class={styles.weighing}>
+    <div class={styles.weighing} data-small={props.isSmall}>
       <div class={styles.label}>{props.label}</div>
       <Ring
-        size={190}
+        size={props.isSmall ? 144 : 190}
         part={Math.max(0, (weight() ?? 0) / props.target)}
         below={weight() === undefined ? undefined : `of ${written({ value: props.target, unit: "g" })}`}
       >
         <Show when={weight() !== undefined} fallback={<span class={styles.unavailable}>Unavailable</span>}>
-          <Figure number={liveNumber(weight() ?? 0)} unit="g" size={52} />
+          <Figure number={liveNumber(weight() ?? 0)} unit="g" size={props.isSmall ? 38 : 52} />
         </Show>
       </Ring>
       <button type="button" class={styles.zero} disabled={weight() === undefined || zero.isBusy()} onClick={zero.run}>

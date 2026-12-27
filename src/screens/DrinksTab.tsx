@@ -1,5 +1,7 @@
-import { Match, Switch } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 import { useDrink } from "../drink/drink.ts";
+import { useTasting } from "../drink/tasting.ts";
+import { RateLast } from "./Rating.tsx";
 import { Brew, BrewLookBack } from "./Brew.tsx";
 import { Pouring } from "./Pouring.tsx";
 import { Setup, SetupLookBack } from "./Setup.tsx";
@@ -12,6 +14,7 @@ import { DrinkSteps } from "./DrinkSteps.tsx";
 /** Leads through a whole drink. */
 export function DrinksTab() {
   const drink = useDrink();
+  const tasting = useTasting();
   return (
     <Switch>
       <Match when={drink.looksAt === "setup"}>
@@ -27,7 +30,14 @@ export function DrinksTab() {
         <Brew />
       </Match>
       <Match when={drink.stage === "pouring" || drink.stage === "settling"}>
-        <Pouring top={<DrinkSteps />} chartHeight={250} />
+        <Pouring
+          top={
+            <Show when={tasting.unrated} fallback={<DrinkSteps />}>
+              <RateLast canWait={false} />
+            </Show>
+          }
+          chartHeight={250}
+        />
       </Match>
       <Match when={drink.stage === "stoppedEarly"}>
         <StoppedEarly top={<DrinkSteps />} />

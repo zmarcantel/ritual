@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
+import type { ShotId } from "./history.ts";
 import type { Readings, Recipe } from "./machine-messages.ts";
 
 /** One moment of a shot. */
@@ -17,7 +18,7 @@ export interface Shot {
   /** Counted since Ritual was opened, to tell one from another. */
   readonly number: number;
   /** What Decaid saves it as. `undefined` if it isn't following this shot. */
-  readonly id: string | undefined;
+  readonly id: ShotId | undefined;
   /** After the water stops, the last drops still fall. That's `settling`, for as long as Decaid waits for them. */
   readonly phase: "pouring" | "settling" | "over";
   /** How long the water ran. */
@@ -56,7 +57,7 @@ export function createShots(around: Around) {
   let shot: Shot | undefined;
   let startedAt = 0;
   let isFollowed = false;
-  let followedId: string | undefined;
+  let followedId: ShotId | undefined;
 
   function show(next: Shot): void {
     shot = next;
@@ -109,7 +110,7 @@ export function createShots(around: Around) {
         show({ ...shot, weight: weight ?? shot.weight });
       }
     },
-    onFollowing(state: ShotStateEventState, shotId?: string): void {
+    onFollowing(state: ShotStateEventState, shotId?: ShotId): void {
       isFollowed = state !== "idle" && state !== "finished";
       followedId = isFollowed ? shotId : undefined;
       // It can say so a moment after the first water.

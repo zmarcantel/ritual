@@ -202,6 +202,10 @@ const { coffees } = simulate(mock);
 coffees.service.add({ roaster: "Harbor", name: "Kieni" }, { weight: 250, weightRemaining: 231 });
 ```
 
+### Saved shots
+
+The mock saves each shot when it's finished, as Decaid does, but without the measurements. `history.service.add({ id, timestamp, workflow, annotations })` adds one from before.
+
 ## Devices that come and go
 
 Decaid keeps listing a machine or a scale that's gone, and so does the mock. Whether a search finds it is up to the test:

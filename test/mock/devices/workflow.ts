@@ -93,7 +93,7 @@ export class MockWorkflow implements Service<R, C> {
 }
 
 /** Objects are merged, and anything else is replaced, lists too. */
-function merge(old: unknown, patch: unknown): unknown {
+export function merge(old: unknown, patch: unknown): unknown {
   if (patch === undefined) return old;
   if (!isObject(old) || !isObject(patch)) return patch;
   const keys = new Set([...Object.keys(old), ...Object.keys(patch)]);

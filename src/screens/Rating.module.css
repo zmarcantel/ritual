@@ -1,0 +1,63 @@
+.rating {
+  display: grid;
+  grid-auto-rows: min-content;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 24px 12px;
+  border-radius: var(--round-panel);
+  background: var(--raise);
+}
+
+.rating h2 {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.rating input {
+  height: 44px;
+  background: var(--page);
+}
+
+.tastes {
+  display: flex;
+  gap: 8px;
+}
+
+.tastes button {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: var(--round-full);
+  background: var(--page);
+  box-shadow: inset 0 0 0 1.5px var(--track);
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.tastes button[aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--page);
+}
+
+/* It's there from the start, so that nothing moves when it says something. */
+.after {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  color: var(--dim);
+  font-size: var(--text-small);
+}
+
+.changes {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.which {
+  padding-left: 6px;
+  color: var(--dim);
+  font-size: var(--text-small);
+}

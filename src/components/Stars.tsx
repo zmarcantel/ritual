@@ -1,8 +1,8 @@
 import { For } from "solid-js";
+import type { StarCount } from "../station/history.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./Stars.module.css";
 
-export type StarCount = 1 | 2 | 3 | 4 | 5;
 const ALL: readonly StarCount[] = [1, 2, 3, 4, 5];
 
 interface Props {

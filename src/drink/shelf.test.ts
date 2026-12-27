@@ -4,6 +4,7 @@ import { createFakeStation, type FakeStation } from "../../test/fake-station.ts"
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { Bag, BagId, Coffee, CoffeeId } from "../station/coffees.ts";
 import type { LoadedProfile } from "../station/machine.ts";
+import type { ShotId } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
 import { SEND_AFTER_MS } from "./draft.ts";
 import { createDrink, type Drink } from "./drink.ts";
@@ -56,7 +57,7 @@ async function act(what: () => unknown) {
 }
 const shot = (phase: Shot["phase"], number = 1): Shot => ({
   number,
-  id: `shot-${number}`,
+  id: `shot-${number}` as ShotId,
   phase,
   seconds: 28,
   weight: 36,
@@ -166,7 +167,7 @@ test("a recipe only changes when somebody says so, and a break brings back the u
     station.change({ machine: { recipe: { dose: 18, targetYield: 40, grind: "2.3", temperature: 93 } } }),
   );
   expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.4");
-  await act(() => shelf.saveRecipe());
+  await act(() => shelf.saveRecipe(shelf.current));
   expect(shelf.recipeOf(HUILA.id)).toMatchObject({ grind: "2.3", targetYield: 40 });
   await act(() => shelf.choose(KIENI.id));
   await act(() => shelf.backToUsual());
@@ -177,7 +178,7 @@ test("a coffee that's removed goes out of the next shots, and out of a cleaning'
   await act(() => shelf.choose(HUILA.id));
   await act(() => shelf.remove(HUILA));
   expect(station.commands.useCoffee).toHaveBeenLastCalledWith(undefined);
-  await act(() => shelf.saveRecipe());
+  await act(() => shelf.saveRecipe(shelf.current));
 
   const recipe = { dose: 17, targetYield: 43, grind: "2.2", temperature: 94, profile: LOADED.profile };
   await act(() => kitchen.shelf.change((now) => ({ ...now, recipes: { [KIENI.id]: recipe } })));

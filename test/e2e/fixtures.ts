@@ -171,8 +171,8 @@ export const attach = async (page: Page, info: TestInfo, name: string) => {
 export const cutOff = (page: Page) =>
   page.evaluate(() => {
     const content = document.querySelector("main > div")!;
-    const isTooTall = content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1;
-    return isTooTall
-      ? [`${content.scrollWidth}x${content.scrollHeight} in ${content.clientWidth}x${content.clientHeight}`]
-      : [];
+    // What's in the middle of a page can also run into what's above and below it, without making the page any taller.
+    return [content, ...content.querySelectorAll("[data-middle]")]
+      .filter((part) => part.scrollHeight > part.clientHeight + 1 || part.scrollWidth > part.clientWidth + 1)
+      .map((part) => `${part.scrollWidth}x${part.scrollHeight} in ${part.clientWidth}x${part.clientHeight}`);
   });

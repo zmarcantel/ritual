@@ -64,6 +64,8 @@ export class MockShots implements Service<never, C> {
     shot: Shot | undefined;
   } = { gatewayMode: "disabled", blockOnNoScale: false, shot: undefined };
   readonly routes = {};
+  /** Decaid saves it then, unless it was given up before the first water. */
+  onFinished: (id: string, weight: Grams | undefined) => void = () => {};
   readonly #clock: VirtualClock;
   readonly #machine: MockMachine;
   readonly #scale: MockScale;
@@ -237,6 +239,7 @@ export class MockShots implements Service<never, C> {
 
   #moveTo(shot: Shot, state: Shot["state"]): void {
     shot.state = state;
+    if (state === "finished") this.onFinished(shot.id, this.#usesScale(shot) ? this.#scale.weight : undefined);
     this.#report("state");
   }
 

@@ -9,6 +9,7 @@ import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
+import { useTasting } from "../drink/tasting.ts";
 import { DOSES, GRINDS } from "../drink/recipe.ts";
 import { chocolateFor, CHOCOLATE_AMOUNTS, DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
@@ -18,10 +19,12 @@ import { Frame } from "./Frame.tsx";
 import { CoffeeButton } from "./CoffeeSheet.tsx";
 import { NewBag } from "./CoffeeForms.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
+import { RateLast } from "./Rating.tsx";
 import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import styles from "./Setup.module.css";
 import { WeighingRing } from "./WeighingRing.tsx";
+import { tastesInWords, whatMayHelp } from "./words.ts";
 
 /** The whole order on one screen, and weighing and grinding, which people do as one. */
 export function Setup() {
@@ -38,6 +41,7 @@ function CoffeeSetup() {
   const drink = useDrink();
   const { recipe } = drink;
   const shelf = useShelf();
+  const tasting = useTasting();
   const [isChoosing, setIsChoosing] = createSignal(false);
   const [hasNewBag, setHasNewBag] = createSignal(false);
   /** One thing at a time, and what matters most comes first. */
@@ -45,7 +49,15 @@ function CoffeeSetup() {
     if (drink.hasOldPuck) return "Knock out the old puck.";
     if (drink.spareShot) return "You just pulled an Espresso.";
     if (isLow()) return `Only ${settledNumber(shelf.tooLittle ?? 0)}g left in this bag.`;
-    return shelf.isBagFresh ? "New bag: the grind may need a change." : undefined;
+    if (shelf.isBagFresh) return "New bag: the grind may need a change.";
+    const { grinderWasAt } = shelf;
+    return grinderWasAt && `Set the grinder to ${recipe.grind}. It was at ${grinderWasAt}.`;
+  };
+  const lastTaste = () => {
+    const { lastTastes } = tasting;
+    return lastTastes.length === 0
+      ? undefined
+      : `Last one was ${tastesInWords(lastTastes)}. ${whatMayHelp(lastTastes)}`;
   };
   const isLow = () => !drink.hasOldPuck && !drink.spareShot && shelf.tooLittle !== undefined;
   /** Another open bag with a dose in it. */
@@ -57,11 +69,21 @@ function CoffeeSetup() {
   return (
     <>
       <Frame
-        top={<DrinkSteps />}
+        top={
+          <>
+            <DrinkSteps />
+            <Show when={tasting.asksNow}>
+              <div class={styles.rate}>
+                <RateLast canWait />
+              </div>
+            </Show>
+          </>
+        }
         notices={
           <Changed
             fields={["dose", "grind"]}
             first={first()}
+            otherwise={lastTaste()}
             left={
               <Show when={isLow()}>
                 <div class={styles.bags}>
@@ -89,7 +111,7 @@ function CoffeeSetup() {
       >
         <div class={styles.columns}>
           <div class={styles.column}>
-            <WeighingRing label="Dose" target={recipe.dose} />
+            <WeighingRing label="Dose" target={recipe.dose} isSmall={tasting.asksNow} />
             <Stepper
               label="Dose"
               value={recipe.dose}

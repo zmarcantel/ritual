@@ -23,7 +23,7 @@
 .dials {
   display: grid;
   justify-items: center;
-  gap: 18px;
+  gap: 12px;
 }
 
 .unwatched {

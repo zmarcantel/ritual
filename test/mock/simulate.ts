@@ -1,6 +1,7 @@
 import { MockCoffees } from "./devices/coffees.ts";
 import { MockDevices } from "./devices/devices.ts";
 import { MockGrinder } from "./devices/grinder.ts";
+import { MockHistory } from "./devices/history.ts";
 import { MockHotWater } from "./devices/hot-water.ts";
 import { MockInfo } from "./devices/info.ts";
 import { MockMachine, type MachineOptions } from "./devices/machine.ts";
@@ -27,11 +28,27 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
   const settings = mock.add(new MockSettings(shots.service));
   const profiles = mock.add(new MockProfiles());
   const coffees = mock.add(new MockCoffees(mock.clock));
+  const history = mock.add(new MockHistory(mock.clock, workflow.service, coffees.service));
+  shots.service.onFinished = (id, weight) => history.service.save(id, weight);
   const info = mock.add(new MockInfo());
   const sensors = mock.add(new MockSensors(mock.clock));
   const grinder = mock.add(new MockGrinder(mock.clock));
   const devices = mock.add(
     new MockDevices(mock.clock, machine.service, scale.service, sensors.service, grinder.service),
   );
-  return { machine, scale, workflow, shots, settings, profiles, store, coffees, info, sensors, grinder, devices };
+  return {
+    machine,
+    scale,
+    workflow,
+    shots,
+    settings,
+    profiles,
+    store,
+    coffees,
+    history,
+    info,
+    sensors,
+    grinder,
+    devices,
+  };
 }

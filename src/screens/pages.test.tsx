@@ -8,11 +8,13 @@ import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
+import { createTasting, TastingContext } from "../drink/tasting.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PageWidthContext } from "../shell/page-width.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
 import type { ProfileId, SavedProfile } from "../station/profiles.ts";
+import type { ShotId } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
 import { BrewTab } from "./BrewTab.tsx";
 import { DrinksTab } from "./DrinksTab.tsx";
@@ -26,16 +28,19 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
   render(() => {
     const kitchen = createKitchen(station);
     const drink = createDrink(station, kitchen);
+    const shelf = createShelf(station, kitchen, drink);
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
           <CleaningContext value={createCleaning(station, kitchen)}>
             <CalibratingContext value={createCalibrating(station, kitchen)}>
               <DrinkContext value={drink}>
-                <ShelfContext value={createShelf(station, kitchen, drink)}>
-                  <PageWidthContext value={() => 861}>
-                    <Page />
-                  </PageWidthContext>
+                <ShelfContext value={shelf}>
+                  <TastingContext value={createTasting(station, shelf, drink)}>
+                    <PageWidthContext value={() => 861}>
+                      <Page />
+                    </PageWidthContext>
+                  </TastingContext>
                 </ShelfContext>
               </DrinkContext>
             </CalibratingContext>
@@ -64,7 +69,7 @@ const SCALE = {
   isShotScale: false,
 } as unknown as Device;
 const SHOT: Shot = {
-  id: "shot-1",
+  id: "shot-1" as ShotId,
   number: 1,
   phase: "over",
   seconds: 12,
@@ -117,7 +122,7 @@ test("a shot that Ritual stopped says why", () => {
 test("a good shot with a silent moment says that the scale may need a charge", () => {
   const station = show(DrinksTab);
   station.change({ guard: { isScaleFlaky: true }, shots: { latest: { ...SHOT, weight: 36.3 } } });
-  expect(screen.getByText(/battery may be weak/)).toBeVisible();
+  expect(screen.getByText(/Weak battery/)).toBeVisible();
   expect(screen.getByText("1:2")).toBeVisible();
 });
 

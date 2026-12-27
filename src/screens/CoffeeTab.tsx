@@ -1,8 +1,20 @@
-import { createMemo, createSignal, For, Match, onSettled, Show, Switch, useContext, type ParentProps } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  onSettled,
+  Show,
+  Switch,
+  useContext,
+  type ParentProps,
+} from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { written } from "../components/quantity.ts";
+import { Segments } from "../components/Segments.tsx";
 import { Switch as OnOff } from "../components/Switch.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
@@ -10,9 +22,11 @@ import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import { OpenTabContext } from "../shell/open-tab.ts";
 import type { Bag, Coffee, CoffeeId } from "../station/coffees.ts";
 import { useStation } from "../station/context.ts";
+import type { SavedShot } from "../station/history.ts";
 import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
 import styles from "./CoffeeTab.module.css";
-import { doseAtGrind, exactDaysAgo } from "./words.ts";
+import { ShotList } from "./ShotList.tsx";
+import { doseAtGrind, exactDaysAgo, resultOf } from "./words.ts";
 
 type Open =
   | { readonly type: "add" }
@@ -32,6 +46,9 @@ export function CoffeeTab() {
   const coffee = createMemo(() => {
     const { all } = shelf;
     return all?.find(({ id }) => id === looking()) ?? shelf.chosen ?? all?.[0];
+  });
+  createEffect(coffee, (now) => {
+    if (now) void station.history.ask(now);
   });
   const corrected = () => {
     const now = open();
@@ -132,9 +149,21 @@ function bagWords({ left, roastedAt }: Bag, hasGrams: boolean): string {
   return words === "" ? "An open bag" : words[0]!.toUpperCase() + words.slice(1);
 }
 
+type View = "bags" | "shots";
+
+/** "Last shot: 36g in 28s at 2.4". */
+function lastShotWords(shot: SavedShot | undefined): string {
+  if (!shot) return "";
+  const result = resultOf(shot);
+  return `Last shot: ${shot.recipe.grind === undefined ? result : `${result} at ${shot.recipe.grind}`}`;
+}
+
 function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) => void }) {
+  const station = useStation();
   const shelf = useShelf();
   const drink = useDrink();
+  const [view, setView] = createSignal<View>("bags");
+  const shots = () => station.history.of[props.coffee.id] ?? [];
   const openTab = useContext(OpenTabContext);
   const bags = () => shelf.bagsOf(props.coffee);
   const recipe = () => shelf.recipeOf(props.coffee.id);
@@ -157,6 +186,7 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
                 <>
                   <b>{recipeWords(now())}</b>
                   <small>{now().profile?.title}</small>
+                  <small>{lastShotWords(shots()[0])}</small>
                 </>
               )}
             </Show>
@@ -164,49 +194,60 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
               <small>It starts as what's set when you first brew with it.</small>
             </Show>
           </div>
+          <Segments
+            label="Show"
+            choices={[
+              { value: "bags", name: "Bags" },
+              { value: "shots", name: "Shots" },
+            ]}
+            chosen={view()}
+            onChoose={setView}
+          />
         </Row>
-        <Row label={bags().length > 1 ? "Bags" : "Bag"}>
-          <div class={styles.bags}>
-            <Show when={shelf.countsBags}>
-              <For
-                each={bags()}
-                keyed={({ id }) => id}
-                fallback={
-                  <div class={styles.facts}>
-                    <b>No open bag</b>
-                  </div>
-                }
-              >
-                {(bag, index) => (
-                  <BagRow
-                    coffee={props.coffee}
-                    bag={bag()}
-                    isInUse={index() === 0}
-                    onCorrect={() => props.onOpen({ type: "correct", bag: bag() })}
-                  />
-                )}
-              </For>
-            </Show>
-            <div class={styles.bag}>
-              <OnOff
-                label="Keep track of bags"
-                isOn={shelf.countsBags}
-                onChange={(counts) => shelf.countBags(counts)}
-              />
+        <Show when={view() === "bags"} fallback={<ShotList shots={shots()} />}>
+          <Row label={bags().length > 1 ? "Bags" : "Bag"}>
+            <div class={styles.bags}>
               <Show when={shelf.countsBags}>
-                <Pill onPress={() => props.onOpen({ type: "newBag" })}>New bag</Pill>
+                <For
+                  each={bags()}
+                  keyed={({ id }) => id}
+                  fallback={
+                    <div class={styles.facts}>
+                      <b>No open bag</b>
+                    </div>
+                  }
+                >
+                  {(bag, index) => (
+                    <BagRow
+                      coffee={props.coffee}
+                      bag={bag()}
+                      isInUse={index() === 0}
+                      onCorrect={() => props.onOpen({ type: "correct", bag: bag() })}
+                    />
+                  )}
+                </For>
               </Show>
+              <div class={styles.bag}>
+                <OnOff
+                  label="Keep track of bags"
+                  isOn={shelf.countsBags}
+                  onChange={(counts) => shelf.countBags(counts)}
+                />
+                <Show when={shelf.countsBags}>
+                  <Pill onPress={() => props.onOpen({ type: "newBag" })}>New bag</Pill>
+                </Show>
+              </div>
             </div>
-          </div>
-        </Row>
-        <Row label="Usual">
-          <Show
-            when={props.coffee.id !== shelf.usual?.id}
-            fallback={<span class={styles.facts}>Drinks start with it after a break</span>}
-          >
-            <Pill onPress={() => shelf.makeUsual(props.coffee.id)}>Make it my usual</Pill>
-          </Show>
-        </Row>
+          </Row>
+          <Row label="Usual">
+            <Show
+              when={props.coffee.id !== shelf.usual?.id}
+              fallback={<span class={styles.facts}>Drinks start with it after a break</span>}
+            >
+              <Pill onPress={() => shelf.makeUsual(props.coffee.id)}>Make it my usual</Pill>
+            </Show>
+          </Row>
+        </Show>
       </div>
       <Undo />
       <div class={styles.next}>

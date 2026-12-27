@@ -6,6 +6,7 @@ import { MockDecaid } from "../../test/mock/server/server.ts";
 import { simulate, type Simulation } from "../../test/mock/simulate.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
 import type { BagId, CoffeeId } from "./coffees.ts";
+import type { ShotId } from "./history.ts";
 import { createStation, type Station } from "./station.ts";
 
 let mock: MockDecaid;
@@ -64,15 +65,15 @@ test("a shot's dose comes off once, whoever takes it, and other skins' extras st
   await station.coffees.ask();
   await reach(mock, () => station.coffees.all?.[0]?.id === id);
   const bag = station.coffees.all![0]!.bags[0]!.id;
-  expect(await station.coffees.takeFrom(bag, 18.1, "shot-1")).toEqual({ type: "done" });
-  expect(await station.coffees.takeFrom(bag, 18.1, "shot-1")).toEqual({ type: "done" });
+  expect(await station.coffees.takeFrom(bag, 18.1, "shot-1" as ShotId)).toEqual({ type: "done" });
+  expect(await station.coffees.takeFrom(bag, 18.1, "shot-1" as ShotId)).toEqual({ type: "done" });
   expect(decaid.coffees.service.state.batches.get(bag)).toMatchObject({
     weightRemaining: 126,
     extras: { theirs: { a: 1 }, ritual: { version: 1, lastShot: "shot-1" } },
   });
-  await station.coffees.takeFrom(bag, 200, "shot-2");
+  await station.coffees.takeFrom(bag, 200, "shot-2" as ShotId);
   expect(decaid.coffees.service.state.batches.get(bag)?.weightRemaining).toBe(0);
-  expect(await station.coffees.takeFrom("gone" as BagId, 18, "shot-3")).toMatchObject({ type: "refused" });
+  expect(await station.coffees.takeFrom("gone" as BagId, 18, "shot-3" as ShotId)).toMatchObject({ type: "refused" });
 });
 
 test("a roast date is a day, however somebody else wrote it", async () => {

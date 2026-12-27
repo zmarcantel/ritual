@@ -122,6 +122,18 @@ that stays until something changes in Ritual.
 
 Without a coffee, Ritual leaves the names that Decaid has alone, because another skin may have set them.
 
+## Tasting
+
+`createTasting` in `tasting.ts` is about what somebody thought of a shot, and what it's compared with. Screens get it with `useTasting()`.
+
+- **A shot is compared with the last one of the same coffee** that wasn't stopped early. Another coffee's shot says nothing about this one.
+- **Decaid's list is a moment behind.** Until it has the last shot, the one in memory counts. Otherwise Setup would repeat what was said about an older one.
+- **Saving a recipe is offered** when something isn't as the recipe says, and the shot got at least the average of this coffee's earlier ratings.
+- **What it was made with is remembered when the shot begins**, with the coffee and the profile, because somebody may turn a dial before they rate it.
+- **A drink that nobody rated is asked about once more**, on Setup. "Later" moves that to while the next shot pours, when there's nothing else to do.
+
+What may help a taste is in `whatMayHelp` in `words.ts`. With two tastes, a direction that helps one and makes the other worse is left out.
+
 ## Tea
 
 Tea isn't a drink with steps, so `createDrink` has nothing to do with it. `hot-water.ts` is about the mug that's being filled, and `steeping.ts` has the timers. Both are made in

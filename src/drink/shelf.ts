@@ -31,6 +31,8 @@ export interface Shelf {
   readonly tooLittle: number | undefined;
   /** Whether nobody has made a shot from the bag in use yet, so that the grind may be off. */
   readonly isBagFresh: boolean;
+  /** Where the grinder was left, if this drink needs it somewhere else and nobody turned a dial for that. */
+  readonly grinderWasAt: string | undefined;
   readonly countsBags: boolean;
   countBags(counts: boolean): void;
   /** For this drink, or for the next one if this one's shot is pulled. */
@@ -49,8 +51,8 @@ export interface Shelf {
   readonly undo: Undo | undefined;
   /** What's set now, as a recipe. */
   readonly current: CoffeeRecipe;
-  /** From now on, the coffee in the drink is made as it's set now. */
-  saveRecipe(): void;
+  /** From now on, the coffee in the drink is made like this. */
+  saveRecipe(recipe: CoffeeRecipe): void;
   /** After a break. */
   backToUsual(): void;
 }
@@ -79,7 +81,10 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     const recipe = notes.now.recipes[id];
     note({ chosen: id, next: undefined });
     // One from another skin has none yet, so it's made like the last one.
-    if (!recipe) return notes.change((now) => ({ ...now, recipes: { ...now.recipes, [id]: current() } }));
+    if (!recipe) {
+      const now = current();
+      return notes.change((all) => ({ ...all, recipes: { ...all.recipes, [id]: now } }));
+    }
     const { dose, grind, targetYield, temperature, profile } = recipe;
     if (profile && station.machine?.profile?.isForDrinking === false) {
       // The cleaning's own profile has to stay until it's done. This is what comes after it.
@@ -126,6 +131,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       setUndo(undefined);
       if (shot.phase !== "over") return;
       counted = shot.number;
+      const grind = shot.recipe?.grind;
+      if (grind !== undefined) note({ grinderAt: grind });
       const { bag, counts } = untrack(() => {
         const now = chosen();
         return { bag: now && bagsOf(now)[0], counts: notes.now.countsBags };
@@ -169,6 +176,12 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const now = chosen();
       const bag = now && bagsOf(now)[0];
       return bag !== undefined && notes.now.freshBag === bag.id;
+    },
+    get grinderWasAt() {
+      const { grind } = drink.recipe;
+      const { grinderAt } = notes.now;
+      const isElsewhere = grind !== undefined && grind !== grinderAt && drink.recipe.was("grind") === undefined;
+      return isElsewhere ? grinderAt : undefined;
     },
     get countsBags() {
       return notes.now.countsBags;
@@ -257,8 +270,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     get current() {
       return current();
     },
-    saveRecipe() {
-      const { id, recipe } = untrack(() => ({ id: notes.now.chosen, recipe: current() }));
+    saveRecipe(recipe) {
+      const id = untrack(() => notes.now.chosen);
       if (id) notes.change((now) => ({ ...now, recipes: { ...now.recipes, [id]: recipe } }));
     },
     backToUsual() {

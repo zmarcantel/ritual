@@ -10,6 +10,10 @@
   font-size: var(--text-control);
 }
 
+.weighing[data-small] .label {
+  padding-bottom: 2px;
+}
+
 /* In the opening of the ring. */
 .zero {
   position: relative;

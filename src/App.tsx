@@ -17,6 +17,7 @@ import { createChime } from "./drink/chime.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
 import { createShelf, ShelfContext } from "./drink/shelf.ts";
+import { createTasting, TastingContext } from "./drink/tasting.ts";
 import { tellMachine } from "./drink/tell-machine.ts";
 import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
@@ -51,6 +52,7 @@ function Screen() {
     shelf.backToUsual();
   });
   const shelf = createShelf(station, kitchen, drink);
+  const tasting = createTasting(station, shelf, drink);
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   tellMachine(station, () => {
@@ -88,11 +90,13 @@ function Screen() {
           <KitchenContext value={kitchen}>
             <TeaContext value={{ hotWater, steeping }}>
               <ShelfContext value={shelf}>
-                <CleaningContext value={cleaning}>
-                  <CalibratingContext value={calibrating}>
-                    <Ready />
-                  </CalibratingContext>
-                </CleaningContext>
+                <TastingContext value={tasting}>
+                  <CleaningContext value={cleaning}>
+                    <CalibratingContext value={calibrating}>
+                      <Ready />
+                    </CalibratingContext>
+                  </CleaningContext>
+                </TastingContext>
               </ShelfContext>
             </TeaContext>
           </KitchenContext>

@@ -54,7 +54,21 @@ test("a shot is followed, stops at its weight, and is saved", async ({ page }) =
   await isSettled();
   expect(await weightOn(page)).toBeGreaterThan(TARGET / 2);
   expect(await weightOn(page)).toBeLessThan(TARGET * 1.25);
-  expect(await shotIds()).toHaveLength(before.length + 1);
+  const added = (await shotIds()).filter((id) => !before.includes(id));
+  expect(added).toHaveLength(1);
+
+  // What's said about it is added to what Decaid saved, and takes nothing away.
+  await page.getByRole("button", { name: "4 stars", exact: true }).click();
+  await press(page, "Sour");
+  await expect
+    .poll(() => ask("GET", `/shots/${added[0]}`))
+    .toMatchObject({
+      annotations: {
+        enjoyment: 8,
+        actualYield: expect.any(Number),
+        extras: { ritual: { tastes: ["sour"], seconds: expect.any(Number) } },
+      },
+    });
 });
 
 test("a shot can be stopped, and the scale tared", async ({ page }) => {

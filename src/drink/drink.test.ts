@@ -4,6 +4,7 @@ import { createFakeStation, type FakeStation } from "../../test/fake-station.ts"
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { Run } from "../station/runs.ts";
 import type { MachineState } from "../station/machine-state.ts";
+import type { ShotId } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
 import { createDrink, ENOUGH, type Drink } from "./drink.ts";
 
@@ -31,7 +32,16 @@ afterEach(() => {
 });
 
 function shot(number: number, phase: Shot["phase"], weight = 36): Shot {
-  return { number, id: `shot-${number}`, phase, weight, seconds: 28, recipe: RECIPE, targetYield: 36, samples: [] };
+  return {
+    number,
+    id: `shot-${number}` as ShotId,
+    phase,
+    weight,
+    seconds: 28,
+    recipe: RECIPE,
+    targetYield: 36,
+    samples: [],
+  };
 }
 const say = (state: MachineState, latest?: Shot) =>
   station.change({ machine: { readings: { state } }, ...(latest ? { shots: { latest } } : {}) });

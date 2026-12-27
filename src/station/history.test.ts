@@ -1,0 +1,110 @@
+// The shots that Decaid saved, against the mock.
+
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { MockDecaid } from "../../test/mock/server/server.ts";
+import { simulate, type Simulation } from "../../test/mock/simulate.ts";
+import { reach, reachOnPage, stopRitualsClock } from "../../test/simulation.ts";
+import { createTransport, type Transport } from "../decaid/transport.ts";
+import type { CoffeeId } from "./coffees.ts";
+import { KEEP_NOTE_AFTER_MS, TRY_NOTE_AGAIN_MS, type ShotId } from "./history.ts";
+import { createStation, type Station } from "./station.ts";
+
+let mock: MockDecaid;
+let decaid: Simulation;
+let transport: Transport;
+let station: Station;
+const COFFEE = { id: "huila" as CoffeeId, name: "Huila", roaster: "Northside" };
+beforeEach(async () => {
+  stopRitualsClock();
+  mock = await MockDecaid.start();
+  decaid = simulate(mock);
+  decaid.settings.service.state.gatewayMode = "tracking";
+  transport = createTransport({ http: `http://${mock.host}`, ws: `ws://${mock.host}` });
+  station = createStation(transport);
+  await reach(mock, () => station.machine?.settings !== undefined);
+});
+afterEach(async () => {
+  station.close();
+  transport.close();
+  await mock.close();
+  vi.useRealTimers();
+});
+const context = (more: object = {}) => ({ coffeeName: "Huila", coffeeRoaster: "Northside", ...more });
+function add(id: string, minutes: number, about: object, annotations: object = {}) {
+  const timestamp = new Date(Date.UTC(2026, 0, 1, 12, minutes)).toISOString();
+  decaid.history.service.add({ id, timestamp, workflow: { context: about }, annotations });
+}
+const ids = () => station.history.of[COFFEE.id]?.map(({ id }) => id);
+/** Lets Ritual's clock run, and its requests be answered. */
+async function wait(ms: number, isTrue: () => boolean) {
+  await vi.advanceTimersByTimeAsync(ms);
+  await reachOnPage(mock, isTrue);
+}
+
+test("a coffee's shots are found by its bags and its name, but not another coffee's with that name", async () => {
+  const bean = decaid.coffees.service.add({ roaster: "Northside", name: "Huila" }, { weight: 250 });
+  const [bag] = decaid.coffees.service.state.batches.keys();
+  add("by bag", 1, { beanBatchId: bag, coffeeName: "An older name" });
+  add("by name", 2, context());
+  add("ours", 3, context({ extras: { ritual: { coffeeId: bean.id } } }));
+  add("another", 4, context({ extras: { ritual: { coffeeId: "another" } } }));
+  add("no coffee", 5, {});
+  const coffee = { ...COFFEE, id: bean.id as CoffeeId };
+  await station.history.ask(coffee);
+  await reach(mock, () => station.history.of[coffee.id] !== undefined);
+  expect(station.history.of[coffee.id]?.map(({ id }) => id)).toEqual(["ours", "by name", "by bag"]);
+});
+
+test("a shot has what it was made with, and what was said about it", async () => {
+  const about = context({ targetDoseWeight: 18, targetYield: 36, grinderSetting: "2.4" });
+  const ritual = { seconds: 28.1, tastes: ["thin", "sour", "salty"] };
+  add("a", 1, about, { actualYield: 36.3, enjoyment: 7, espressoNotes: "Cocoa", extras: { ritual } });
+  add("b", 0, context(), { enjoyment: 0 });
+  await station.history.ask(COFFEE);
+  await reach(mock, () => ids()?.length === 2);
+  expect(station.history.of[COFFEE.id]).toMatchObject([
+    {
+      weight: 36.3,
+      seconds: 28.1,
+      recipe: { dose: 18, targetYield: 36, grind: "2.4" },
+      rating: { stars: 4, tastes: ["sour", "thin"], notes: "Cocoa" },
+    },
+    { weight: undefined, seconds: undefined, rating: { stars: undefined, tastes: [], notes: "" } },
+  ]);
+});
+
+test("what's noted counts at once, is sent as one, and keeps what others wrote", async () => {
+  add("a", 1, context(), { actualYield: 36, extras: { theirs: 1 } });
+  await station.history.ask(COFFEE);
+  await reach(mock, () => ids()?.length === 1);
+  const id = "a" as ShotId;
+  void station.history.note(id, { stars: 4 });
+  void station.history.note(id, { tastes: ["sour"] });
+  void station.history.note(id, { notes: "Co" });
+  void station.history.note(id, { notes: "Cocoa" });
+  await reach(mock, () => station.history.of[COFFEE.id]![0]!.rating.notes === "Cocoa");
+  expect(station.history.of[COFFEE.id]![0]!.rating).toEqual({ stars: 4, tastes: ["sour"], notes: "Cocoa" });
+  const saved = () => decaid.history.service.state.shots.get("a")?.annotations;
+  expect(saved()?.enjoyment).toBeUndefined();
+  await wait(KEEP_NOTE_AFTER_MS, () => saved()?.enjoyment === 8);
+  expect(saved()).toEqual({
+    actualYield: 36,
+    enjoyment: 8,
+    espressoNotes: "Cocoa",
+    extras: { theirs: 1, ritual: { version: 1, tastes: ["sour"] } },
+  });
+});
+
+test("a note about a shot that Decaid is still saving is sent again", async () => {
+  let isKept = false;
+  const request = vi.spyOn(transport, "request");
+  void station.history.note("late" as ShotId, { seconds: 28 }).then(() => (isKept = true));
+  await vi.advanceTimersByTimeAsync(KEEP_NOTE_AFTER_MS);
+  await reachOnPage(mock, () => request.mock.settledResults.length > 0);
+  expect(isKept).toBe(false);
+  add("late", 1, context());
+  await wait(TRY_NOTE_AGAIN_MS, () => isKept);
+  expect(decaid.history.service.state.shots.get("late")?.annotations?.extras).toEqual({
+    ritual: { version: 1, seconds: 28 },
+  });
+});

@@ -1,0 +1,85 @@
+.shots {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  table-layout: fixed;
+}
+
+.shots th {
+  padding: 0 0 8px;
+  color: var(--dim);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  text-align: left;
+}
+
+.shots th:first-child {
+  width: 96px;
+}
+
+.shots th:last-child {
+  width: 24%;
+}
+
+.shots td {
+  overflow: hidden;
+  white-space: nowrap;
+  height: 48px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  vertical-align: middle;
+}
+
+.shots td[data-changed],
+.shots .result {
+  color: var(--ink);
+}
+
+.shots td[data-changed] {
+  font-weight: 700;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* A good one finds you, and a weak one fades. */
+.stars[data-stars="5"],
+.stars[data-stars="4"] {
+  color: var(--tone);
+  font-weight: 700;
+}
+
+.stars[data-stars="4"] {
+  opacity: 0.85;
+}
+
+.stars[data-stars="3"] {
+  color: var(--tone);
+  opacity: 0.7;
+}
+
+.said button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  min-height: 44px;
+  color: var(--dim);
+  font-size: var(--text-small);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.said button[aria-expanded="true"] {
+  padding: 8px 0;
+  white-space: normal;
+}
+
+.none {
+  padding: 30px 0;
+  color: var(--dim);
+}

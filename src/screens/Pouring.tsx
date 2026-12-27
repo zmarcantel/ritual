@@ -3,6 +3,7 @@ import { Figure } from "../components/Figure.tsx";
 import { liveNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { useDrink } from "../drink/drink.ts";
+import { useTasting } from "../drink/tasting.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
@@ -20,15 +21,16 @@ export function Pouring(props: Props) {
   showsWeight();
   const station = useStation();
   const drink = useDrink();
+  const tasting = useTasting();
   const width = usePageWidth();
   const readings = () => station.machine?.readings;
   const target = () => drink.shot?.targetYield ?? drink.recipe.targetYield;
   /** Before the first water, what's on the scale is still the cup. */
   const weight = () => (drink.shot ? drink.shot.weight : 0);
   const caption = () => {
-    const { lastShot } = drink;
-    if (!lastShot) return undefined;
-    const grind = lastShot.recipe?.grind;
+    const { behind } = tasting;
+    if (!behind) return undefined;
+    const grind = behind.recipe?.grind;
     return grind === undefined ? "Faint: last shot" : `Faint: last shot, grind ${grind}`;
   };
   return (
@@ -52,7 +54,7 @@ export function Pouring(props: Props) {
         <div class={styles.main}>
           <Figure number={liveNumber(drink.shot?.seconds ?? 0, 0)} unit="s" size={80} />
           <small>
-            <Show when={drink.lastShot}>{(last) => <>last shot {secondsOf(last().seconds)}</>}</Show>
+            <Show when={tasting.last?.seconds}>{(last) => <>last shot {secondsOf(last())}</>}</Show>
           </small>
         </div>
         <Measured label="Pressure" class={styles.pressure} value={readings()?.pressure} unit="bar" />
@@ -62,7 +64,7 @@ export function Pouring(props: Props) {
         width={width()}
         height={props.chartHeight}
         shot={drink.shot}
-        behind={drink.lastShot}
+        behind={tasting.behind}
         caption={caption()}
       />
     </Frame>

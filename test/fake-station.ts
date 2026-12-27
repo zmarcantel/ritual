@@ -74,6 +74,7 @@ const DEFAULTS = {
   safety: { isOn: true },
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
+  history: { of: {}, ratings: {} },
   grinder: {
     connected: undefined,
     records: [],
@@ -104,6 +105,8 @@ function createCommands() {
     addBag: vi.fn<Station["coffees"]["addBag"]>(async () => ({ type: "added", id: "new bag" as BagId })),
     changeBag: command<Parameters<Station["coffees"]["changeBag"]>>(),
     takeFrom: command<Parameters<Station["coffees"]["takeFrom"]>>(),
+    askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
+    note: vi.fn<Station["history"]["note"]>(async () => {}),
     load: command<[before: LoadedProfile]>(),
     switchToTracking: command(),
     turnSafety: command<[isOn: boolean]>(),
@@ -133,6 +136,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
   const [shots, setShots] = createSignal(structuredClone(now.shots));
   const [profiles, setProfiles] = createSignal(structuredClone(now.profiles));
   const [coffees, setCoffees] = createSignal(structuredClone(now.coffees));
+  const [history, setHistory] = createSignal(structuredClone(now.history));
   const [runs, setRuns] = createSignal(structuredClone(now.runs));
   const [kept, setKept] = createSignal(structuredClone(now.store));
   const commands = createCommands();
@@ -245,6 +249,16 @@ export function createFakeStation(change: Change = {}): FakeStation {
       changeBag: commands.changeBag,
       takeFrom: commands.takeFrom,
     },
+    history: {
+      get of() {
+        return history().of;
+      },
+      get ratings() {
+        return history().ratings;
+      },
+      ask: commands.askHistory,
+      note: commands.note,
+    },
     safety: {
       get isOn() {
         return data.now.safety.isOn;
@@ -285,6 +299,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       if (change.store) setKept(structuredClone(now.store));
       setProfiles(structuredClone(now.profiles));
       setCoffees(structuredClone(now.coffees));
+      setHistory(structuredClone(now.history));
       setData((draft) => {
         reconcile({ now: structuredClone(now) }, "id")(draft);
       });

@@ -22,7 +22,9 @@ export function Frame(props: Props) {
   return (
     <div class={styles.frame} style={props.tone && toned(props.tone)}>
       <div class={styles.top}>{props.top}</div>
-      <div class={styles.middle}>{props.children}</div>
+      <div class={styles.middle} data-middle>
+        {props.children}
+      </div>
       {props.notices}
       <div class={styles.bottom}>
         <div class={styles.next}>{props.next}</div>

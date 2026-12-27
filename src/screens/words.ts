@@ -1,5 +1,6 @@
 // Short sentences about a shot, which more than one page has.
 
+import type { Taste } from "../station/history.ts";
 import { settledNumber, written } from "../components/quantity.ts";
 import type { Shot } from "../station/shots.ts";
 
@@ -10,9 +11,10 @@ export function doseAtGrind(dose: number, grind: string | undefined): string {
 }
 
 /** "36.3g in 28s". Without a scale there's only the time. */
-export function resultOf({ weight, seconds }: Shot): string {
-  const time = secondsOf(seconds);
-  return weight === undefined ? time : `${written({ value: weight, unit: "g" })} in ${time}`;
+export function resultOf({ weight, seconds }: Pick<Shot, "weight"> & { readonly seconds: number | undefined }): string {
+  const cup = weight === undefined ? [] : [written({ value: weight, unit: "g" })];
+  const time = seconds === undefined ? [] : [secondsOf(seconds)];
+  return [...cup, ...time].join(" in ");
 }
 
 export const secondsOf = (seconds: number): string => `${Math.round(seconds)}s`;
@@ -47,3 +49,38 @@ export function lengthOf({ seconds, isMeasured }: { readonly seconds: number; re
   const length = seconds < 120 ? secondsOf(seconds) : `${Math.round(seconds / 60)}min`;
   return `${isMeasured ? "about" : "at most"} ${length}`;
 }
+
+export const tasteName = (taste: Taste): string => taste[0]!.toUpperCase() + taste.slice(1);
+
+/** Everything that can be turned, both ways. */
+const OPPOSITES = {
+  finer: "coarser",
+  hotter: "cooler",
+  "more yield": "less yield",
+  "a bigger dose": "a smaller dose",
+  coarser: "finer",
+  cooler: "hotter",
+  "less yield": "more yield",
+  "a smaller dose": "a bigger dose",
+} as const;
+type Direction = keyof typeof OPPOSITES;
+const HELPS: Readonly<Record<Taste, readonly Direction[]>> = {
+  sour: ["finer", "hotter", "more yield"],
+  bitter: ["coarser", "cooler", "less yield"],
+  thin: ["less yield", "a bigger dose"],
+  strong: ["more yield", "a smaller dose"],
+};
+
+/** "Finer, hotter or more yield can help." Never only the grind, because it isn't always that. */
+export function whatMayHelp(tastes: readonly Taste[]): string {
+  if (tastes.includes("sour") && tastes.includes("bitter")) return "Both at once is often an uneven puck.";
+  const all = tastes.flatMap((taste) => HELPS[taste]);
+  // What helps one taste and makes the other worse is no advice.
+  const [last, ...others] = [...new Set(all.filter((direction) => !all.includes(OPPOSITES[direction])))].reverse();
+  if (!last) return "";
+  const words = others.length === 0 ? last : `${others.reverse().join(", ")} or ${last}`;
+  return `${words[0]!.toUpperCase()}${words.slice(1)} can help.`;
+}
+
+/** "sour", or "sour and thin". */
+export const tastesInWords = (tastes: readonly Taste[]): string => tastes.join(" and ");

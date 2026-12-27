@@ -10,6 +10,7 @@ import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import type { DeviceId } from "./devices.ts";
+import type { ShotId } from "./history.ts";
 import { keepAsking } from "./keep-asking.ts";
 import { createLive, mergeInto } from "./live.ts";
 import {
@@ -145,7 +146,7 @@ export interface MachineListener {
   /** `at` is when the machine measured it, in milliseconds. */
   onReadings(readings: Readings, at: number): void;
   /** What Decaid says about the shot that it's following. */
-  onFollowing(state: ShotStateEventState, shotId: string | undefined): void;
+  onFollowing(state: ShotStateEventState, shotId: ShotId | undefined): void;
   /** Decaid isn't connected to it any more. */
   onGone(): void;
 }
@@ -236,7 +237,7 @@ export function createMachine(
       },
     }),
     transport.subscribe("ws/v1/machine/shotState", {
-      onMessage: ({ state, shotId }) => listener.onFollowing(state, shotId ?? undefined),
+      onMessage: ({ state, shotId }) => listener.onFollowing(state, (shotId as ShotId | null | undefined) ?? undefined),
     }),
   ];
   const questions = [

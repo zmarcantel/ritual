@@ -7,6 +7,7 @@ import { askSettings, type GatewayMode, type Settings } from "./settings.ts";
 import { createCoffees, type Coffees } from "./coffees.ts";
 import { createConnectedGrinder, createGrinderRecords, type Grinder } from "./grinder.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
+import { createHistory, type History } from "./history.ts";
 import { createMachine, type Machine } from "./machine.ts";
 import { createGuard, type Guard } from "./guard.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
@@ -67,6 +68,8 @@ export interface Station {
   readonly profiles: Profiles;
   /** The coffees that somebody has, and their bags. */
   readonly coffees: Coffees;
+  /** The shots that Decaid saved. */
+  readonly history: History;
   /** What Ritual itself remembers. */
   readonly store: Store;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
@@ -162,6 +165,7 @@ export function createStation(transport: Transport): Station {
       machine.current?.useProfile(profile, targetYield) ?? { type: "refused", reason: "There's no machine." },
   );
   const coffees = createCoffees(transport);
+  const history = createHistory(transport);
   const store = createKeptStore(transport);
   const isReady = () => connection().type === "ready";
 
@@ -247,6 +251,7 @@ export function createStation(transport: Transport): Station {
     profiles.forget();
     grinderRecords.forget();
     coffees.forget();
+    history.forget();
     store.forget();
   }
 
@@ -315,6 +320,7 @@ export function createStation(transport: Transport): Station {
     safety,
     profiles,
     coffees,
+    history,
     store,
     reconnect: reconnectTo,
     close() {
