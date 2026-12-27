@@ -3,7 +3,7 @@ id: R00059
 title: A guide for each page
 kind: task
 status: todo
-parent: R00006
+parent: R00007
 labels: [design]
 ---
 
