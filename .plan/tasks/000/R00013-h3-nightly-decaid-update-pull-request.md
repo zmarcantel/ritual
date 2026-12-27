@@ -3,7 +3,7 @@ id: R00013
 title: Nightly Decaid update pull request
 kind: task
 status: in-progress
-parent: R0000F
+parent: R00007
 labels: [decaid, ci]
 requires:
   - R00011
@@ -34,6 +34,8 @@ there's a newer stable release than v0.9.5, it finds nothing to do, so opening a
 that pins an older release.
 
 On 2026-12-26 it ran on GitHub, started by hand and on its schedule, and rightly found nothing to do. Still to be seen: that it opens a pull request, and updates that same one later.
+
+It has to be in place before a public release, and blocks nothing until then (@zach, 2026-12-26). Decaid 0.9.6 should be the first time that it has something to do.
 
 ## Links
 

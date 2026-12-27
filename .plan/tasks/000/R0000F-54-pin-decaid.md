@@ -2,9 +2,10 @@
 id: R0000F
 title: Pin Decaid
 kind: task
-status: todo
+status: done
 parent: R00001
 labels: [decaid]
+finished: 2026-12-26
 ---
 
 # R0000F: Pin Decaid
