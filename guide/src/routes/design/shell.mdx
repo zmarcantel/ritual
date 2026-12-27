@@ -51,6 +51,18 @@ The bar turns yellow and says one thing.
 Only one fits, so the order is: heating, low water, no scale. **Whatever stops you is also said at the bottom**, where you look for what
 to do. Low water is said in drinks, because liters don't answer the question.
 
+### When the scale's battery is low
+
+<Screen name="bar-battery" alt="Ready, scale 0.0g, a small yellow battery with 18%, 7:42, water 1.4L, group 93°" />
+<Screen name="bar-battery-milk" alt="The same without the weight: scale, and a small yellow battery with 18%" />
+
+At 20% or less, a small yellow battery appears beside the scale. Above that, nothing.
+
+**How much is yellow says how much it matters:** the whole bar when you can't go on, or soon won't be able to, and only the one reading when it's just
+running low. It's yellow behind dark text, not yellow text, which can't be read on the light theme's bar.
+
+It shows also where the weight is left out. A scale that never says how full it is shows no battery anywhere: nothing is wrong.
+
 ### Tea timers
 
 <Screen name="bar-timer" alt="Green tea, 1:59, between Ready and the time" />
@@ -63,6 +75,69 @@ rest.
 When it's ready, the bar turns green with a soft chime. A tap puts it away. While the machine runs, it waits: what's happening has the
 screen.
 
+### Machine and devices
+
+Tap the bar, and everything about the machine and what's connected drops down. This is where to look **before** something runs out, such as when closing
+up, and what to read out when asking for help.
+
+<Screen name="details" alt="A panel below the top bar: DE1Pro, Acaia Lunar with its battery at 64%, a milk thermometer, and versions">
+  <Mark at="bar">
+
+The arrow says that there's more. The whole bar can be tapped, also while it's yellow.
+
+  </Mark>
+  <Mark at="machine">
+
+Its model, firmware and serial number, with the group and the water. Those are left out of a yellow bar, so here they're always found.
+
+  </Mark>
+  <Mark at="scale">
+
+One row for each device that Decaid knows: its name, whether it's connected, and its firmware if it says.
+
+  </Mark>
+  <Mark at="battery">
+
+**Always shown here**, at any level.
+
+  </Mark>
+  <Mark at="sensor">
+
+A device that isn't connected stays in the list. It's quiet, because it may simply be off.
+
+  </Mark>
+  <Mark at="versions">
+
+Ritual, Decaid, and the tablet's address on the network.
+
+  </Mark>
+</Screen>
+
+<Screen name="details-battery" alt="The same with the scale's battery at 18%, in yellow: charge it soon">
+  <Mark at="low battery">
+
+The same yellow battery as in the bar.
+
+  </Mark>
+</Screen>
+
+<Screen name="details-no-scale" alt="The scale is unavailable. Its battery was 64% when it was last here. Reconnect">
+  <Mark at="scale">
+
+What was last known, which often explains it: a scale at 3% has probably run out. **It says "was"**, because it isn't live.
+
+  </Mark>
+</Screen>
+
+- A tap outside it, on the bar, or Escape closes it. It also closes when the machine starts, and can't be opened until it's done.
+- It only tells. The one thing to do in it is **Reconnect**. Settings are somewhere else.
+- If the bar gets too full, with a tea and a low battery for example, water and group leave it. They're in here.
+
+:::note[A mockup, not agreed yet]
+The low battery and this panel were added later. Whether a scale's level is up to date has to be seen on a real one: Decaid may read an Acaia's
+only once, when it connects. If so, it has to say so, or leave out the number.
+:::
+
 ### Buttons beside it
 
 Sleep is at the left. At the right are the guide and light or dark. The guide is a small **?**, because almost nobody who owns the machine
@@ -71,7 +146,7 @@ needs it. While it's on, it says so:
 <Screen name="bar-guiding" alt="The question mark is now a tan button: Guiding: end" />
 
 :::note[Still to be designed]
-The bar will also show the scale's battery, if the scale tells us. At 20% or less, it has to stand out. Sleep is a button without a screen so far.
+Sleep is a button without a screen so far.
 :::
 
 ## While the machine runs

@@ -33,6 +33,8 @@ needs the workflow to be on `main` there, and the setting "Allow GitHub Actions 
 there's a newer stable release than v0.9.5, it finds nothing to do, so opening a pull request has to be tried with a lock
 that pins an older release.
 
+On 2026-12-26 it ran on GitHub, started by hand and on its schedule, and rightly found nothing to do. Still to be seen: that it opens a pull request, and updates that same one later.
+
 ## Links
 
 - Requires: [R00011: Decaid sync script](R00011-r3-decaid-sync-script.md),

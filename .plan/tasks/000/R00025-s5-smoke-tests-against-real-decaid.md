@@ -2,7 +2,7 @@
 id: R00025
 title: Smoke tests against real Decaid
 kind: task
-status: in-progress
+status: done
 parent: R00001
 labels: [testing, ci, decaid]
 requires:
@@ -10,6 +10,7 @@ requires:
   - R00010
   - R0000D
 started: 2026-12-25
+finished: 2026-12-26
 ---
 
 # R00025: Smoke tests against real Decaid
@@ -42,6 +43,8 @@ job itself (`real-decaid.yml`) hasn't run yet, because it has to be pushed first
 Found on the way: when the machine goes to sleep, Decaid disconnects the scale, unless `scalePowerMode` says otherwise. It
 took more than 3 seconds to come back after waking. A shot started before that has no weight to stop at. The mock doesn't do
 this yet.
+
+Passed on GitHub on 2026-12-26, started by hand and on its schedule: 27 tests against a real Decaid 0.9.5.
 
 ## Links
 

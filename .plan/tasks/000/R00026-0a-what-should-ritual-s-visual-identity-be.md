@@ -2,9 +2,10 @@
 id: R00026
 title: What should Ritual's visual identity be?
 kind: decision
-status: todo
+status: done
 parent: R00002
 labels: [design]
+finished: 2026-12-26
 ---
 
 # R00026: What should Ritual's visual identity be?
@@ -21,6 +22,12 @@ To be explored with @zach as v0.2.0 starts, with sketches.
 None yet.
 
 ## Outcome
+
+Decided by @zach on 2026-12-26: the prototype is Ritual's identity. The developer guide's [design guide](../../../guide/src/routes/design/index.mdx)
+is the full answer, with every screen, the rules behind them, and what was decided and why.
+
+In short: modern, neutral and dark first, with a light theme. Color is only an accent. Six tabs like those of a folder, at both sides, with the open one
+part of the page. Rings and dials for numbers, and one thing to do next, always in the same place.
 
 ## Notes
 

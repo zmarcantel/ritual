@@ -121,6 +121,27 @@ export const screens = {
     },
     crop: "header",
   },
+  "bar-battery": { go: (d) => d.tap("tab:steam", "sim:flat"), crop: "header" },
+  "bar-battery-milk": {
+    go: async (d) => {
+      await toMilk(d);
+      await d.tap("sim:flat");
+    },
+    crop: "header",
+  },
+  details: {
+    go: (d) => d.tap("info"),
+    marks: {
+      bar: ".isle",
+      machine: ".dev:nth-child(1)",
+      scale: ".dev:nth-child(2)",
+      battery: ".dev .lvl",
+      sensor: ".dev:nth-child(3)",
+      versions: ".drop p",
+    },
+  },
+  "details-battery": { go: (d) => d.tap("sim:flat", "info"), marks: { "low battery": ".dev .lvl" } },
+  "details-no-scale": { go: (d) => d.tap("sim:lost", "info"), marks: { scale: ".dev:nth-child(2)" } },
   "bar-guiding": { go: (d) => d.tap("guide"), crop: "header" },
 
   // --- Setup
