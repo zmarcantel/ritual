@@ -159,7 +159,7 @@ function FolderRow(props: {
   );
 }
 
-const CURVE = { width: 330, height: 110 } as const;
+const CURVE = { width: 330, height: 100 } as const;
 
 function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () => void }) {
   const station = useStation();
@@ -170,36 +170,38 @@ function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () =>
     return result;
   });
   return (
-    <article class={styles.preview} aria-label={props.profile.title}>
-      <h3>{props.profile.title}</h3>
-      <Show when={props.profile.author}>{(author) => <p class={styles.author}>by {author()}</p>}</Show>
-      <svg
-        class={styles.curve}
-        viewBox={`0 -4 ${CURVE.width} ${CURVE.height + 8}`}
-        role="img"
-        aria-label="Planned pressure and flow"
-      >
-        <path class={styles.pressure} d={curve().pressure} />
-        <path class={styles.flow} d={curve().flow} />
-      </svg>
-      <p class={styles.legend}>
-        <Show when={curve().pressure}>
-          <span class={styles.pressureName}>Pressure</span>
-        </Show>
-        <Show when={curve().flow}>
-          <span class={styles.flowName}>Flow</span>
-        </Show>
-      </p>
-      <dl class={styles.facts}>
-        <Show when={props.profile.temperature}>
-          {(temperature) => <Fact name="Temperature" value={`${settledNumber(temperature())}°`} />}
-        </Show>
-        <Show when={props.profile.targetYield}>
-          {(amount) => <Fact name="Yield" value={`${settledNumber(amount())}g`} />}
-        </Show>
-        <Fact name="Steps" value={String(props.profile.steps.length)} />
-      </dl>
-      <p class={styles.notes}>{props.profile.notes}</p>
+    <div class={styles.choice}>
+      <article class={styles.preview} aria-label={props.profile.title}>
+        <h3>{props.profile.title}</h3>
+        <Show when={props.profile.author}>{(author) => <p class={styles.author}>by {author()}</p>}</Show>
+        <svg
+          class={styles.curve}
+          viewBox={`0 -4 ${CURVE.width} ${CURVE.height + 8}`}
+          role="img"
+          aria-label="Planned pressure and flow"
+        >
+          <path class={styles.pressure} d={curve().pressure} />
+          <path class={styles.flow} d={curve().flow} />
+        </svg>
+        <p class={styles.legend}>
+          <Show when={curve().pressure}>
+            <span class={styles.pressureName}>Pressure</span>
+          </Show>
+          <Show when={curve().flow}>
+            <span class={styles.flowName}>Flow</span>
+          </Show>
+        </p>
+        <dl class={styles.facts}>
+          <Show when={props.profile.temperature}>
+            {(temperature) => <Fact name="Temperature" value={`${settledNumber(temperature())}°`} />}
+          </Show>
+          <Show when={props.profile.targetYield}>
+            {(amount) => <Fact name="Yield" value={`${settledNumber(amount())}g`} />}
+          </Show>
+          <Fact name="Steps" value={String(props.profile.steps.length)} />
+        </dl>
+        <p class={styles.notes}>{props.profile.notes}</p>
+      </article>
       <Show when={command.problem()}>
         {(problem) => (
           <p role="alert" class={styles.problem}>
@@ -208,7 +210,7 @@ function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () =>
         )}
       </Show>
       <MainButton onPress={command.run}>Use this profile</MainButton>
-    </article>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 // Making an espresso, step by step, on each tablet.
 
 import { grams } from "../mock/server/units.ts";
+import { PROFILES } from "../mock/devices/profiles.ts";
 import { attach, cutOff, expect, test } from "./fixtures.ts";
 
 test("from the beans to the summary, and another one", async ({ page, tablet }, info) => {
@@ -108,6 +109,30 @@ test("a profile is chosen from a folder", async ({ page, tablet }, info) => {
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Profile: Lever \/ Light/ })).toBeVisible();
   expect(machine.service.state.profile.title).toBe("Lever / Light");
+});
+
+test("however much there is to say about a profile, it can be used", async ({ page, tablet }, info) => {
+  const { profiles } = await tablet.open("normalShot");
+  const wordy = {
+    ...PROFILES.at(4)!,
+    title: "Trendy 6 bar low pressure shot",
+    notes: "Some lightly roasted beans smell great, but resist being well extracted into a drink. ".repeat(9),
+  };
+  profiles.service.state.all = [...PROFILES, wordy];
+  await tablet.reachText("Next: Brew");
+  await page.getByRole("button", { name: /^Profile:/ }).tap();
+  const sheet = page.getByRole("dialog", { name: "Profile" });
+  await sheet.getByRole("button", { name: /^Trendy/ }).tap();
+  await attach(page, info, "a wordy profile");
+  // Whole, and not only on the page but also in the sheet, which cuts off what doesn't fit.
+  const use = (await page.getByRole("button", { name: "Use this profile" }).boundingBox())!;
+  const around = (await sheet.boundingBox())!;
+  expect(use.y + use.height).toBeLessThan(around.y + around.height - 10);
+  const panel = (await sheet.getByRole("article").boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThan(use.y);
+  await sheet.getByRole("article").evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await tablet.press("Use this profile");
+  await expect(page.getByRole("button", { name: /^Profile: Trendy/ })).toBeVisible();
 });
 
 test("a profile is chosen on the Brew tab, and Setup has it too", async ({ page, tablet }, info) => {

@@ -1,5 +1,6 @@
 .columns {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) 386px;
   gap: 26px;
   height: 540px;
@@ -111,12 +112,21 @@
   box-shadow: inset 0 0 0 1.5px var(--dim);
 }
 
-.preview {
+/* What uses it is below the panel, so it stays in place, however much there is to say about a profile. */
+.choice {
   display: flex;
   flex-direction: column;
-  padding: 22px 26px;
+  gap: 14px;
+  min-height: 0;
+}
+
+.preview {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 26px;
   border-radius: var(--round-panel);
   background: var(--bg);
+  overflow-y: auto;
 }
 
 .preview h3 {
@@ -130,9 +140,9 @@
 }
 
 .curve {
-  flex: none;
+  display: block;
   width: 100%;
-  margin-top: 18px;
+  margin-top: 12px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -153,7 +163,7 @@
 .legend {
   display: flex;
   gap: 18px;
-  padding: 10px 0 14px;
+  padding: 8px 0 10px;
   font-size: var(--text-caption);
 }
 
@@ -188,16 +198,12 @@
 }
 
 .notes {
-  flex: 1;
-  min-height: 0;
-  margin: 14px 0;
+  margin-top: 12px;
   color: var(--dim);
   font-size: var(--text-small);
-  overflow-y: auto;
 }
 
 .problem {
-  padding-bottom: 10px;
   color: var(--fault);
   font-size: var(--text-small);
 }
