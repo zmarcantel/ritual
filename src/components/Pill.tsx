@@ -1,4 +1,5 @@
 import type { ParentProps } from "solid-js";
+import { toned, type Tone } from "../theme/tone.ts";
 import styles from "./Pill.module.css";
 
 interface Props extends ParentProps {
@@ -7,6 +8,8 @@ interface Props extends ParentProps {
   readonly isMain?: boolean;
   /** For something that can't wait to be noticed but belongs to no kind of work, such as reconnecting the scale. */
   readonly isUrgent?: boolean;
+  /** When it goes to something of another kind, such as Milk. */
+  readonly tone?: Tone;
   readonly isDisabled?: boolean;
 }
 
@@ -16,6 +19,7 @@ export function Pill(props: Props) {
     <button
       type="button"
       class={styles.pill}
+      style={props.tone && toned(props.tone)}
       data-look={props.isUrgent ? "urgent" : props.isMain ? "main" : undefined}
       disabled={props.isDisabled}
       onClick={() => props.onPress()}

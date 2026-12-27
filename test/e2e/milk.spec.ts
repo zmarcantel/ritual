@@ -33,17 +33,21 @@ test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ 
   await choose(page, "Flat White");
   await expect(page.getByText("You just pulled an Espresso.")).toBeVisible();
   await expect(milk).toBeEnabled();
-  const offer = page.getByRole("button", { name: "Use the last shot", exact: true });
+  const offer = page.getByRole("button", { name: "Convert last shot", exact: true });
   const next = page.getByRole("button", { name: "Next: Brew", exact: true });
   const [left, right] = [(await next.boundingBox())!, (await offer.boundingBox())!];
-  expect(right.y).toBeCloseTo(left.y, 0);
-  expect(right.height).toBeCloseTo(left.height, 0);
+  expect(right.y + right.height / 2).toBeCloseTo(left.y + left.height / 2, 0);
   expect(right.x).toBeGreaterThan(left.x + left.width);
   await attach(page, info, "an espresso to use");
   expect(await cutOff(page)).toEqual([]);
+  await expect(page.getByText("Rate the last Espresso?")).toBeVisible();
   await milk.tap();
   await tablet.reachText("Swap the cup for the empty pitcher");
   await attach(page, info, "its milk");
+  // It's a part of this drink again, which isn't finished.
+  await expect(page.getByText("Rate the last Espresso?")).toHaveCount(0);
+  await page.getByRole("button", { name: /Setup/ }).tap();
+  await expect(page.getByText("Rate the last Espresso?")).toHaveCount(0);
   expect(await cutOff(page)).toEqual([]);
 });
 

@@ -118,13 +118,13 @@ function CoffeeSetup() {
         }
         beside={
           <Show when={offersShot() && !cleaning.hasDetergent}>
-            <MainButton
-              isOffer
+            <Pill
+              isMain
               tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"}
               onPress={() => drink.useSpareShot()}
             >
-              Use the last shot
-            </MainButton>
+              Convert last shot
+            </Pill>
           </Show>
         }
       >
