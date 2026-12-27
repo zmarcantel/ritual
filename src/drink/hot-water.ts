@@ -2,6 +2,7 @@ import { createContext, createEffect, createMemo, createSignal, untrack, useCont
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { chosenMug, pourFor } from "../kitchen/mugs.ts";
 import { canSteep, chosenTea } from "../kitchen/teas.ts";
+import { grams, milliliters, volumeOfWeight, WATER, type Milliliters } from "../kitchen/units.ts";
 import { MOST_HOT_WATER_ML, type SettingsChange } from "../station/machine.ts";
 import type { Run } from "../station/runs.ts";
 import type { Station } from "../station/station.ts";
@@ -17,18 +18,22 @@ const DRIP_ML = 5;
 /** The amount stops hot water. This is only for when that fails, in seconds. */
 export const limitFor = (volume: number, flow: number): number => Math.ceil((volume / flow) * 1.5) + 10;
 
+/** How much water came out. The scale knows better than the machine. */
+export const waterIn = ({ weight, volume }: Run, hasScale: boolean): Milliliters =>
+  hasScale && weight !== undefined ? volumeOfWeight(grams(weight), WATER) : milliliters(volume);
+
 /** The mug that's being filled on the Hot Water tab. */
 export interface HotWater {
-  /** How much goes in this mug, in ml. */
-  readonly amount: number;
+  /** How much goes in this mug. */
+  readonly amount: Milliliters;
   /** The mug's own amount, if this one is different. */
-  readonly was: number | undefined;
-  changeAmount(ml: number | undefined): void;
+  readonly was: Milliliters | undefined;
+  changeAmount(ml: Milliliters | undefined): void;
   readonly hasRoomForMilk: boolean;
   leaveRoom(leaves: boolean): void;
-  /** What should be in it at the end, and what's in it now, in ml. */
-  readonly full: number;
-  readonly poured: number;
+  /** What should be in it at the end, and what's in it now. */
+  readonly full: Milliliters;
+  readonly poured: Milliliters;
   /** Something is in it, but not all, and nothing is running. */
   readonly isPartlyPoured: boolean;
   /** The machine can't pour a large mug at once. */
@@ -50,7 +55,7 @@ export function createHotWater(
   steeping: Steeping,
   isForDrink: () => boolean = () => false,
 ): HotWater {
-  const [changed, setChanged] = createSignal<number>();
+  const [changed, setChanged] = createSignal<Milliliters>();
   const [hasRoom, setHasRoom] = createSignal(false);
   /** What was poured in this mug by runs up to this one. Kept beside its signal, because Solid applies a change a moment later. */
   let counted = { upTo: 0, ml: 0 };
@@ -61,7 +66,7 @@ export function createHotWater(
   const [notMine, setNotMine] = createSignal<number>();
   const own = createMemo(() => pourFor(chosenMug(kitchen.mugs.now), kitchen.preferences.now.volumeUnit));
   const amount = () => changed() ?? own();
-  const full = createMemo(() => amount() - (hasRoom() ? ROOM_ML : 0));
+  const full = createMemo(() => milliliters(amount() - (hasRoom() ? ROOM_ML : 0)));
   const latest = createMemo(() => {
     const run = station.runs.latest;
     if (run?.what !== "hotWater" || run.number === notMine()) return undefined;
@@ -77,11 +82,11 @@ export function createHotWater(
       if (number !== undefined) setNotMine(number);
     },
   );
-  /** A gram of water is a milliliter. If the scale goes away meanwhile, its last weight is too old. */
-  const amountOf = ({ weight, volume }: Run) => (station.scale ? (weight ?? volume) : volume);
+  /** If the scale goes away meanwhile, its last weight is too old. */
+  const amountOf = (run: Run) => waterIn(run, station.scale !== undefined);
   const poured = createMemo(() => {
     const run = latest();
-    return before().ml + (run && run.number > before().upTo ? Math.max(0, amountOf(run)) : 0);
+    return milliliters(before().ml + (run && run.number > before().upTo ? Math.max(0, amountOf(run)) : 0));
   });
   const run = createMemo(() => (latest()?.phase === "over" ? undefined : latest()));
   const isPartlyPoured = createMemo(() => !run() && poured() > DRIP_ML && poured() < full() * FULL);

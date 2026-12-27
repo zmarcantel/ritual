@@ -32,6 +32,7 @@ import { isTakenOff, RingZero } from "./RingZero.tsx";
 import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { secondsOf } from "./words.ts";
+import { grams } from "../kitchen/units.ts";
 
 export function MilkPage() {
   const drink = useDrink();
@@ -68,8 +69,9 @@ export function MilkSteaming(props: { readonly run: Run; readonly top?: Paramete
   );
 }
 
-/** The cup is right there then, and the numbers of the scale aren't. */
-const pourSome = ({ pours }: MilkStep) => (pours === undefined ? undefined : `Pour ${pours}g into the cup`);
+/** The cup is right there then, and the numbers of the scale aren't. To the nearest 5g, because nobody pours closer than that. */
+const pourSome = ({ pours }: MilkStep) =>
+  pours === undefined ? undefined : `Pour about ${Math.round(pours / 5) * 5}g into the cup`;
 
 const SkipMilk = () => {
   const drink = useDrink();
@@ -145,7 +147,7 @@ function HowMuch() {
         unit="g"
         range={IN_PITCHER}
         filledTo={readings() ? (step.grams ?? 0) : 0}
-        onChange={(grams) => step.changeTarget(within(MILK_AMOUNTS, grams))}
+        onChange={(value) => step.changeTarget(grams(within(MILK_AMOUNTS, value)))}
       >
         <Show when={readings()} fallback={<b class={styles.unavailable}>Unavailable</b>}>
           <Show
@@ -173,7 +175,7 @@ function HowMuch() {
             range={MILK_AMOUNTS}
             showsValue
             note="in the drink"
-            onChange={(grams) => step.changeInDrink(grams)}
+            onChange={(value) => step.changeInDrink(grams(value))}
           />
           <Show when={step.weighing.type === "pitcher" && readings()} fallback={<WhichMilk />}>
             <Pill isMain isDisabled={zero.isBusy()} onPress={zero.run}>
@@ -207,8 +209,8 @@ function HowMuch() {
 }
 
 function TooLittle() {
-  const { steamOptions } = useKitchen();
-  return <span class={styles.off}>Under {steamOptions.now.leastMilk}g may be too shallow to steam well</span>;
+  const drink = useDrink();
+  return <span class={styles.off}>Under {drink.milk.least}g may be too shallow to steam well</span>;
 }
 
 function Reconnect(props: { readonly scale: Device }) {
@@ -419,11 +421,11 @@ function Settings(props: { readonly onDone: () => void }) {
         <Setting name="Minimum to steam">
           <Stepper
             label="Minimum to steam"
-            value={steamOptions.now.leastMilk}
+            value={step.least}
             unit="g"
             range={LEAST_MILKS}
             showsValue
-            onChange={(leastMilk) => steamOptions.change((now) => ({ ...now, leastMilk }))}
+            onChange={(value) => step.changeLeast(grams(value))}
           />
         </Setting>
       </SettingsRow>
@@ -438,7 +440,6 @@ function Settings(props: { readonly onDone: () => void }) {
 
 /** Somebody who has just weighed what steams well doesn't have to type it. */
 function MakeItTheLeast() {
-  const { steamOptions } = useKitchen();
   const step = useDrink().milk;
   const weighed = () => {
     const now = step.weighing;
@@ -446,16 +447,12 @@ function MakeItTheLeast() {
   };
   /** Less than the drink takes is a short pour, and not what the pitcher needs. */
   const offered = () => {
-    const grams = weighed();
-    return grams !== undefined && grams >= step.inDrink && grams !== steamOptions.now.leastMilk ? grams : undefined;
+    const now = weighed();
+    return now !== undefined && now >= step.inDrink && now !== step.least ? now : undefined;
   };
   return (
     <Show when={offered()}>
-      {(grams) => (
-        <Pill onPress={() => steamOptions.change((now) => ({ ...now, leastMilk: grams() }))}>
-          Make {grams()}g the minimum
-        </Pill>
-      )}
+      {(weight) => <Pill onPress={() => step.changeLeast(grams(weight()))}>Make {weight()}g the minimum</Pill>}
     </Show>
   );
 }

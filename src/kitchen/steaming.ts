@@ -1,6 +1,7 @@
 // How long to steam, and when it stops. The guide's page on how it behaves has the rules.
 
 import { within, type Range } from "../components/range.ts";
+import { grams, volumeOfWeight, weightOf, USUAL_MILK, type Density, type Grams } from "./units.ts";
 
 export const STEAM_TIMES: Range = { min: 5, max: 90, step: 1 };
 export const EXTRA_TIMES: Range = { min: 0, max: 20, step: 1 };
@@ -26,18 +27,28 @@ export interface SteamOptions {
   /** Whether the milk is weighed, and the time follows what's really in the pitcher. */
   readonly weighsMilk: boolean;
   readonly fitsTime: boolean;
-  /** Less milk than this, in g, is too shallow to steam well in this pitcher. It only warns. 0 for none. */
-  readonly leastMilk: number;
+  /**
+   * Less milk than this is too shallow to steam well in this pitcher. It only warns. 0 for none. How deep milk is goes by its
+   * volume, so this is for a milk of the usual density, and `leastFor` has it for another.
+   */
+  readonly leastMilk: Grams;
 }
 export const STEAM_OPTIONS: SteamOptions = {
   extraPart: 1 / 6,
   stopsItself: true,
   weighsMilk: true,
   fitsTime: true,
-  // For a pitcher of 350ml, which is what most people have for one drink.
-  leastMilk: 150,
+  // 155ml. Enough for nearly any pitcher of 350ml, and for many of 450ml.
+  leastMilk: grams(160),
 };
 export const LEAST_MILKS: Range = { min: 0, max: 300, step: 5 };
+
+const sameVolume = (weight: Grams, from: Density, to: Density) => weightOf(volumeOfWeight(weight, from), to);
+/** The least of a milk with this density, in whole grams, as it's shown. */
+export const leastFor = ({ leastMilk }: SteamOptions, of: Density): Grams =>
+  grams(Math.round(sameVolume(leastMilk, USUAL_MILK, of)));
+/** What to keep as `leastMilk` when it should be `weight` of a milk with this density. */
+export const asLeast = (weight: Grams, of: Density): Grams => sameVolume(weight, of, USUAL_MILK);
 
 export const extraTime = (seconds: number, { extraPart }: SteamOptions): number =>
   within(EXTRA_TIMES, seconds * extraPart);

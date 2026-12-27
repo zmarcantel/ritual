@@ -21,6 +21,7 @@ import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
 import styles from "./Summary.module.css";
 import { ratioOf } from "./words.ts";
+import { milliliters } from "../kitchen/units.ts";
 
 /** What came of it. It stays until somebody goes on. */
 export function Summary() {
@@ -142,7 +143,7 @@ function About(props: Props) {
 function AddedStats() {
   const drink = useDrink();
   const { drinks, preferences } = useKitchen();
-  const water = () => volumeOf(drink.added, preferences.now.volumeUnit);
+  const water = () => volumeOf(milliliters(drink.added), preferences.now.volumeUnit);
   return (
     <Show when={drink.added > 0}>
       <Show

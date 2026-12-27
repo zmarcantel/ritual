@@ -26,6 +26,7 @@ import { inUnit, toMl, volumeOf, volumeRange, writtenVolume } from "../kitchen/v
 import { useStation } from "../station/context.ts";
 import { Form, FormLine, FormPanel } from "./Form.tsx";
 import styles from "./MugSheet.module.css";
+import { grams, milliliters, volumeOfWeight, WATER, type Milliliters } from "../kitchen/units.ts";
 
 /** Which mug it is, so how much water goes in. */
 export function MugSheet(props: { readonly onClose: () => void }) {
@@ -103,7 +104,7 @@ const nameOf = (mug: Mug) => (mug.type === "own" && mug.name ? mug.name : MUG_NA
 interface FormProps {
   /** Left out for a new one. */
   readonly mug?: OwnMug | undefined;
-  readonly pours: number;
+  readonly pours: Milliliters;
   readonly shape: MugShape;
   readonly onClose: () => void;
   readonly onSaved: () => void;
@@ -117,11 +118,12 @@ export function MugForm(props: FormProps) {
   const [shape, setShape] = createSignal(() => props.shape);
   const [pours, setPours] = createSignal(() => props.pours);
   const unit = () => preferences.now.volumeUnit;
-  const range = () => volumeRange(60, 700, unit());
-  /** What's on the scale, as an amount that can be poured. A gram of water is a milliliter. */
+  const range = () => volumeRange(milliliters(60), milliliters(700), unit());
+  /** What's on the scale, as an amount that can be poured. */
   const measured = () => {
-    const grams = station.scale?.readings?.weight;
-    return grams === undefined || grams < 60 ? undefined : within(range(), inUnit(grams, unit()));
+    const weight = station.scale?.readings?.weight;
+    if (weight === undefined || weight < 60) return undefined;
+    return within(range(), inUnit(volumeOfWeight(grams(weight), WATER), unit()));
   };
   const zero = createCommand(async () => (await station.scale?.tare()) ?? { type: "unreachable" });
   function save(): void {

@@ -1,6 +1,7 @@
 // The mugs, and how much water goes in each.
 
 import { type Parts, readList } from "./kept.ts";
+import { milliliters, type Milliliters } from "./units.ts";
 import { toMl, writtenVolume, type VolumeUnit } from "./volume.ts";
 
 export const MUG_SHAPES = ["espresso", "short", "medium", "tall", "large", "glass", "travel", "teapot"] as const;
@@ -23,14 +24,14 @@ export interface StandardMug {
   readonly shape: MugShape;
   readonly holds: Readonly<Record<VolumeUnit, number>>;
 }
-/** Somebody's own. They say what to pour, in ml. */
+/** Somebody's own. They say what to pour. */
 export interface OwnMug {
   readonly type: "own";
   readonly id: string;
   readonly shape: MugShape;
   /** Empty if it's only known by its size. */
   readonly name: string;
-  readonly pours: number;
+  readonly pours: Milliliters;
 }
 export type Mug = StandardMug | OwnMug;
 
@@ -57,8 +58,8 @@ export const NO_MUGS: Mugs = { chosen: SHORT.id, own: [] };
 export const allMugs = ({ own }: Mugs): readonly Mug[] => [...STANDARD_MUGS, ...own];
 export const chosenMug = (mugs: Mugs): Mug => allMugs(mugs).find(({ id }) => id === mugs.chosen) ?? SHORT;
 
-/** How much water goes in, in ml. A mug isn't filled to its brim: four fifths of it, to the nearest half ounce or 10ml. */
-export function pourFor(mug: Mug, unit: VolumeUnit): number {
+/** How much water goes in. A mug isn't filled to its brim: four fifths of it, to the nearest half ounce or 10ml. */
+export function pourFor(mug: Mug, unit: VolumeUnit): Milliliters {
   if (mug.type === "own") return mug.pours;
   const step = unit === "oz" ? 0.5 : 10;
   return toMl(Math.round((mug.holds[unit] * 0.8) / step) * step, unit);
@@ -84,6 +85,6 @@ function readOwnMug({ id, shape, name, pours }: Parts): OwnMug | undefined {
     id,
     shape: isShape(shape) ? shape : "medium",
     name: typeof name === "string" ? name : "",
-    pours,
+    pours: milliliters(pours),
   };
 }

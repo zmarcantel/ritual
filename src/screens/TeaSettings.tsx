@@ -11,6 +11,7 @@ import { chosenTea, LEAF_GRAMS, LEAF_NAMES, LEAVES, WATER_FLOWS, type Tea } from
 import { toMl, volumeOf, volumeRange } from "../kitchen/volume.ts";
 import { Frame } from "./Frame.tsx";
 import styles from "./TeaSettings.module.css";
+import { milliliters } from "../kitchen/units.ts";
 
 /** What's rarely changed about a tea. */
 export function TeaSettings(props: { readonly top: ParentProps["children"]; readonly onDone: () => void }) {
@@ -60,7 +61,7 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
                   label="One bag makes up to"
                   value={volumeOf(tea().bagMakes, unit()).value}
                   unit={unit()}
-                  range={volumeRange(150, 700, unit())}
+                  range={volumeRange(milliliters(150), milliliters(700), unit())}
                   showsValue
                   onChange={(value) => change({ bagMakes: toMl(value, unit()) })}
                 />

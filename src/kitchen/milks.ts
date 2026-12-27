@@ -1,6 +1,7 @@
 // The milks, and how fast each heats up.
 
-import type { Range } from "../components/range.ts";
+import { within, type Range } from "../components/range.ts";
+import { density, DENSITIES, USUAL_MILK, type Density } from "./units.ts";
 import { type Parts, readList } from "./kept.ts";
 
 export interface Milk {
@@ -13,6 +14,7 @@ export interface Milk {
   /** Of the steam, in ml/s and °C. */
   readonly flow: number;
   readonly temperature: number;
+  readonly density: Density;
   /** How long it was really steamed the last times, newest last, where 1 is as long as it should have been. */
   readonly stops?: readonly number[] | undefined;
   /** What the steam was at when somebody measured the pace. Without it, the pace is an estimate. */
@@ -33,6 +35,7 @@ const milk = (id: string, name: string, target: number): Milk => ({
   pace: USUAL_PACE,
   flow: 0.8,
   temperature: 150,
+  density: USUAL_MILK,
 });
 const WHOLE = milk("whole", "Whole", 60);
 
@@ -81,6 +84,7 @@ function readMilk(kept: Parts): Milk | undefined {
     pace: number(kept.pace, WHOLE.pace),
     flow: number(kept.flow, WHOLE.flow),
     temperature: number(kept.temperature, WHOLE.temperature),
+    density: density(within(DENSITIES, number(kept.density, WHOLE.density))),
     ...(Array.isArray(stops) ? { stops: stops.filter((stop) => number(stop, 0) > 0).slice(-STOPS_KEPT) } : {}),
     ...(typeof at?.flow === "number" && typeof at.temperature === "number"
       ? { calibratedAt: { flow: at.flow, temperature: at.temperature } }

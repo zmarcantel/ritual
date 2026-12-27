@@ -1,6 +1,7 @@
 // The drinks, and how much milk or water somebody likes in each.
 
 import { within, type Range } from "../components/range.ts";
+import { grams, milliliters, type Grams, type Milliliters } from "./units.ts";
 import { isParts, type Parts } from "./kept.ts";
 
 export const DRINK_KINDS = ["espresso", "flatWhite", "cappuccino", "latte", "americano", "hotChocolate"] as const;
@@ -54,19 +55,18 @@ export const DRINKS: Readonly<Record<DrinkKind, About>> = {
 export const MILK_AMOUNTS: Range = { min: 50, max: 300, step: 5 };
 export const CHOCOLATE_AMOUNTS: Range = { min: 5, max: 80, step: 1 };
 /** In ml. */
-export const WATER_IN_DRINK = { min: 20, max: 250 } as const;
+export const WATER_IN_DRINK = { min: milliliters(20), max: milliliters(250) } as const;
 
 /** Water that's added to a drink. */
 export interface AddedWater {
-  /** In ml. */
-  readonly amount: number;
+  readonly amount: Milliliters;
   readonly temperature: number;
   readonly flow: number;
 }
 
 export interface DrinkSettings {
-  /** What goes into the cup, in g. */
-  readonly milk: number;
+  /** How much of the milk goes into the cup, weighed cold. Steam adds water to it. */
+  readonly milk: Grams;
   /** Seconds of steam for each gram, by milk, where this drink has a time of its own. */
   readonly ownTimes: Readonly<Record<string, number>>;
   readonly water: AddedWater;
@@ -80,9 +80,9 @@ export interface Drinks {
 }
 
 const settings = (milk: number): DrinkSettings => ({
-  milk,
+  milk: grams(milk),
   ownTimes: {},
-  water: { amount: 150, temperature: 80, flow: 6 },
+  water: { amount: milliliters(150), temperature: 80, flow: 6 },
 });
 export const FIRST_DRINKS: Drinks = {
   chosen: "espresso",
@@ -97,8 +97,8 @@ export const FIRST_DRINKS: Drinks = {
   chocolate: 0.12,
 };
 
-/** How much milk to steam, in g. A pitcher needs `least`, even when the drink doesn't. The rest is left over. */
-export const steamedFor = ({ milk }: DrinkSettings, least: number): number => Math.max(milk, least);
+/** How much milk to steam. A pitcher needs `least`, even when the drink doesn't. The rest is left over. */
+export const steamedFor = ({ milk }: DrinkSettings, least: Grams): Grams => (milk > least ? milk : least);
 
 /** How much chocolate a hot chocolate takes, in g. */
 export const chocolateFor = ({ of, chocolate }: Drinks): number =>
@@ -136,12 +136,12 @@ function readSettings(kept: unknown, first: DrinkSettings): DrinkSettings {
   const water = isParts(kept.water) ? kept.water : {};
   const times = isParts(kept.ownTimes) ? kept.ownTimes : {};
   return {
-    milk: positive(kept.milk, first.milk),
+    milk: grams(positive(kept.milk, first.milk)),
     ownTimes: Object.fromEntries(
       Object.entries(times).filter((entry): entry is [string, number] => positive(entry[1], 0) > 0),
     ),
     water: {
-      amount: positive(water.amount, first.water.amount),
+      amount: milliliters(positive(water.amount, first.water.amount)),
       temperature: positive(water.temperature, first.water.temperature),
       flow: positive(water.flow, first.water.flow),
     },

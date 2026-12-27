@@ -11,6 +11,7 @@ import type { SettingsChange } from "../station/machine.ts";
 import type { Run } from "../station/runs.ts";
 import type { Station } from "../station/station.ts";
 import { PURGE } from "./milk.ts";
+import { leastFor } from "../kitchen/steaming.ts";
 
 export const START_TEMPERATURES: Range = { min: 0, max: 25, step: 1 };
 export const HIGHEST_TEMPERATURES: Range = { min: 40, max: 85, step: 1 };
@@ -90,7 +91,7 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
     const example: DrinkKind = DRINKS[chosen].adds === "milk" ? chosen : "flatWhite";
     const seconds = (rate: number, grams: number) => within(STEAM_TIMES, rate * grams);
     const after = secondsPerGram({ ...now, pace: next });
-    const amount = (kind: DrinkKind) => steamedFor(of[kind], steamOptions.now.leastMilk);
+    const amount = (kind: DrinkKind) => steamedFor(of[kind], leastFor(steamOptions.now, now.density));
     const own = (kind: DrinkKind) => of[kind].ownTimes[now.id];
     return {
       grams: amount(example),

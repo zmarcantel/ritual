@@ -16,6 +16,7 @@ import { STEAM_TIMES } from "../kitchen/steaming.ts";
 import { Form, FormCaption, FormLine, FormPanel } from "./Form.tsx";
 import styles from "./MilkSheet.module.css";
 import { secondsOf } from "./words.ts";
+import { density, DENSITIES } from "../kitchen/units.ts";
 
 /** Which milk, and the way to another. */
 export function MilkButton(props: { readonly isLow?: boolean }) {
@@ -176,12 +177,13 @@ function EditMilk(props: FormProps & { readonly milk: Milk }) {
   const { milks, drinks } = useKitchen();
   const [name, setName] = createSignal(() => props.milk.name);
   const [target, setTarget] = createSignal(() => props.milk.target);
+  const [weighs, setWeighs] = createSignal(() => props.milk.density);
   const isTaken = useIsTaken(() => props.milk.id);
   const calibrating = useCalibrating();
   const isUsual = () => props.milk.id === milks.now.usual;
   function save(): void {
     const { id } = props.milk;
-    const part = { name: name().trim(), target: target() };
+    const part = { name: name().trim(), target: target(), density: weighs() };
     milks.change((now) => withMilk(now, id, part));
     props.onBack();
   }
@@ -216,6 +218,18 @@ function EditMilk(props: FormProps & { readonly milk: Milk }) {
           problem={isTaken(name()) ? "There's already one with this name." : undefined}
         />
         <Target value={target()} onChange={setTarget} />
+        <FormLine>
+          1ml weighs
+          <Stepper
+            label="Weight of 1ml"
+            value={weighs()}
+            unit="g"
+            write={(value) => `${value.toFixed(2)}g`}
+            range={DENSITIES}
+            showsValue
+            onChange={(value) => setWeighs(density(value))}
+          />
+        </FormLine>
         <FormPanel>
           <span class={styles.calibration}>
             <b>{props.milk.calibratedAt ? "Calibrated" : "Not calibrated"}</b>

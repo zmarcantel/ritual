@@ -7,6 +7,7 @@ import type { Run } from "../station/runs.ts";
 import type { Shot } from "../station/shots.ts";
 import type { Station } from "../station/station.ts";
 import { limitFor } from "./hot-water.ts";
+import { waterIn } from "./hot-water.ts";
 import { createMilk, PURGE, type MilkStep } from "./milk.ts";
 import { createRecipe, FIELDS, type RecipeEditor } from "./recipe.ts";
 
@@ -180,8 +181,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     setWater(all);
     if (all >= untrack(waterFor).amount * MEANT_TO_STOP) setAddition("done");
   }
-  /** A gram of water is a milliliter. */
-  const amountOf = ({ weight, volume }: Run) => untrack(() => (station.scale ? (weight ?? volume) : volume));
+  const amountOf = (run: Run) => untrack(() => waterIn(run, station.scale !== undefined));
 
   function startNew(): void {
     const { mine, before, latest } = untrack(() => ({ mine: shot(), before: outcome(), latest: station.shots.latest }));
@@ -282,7 +282,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     get added() {
       const now = run();
       if (about().adds === "milk") return milk.steamed() + (now?.seconds ?? 0);
-      return water() + (now ? Math.max(0, station.scale ? (now.weight ?? now.volume) : now.volume) : 0);
+      return water() + (now ? Math.max(0, waterIn(now, station.scale !== undefined)) : 0);
     },
     finish: () => {
       setLooksAt(undefined);

@@ -31,6 +31,7 @@ import { MugForm, MugSheet } from "./MugSheet.tsx";
 import { Running } from "./Running.tsx";
 import { TeaSettings } from "./TeaSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
+import { milliliters, type Milliliters } from "../kitchen/units.ts";
 
 /** What to make and in which mug. The water, the leaf and the timer follow from that. */
 export function HotWaterTab() {
@@ -70,7 +71,7 @@ export function HotWaterTab() {
           <div class={styles.part}>
             <TimerRing size={300} number={live()} unit={unit()} below={below()} part={part()} />
             <div class={styles.toGo}>
-              <h1>{writtenVolume(hotWater.full - hotWater.poured, unit())} to go</h1>
+              <h1>{writtenVolume(milliliters(hotWater.full - hotWater.poured), unit())} to go</h1>
               <p>
                 <Pill onPress={() => hotWater.finish()}>That's enough</Pill>
                 <Pill onPress={() => hotWater.startOver()}>New mug</Pill>
@@ -183,7 +184,7 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
     const { id } = props.tea;
     teas.change((now) => ({ ...now, all: now.all.map((tea) => (tea.id === id ? { ...tea, ...part } : tea)) }));
   };
-  const shownAmount = (ml: number) => volumeOf(ml, unit()).value;
+  const shownAmount = (ml: Milliliters) => volumeOf(ml, unit()).value;
   return (
     <div class={styles.making}>
       <Dials>
@@ -200,7 +201,7 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
           size={206}
           value={shownAmount(hotWater.amount)}
           unit={unit()}
-          range={volumeRange(60, 700, unit())}
+          range={volumeRange(milliliters(60), milliliters(700), unit())}
           was={hotWater.was === undefined ? undefined : shownAmount(hotWater.was)}
           onChange={(value) => {
             const isUnchanged = hotWater.was !== undefined && value === shownAmount(hotWater.was);

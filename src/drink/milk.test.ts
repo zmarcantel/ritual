@@ -4,6 +4,8 @@ import { createFakeStation, type FakeStation } from "../../test/fake-station.ts"
 import type { DrinkKind } from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import { createMilk } from "./milk.ts";
+import { density, grams, USUAL_MILK } from "../kitchen/units.ts";
+import { withMilk } from "../kitchen/milks.ts";
 
 const PITCHER = 312;
 let station: FakeStation;
@@ -47,7 +49,7 @@ function act(what: () => void) {
   what();
   flush();
 }
-const setLeast = (leastMilk: number) => act(() => kitchen.steamOptions.change((now) => ({ ...now, leastMilk })));
+const setLeast = (least: number) => act(() => step().changeLeast(grams(least)));
 const pour = (grams: number) => {
   on(PITCHER);
   on(PITCHER + grams);
@@ -173,25 +175,37 @@ test("a zero that nobody confirmed, but that the scale shows, has worked", async
 test("a pitcher needs more milk than a small drink, and the time is for what's steamed", () => {
   setLeast(150);
   expect([step().target, step().inDrink, step().time, step().isTooLittle]).toEqual([150, 130, 29, false]);
-  act(() => step().changeInDrink(170));
+  act(() => step().changeInDrink(grams(170)));
   expect([step().target, step().inDrink]).toEqual([170, 170]);
   become("latte");
   expect([step().target, step().inDrink]).toEqual([180, 180]);
 });
 
+test("the minimum is a volume, so a lighter milk needs fewer grams of it", () => {
+  setLeast(160);
+  const lighter = density(1);
+  act(() => kitchen.milks.change((now) => withMilk(now, step().milk.id, { density: lighter })));
+  expect([step().least, step().target]).toEqual([155, 155]);
+  // Setting it with this milk is the same volume for the others.
+  setLeast(200);
+  expect(step().least).toBe(200);
+  act(() => kitchen.milks.change((now) => withMilk(now, step().milk.id, { density: USUAL_MILK })));
+  expect(step().least).toBe(206);
+});
+
 test("somebody can steam another amount for this drink, and is only warned", () => {
   setLeast(150);
   on(PITCHER);
-  act(() => step().changeTarget(100));
+  act(() => step().changeTarget(grams(100)));
   expect([step().target, step().inDrink, step().isTooLittle]).toEqual([100, 100, true]);
   // The drink's own amount is still there.
-  act(() => step().changeTarget(200));
-  expect([step().target, step().inDrink, step().isTooLittle, step().pours]).toEqual([200, 130, false, 130]);
+  act(() => step().changeTarget(grams(200)));
+  expect([step().target, step().inDrink, step().isTooLittle]).toEqual([200, 130, false]);
   become("latte");
   expect(step().target).toBe(180);
   become("flatWhite");
-  act(() => step().changeTarget(100));
-  act(() => step().changeInDrink(110));
+  act(() => step().changeTarget(grams(100)));
+  act(() => step().changeInDrink(grams(110)));
   expect([step().target, step().inDrink]).toEqual([110, 110]);
   act(() => milk.forget());
   expect([step().target, step().inDrink, step().isTooLittle]).toEqual([150, 110, false]);
@@ -199,9 +213,10 @@ test("somebody can steam another amount for this drink, and is only warned", () 
 
 test("how much to pour into the cup is only said when some is left over", () => {
   setLeast(150);
-  expect(step().pours).toBe(130);
+  // 130g from the fridge, and a tenth of that in water from the steam.
+  expect(step().pours).toBeCloseTo(143);
   pour(170);
-  expect(step().pours).toBe(130);
+  expect(step().pours).toBeCloseTo(143);
   on(PITCHER + 133);
   expect(step().pours).toBeUndefined();
   become("latte");

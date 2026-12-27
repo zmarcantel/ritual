@@ -4,6 +4,7 @@ import { createFakeStation, type FakeStation } from "../../test/fake-station.ts"
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { Run } from "../station/runs.ts";
 import { createHotWater, type HotWater } from "./hot-water.ts";
+import { milliliters } from "../kitchen/units.ts";
 
 let station: FakeStation;
 let kitchen: Kitchen;
@@ -89,7 +90,7 @@ test("without a scale, the machine's own count is what there is", () => {
 });
 
 test("another amount is only for this mug, and milk needs room", () => {
-  hotWater.changeAmount(240);
+  hotWater.changeAmount(milliliters(240));
   hotWater.leaveRoom(true);
   flush();
   expect([hotWater.was, asked()]).toEqual([190, 210]);

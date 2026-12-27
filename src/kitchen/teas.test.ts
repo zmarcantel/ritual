@@ -2,8 +2,9 @@ import { expect, test } from "vitest";
 import { allMugs, chosenMug, mugName, NO_MUGS, pourFor, readMugs, STANDARD_MUGS, type OwnMug } from "./mugs.ts";
 import { chosenTea, clockTime, FIRST_TEAS, leafFor, NO_TEAS, readTeas, type Leaf } from "./teas.ts";
 import { toMl, volumeRange, writtenVolume } from "./volume.ts";
+import { milliliters } from "./units.ts";
 
-const GRANDMAS: OwnMug = { type: "own", id: "1", shape: "teapot", name: "Grandma's", pours: 414 };
+const GRANDMAS: OwnMug = { type: "own", id: "1", shape: "teapot", name: "Grandma's", pours: milliliters(414) };
 
 test("a mug gets four fifths of what it holds", () => {
   const poured = (unit: "oz" | "ml") => STANDARD_MUGS.map((mug) => writtenVolume(pourFor(mug, unit), unit));
@@ -19,8 +20,8 @@ test("a mug is called by its name, or else its size", () => {
 });
 
 test("ounces go by halves, and stay within the same limits", () => {
-  expect(volumeRange(60, 700, "ml")).toEqual({ min: 60, max: 700, step: 10 });
-  expect(volumeRange(60, 700, "oz")).toEqual({ min: 2.5, max: 23.5, step: 0.5 });
+  expect(volumeRange(milliliters(60), milliliters(700), "ml")).toEqual({ min: 60, max: 700, step: 10 });
+  expect(volumeRange(milliliters(60), milliliters(700), "oz")).toEqual({ min: 2.5, max: 23.5, step: 0.5 });
 });
 
 test.each<[Leaf, number, object]>([

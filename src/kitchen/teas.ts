@@ -3,6 +3,7 @@
 import { settledNumber } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
 import { type Parts, readList } from "./kept.ts";
+import { milliliters, type Milliliters } from "./units.ts";
 import { toMl } from "./volume.ts";
 
 export const LEAVES = ["none", "bag", "loose", "powder"] as const;
@@ -25,8 +26,8 @@ export interface Tea {
   readonly steeps: number;
   /** For loose leaf and powder, in g for 100ml. */
   readonly grams: number;
-  /** How much one bag makes, at most, in ml. */
-  readonly bagMakes: number;
+  /** How much one bag makes, at most. */
+  readonly bagMakes: Milliliters;
   /** Somebody added it, so it can go again. */
   readonly isOwn: boolean;
 }
@@ -64,7 +65,7 @@ export type LeafAmount =
   | { readonly type: "bags"; readonly count: number }
   | { readonly type: "grams"; readonly grams: number };
 
-export function leafFor({ leaf, bagMakes, grams }: Tea, ml: number): LeafAmount {
+export function leafFor({ leaf, bagMakes, grams }: Tea, ml: Milliliters): LeafAmount {
   if (leaf === "none") return { type: "none" };
   // A mug that's a drop more than one bag makes doesn't take two.
   if (leaf === "bag") return { type: "bags", count: Math.max(1, Math.ceil((ml - 1) / bagMakes)) };
@@ -103,7 +104,7 @@ function readTea(kept: Parts): Tea | undefined {
     leaf: LEAVES.find((known) => known === leaf) ?? first.leaf,
     steeps: number(kept.steeps, first.steeps),
     grams: number(kept.grams, first.grams),
-    bagMakes: number(kept.bagMakes, first.bagMakes),
+    bagMakes: milliliters(number(kept.bagMakes, first.bagMakes)),
     isOwn: first.isOwn,
   };
 }

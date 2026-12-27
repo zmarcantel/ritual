@@ -28,6 +28,7 @@ import { SettleGrinder } from "./SettleGrinder.tsx";
 import { doseFit } from "../drink/dose.ts";
 import { WeighingRing } from "./WeighingRing.tsx";
 import { grinderName, tastesInWords, whatMayHelp } from "./words.ts";
+import { grams } from "../kitchen/units.ts";
 
 /** The whole order on one screen, and weighing and grinding, which people do as one. */
 export function Setup() {
@@ -195,7 +196,7 @@ function ChocolateSetup() {
             unit="g"
             range={MILK_AMOUNTS}
             showsValue
-            onChange={(grams) => drink.milk.changeInDrink(grams)}
+            onChange={(value) => drink.milk.changeInDrink(grams(value))}
           />
         </div>
       </div>

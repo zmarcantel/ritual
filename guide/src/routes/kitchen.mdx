@@ -64,6 +64,13 @@ milk, times how much warmer it should get. So another target temperature needs n
 The last five times that somebody steamed a milk are kept with it, as parts of the time it should have been. Three that are off in the same direction are a habit, and the summary
 offers to use it. **When the machine stopped it, that doesn't count**, or a time would grow by its own extra time for everybody who lets it finish.
 
+## Grams and milliliters
+
+They're types of their own, in `units.ts`, because the minimum to steam once came from sources in ml and was used as grams. Nothing said so, since both were a `number`. Now one can't be used as the
+other: `weightOf` and `volumeOfWeight` turn one into the other, and both ask for a density. That's true for water as well, where it's 1.
+
+It works as a newtype does in Rust, with `grams(130)` as its constructor. But it's only there for the compiler: adding two of them gives a plain number, which has to be wrapped again.
+
 ## Water
 
 **Ritual counts in milliliters everywhere**, and only a screen turns that into ounces, with `volume.ts`. A dial goes by half ounces or 10ml, so an amount that was set in one

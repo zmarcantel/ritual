@@ -51,10 +51,10 @@ test("from the pitcher to what it means for a drink", async () => {
   expect(calibrating.milk).toBeDefined();
   steam(1, 21);
   // As much as is steamed for a Flat White, and not only what's in it.
-  expect(calibrating.outcome).toEqual({ grams: 150, before: 29, after: 26, replaced: [] });
+  expect(calibrating.outcome).toEqual({ grams: 160, before: 30, after: 28, replaced: [] });
   // It got hotter than that, so it's faster.
   act(() => calibrating.changeHighest(65));
-  expect(calibrating.outcome?.after).toBe(24);
+  expect(calibrating.outcome?.after).toBe(25);
   act(() => calibrating.save(false));
   expect(calibrating.milk).toBeUndefined();
   expect(whole()).toMatchObject({ pace: 21 / (122 * 61), calibratedAt: { flow: 0.8, temperature: 150 } });
@@ -62,10 +62,10 @@ test("from the pitcher to what it means for a drink", async () => {
 });
 
 test("it says which drinks lose their own time, and can be for other milks too", async () => {
-  act(() => kitchen.drinks.change((now) => withDrink(now, "cappuccino", { ownTimes: { whole: 27 / 150 } })));
+  act(() => kitchen.drinks.change((now) => withDrink(now, "cappuccino", { ownTimes: { whole: 27 / 160 } })));
   await weigh(122);
   steam(1, 21);
-  expect(calibrating.outcome?.replaced).toEqual([{ name: "Cappuccino", before: 27, after: 26 }]);
+  expect(calibrating.outcome?.replaced).toEqual([{ name: "Cappuccino", before: 27, after: 28 }]);
   act(() => calibrating.save(true));
   expect(kitchen.drinks.now.of.cappuccino.ownTimes).toEqual({});
   expect(kitchen.milks.now.all.every(({ pace }) => pace === whole()?.pace)).toBe(true);

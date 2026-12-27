@@ -14,6 +14,7 @@ import { Frame } from "./Frame.tsx";
 import { Running } from "./Running.tsx";
 import styles from "./WaterPage.module.css";
 import { WhatsNext } from "./WhatsNext.tsx";
+import { milliliters } from "../kitchen/units.ts";
 
 /** The Water step of an americano. */
 export function WaterPage() {
@@ -25,7 +26,7 @@ export function WaterPage() {
   const change = (part: Partial<AddedWater>) =>
     drinks.change((now) => withDrink(now, drink.kind, { water: { ...now.of[drink.kind].water, ...part } }));
   const live = () => {
-    const { value } = volumeOf(drink.added, unit());
+    const { value } = volumeOf(milliliters(drink.added), unit());
     return unit() === "oz" ? liveNumber(value) : String(value);
   };
   const Amount = (props: { readonly size: number }) => (
@@ -51,7 +52,7 @@ export function WaterPage() {
             <Amount size={220} />
             <div class={styles.about}>
               <Show when={drink.added > 0}>
-                <h1>{writtenVolume(Math.max(0, water().amount - drink.added), unit())} to go</h1>
+                <h1>{writtenVolume(milliliters(Math.max(0, water().amount - drink.added)), unit())} to go</h1>
               </Show>
               <p>
                 At {water().temperature}°, {water().flow}ml/s
