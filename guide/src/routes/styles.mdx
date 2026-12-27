@@ -1,0 +1,65 @@
+---
+title: Writing CSS
+---
+
+# Writing CSS
+
+**Write modern, clean CSS.** Don't write old CSS for old tablets: the build translates it, and tests prove that it did.
+
+That matters because the oldest tablets have a Chrome from 2021. An old browser skips a style that it doesn't know, without an error, so nobody
+notices until something is in the wrong place on a tablet that none of us have.
+
+## Three kinds of new CSS
+
+| Kind                                 | Examples                                                     | What to do                      |
+| ------------------------------------ | ------------------------------------------------------------ | ------------------------------- |
+| The build can translate it           | Nesting, `oklch()`, `color-mix()`, `@media (width >= 60rem)` | Just use it                     |
+| It can't, but the page works without | A smoother corner, a finer line break                        | Put it in `@supports`           |
+| It can't, and the page needs it      | `:has()`, `@container`, `translate:`, `dvh`                  | Do it another way, for everyone |
+
+An extra looks like this. Older tablets keep the first rule:
+
+```css
+h1 {
+  overflow-wrap: anywhere;
+}
+
+@supports (text-wrap: balance) {
+  h1 {
+    text-wrap: balance;
+  }
+}
+```
+
+**Where things are, and what they mean, never depends on an extra.** Then Ritual is the same on every tablet, and nobody has to help with one that they
+can't see.
+
+`npm run lint` knows which kind something is, and names the line, so there's nothing to remember.
+
+:::note[Mixing with a variable isn't translated]
+`color-mix(in srgb, #000 50%, #fff)` becomes a plain color when it's built. With `var(--ink)` in it, the build can't know the color. Lint lets it
+through, because it only sees that it's `color-mix()`, but `npm run build` then fails.
+:::
+
+## Why there are no polyfills
+
+A polyfill is JavaScript that does what the browser can't. For CSS it has to read every style and watch every change, which is slow on exactly the tablets
+that need it, and it moves things after they've been drawn.
+
+## How it's checked
+
+1. **`npm run lint:css`** reads `src/`. It refuses what isn't in every browser since 2021, apart from what's translated and what's in `@supports`.
+2. **`npm run lint:built-css`** reads the CSS that the build made, and is stricter: by then, everything has to be translated. `npm run build` runs it.
+3. **`translations.spec.ts`** has a test for each kind that's translated. It builds a bit of CSS, and looks at what a real old browser makes of it. It
+   also checks that the original doesn't work there, because otherwise it would say nothing about the build.
+4. **`old-tablet.spec.ts`** opens Ritual in an old browser and in today's, and compares the colors, and where everything is.
+5. **All the other end-to-end tests** run in the old browser too. See [An old tablet](/testing#an-old-tablet).
+
+The first two use [Stylelint](https://stylelint.io). Its settings, in `stylelint.config.ts`, say why each exception is there.
+
+### To allow something new
+
+If lint refuses something, check it on [caniuse](https://caniuse.com) for Chrome 91 and Safari 16.6.
+
+- **It works in both**: add it to `WORKS_IN_OURS`, and say which browser was late.
+- **The build translates it**: add it to `BUILD_TRANSLATES`, and add a test to `translations.spec.ts`.

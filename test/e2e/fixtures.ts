@@ -6,6 +6,7 @@ import { MockDecaid } from "../mock/server/server.ts";
 import { millis } from "../mock/server/units.ts";
 import { API_HOST, SKIN_HOST, SKIN_ORIGIN, SKIN_URL } from "./addresses.ts";
 import { startNetwork } from "./network.ts";
+import { helpPlaywright } from "./old-browser-help.ts";
 
 interface Options extends MachineOptions {
   readonly gatewayMode?: GatewayMode;
@@ -15,21 +16,29 @@ interface Options extends MachineOptions {
 export class Tablet {
   readonly #page: Page;
   readonly #mock: MockDecaid;
+  readonly #isOld: boolean;
 
-  constructor(page: Page, mock: MockDecaid) {
+  constructor(page: Page, mock: MockDecaid, isOld: boolean) {
     this.#page = page;
     this.#mock = mock;
+    this.#isOld = isOld;
   }
 
   /** Opens Ritual, with a machine and a scale that do what the scenario says. */
   async open(scenario: ScenarioName, { gatewayMode = "tracking", ...options }: Options = {}) {
     const decaid = play(this.#mock, scenario, options);
     decaid.settings.service.state.gatewayMode = gatewayMode;
+    await this.show();
+    return decaid;
+  }
+
+  /** Opens Ritual, with whatever the mock has already. */
+  async show(): Promise<void> {
     // Otherwise Ritual could take the machine for gone when this computer is slow.
     await this.#page.clock.install({ time: 0 });
     await this.#page.clock.pauseAt(1_000);
     await this.#page.goto("/");
-    return decaid;
+    if (this.#isOld) await helpPlaywright(this.#page);
   }
 
   /** Moves the simulation on until something is true. */
@@ -59,12 +68,19 @@ export class Tablet {
   }
 }
 
-interface Fixtures {
+/** What a project says about its tablet. */
+export interface TabletOptions {
+  /** Whether its browser is as old as the oldest that Ritual runs in. */
+  readonly isOld: boolean;
+}
+
+interface Fixtures extends TabletOptions {
   readonly mock: MockDecaid;
   readonly tablet: Tablet;
 }
 
 export const test = base.extend<Fixtures>({
+  isOld: [false, { option: true }],
   // Playwright insists on the braces, even with nothing in them.
   // oxlint-disable-next-line eslint/no-empty-pattern
   mock: async ({}, use) => {
@@ -82,13 +98,13 @@ export const test = base.extend<Fixtures>({
     await use({ server: network.url });
     await network.close();
   },
-  tablet: async ({ page, mock }, use) => {
+  tablet: async ({ page, mock, isOld }, use) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
-    await use(new Tablet(page, mock));
+    await use(new Tablet(page, mock, isOld));
     expect(errors).toEqual([]);
   },
 });

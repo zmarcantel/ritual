@@ -1,17 +1,23 @@
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { BUILT_SKIN, SKIN_ORIGIN } from "./addresses.ts";
+import { executableOf, oldBrowser } from "../../scripts/old-browser.ts";
+import { BUILT_SKIN, OLD_BROWSER_DIRECTORY, SKIN_ORIGIN } from "./addresses.ts";
+
+import type { TabletOptions } from "./fixtures.ts";
 
 const root = join(import.meta.dirname, "../..");
 
 // Without one, the tests build the skin and serve it themselves.
 const skinUrl = process.env.SKIN_URL;
 
+const old = oldBrowser();
+
 const touch = { isMobile: true, hasTouch: true };
 
-export default defineConfig({
+export default defineConfig<TabletOptions>({
   testDir: ".",
   outputDir: join(root, "build/test-results"),
+  globalSetup: "./install-old-browser.ts",
   // On CI, a test.only left in by mistake fails the run instead of skipping everything else.
   forbidOnly: !!process.env.CI,
   // Only here to stop a test that hangs. How long a test takes depends on the computer, so it's never a reason to fail.
@@ -30,6 +36,21 @@ export default defineConfig({
     { name: "galaxy-tab-a9-plus", use: { ...touch, browserName: "chromium", viewport: { width: 1280, height: 800 } } },
     // Skins on an iPad run in Safari's engine.
     { name: "ipad-mini", use: { ...touch, browserName: "webkit", viewport: { width: 1133, height: 744 } } },
+    // The same tablet as the first, with a browser as old as the one it can have. The guide's page on testing says more.
+    ...(old
+      ? [
+          {
+            name: "old-tablet",
+            use: {
+              ...touch,
+              isOld: true,
+              browserName: "chromium" as const,
+              viewport: { width: 1007, height: 602 },
+              launchOptions: { executablePath: executableOf(old, OLD_BROWSER_DIRECTORY) },
+            },
+          },
+        ]
+      : []),
   ],
   webServer: skinUrl
     ? undefined

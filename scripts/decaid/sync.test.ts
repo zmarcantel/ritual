@@ -56,7 +56,7 @@ test("replaces a spec that has been changed", async () => {
 });
 
 test("refuses a download with the wrong hash, and keeps none of it", async () => {
-  await expect(syncSpecs(lock, directory, serving("something else"))).rejects.toThrow(/isn't the file that .* pins/);
+  await expect(syncSpecs(lock, directory, serving("something else"))).rejects.toThrow(/isn't the file that's pinned/);
 
   expect(await readdir(directory)).toEqual([]);
 });
@@ -81,6 +81,8 @@ test("downloads the app from the pinned release, once", async () => {
 });
 
 test("refuses an app with the wrong hash, and keeps none of it", async () => {
-  await expect(syncApp(lock, "darwin-arm64", directory, serving("app"))).rejects.toThrow(/isn't the file that .* pins/);
+  await expect(syncApp(lock, "darwin-arm64", directory, serving("app"))).rejects.toThrow(
+    /isn't the file that's pinned/,
+  );
   expect(await readdir(directory)).toEqual([]);
 });

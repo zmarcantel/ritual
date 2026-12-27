@@ -69,6 +69,12 @@ jobs:
         run: npm run build
       - name: Install browsers
         run: npx playwright install --with-deps chromium webkit
+      # Only saves downloading it again. Its hash is checked either way.
+      - name: Cache the old browser
+        uses: actions/cache@v6
+        with:
+          path: .old-browser/*.zip
+          key: old-browser-${{ hashFiles('scripts/old-browser.ts') }}
       - name: End-to-end tests
         run: npm run e2e
       - name: Save the end-to-end report

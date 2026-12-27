@@ -51,6 +51,9 @@ test, only what they share, and the ones for the whole skin.
 | `decaid.lock.json`              | The Decaid release Ritual is built against                                                                                                            |
 | `vite.config.ts`                | The dev server, its proxy to Decaid, the build, and the tests                                                                                         |
 | `oxlint.config.ts`              | The lint rules                                                                                                                                        |
+| `stylelint.config.ts`           | The rules for CSS. See [Writing CSS](/styles)                                                                                                         |
+| `scripts/oldest-browsers.ts`    | The oldest browsers that the build translates for                                                                                                     |
+| `scripts/old-browser.ts`        | Downloads one that old, for the end-to-end tests                                                                                                      |
 | `.prettierrc.json`              | The formatting settings                                                                                                                               |
 | `.plan/`                        | What's being built and why, one file per task                                                                                                         |
 
@@ -62,6 +65,7 @@ These are made for you, and never committed:
 | `build/ritual-v<version>.zip`                     | `npm run build`: the same, ready to install |
 | `build/test-results/`, `build/playwright-report/` | `npm run e2e`                               |
 | `.decaid/`                                        | `npm run decaid:sync`                       |
+| `.old-browser/`                                   | `npm run e2e`                               |
 | `node_modules/`                                   | `npm install`                               |
 
 `.decaid/` isn't in `build/` because the code imports its types, so deleting it would break the type check until the next
@@ -84,8 +88,8 @@ the others.
 **`index.html` is in the root**, and not in `src/`, because that's where Vite looks for it.
 
 **The build targets Chrome 91 and iPadOS 16.7.** Those are the oldest browsers it has to run in: Decaid's documentation
-mentions a Teclast tablet with a browser that old, and Decaid itself needs iPadOS 16.7. Newer JavaScript syntax is
-converted for them, but missing functions aren't added. Using a newer one of JavaScript's own, such as `[].at()`, is a
+mentions a Teclast tablet with a browser that old, and Decaid itself needs iPadOS 16.7. Newer CSS is translated for them, and
+[Writing CSS](/styles) says how that's checked. Newer JavaScript syntax is converted too, but missing functions aren't added. Using a newer one of JavaScript's own, such as `[].at()`, is a
 type error. A newer browser feature, such as `structuredClone`, isn't, so check those on
 [caniuse](https://caniuse.com).
 

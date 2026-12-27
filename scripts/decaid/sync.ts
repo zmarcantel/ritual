@@ -29,7 +29,7 @@ export async function syncSpecs(lock: DecaidLock, directory: string, download = 
     // By commit rather than tag, because a tag can be moved.
     const url = `https://raw.githubusercontent.com/${REPOSITORY}/${lock.commit}/${path}`;
     const file = { url, name: basename(path), sha256: expected };
-    if (await fetchPinned(file, lock, directory, download)) downloaded.push(file.name);
+    if (await fetchPinned(file, pinnedBy(lock), directory, download)) downloaded.push(file.name);
   }
   return downloaded;
 }
@@ -38,16 +38,18 @@ export async function syncSpecs(lock: DecaidLock, directory: string, download = 
 export async function syncApp(lock: DecaidLock, computer: Computer, directory: string, download = fetch) {
   const { name, sha256 } = lock.apps[computer];
   const url = `https://github.com/${REPOSITORY}/releases/download/${lock.tag}/${name}`;
-  await fetchPinned({ url, name, sha256 }, lock, directory, download);
+  await fetchPinned({ url, name, sha256 }, pinnedBy(lock), directory, download);
   return join(directory, name);
 }
 
+const pinnedBy = ({ tag }: DecaidLock) => `decaid.lock.json, for Decaid ${tag}`;
+
 /** Whether it had to be downloaded. Whatever isn't the file that's pinned is never written. */
-async function fetchPinned(
+export async function fetchPinned(
   file: { url: string; name: string; sha256: string },
-  lock: DecaidLock,
+  pinnedIn: string,
   directory: string,
-  download: typeof fetch,
+  download = fetch,
 ): Promise<boolean> {
   const target = join(directory, file.name);
   if ((await hashOf(target)) === file.sha256) return false;
@@ -56,7 +58,7 @@ async function fetchPinned(
   const actual = sha256(content);
   if (actual !== file.sha256) {
     throw new Error(
-      `${file.name} from Decaid ${lock.tag} isn't the file that decaid.lock.json pins.\n` +
+      `${file.name} isn't the file that's pinned in ${pinnedIn}.\n` +
         `  expected sha256 ${file.sha256}\n  but got         ${actual}\n  from ${file.url}`,
     );
   }

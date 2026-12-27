@@ -57,6 +57,7 @@ export default defineConfig({
             {
               title: "Making a change",
               items: [
+                { title: "Writing CSS", link: "/styles" },
                 { title: "Before you commit", link: "/checks" },
                 { title: "Keeping this guide current", link: "/this-guide" },
               ],

@@ -95,9 +95,9 @@ These three are only for what's measured, on the chart and in the numbers above 
 A ring that fills toward a target goes **gray, then teal, then green on target, then yellow, then red**. Green comes at the
 target, so reaching it feels right. Yellow and red come only after it.
 
-:::note[Colors have to be plain values]
-Older tablets have a Chrome from 2021, which doesn't know `color-mix()`, `:has()`, nesting or container queries. The prototype uses
-some of those. Ritual can't.
+:::note[Mixed colors]
+The prototype mixes colors from variables, with `color-mix()`. The oldest tablets can't, and the build can't translate that. In Ritual, a mixed color
+is a color of its own, with a name. [Writing CSS](/styles) says what the build does translate.
 :::
 
 ### Light and dark

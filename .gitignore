@@ -7,6 +7,9 @@ node_modules/
 # The pinned Decaid API specs and the types made from them, never committed
 .decaid/
 
+# The old browser that the end-to-end tests use
+.old-browser/
+
 # Your own settings, such as DECAID_URL
 *.local
 

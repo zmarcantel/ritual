@@ -2,6 +2,7 @@ import { join } from "node:path";
 import solid from "@solidjs/vite-plugin";
 import { loadEnv, type ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
+import { OLDEST_BROWSERS } from "./scripts/oldest-browsers.ts";
 import { onlyTheSkin } from "./scripts/only-the-skin.ts";
 
 const DEV_PORT = 5173;
@@ -45,9 +46,7 @@ export default defineConfig(({ mode }) => {
     publicDir: "src/public",
     build: {
       outDir: "build/skin",
-      // The oldest browsers Ritual has to run in: a Teclast tablet with WebView 91, which Decaid's docs mention, and the
-      // oldest iPadOS that Decaid supports. This converts newer syntax for them, but doesn't add missing browser APIs.
-      target: ["chrome91", "ios16.7"],
+      target: OLDEST_BROWSERS,
     },
     server: {
       port: DEV_PORT,

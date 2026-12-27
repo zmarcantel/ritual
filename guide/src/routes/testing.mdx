@@ -190,6 +190,17 @@ an iPad mini. [Screens and sizes](/screens) says where those come from.
 
 To run the tests for one screen, use `npm run e2e -- --project=ipad-mini`.
 
+### An old tablet
+
+The tests run a fourth time, as `old-tablet`, in a browser as old as [the oldest that Ritual has to run in](/styles): Chromium 91, from 2021. It shows that
+both the CSS and the JavaScript still work after the build has converted them.
+
+- `npm run e2e` downloads it the first time, over 100 MB, into `.old-browser/`. `scripts/old-browser.ts` pins the version and its hash.
+- **On a Mac it's 92**, because there was no 91 for Apple's own chips. CI runs on Linux, and checks 91 itself. On another computer, these tests are left out.
+- Playwright doesn't support browsers this old. It needs one function that they lack, `checkVisibility`, so `old-browser-help.ts` adds it to the page. If a
+  new Playwright needs another, all of these tests fail at once with a `TypeError` that names it, and it belongs there too.
+- An iPad with iPadOS 16.7 isn't tested like this. Playwright's WebKit is always a new one, and there's no old one to download.
+
 ### When one fails
 
 Playwright saves a screenshot, and a recording of each step. Open them with `npm run e2e:report`. To watch a
