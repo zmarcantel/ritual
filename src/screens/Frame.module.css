@@ -33,13 +33,6 @@
   padding-top: 16px;
 }
 
-/* Beside the button in the middle, which stays where it is without this one. That's 240 wide. */
-.beside {
-  position: absolute;
-  bottom: 14px;
-  left: calc(50% + 120px + 18px);
-}
-
 .before,
 .skip {
   position: absolute;

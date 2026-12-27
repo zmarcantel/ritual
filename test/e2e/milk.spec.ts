@@ -38,6 +38,9 @@ test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ 
   const [left, right] = [(await next.boundingBox())!, (await offer.boundingBox())!];
   expect(right.y + right.height / 2).toBeCloseTo(left.y + left.height / 2, 0);
   expect(right.x).toBeGreaterThan(left.x + left.width);
+  // All the way at the right, as far as the drinks go.
+  const drinks = (await page.getByRole("button", { name: "Hot Chocolate", exact: true }).boundingBox())!;
+  expect(right.x + right.width).toBeCloseTo(drinks.x + drinks.width, 0);
   await attach(page, info, "an espresso to use");
   expect(await cutOff(page)).toEqual([]);
   await expect(page.getByText("Rate the last Espresso?")).toBeVisible();

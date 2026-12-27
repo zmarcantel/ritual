@@ -116,7 +116,7 @@ function CoffeeSetup() {
             <MainButton onPress={() => drink.open("brew")}>Next: Brew</MainButton>
           </Show>
         }
-        beside={
+        skip={
           <Show when={offersShot() && !cleaning.hasDetergent}>
             <Pill
               isMain

@@ -13,11 +13,9 @@ interface Props extends ParentProps {
   readonly notices?: Content;
   /** The next thing to do. Leave it empty while the machine runs, because Stop comes there by itself. */
   readonly next?: Content;
-  /** Right beside it, another way to go on. The next thing stays in the middle. */
-  readonly beside?: Content;
   /** At the left of that, for settings that change now and then. */
   readonly before?: Content;
-  /** At the right of that, for leaving it out. */
+  /** At the right of that, for leaving it out, or for going on past it. */
   readonly skip?: Content;
 }
 
@@ -36,9 +34,6 @@ export function Frame(props: Props) {
       {props.notices}
       <div class={styles.bottom}>
         <div class={styles.next}>{props.next}</div>
-        <Show when={props.beside}>
-          <div class={styles.beside}>{props.beside}</div>
-        </Show>
         <Show when={props.before}>
           <div class={styles.before}>{props.before}</div>
         </Show>
