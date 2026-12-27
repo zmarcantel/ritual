@@ -173,7 +173,15 @@ function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () =>
     <div class={styles.choice}>
       <article class={styles.preview} aria-label={props.profile.title}>
         <h3>{props.profile.title}</h3>
-        <Show when={props.profile.author}>{(author) => <p class={styles.author}>by {author()}</p>}</Show>
+        <div class={styles.line}>
+          <span class={styles.author}>{props.profile.author}</span>
+          <Show when={curve().pressure}>
+            <span class={styles.pressureName}>Pressure</span>
+          </Show>
+          <Show when={curve().flow}>
+            <span class={styles.flowName}>Flow</span>
+          </Show>
+        </div>
         <svg
           class={styles.curve}
           viewBox={`0 -4 ${CURVE.width} ${CURVE.height + 8}`}
@@ -183,14 +191,6 @@ function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () =>
           <path class={styles.pressure} d={curve().pressure} />
           <path class={styles.flow} d={curve().flow} />
         </svg>
-        <p class={styles.legend}>
-          <Show when={curve().pressure}>
-            <span class={styles.pressureName}>Pressure</span>
-          </Show>
-          <Show when={curve().flow}>
-            <span class={styles.flowName}>Flow</span>
-          </Show>
-        </p>
         <dl class={styles.facts}>
           <Show when={props.profile.temperature}>
             {(temperature) => <Fact name="Temperature" value={`${settledNumber(temperature())}°`} />}

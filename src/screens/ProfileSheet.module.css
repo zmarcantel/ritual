@@ -134,9 +134,22 @@
   font-weight: 600;
 }
 
+/* Who made it, and at the right what the colors of the chart below are. */
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  font-size: var(--text-caption);
+}
+
 .author {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
   color: var(--dim);
   font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .curve {
@@ -160,13 +173,6 @@
   stroke: var(--flow);
 }
 
-.legend {
-  display: flex;
-  gap: 18px;
-  padding: 8px 0 10px;
-  font-size: var(--text-caption);
-}
-
 .pressureName {
   color: var(--pressure);
 }
@@ -178,7 +184,7 @@
 .facts {
   display: flex;
   gap: 30px;
-  margin: 0;
+  margin: 12px 0 0;
 }
 
 .facts > div {

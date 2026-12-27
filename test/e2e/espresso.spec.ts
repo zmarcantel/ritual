@@ -116,6 +116,7 @@ test("however much there is to say about a profile, it can be used", async ({ pa
   const wordy = {
     ...PROFILES.at(4)!,
     title: "Trendy 6 bar low pressure shot",
+    author: "Somebody with quite a long name, and a friend",
     notes: "Some lightly roasted beans smell great, but resist being well extracted into a drink. ".repeat(9),
   };
   profiles.service.state.all = [...PROFILES, wordy];
@@ -124,6 +125,14 @@ test("however much there is to say about a profile, it can be used", async ({ pa
   const sheet = page.getByRole("dialog", { name: "Profile" });
   await sheet.getByRole("button", { name: /^Trendy/ }).tap();
   await attach(page, info, "a wordy profile");
+  // The author gives way to what the colors are, which end where the chart does.
+  const chart = (await sheet.getByRole("img", { name: "Planned pressure and flow" }).boundingBox())!;
+  const flow = (await sheet.getByText("Flow", { exact: true }).boundingBox())!;
+  const author = (await sheet.getByRole("article").getByText(wordy.author).boundingBox())!;
+  const pressure = (await sheet.getByText("Pressure", { exact: true }).boundingBox())!;
+  expect(flow.x + flow.width).toBeCloseTo(chart.x + chart.width, 0);
+  expect(author.x + author.width).toBeLessThan(pressure.x);
+  expect(flow.height).toBeLessThan(30);
   // Whole, and not only on the page but also in the sheet, which cuts off what doesn't fit.
   const use = (await page.getByRole("button", { name: "Use this profile" }).boundingBox())!;
   const around = (await sheet.boundingBox())!;
