@@ -56,19 +56,20 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 ## How far it is
 
-Ritual can already follow the machine, scale, grinder and sensors live, and start and stop the machine. On the screen, that's only a plain page of readings so far.
+Ritual can already follow the machine, scale, grinder and sensors live, and start and stop the machine. On a tablet it has its tabs, its top bar and Stop, in light and dark.
+The tabs are still empty, apart from Drinks, which has a plain page of readings.
 
 | Version | What it brings                                             |          |
 | ------- | ---------------------------------------------------------- | -------- |
 | 0.1     | The foundations: following and controlling the machine     | Done     |
-| 0.2     | The look: tabs, dials, light and dark                      | Underway |
-| 0.3     | The first drink: an espresso, from beans to cup            |          |
+| 0.2     | The look: tabs, dials, light and dark                      | Done     |
+| 0.3     | The first drink: an espresso, from beans to cup            | Underway |
 | 0.4     | Milk drinks and hot water                                  |          |
 | 0.5     | Saved recipes, coffees and history                         |          |
 | 0.6     | Everyday things, such as wake schedules, and installing it |          |
 | 1.0     | Polish, from using it daily                                |          |
 
-0.1 comes out together with 0.2. [The plan](.plan/README.md) has the details, and the reasons.
+0.1 came out together with 0.2. [The plan](.plan/README.md) has the details, and the reasons.
 
 ## Try the prototype
 

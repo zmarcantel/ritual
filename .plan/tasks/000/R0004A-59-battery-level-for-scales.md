@@ -3,7 +3,7 @@ id: R0004A
 title: Battery level for scales
 kind: task
 status: in-progress
-parent: R00002
+parent: R00003
 labels: [design, station]
 assignees: [zach]
 requires:
