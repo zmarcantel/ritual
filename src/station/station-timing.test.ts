@@ -223,7 +223,7 @@ test("the answer to a command, or an error, isn't a list of devices", async () =
   expect(station.machine?.id).toBe("one");
 });
 
-test("in the wrong mode there are no devices, although Decaid lists them", async () => {
+test("in the wrong mode the devices are listed, but there's nothing to use them with", async () => {
   await decaid.open(DEVICES);
   await sendMachine("one");
   await decaid.send(DEVICES, {
@@ -233,7 +233,7 @@ test("in the wrong mode there are no devices, although Decaid lists them", async
   });
   await decaid.answer(MODE, mode("full"));
   expect(station.scale).toBeUndefined();
-  expect(station.devices).toEqual([]);
+  expect(station.devices.map(({ id }) => id)).toEqual(["cup"]);
   await vi.advanceTimersByTimeAsync(ASK_MODE_EVERY_MS);
   await decaid.answer(MODE, mode("tracking"));
   expect(station.scale?.id).toBe("cup");

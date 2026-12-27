@@ -5,6 +5,7 @@ import { MockMachine, type MachineOptions } from "./devices/machine.ts";
 import { MockScale } from "./devices/scale.ts";
 import type { MockDecaid } from "./server/server.ts";
 import { MockSensors } from "./devices/sensors.ts";
+import { MockProfiles } from "./devices/profiles.ts";
 import { MockSettings } from "./devices/settings.ts";
 import { MockShots } from "./devices/shots.ts";
 import { MockWorkflow } from "./devices/workflow.ts";
@@ -19,11 +20,12 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
   const workflow = mock.add(new MockWorkflow(mock.clock, machine.service));
   const shots = mock.add(new MockShots(mock.clock, machine.service, scale.service, workflow.service));
   const settings = mock.add(new MockSettings(shots.service));
+  const profiles = mock.add(new MockProfiles());
   const info = mock.add(new MockInfo());
   const sensors = mock.add(new MockSensors(mock.clock));
   const grinder = mock.add(new MockGrinder(mock.clock));
   const devices = mock.add(
     new MockDevices(mock.clock, machine.service, scale.service, sensors.service, grinder.service),
   );
-  return { machine, scale, workflow, shots, settings, info, sensors, grinder, devices };
+  return { machine, scale, workflow, shots, settings, profiles, info, sensors, grinder, devices };
 }

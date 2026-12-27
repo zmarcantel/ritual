@@ -1,9 +1,10 @@
-import { createStore, flush, reconcile } from "solid-js";
+import { createSignal, createStore, flush, reconcile } from "solid-js";
 import { vi } from "vitest";
 import type { CommandResult } from "../src/station/command.ts";
 import type { DeviceId, ScaleId } from "../src/station/devices.ts";
 import type { Operation } from "../src/station/machine-state.ts";
-import type { Starting } from "../src/station/machine.ts";
+import type { RecipeChange, Starting } from "../src/station/machine.ts";
+import type { ProfileId } from "../src/station/profiles.ts";
 import type { Connection, Station } from "../src/station/station.ts";
 
 type AnyFunction = (...args: never[]) => unknown;
@@ -54,7 +55,7 @@ const DEFAULTS = {
       hotWater: { temperature: 75, volume: 50, duration: 30 },
     },
     profile: { title: "A profile", isForDrinking: true, steps: [{ name: "Preinfusion" }, { name: "Pour" }] },
-    recipe: { dose: 18, targetYield: 36 },
+    recipe: { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 },
     starting: { type: "atGroupHead" },
   },
   scale: { id: "scale" as ScaleId, firmware: undefined, readings: { weight: 0, flow: 0, battery: undefined } },
@@ -62,6 +63,7 @@ const DEFAULTS = {
   shots: { latest: undefined, previous: undefined },
   guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
   safety: { isOn: true },
+  profiles: { all: undefined },
   grinder: {
     connected: undefined,
     records: [],
@@ -78,6 +80,9 @@ function createCommands() {
     sleep: command(),
     wake: command(),
     tare: command(),
+    changeRecipe: command<[change: RecipeChange]>(),
+    askProfiles: vi.fn<() => Promise<void>>(async () => {}),
+    useProfile: command<[id: ProfileId]>(),
     switchToTracking: command(),
     turnSafety: command<[isOn: boolean]>(),
     reconnect: vi.fn<Station["reconnect"]>(async () => ({ type: "done" })),
@@ -102,7 +107,11 @@ export function createFakeStation(change: Change = {}): FakeStation {
   let now = merge(DEFAULTS, change, DEFAULTS) as StationData;
   // A store changes the objects it's given. Without a copy, those would be the defaults, and so every later station's.
   const [data, setData] = createStore<{ now: StationData }>({ now: structuredClone(now) });
+  // The real Station has new ones each time, and these are kept or passed on, so they must not change in place.
+  const [shots, setShots] = createSignal(structuredClone(now.shots));
+  const [profiles, setProfiles] = createSignal(structuredClone(now.profiles));
   const commands = createCommands();
+  const { changeRecipe, askProfiles, useProfile } = commands;
   const { start, stop, sleep, wake, tare, switchToTracking, turnSafety, reconnect } = commands;
 
   // The rules below are the real Station's too, so that a test can't show a screen what it would never get.
@@ -136,6 +145,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
     get starting(): Starting {
       return data.now.machine?.starting.type === "fromScreen" ? { type: "fromScreen", start } : { type: "atGroupHead" };
     },
+    changeRecipe,
     stop,
     sleep,
     wake,
@@ -164,10 +174,17 @@ export function createFakeStation(change: Change = {}): FakeStation {
       return isReady() ? data.now.decaid : undefined;
     },
     get shots() {
-      return data.now.shots;
+      return shots();
     },
     get guard() {
       return data.now.guard;
+    },
+    profiles: {
+      get all() {
+        return profiles().all;
+      },
+      ask: askProfiles,
+      use: useProfile,
     },
     safety: {
       get isOn() {
@@ -179,7 +196,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       return data.now.lastBattery;
     },
     get devices() {
-      return isReady() ? data.now.devices : [];
+      return data.now.devices;
     },
     get machine() {
       return isReady() && data.now.machine ? machine : undefined;
@@ -203,6 +220,8 @@ export function createFakeStation(change: Change = {}): FakeStation {
     commands,
     change(change) {
       now = merge(now, change, DEFAULTS) as StationData;
+      setShots(structuredClone(now.shots));
+      setProfiles(structuredClone(now.profiles));
       setData((draft) => {
         reconcile({ now: structuredClone(now) }, "id")(draft);
       });

@@ -137,7 +137,8 @@ test.for(["disabled", "full"] as const)("in the mode %s there's nothing but a wa
   const { connection } = station;
   if (connection.type !== "wrongMode") throw new Error("It's in the wrong mode.");
   expect(connection.mode).toBe(mode);
-  expect(station.devices).toEqual([]);
+  // First-time setup says which scale there is.
+  expect(station.devices).toHaveLength(2);
   expect(station.machine).toBeUndefined();
   expect(station.scale).toBeUndefined();
   // Only when asked.

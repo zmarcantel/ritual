@@ -56,6 +56,6 @@ export function toState({ state, substate }: MachineSnapshotState): MachineState
 }
 
 /** Whether it's making something, and hasn't been stopped. */
-export function isMaking(state: MachineState): boolean {
+export function isMaking(state: MachineState): state is Extract<MachineState, { phase: Phase }> {
   return "phase" in state && state.phase !== "ending";
 }

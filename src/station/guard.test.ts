@@ -68,6 +68,18 @@ test("one that Decaid would miss is stopped before the water flows, and again if
   expect(guard.stopped).toBeUndefined();
 });
 
+test("one that Decaid doesn't follow for any other reason is stopped before its water, or after a moment", () => {
+  read(PREPARING, 100);
+  read(PREPARING, 1_000);
+  expect(stop).not.toHaveBeenCalled();
+  read(PREPARING, 1_100);
+  expect(guard.stopped).toBe("lastShotSettling");
+  read(READY, 1_200);
+  read(PREPARING, 5_000);
+  read(POURING, 5_200);
+  expect(stop).toHaveBeenCalledTimes(2);
+});
+
 test("a shot without a scale is stopped, but not a cleaning, and not when it's switched off", () => {
   now.hasScale = false;
   now.isForDrinking = false;
@@ -107,8 +119,7 @@ test("when the scale goes silent, there's a warning first, and then it stops", (
 });
 
 test("before the first water, a silent scale has nothing to say", () => {
-  read(PREPARING, 100);
-  read(PREPARING, 200);
+  begin();
   read(PREPARING, 60_000);
   read(POURING, 60_100);
   read(POURING, 60_000 + LOST_AFTER_MS);

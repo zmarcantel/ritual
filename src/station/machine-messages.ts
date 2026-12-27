@@ -2,6 +2,8 @@
 // can: when a message isn't complete, these return `undefined`.
 
 import type { Message } from "../decaid/api.ts";
+import { numberOf } from "./number-of.ts";
+import { textOf } from "./text-of.ts";
 import { toState, type MachineState } from "./machine-state.ts";
 
 /** What the machine measures, several times a second. Pressure is in bar, flow in ml/s, and temperatures are in °C. */
@@ -43,10 +45,15 @@ export interface Profile {
   readonly steps: readonly { readonly name: string }[];
 }
 
-/** What the next espresso is to be made with, in grams. Each is `undefined` if Decaid hasn't been told. */
+/** What the next espresso is to be made with. Each is `undefined` if Decaid hasn't been told. */
 export interface Recipe {
+  /** In grams. */
   readonly dose: number | undefined;
   readonly targetYield: number | undefined;
+  /** In the grinder's own numbers. It's text, because for some grinders it isn't one number. */
+  readonly grind: string | undefined;
+  /** Of the profile's first step, in °C. */
+  readonly temperature: number | undefined;
 }
 
 export function toReadings(message: Message<"ws/v1/machine/snapshot">): Readings | undefined {
@@ -81,11 +88,8 @@ export function toShotSettings(message: Message<"ws/v1/machine/shotSettings">): 
   return areNumbers(steam) && areNumbers(hotWater) ? { steam, hotWater } : undefined;
 }
 
-/** The profile, if that's what an event is about. */
-export function toProfile(message: Message<"ws/v1/app/events">): Profile | undefined {
-  const { profile } = (workflowIn(message) ?? {}) as {
-    profile?: { title?: unknown; steps?: unknown; beverage_type?: unknown };
-  };
+/** `undefined` if there's no whole profile in it. */
+export function toProfile({ profile }: Workflow): Profile | undefined {
   if (typeof profile?.title !== "string" || !Array.isArray(profile.steps)) return undefined;
   const steps = (profile.steps as { name?: unknown }[]).map(({ name }) => ({
     name: typeof name === "string" ? name : "",
@@ -95,16 +99,25 @@ export function toProfile(message: Message<"ws/v1/app/events">): Profile | undef
   return { title: profile.title, isForDrinking, steps };
 }
 
-/** The dose and the yield, if that's what an event is about. */
-export function toRecipe(message: Message<"ws/v1/app/events">): Recipe | undefined {
-  const workflow = workflowIn(message) as { context?: Record<string, unknown> } | undefined;
-  if (!workflow) return undefined;
-  const { targetDoseWeight, targetYield } = workflow.context ?? {};
-  return { dose: amountOf(targetDoseWeight), targetYield: amountOf(targetYield) };
+export function toRecipe({ context, profile }: Workflow): Recipe {
+  const { targetDoseWeight, targetYield, grinderSetting } = context ?? {};
+  const [first] = Array.isArray(profile?.steps) ? (profile.steps as { temperature?: unknown }[]) : [];
+  return {
+    dose: amountOf(targetDoseWeight),
+    targetYield: amountOf(targetYield),
+    grind: textOf(grinderSetting),
+    temperature: numberOf(first?.temperature),
+  };
 }
 
-/** Decaid announces all sorts of things on the same channel. */
-function workflowIn({ event, data }: Message<"ws/v1/app/events">): object | undefined {
+/** What Decaid is to make next, as it sends it. Nothing in it is sure to be there. */
+export interface Workflow {
+  readonly context?: Partial<Record<"targetDoseWeight" | "targetYield" | "grinderSetting", unknown>>;
+  readonly profile?: Partial<Record<"title" | "steps" | "beverage_type", unknown>>;
+}
+
+/** Decaid announces all sorts of things on the same channel. `undefined` if it's something else. */
+export function workflowIn({ event, data }: Message<"ws/v1/app/events">): Workflow | undefined {
   if (event !== "workflow.snapshot" && event !== "workflow.updated") return undefined;
   return typeof data?.workflow === "object" && data.workflow !== null ? data.workflow : undefined;
 }

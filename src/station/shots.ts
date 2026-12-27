@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
-import type { Readings } from "./machine-messages.ts";
+import type { Readings, Recipe } from "./machine-messages.ts";
 
 /** One moment of a shot. */
 export interface ShotSample {
@@ -14,13 +14,17 @@ export interface ShotSample {
 
 /** A shot, from its first water on. */
 export interface Shot {
+  /** Counted since Ritual was opened, to tell one from another. */
+  readonly number: number;
   /** After the water stops, the last drops still fall. That's `settling`, for as long as Decaid waits for them. */
   readonly phase: "pouring" | "settling" | "over";
   /** How long the water ran. */
   readonly seconds: number;
   /** What's in the cup, also while it settles. `undefined` when the scale hasn't said. */
   readonly weight: number | undefined;
-  /** What it was meant to weigh when it started. */
+  /** What it was made with. Changing the recipe later doesn't change it. */
+  readonly recipe: Recipe | undefined;
+  /** What it was meant to weigh. */
   readonly targetYield: number | undefined;
   /** While the water ran. */
   readonly samples: readonly ShotSample[];
@@ -37,7 +41,7 @@ export interface Shots {
 /** What a shot is made of, besides what the machine measures. */
 interface Around {
   readonly weight: () => number | undefined;
-  readonly targetYield: () => number | undefined;
+  readonly recipe: () => Recipe | undefined;
 }
 
 /** Collects each shot as its messages come, so that a chart that isn't on screen misses nothing. */
@@ -73,7 +77,18 @@ export function createShots(around: Around) {
           finish();
           if (shot) setPrevious(shot);
           startedAt = at;
-          shot = { phase: "pouring", seconds: 0, weight, targetYield: around.targetYield(), samples: [] };
+          // A copy, because the Station changes its own in place.
+          const now = around.recipe();
+          const recipe = now && { ...now };
+          shot = {
+            number: (shot?.number ?? 0) + 1,
+            phase: "pouring",
+            seconds: 0,
+            weight,
+            recipe,
+            targetYield: recipe?.targetYield,
+            samples: [],
+          };
         }
         const seconds = (at - startedAt) / 1_000;
         show({ ...shot, seconds, weight, samples: [...shot.samples, { seconds, pressure, flow, weight }] });

@@ -5,7 +5,7 @@ import { isMaking } from "./machine-state.ts";
 
 /** Why Ritual stopped a shot. */
 export type StopReason =
-  /** Decaid was still busy with the shot before, so it wouldn't have stopped this one at its weight. */
+  /** Decaid was still busy with the shot before, so it missed the start of this one, and wouldn't stop it at its weight. */
   | "lastShotSettling"
   /** There was no scale when it started. */
   | "noScale"
@@ -26,6 +26,8 @@ export interface Guard {
 export const FLAKY_AFTER_MS = 1_000;
 /** From here on, it's lost, and the shot is stopped. Decaid gives up on the weight after as long. */
 export const LOST_AFTER_MS = 2_000;
+/** Decaid has this long to say that it follows a new shot, or until the first water if that's sooner. */
+export const FOLLOWED_WITHIN_MS = 1_000;
 /** If the machine goes on after it was told to stop, it's told again this often. */
 const STOP_AGAIN_AFTER_MS = 1_000;
 /** The flow to estimate with is the average over this long. A longer one is worse, because the flow changes. */
@@ -55,6 +57,9 @@ interface Weighing {
 interface Watched {
   /** How many readings of it there have been. */
   readings: number;
+  readonly startedAt: number;
+  /** Decaid said that it follows this one. */
+  isFollowed: boolean;
   /** It was running already when we started to listen, so how it started is unknown. */
   readonly wasRunning: boolean;
   /** From when on a silent scale counts: the first water, or when it last said something. */
@@ -86,11 +91,14 @@ export function createGuard(around: Around) {
   }
 
   /** Whether it started in a way that nothing will stop it. */
-  function badStart({ readings, wasRunning }: Watched): StopReason | undefined {
+  function badStart(now: Watched, at: number, hasWater: boolean): StopReason | undefined {
     // Each kind of message has a connection of its own, so the first reading can be here before what Decaid says about it.
-    if (wasRunning || readings !== 2) return undefined;
-    if (following === "stopping") return "lastShotSettling";
-    return around.hasScale() ? undefined : "noScale";
+    if (now.wasRunning || now.readings < 2) return undefined;
+    if (now.readings === 2 && !around.hasScale()) return "noScale";
+    if (now.isFollowed) return undefined;
+    // It misses a shot that starts at the very end of the last one, too, and then it only says that it's idle.
+    const isLate = hasWater || at - now.startedAt >= FOLLOWED_WITHIN_MS;
+    return following === "stopping" || isLate ? "lastShotSettling" : undefined;
   }
 
   function watchWeight(now: Watched, at: number): void {
@@ -128,6 +136,8 @@ export function createGuard(around: Around) {
         setIsScaleFlaky(false);
         shot = {
           readings: 0,
+          startedAt: at,
+          isFollowed: false,
           wasRunning: !hasSeenRest,
           heardAt: undefined,
           weighings: [],
@@ -138,9 +148,11 @@ export function createGuard(around: Around) {
       }
       shot.readings++;
       if (shot.stoppedAt !== undefined) return stop(at);
-      const reason = badStart(shot);
+      const hasWater = state.phase !== "preparing";
+      shot.isFollowed ||= following === "preheating" || following === "pouring";
+      const reason = badStart(shot, at, hasWater);
       if (reason) return stop(at, reason);
-      if (state.phase !== "preparing") watchWeight(shot, at);
+      if (hasWater) watchWeight(shot, at);
     },
     onFollowing(state: ShotStateEventState): void {
       following = state;

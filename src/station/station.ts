@@ -12,6 +12,7 @@ import { CONFIRM_WITHIN_MS } from "./live.ts";
 import { createScale, listenToScale, type Scale } from "./scale.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
+import { createProfiles, type Profiles } from "./profiles.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
 import { createShots, type Shots } from "./shots.ts";
 import { textOf } from "./text-of.ts";
@@ -57,6 +58,8 @@ export interface Station {
   readonly grinder: Grinder;
   readonly shots: Shots;
   readonly guard: Guard;
+  /** Everything that an espresso can be brewed with. */
+  readonly profiles: Profiles;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
   readonly safety: Safety;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
@@ -85,7 +88,7 @@ export function createStation(transport: Transport): Station {
   const [known, setKnown] = createStore<{ devices: readonly Device[] }>({ devices: [] });
   const shots = createShots({
     weight: () => scale.device?.readings?.weight,
-    targetYield: () => machine.device?.recipe?.targetYield,
+    recipe: () => machine.device?.recipe,
   });
   const [needsScale, setNeedsScale] = createSignal<boolean>();
   const guard = createGuard({
@@ -139,6 +142,11 @@ export function createStation(transport: Transport): Station {
   const connectedGrinder = createPlace((id: GrinderId) => createConnectedGrinder(transport, id));
   const grinderRecords = createGrinderRecords(transport);
   const sensors = createSensors(transport);
+  const profiles = createProfiles(
+    transport,
+    async (profile, targetYield) =>
+      machine.current?.useProfile(profile, targetYield) ?? { type: "refused", reason: "There's no machine." },
+  );
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -147,7 +155,7 @@ export function createStation(transport: Transport): Station {
   let lastQuestion = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Asks for the gateway mode, now and from then on. */
+  /** Asks for the settings, now and from then on. */
   async function askAgain(): Promise<Settings | undefined> {
     clearTimeout(timer);
     const question = ++lastQuestion;
@@ -218,6 +226,7 @@ export function createStation(transport: Transport): Station {
   function forgetLists(): void {
     sensors.forget();
     decaidQuestion.giveUp();
+    profiles.forget();
     grinderRecords.forget();
   }
 
@@ -264,7 +273,8 @@ export function createStation(transport: Transport): Station {
       return isReady() ? decaid() : undefined;
     },
     get devices() {
-      return isReady() ? known.devices : NO_DEVICES;
+      // Also in the wrong mode, because setting Ritual up begins there. When the connection is lost, the list is empty.
+      return known.devices;
     },
     get machine() {
       return isReady() ? machine.device : undefined;
@@ -282,6 +292,7 @@ export function createStation(transport: Transport): Station {
     shots,
     guard,
     safety,
+    profiles,
     reconnect: reconnectTo,
     close() {
       document.removeEventListener("visibilitychange", onVisible);

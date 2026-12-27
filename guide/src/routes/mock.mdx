@@ -25,19 +25,20 @@ requests and live channels, which a test starts and controls.
 
 **`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
 
-| File               | What it does                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| `machine.ts`       | `MockMachine`                                                         |
-| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec |
-| `espresso.ts`      | How water goes through a puck of coffee, following a profile          |
-| `scale.ts`         | `MockScale`                                                           |
-| `sensors.ts`       | `MockSensors`: baskets and milk probes                                |
-| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`    |
-| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records       |
-| `shots.ts`         | `MockShots`                                                           |
-| `settings.ts`      | Decaid's settings, of which it only has the gateway mode              |
-| `info.ts`          | What Decaid says about itself: its version, and the tablet's address  |
-| `devices.ts`       | Decaid's list of devices, searching for them, and connecting to them  |
+| File               | What it does                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `machine.ts`       | `MockMachine`                                                                                 |
+| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec                         |
+| `espresso.ts`      | How water goes through a puck of coffee, following a profile                                  |
+| `scale.ts`         | `MockScale`                                                                                   |
+| `sensors.ts`       | `MockSensors`: baskets and milk probes                                                        |
+| `profiles.ts`      | `MockProfiles`: a few made-up profiles, in folders and not, and some that aren't for espresso |
+| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`                            |
+| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records                               |
+| `shots.ts`         | `MockShots`                                                                                   |
+| `settings.ts`      | Decaid's settings, of which it only has those that Ritual uses                                |
+| `info.ts`          | What Decaid says about itself: its version, and the tablet's address                          |
+| `devices.ts`       | Decaid's list of devices, searching for them, and connecting to them                          |
 
 **`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
 
@@ -105,12 +106,14 @@ the request between two moves.
 `simulate` adds everything that a shot needs, already working together:
 
 ```ts
-const { machine, scale, workflow, shots, settings, sensors, grinder, devices } = simulate(mock, { model: "Bengle" }); // or a DE1, the default
+const { machine, scale, workflow, profiles, shots, settings, sensors, grinder, devices } = simulate(mock, {
+  model: "Bengle",
+}); // or a DE1, the default
 machine.service.state.puckResistance = 1.5; // a finer grind
 scale.use(() => new NullEveryThird());
 ```
 
-Each of the eight is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
+Each of these is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
 
 | Service        | What it is                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------------- |
@@ -154,13 +157,16 @@ descaling, fails the test. To see another state, set it: `machine.service.state.
 const { machine, scale } = play(mock, "scaleDropsOut"); // from test/mock/scenarios.ts
 ```
 
-| Scenario             | What happens                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `normalShot`         | Nothing goes wrong                                                                       |
-| `channeling`         | Halfway, the water finds a way through the coffee, and it flows much faster              |
-| `scaleDropsOut`      | Halfway, the scale is gone, so nothing stops the shot at its weight. It's back afterward |
-| `tankRunsEmpty`      | There's water for one shot. Then the machine asks for more, and gets it 15 seconds later |
-| `machineDisconnects` | Halfway, Decaid loses the machine, which carries on. It's back 5 seconds after the shot  |
+| Scenario             | What happens                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `normalShot`         | Nothing goes wrong                                                                                      |
+| `channeling`         | Halfway, the water finds a way through the coffee, and it flows much faster                             |
+| `scaleDropsOut`      | Halfway, the scale is gone, so nothing stops the shot at its weight. It's back afterward                |
+| `scaleGoesQuiet`     | Halfway, the scale stays connected but says nothing more                                                |
+| `scaleBlinks`        | Halfway, the scale is silent for a second and a half, and then goes on                                  |
+| `scaleComesBack`     | Halfway, the scale is disconnected for a second and a half. Decaid ignores it for the rest of that shot |
+| `tankRunsEmpty`      | There's water for one shot. Then the machine asks for more, and gets it 15 seconds later                |
+| `machineDisconnects` | Halfway, Decaid loses the machine, which carries on. It's back 5 seconds after the shot                 |
 
 To see how Ritual reacts, use one with the mock by itself: `npm run mock -- --scenario scaleDropsOut`. With a name that
 doesn't exist, it lists them all.

@@ -3,6 +3,7 @@
 import { until } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { play, type ScenarioName } from "../../test/mock/scenarios.ts";
+import { TICK } from "../../test/mock/server/clock.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
 import type { Simulation } from "../../test/mock/simulate.ts";
 import { reach, stopRitualsClock, whileMoving } from "../../test/simulation.ts";
@@ -88,6 +89,20 @@ test("a shot that starts while the last one is settling is stopped at once", asy
   await reach(mock, () => state() === "ready");
   // No water got to the puck.
   expect(station.shots.previous).toBeUndefined();
+});
+
+test("so is one that starts just when Decaid has finished the last one", async () => {
+  const decaid = await start("normalShot");
+  decaid.machine.service.tapGroupHead("espresso");
+  await reach(mock, () => station.guard.isLastShotSettling);
+  // Without giving the network a turn, because that moment is over in the next tick.
+  while (decaid.shots.service.state.shot?.state !== "finished") mock.advance(TICK);
+  const before = decaid.scale.service.state.load;
+  decaid.machine.service.tapGroupHead("espresso");
+  await reach(mock, () => station.guard.stopped === "lastShotSettling");
+  await reach(mock, () => state() === "ready");
+  // With hardly any water.
+  expect(decaid.scale.service.state.load - before).toBeLessThan(2);
 });
 
 test("the switch is Decaid's own", async () => {

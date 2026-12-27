@@ -1,5 +1,11 @@
 import { createSignal, createStore } from "solid-js";
-import type { MachineCapabilitiesCapabilitiesItem } from "../../.decaid/rest.ts";
+import type {
+  MachineCapabilitiesCapabilitiesItem,
+  Profile as DecaidProfile,
+  ProfileStep as DecaidStep,
+  WorkflowContextPatch,
+  WorkflowPatch,
+} from "../../.decaid/rest.ts";
 import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
 import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
@@ -12,13 +18,16 @@ import {
   toReadings,
   toShotSettings,
   toWater,
+  workflowIn,
   type Profile,
   type Readings,
   type Recipe,
   type ShotSettings,
   type Water,
+  type Workflow,
 } from "./machine-messages.ts";
 import { isMaking, type MachineState, type Operation } from "./machine-state.ts";
+import { numberOf } from "./number-of.ts";
 import { isOneOf } from "./one-of.ts";
 import { timeOf } from "./time-of.ts";
 import { textOf } from "./text-of.ts";
@@ -55,6 +64,8 @@ export interface Machine {
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
   readonly recipe: Recipe | undefined;
+  /** Changes some of the recipe, for every shot from now on. The temperature moves all of the profile's steps by as much. */
+  changeRecipe(change: RecipeChange): Promise<CommandResult>;
   /** `atGroupHead` unless we're told otherwise, because a Start button that does nothing is worse than none. */
   readonly starting: Starting;
   /** Stops whatever it's making. This works on every machine, but also wakes one that's asleep. */
@@ -62,6 +73,9 @@ export interface Machine {
   sleep(): Promise<CommandResult>;
   wake(): Promise<CommandResult>;
 }
+
+/** What isn't in it stays as it is. */
+export type RecipeChange = { readonly [Name in keyof Recipe]?: NonNullable<Recipe[Name]> };
 
 /** After this long without a message, the last one no longer counts. A first guess, to check on a real machine. */
 export const QUIET_AFTER_MS = 3_000;
@@ -99,7 +113,11 @@ export function createMachine(
   transport: Transport,
   id: DeviceId,
   listener: MachineListener,
-): Machine & { close(): void } {
+): Machine & {
+  /** From now on, it brews with this one, and this much if it says so. */
+  useProfile(profile: DecaidProfile, targetYield: number | undefined): Promise<CommandResult>;
+  close(): void;
+} {
   const readings = createLive<Readings>(QUIET_AFTER_MS);
   const [told, setTold] = createStore<Told>({});
   const [capabilities, setCapabilities] = createSignal<ReadonlySet<Capability>>();
@@ -110,6 +128,26 @@ export function createMachine(
     setTold((draft) => {
       mergeInto(draft, name, value);
     });
+  }
+
+  /** As Decaid sent it, because changing one step means sending all of it back. */
+  let original: DecaidProfile | undefined;
+  function rememberWorkflow(workflow: Workflow): void {
+    const profile = toProfile(workflow);
+    if (profile) {
+      original = workflow.profile as DecaidProfile;
+      remember("profile", profile);
+    }
+    remember("recipe", toRecipe(workflow));
+  }
+
+  async function changeWorkflow(body: WorkflowPatch): Promise<CommandResult> {
+    const answer = await transport.request("PUT /api/v1/workflow", { body });
+    const problem = whyNot(answer);
+    if (problem) return problem;
+    // It's announced too, but a moment later, and until then the old one would still be on screen.
+    if (answer.type === "ok" && answer.body) rememberWorkflow(answer.body);
+    return { type: "done" };
   }
 
   /** Asks for a state, and waits until the machine's own readings say that it did what was asked. */
@@ -147,10 +185,8 @@ export function createMachine(
     // There's no way to ask the machine for its profile. But Decaid gives it the one in its workflow, and announces that.
     transport.subscribe("ws/v1/app/events", {
       onMessage: (message) => {
-        const profile = toProfile(message);
-        if (profile) remember("profile", profile);
-        const recipe = toRecipe(message);
-        if (recipe) remember("recipe", recipe);
+        const workflow = workflowIn(message);
+        if (workflow) rememberWorkflow(workflow);
       },
     }),
     transport.subscribe("ws/v1/machine/shotState", { onMessage: ({ state }) => listener.onFollowing(state) }),
@@ -192,6 +228,17 @@ export function createMachine(
     get starting() {
       return starting();
     },
+    changeRecipe({ dose, targetYield, grind, temperature }) {
+      const context: WorkflowContextPatch = {};
+      if (dose !== undefined) context.targetDoseWeight = dose;
+      if (targetYield !== undefined) context.targetYield = targetYield;
+      if (grind !== undefined) context.grinderSetting = grind;
+      const body: WorkflowPatch = { context };
+      if (temperature !== undefined && original) body.profile = toSend(atTemperature(original, temperature));
+      return changeWorkflow(body);
+    },
+    useProfile: (profile, targetYield) =>
+      changeWorkflow({ profile: toSend(profile), ...(targetYield === undefined ? {} : { context: { targetYield } }) }),
     stop: () => request("idle", (state) => !isMaking(state)),
     sleep: () => request("sleeping", ({ type }) => type === "sleeping"),
     wake: () => request("idle", ({ type }) => type !== "sleeping"),
@@ -202,6 +249,20 @@ export function createMachine(
       for (const giveUp of questions) giveUp();
     },
   };
+}
+
+/** All of its steps warmer or cooler, by what brings the first to `temperature`. */
+function atTemperature(profile: DecaidProfile, temperature: number): DecaidProfile {
+  const by = temperature - (numberOf(profile.steps[0]?.temperature) ?? temperature);
+  const steps = profile.steps.map((step) => ({ ...step, temperature: step.temperature + by }));
+  return { ...profile, steps };
+}
+
+/** Decaid says `null` for what a step doesn't have, such as a limiter, but its API only takes that back by leaving it out. */
+function toSend(profile: DecaidProfile): DecaidProfile {
+  const withoutNulls = (step: DecaidStep) =>
+    Object.fromEntries(Object.entries(step).filter(([, value]) => value !== null)) as unknown as DecaidStep;
+  return { ...profile, steps: profile.steps.map(withoutNulls) };
 }
 
 async function askCapabilities(transport: Transport): Promise<ReadonlySet<Capability> | undefined> {

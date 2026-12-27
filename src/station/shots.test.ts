@@ -9,11 +9,12 @@ const POURING = { type: "espresso", phase: "pouring" } as const;
 const ENDING = { type: "espresso", phase: "ending" } as const;
 const READY = { type: "ready" } as const;
 
+const RECIPE = { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 };
 let weight: number | undefined;
 let shots: ReturnType<typeof createShots>;
 beforeEach(() => {
   weight = 0;
-  shots = createShots({ weight: () => weight, targetYield: () => 36 });
+  shots = createShots({ weight: () => weight, recipe: () => RECIPE });
 });
 function read(state: MachineState, at: number, pressure = 9) {
   shots.onReadings({ state, pressure, flow: 2 } as Readings, at);
@@ -27,9 +28,11 @@ test("a shot begins with its first water, and is timed by the machine's own cloc
   weight = 3;
   read(POURING, 5_250);
   expect(shots.latest).toEqual({
+    number: 1,
     phase: "pouring",
     seconds: 0.25,
     weight: 3,
+    recipe: RECIPE,
     targetYield: 36,
     samples: [
       { seconds: 0, pressure: 2, flow: 2, weight: 0 },
