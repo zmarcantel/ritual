@@ -29,6 +29,13 @@
   color: var(--ink);
 }
 
+/* The ring that a chosen drink has too, but in its own color. */
+.main[data-offer] {
+  box-shadow:
+    0 0 0 3px var(--page),
+    0 0 0 5px var(--tone, var(--home));
+}
+
 .line {
   display: flex;
   align-items: center;

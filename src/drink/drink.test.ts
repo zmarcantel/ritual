@@ -6,7 +6,7 @@ import type { Run } from "../station/runs.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import type { ShotId } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
-import { createDrink, ENOUGH, type Drink } from "./drink.ts";
+import { createDrink, ENOUGH, FRESH_MS, type Drink } from "./drink.ts";
 
 const RECIPE = { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 };
 const POURING = { type: "espresso", phase: "pouring" } as const;
@@ -212,6 +212,19 @@ test("opening the milk step takes the espresso that was just pulled", () => {
   // From here it's as usual, so Setup is only to look at.
   act(() => drink.open("setup"));
   expect([drink.stage, drink.looksAt]).toEqual(["milk", "setup"]);
+});
+
+test("the last shot is offered for two minutes, and the milk step takes it after that too", () => {
+  brew(1);
+  act(() => vi.advanceTimersByTime(60_000));
+  act(() => drink.become("latte"));
+  // It counts from the end of the shot, and not from when the drink was chosen.
+  act(() => vi.advanceTimersByTime(FRESH_MS - 60_001));
+  expect(drink.isSpareShotFresh).toBe(true);
+  act(() => vi.advanceTimersByTime(1));
+  expect([drink.isSpareShotFresh, drink.spareShot?.number]).toEqual([false, 1]);
+  act(() => drink.open("milk"));
+  expect([drink.stage, drink.shot?.number]).toEqual(["milk", 1]);
 });
 
 test("without a shot, the milk step can't be opened", () => {

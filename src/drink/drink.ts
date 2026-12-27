@@ -62,6 +62,8 @@ export interface Drink {
   readonly settings: SettingsChange;
   /** The espresso that was just made, which this drink could be made from. */
   readonly spareShot: Shot | undefined;
+  /** Whether that's worth offering: an espresso that's been standing for minutes has been drunk, or is cold. */
+  readonly isSpareShotFresh: boolean;
   useSpareShot(): void;
   readonly recipe: RecipeEditor;
   /** This drink's own, once there's water. */
@@ -85,6 +87,9 @@ export interface Drink {
 }
 
 /** `isElsewhere` is while steam and water are for something else than a drink, such as calibrating a milk. */
+/** How long after a shot it's offered for another drink. */
+export const FRESH_MS = 2 * 60_000;
+
 export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () => boolean = () => false): Drink {
   const recipe = createRecipe(station);
   const [step, setStep] = createSignal<StepName>("setup");
@@ -103,6 +108,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const [addition, setAddition] = createSignal<"waiting" | "stopped" | "done">("waiting");
   const [water, setWater] = createSignal(0);
   const [spareShot, setSpareShot] = createSignal<Shot>();
+  const [isJustOver, setIsJustOver] = createSignal(false);
   /** Steam and water up to this run were for something else. Beside a signal, because Solid applies a change a moment later. */
   let runsBefore = 0;
   const [counted, setCounted] = createSignal(0);
@@ -203,6 +209,19 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     setSpareShot(undefined);
     setShotsBefore(spare.number - 1);
   }
+
+  createEffect(
+    createMemo(() => {
+      const { latest } = station.shots;
+      return latest?.phase === "over" ? latest.number : undefined;
+    }),
+    (over) => {
+      setIsJustOver(over !== undefined);
+      if (over === undefined) return;
+      const timer = setTimeout(() => setIsJustOver(false), FRESH_MS);
+      return () => clearTimeout(timer);
+    },
+  );
 
   // Steam from before the milk's turn, such as to warm the wand, isn't this drink's.
   createEffect(waitsFor, (waits) => {
@@ -306,6 +325,9 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     },
     get spareShot() {
       return about().adds && about().hasCoffee ? spareShot() : undefined;
+    },
+    get isSpareShotFresh() {
+      return isJustOver();
     },
     useSpareShot,
     get stage() {

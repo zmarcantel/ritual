@@ -12,6 +12,8 @@ interface MainButtonProps extends ParentProps {
   readonly onPress: () => void;
   /** For a second choice beside the main one, and for Done. */
   readonly isQuiet?: boolean;
+  /** A little more than the main one that it's beside, for a moment. */
+  readonly isOffer?: boolean;
   /** When it goes to something of another kind, such as Milk. */
   readonly tone?: Tone;
 }
@@ -24,6 +26,7 @@ export function MainButton(props: MainButtonProps) {
       class={styles.main}
       style={props.tone && toned(props.tone)}
       data-quiet={props.isQuiet}
+      data-offer={props.isOffer}
       onClick={() => props.onPress()}
     >
       <span class={styles.label}>{props.children}</span>

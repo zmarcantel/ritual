@@ -21,8 +21,6 @@ interface Props {
   readonly otherwise?: string | undefined;
   /** What can be done about that, at the left. */
   readonly left?: ParentProps["children"];
-  /** And at the right, where Reset comes too. */
-  readonly right?: ParentProps["children"];
 }
 
 /** What was changed for this drink, and the way back. */
@@ -48,7 +46,7 @@ export function Changed(props: Props) {
         line(props.fields[1]),
       ]}
       right={
-        <Show when={isAnyChanged()} fallback={props.right}>
+        <Show when={isAnyChanged()}>
           <Pill onPress={() => recipe.reset(props.fields)}>Reset</Pill>
         </Show>
       }

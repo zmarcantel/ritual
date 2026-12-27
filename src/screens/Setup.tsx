@@ -48,10 +48,11 @@ function CoffeeSetup() {
   const tasting = useTasting();
   const [isChoosing, setIsChoosing] = createSignal(false);
   const [hasNewBag, setHasNewBag] = createSignal(false);
+  const offersShot = () => drink.spareShot !== undefined && drink.isSpareShotFresh;
   /** One thing at a time, and what matters most comes first. */
   const first = () => {
     if (drink.hasOldPuck) return "Knock out the old puck.";
-    if (drink.spareShot) return "You just pulled an Espresso.";
+    if (offersShot()) return "You just pulled an Espresso.";
     if (isLow()) return `Only ${settledNumber(shelf.tooLittle ?? 0)}g left in this bag.`;
     if (shelf.isBagFresh) return "New bag: the grind may need a change.";
     const { grinder, grinderWasAt } = shelf;
@@ -69,7 +70,7 @@ function CoffeeSetup() {
       ? undefined
       : `Last one was ${tastesInWords(lastTastes)}. ${whatMayHelp(lastTastes)}`;
   };
-  const isLow = () => !drink.hasOldPuck && !drink.spareShot && shelf.tooLittle !== undefined;
+  const isLow = () => !drink.hasOldPuck && !offersShot() && shelf.tooLittle !== undefined;
   /** Another open bag with a dose in it. */
   const fuller = () => {
     const { chosen } = shelf;
@@ -108,16 +109,22 @@ function CoffeeSetup() {
                 </div>
               </Show>
             }
-            right={
-              <Show when={drink.spareShot}>
-                <Pill onPress={() => drink.useSpareShot()}>Use the last shot</Pill>
-              </Show>
-            }
           />
         }
         next={
           <Show when={!cleaning.hasDetergent} fallback={<RinseFirst />}>
             <MainButton onPress={() => drink.open("brew")}>Next: Brew</MainButton>
+          </Show>
+        }
+        beside={
+          <Show when={offersShot() && !cleaning.hasDetergent}>
+            <MainButton
+              isOffer
+              tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"}
+              onPress={() => drink.useSpareShot()}
+            >
+              Use the last shot
+            </MainButton>
           </Show>
         }
       >

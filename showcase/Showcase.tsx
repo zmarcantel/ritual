@@ -223,6 +223,9 @@ function NextThings() {
         <MainButton isQuiet onPress={nothing}>
           Done
         </MainButton>
+        <MainButton isOffer tone="steam" onPress={nothing}>
+          Use the last shot
+        </MainButton>
       </Beside>
       <TapPrompt what="espresso" />
       <InTheWay
