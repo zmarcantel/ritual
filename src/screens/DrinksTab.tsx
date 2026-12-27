@@ -1,17 +1,25 @@
 import { Match, Switch } from "solid-js";
 import { useDrink } from "../drink/drink.ts";
-import { Brew } from "./Brew.tsx";
+import { Brew, BrewLookBack } from "./Brew.tsx";
 import { Pouring } from "./Pouring.tsx";
-import { Setup } from "./Setup.tsx";
+import { Setup, SetupLookBack } from "./Setup.tsx";
 import { StoppedEarly } from "./StoppedEarly.tsx";
 import { Summary } from "./Summary.tsx";
+import { MilkPage } from "./MilkPage.tsx";
+import { WaterPage } from "./WaterPage.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 
-/** Leads through a whole drink. For now that's always an espresso. */
+/** Leads through a whole drink. */
 export function DrinksTab() {
   const drink = useDrink();
   return (
     <Switch>
+      <Match when={drink.looksAt === "setup"}>
+        <SetupLookBack />
+      </Match>
+      <Match when={drink.looksAt === "brew"}>
+        <BrewLookBack />
+      </Match>
       <Match when={drink.stage === "setup"}>
         <Setup />
       </Match>
@@ -23,6 +31,12 @@ export function DrinksTab() {
       </Match>
       <Match when={drink.stage === "stoppedEarly"}>
         <StoppedEarly top={<DrinkSteps />} />
+      </Match>
+      <Match when={["milk", "steaming", "steamStopped"].includes(drink.stage)}>
+        <MilkPage />
+      </Match>
+      <Match when={drink.stage === "water" || drink.stage === "pouringWater"}>
+        <WaterPage />
       </Match>
       <Match when={drink.stage === "done"}>
         <Summary />

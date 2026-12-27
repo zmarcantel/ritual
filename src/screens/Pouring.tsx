@@ -4,6 +4,7 @@ import { liveNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { usePageWidth } from "../shell/page-width.ts";
+import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
 import { Frame } from "./Frame.tsx";
 import styles from "./Pouring.module.css";
@@ -16,6 +17,7 @@ interface Props {
 
 /** The shot while it runs, with the last one behind it, and until the last drops have fallen. */
 export function Pouring(props: Props) {
+  showsWeight();
   const station = useStation();
   const drink = useDrink();
   const width = usePageWidth();

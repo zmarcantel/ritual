@@ -36,3 +36,11 @@
 .unwatched p {
   color: var(--warn);
 }
+
+.result {
+  flex: none;
+  margin-bottom: 14px;
+  padding: 14px 22px;
+  border-radius: var(--round-strip);
+  background: var(--raise);
+}

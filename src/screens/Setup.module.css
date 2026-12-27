@@ -15,3 +15,13 @@
   color: var(--dim);
   font-size: var(--text-control);
 }
+
+.choices {
+  display: grid;
+  gap: 14px;
+}
+
+.locked {
+  color: var(--dim);
+  text-align: center;
+}

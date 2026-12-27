@@ -11,6 +11,13 @@ export const STEAM_TEMPERATURES: Range = { min: 135, max: 170, step: 1 };
 /** The machine takes no more, because it's one byte. */
 const LONGEST = 255;
 
+/** What a tap on Steam makes. */
+export interface SteamSettings {
+  readonly seconds: number;
+  readonly flow: number;
+  readonly temperature: number;
+}
+
 export interface SteamOptions {
   /** The extra time, as a part of the time. */
   readonly extraPart: number;

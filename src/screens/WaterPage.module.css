@@ -1,0 +1,25 @@
+.water {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 56px;
+}
+
+.water > :first-child {
+  justify-self: end;
+}
+
+.about {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.about h1 {
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+.about p {
+  color: var(--dim);
+}

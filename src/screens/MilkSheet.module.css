@@ -1,0 +1,23 @@
+.add {
+  flex: 1;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scrolls {
+  overflow-x: auto;
+}
+
+.calibration {
+  display: grid;
+  gap: 2px;
+}
+
+.calibration small {
+  color: var(--dim);
+  font-size: var(--text-caption);
+}

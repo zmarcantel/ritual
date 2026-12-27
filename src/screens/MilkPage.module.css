@@ -1,0 +1,135 @@
+.rows {
+  display: grid;
+  gap: 26px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 40px;
+}
+
+.row[data-amount="right"] {
+  --tone: var(--good);
+}
+
+.row[data-amount="tooMuch"] {
+  --tone: var(--near);
+}
+
+.row[data-amount="right"] h1,
+.row[data-amount="tooMuch"] h1 {
+  color: var(--tone);
+}
+
+.about h1 {
+  display: flex;
+  align-items: center;
+  /* As tall as the time that was fitted, so that minus and plus don't move when that comes. */
+  height: 48px;
+  margin-bottom: 8px;
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+.controls > * {
+  flex: none;
+}
+
+.milk {
+  width: 200px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.side {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.unavailable {
+  color: var(--fault);
+  font-size: var(--text-action);
+  font-weight: 600;
+}
+
+.below {
+  color: var(--dim);
+}
+
+.notFound {
+  color: var(--fault);
+}
+
+.fitted {
+  padding: 8px 16px;
+  border-radius: var(--round-row);
+  background: var(--tone);
+  color: var(--page);
+}
+
+.fitted small {
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.dimmed {
+  opacity: 0.5;
+}
+
+/* It hangs below the row, so that nothing moves when it comes. */
+.which {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.off {
+  color: var(--warn);
+}
+
+.lifted {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 48px;
+  color: var(--dim);
+}
+
+.stopped {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.stopped h1 {
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.stopped p {
+  color: var(--dim);
+}
+
+.settings {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}

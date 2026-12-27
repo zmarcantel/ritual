@@ -36,8 +36,14 @@
   font-size: var(--text-title);
 }
 
+/* All six drinks have to fit beside each other. */
+.row[data-height="low"] {
+  gap: 6px;
+}
+
 .row[data-height="low"] button {
   height: 48px;
+  padding: 0 9px;
 }
 
 .row[data-height="tall"] button {

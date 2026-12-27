@@ -1,0 +1,162 @@
+import { createRoot, createSignal, flush } from "solid-js";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
+import type { DrinkKind } from "../kitchen/drinks.ts";
+import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
+import { createMilk } from "./milk.ts";
+
+const PITCHER = 312;
+let station: FakeStation;
+let kitchen: Kitchen;
+let milk: ReturnType<typeof createMilk>;
+let become: (kind: DrinkKind) => void;
+let dispose: () => void;
+beforeEach(() => {
+  vi.useFakeTimers();
+  station = createFakeStation();
+  createRoot((end) => {
+    dispose = end;
+    kitchen = createKitchen(station);
+    const [kind, setKind] = createSignal<DrinkKind>("flatWhite");
+    become = (next) => {
+      setKind(next);
+      flush();
+    };
+    milk = createMilk(station, kitchen, kind, () => true);
+  });
+  flush();
+});
+afterEach(() => {
+  dispose();
+  vi.useRealTimers();
+});
+function on(weight: number, seconds = 2) {
+  station.change({ scale: { readings: { weight } } });
+  vi.advanceTimersByTime(seconds * 1_000);
+  flush();
+}
+function act(what: () => void) {
+  what();
+  flush();
+}
+const pour = (grams: number) => {
+  on(PITCHER);
+  on(PITCHER + grams);
+};
+const step = () => milk.step;
+
+test("the time follows the milk, and the extra time follows that", () => {
+  expect([step().time, step().extra, step().end]).toEqual([25, 4, 29]);
+  become("latte");
+  expect([step().target, step().time]).toEqual([180, 34]);
+  act(() => kitchen.milks.change((now) => ({ ...now, chosen: "oat" })));
+  expect(step().time).toBe(32);
+});
+
+test("what's really in the pitcher decides, unless it's close", () => {
+  pour(133);
+  expect([step().grams, step().isFitted, step().time]).toEqual([133, false, 25]);
+  on(PITCHER + 150);
+  expect([step().grams, step().isFitted, step().time, step().usualTime]).toEqual([150, true, 29, 25]);
+  act(() => kitchen.steamOptions.change((now) => ({ ...now, fitsTime: false })));
+  expect([step().isFitted, step().time]).toEqual([false, 25]);
+});
+
+test("while it's pouring, the weight runs and the time doesn't", () => {
+  on(PITCHER);
+  on(PITCHER + 50, 0.3);
+  expect([step().grams, step().time]).toEqual([50, 25]);
+});
+
+test("a changed time is for every drink with this milk", () => {
+  act(() => step().changeTime(27));
+  expect([step().time, step().was, step().hasOwnTime]).toEqual([27, 25, false]);
+  become("latte");
+  expect(step().time).toBe(37);
+  act(() => step().changeTime(34));
+  become("flatWhite");
+  expect([step().time, step().was]).toEqual([25, undefined]);
+});
+
+test("or only for this one, and the other way around", () => {
+  act(() => step().setOwnTime(true));
+  act(() => step().changeTime(27));
+  expect([step().time, step().hasOwnTime]).toEqual([27, true]);
+  become("latte");
+  expect(step().time).toBe(34);
+  become("flatWhite");
+  act(() => step().setOwnTime(false));
+  expect([step().time, step().hasOwnTime]).toEqual([27, false]);
+  become("latte");
+  expect(step().time).toBe(37);
+});
+
+test("a time that's changed for more milk is still right for less", () => {
+  pour(260);
+  expect(step().time).toBe(49);
+  act(() => step().changeTime(52));
+  expect([step().time, step().usualTime]).toEqual([52, 26]);
+});
+
+test("a pitcher that couldn't be zeroed is still there", async () => {
+  station.commands.tare.mockResolvedValueOnce({ type: "unreachable" });
+  on(PITCHER);
+  await step().zero();
+  flush();
+  expect(step().weighing.type).toBe("pitcher");
+  await step().zero();
+  on(0);
+  on(130);
+  expect([step().weighing.type, step().grams]).toEqual(["weighed", 130]);
+});
+
+test("another steam than it was calibrated with makes the time doubtful", () => {
+  const calibratedAt = { flow: 0.8, temperature: 150 };
+  act(() => kitchen.milks.change((now) => ({ ...now, all: now.all.map((each) => ({ ...each, calibratedAt })) })));
+  expect(step().isCalibrationOff).toBe(false);
+  act(() => step().changeSteam({ flow: 1 }));
+  expect(step().isCalibrationOff).toBe(true);
+});
+
+/** Steams for this long, and that's enough. */
+function steam(seconds: number) {
+  act(() => milk.remember(seconds));
+}
+
+test("somebody who stops early again and again is asked about it once", () => {
+  steam(21);
+  steam(25);
+  steam(20);
+  expect(step().habit).toBeUndefined();
+  steam(21);
+  expect(step().habit).toEqual({ isEarly: true, count: 3, of: 4, seconds: 21 });
+  act(() => step().answerHabit(true));
+  expect([step().time, step().habit]).toEqual([21, undefined]);
+});
+
+test("or late, but not when the machine stopped it", () => {
+  for (const seconds of [29, 29, 29, 28.6]) steam(seconds);
+  expect(step().habit).toBeUndefined();
+  for (const seconds of [27, 27, 27]) steam(seconds);
+  expect(step().habit).toMatchObject({ isEarly: false, seconds: 27 });
+  act(() => step().answerHabit(false));
+  expect([step().time, step().habit]).toEqual([25, undefined]);
+});
+
+test("another milk after some steaming is a new pitcher", () => {
+  pour(130);
+  act(() => milk.setSteamed(9));
+  act(() => kitchen.milks.change((now) => ({ ...now, chosen: "oat" })));
+  expect([milk.steamed(), step().weighing.type]).toEqual([0, "waiting"]);
+});
+
+test("a zero that nobody confirmed, but that the scale shows, has worked", async () => {
+  station.commands.tare.mockImplementationOnce(() => {
+    on(0);
+    on(130);
+    return Promise.resolve({ type: "unconfirmed" });
+  });
+  on(PITCHER);
+  expect(await step().zero()).toEqual({ type: "done" });
+  expect(step().weighing.type).toBe("weighed");
+});

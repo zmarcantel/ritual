@@ -1,0 +1,214 @@
+import { createSignal, For, Match, Show, Switch as Either } from "solid-js";
+import { createCommand } from "../components/command.ts";
+import { Figure } from "../components/Figure.tsx";
+import { StopButton } from "../components/NextThing.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { liveNumber } from "../components/quantity.ts";
+import { Ring } from "../components/Ring.tsx";
+import { Sheet } from "../components/Sheet.tsx";
+import { Stepper } from "../components/Stepper.tsx";
+import { Switch } from "../components/Switch.tsx";
+import {
+  HIGHEST_TEMPERATURES,
+  LEAST_MILK,
+  LONGEST,
+  START_TEMPERATURES,
+  useCalibrating,
+  type CalibrationStep,
+} from "../drink/calibrating.ts";
+import { toStop } from "../shell/StopNow.tsx";
+import { useStation } from "../station/context.ts";
+import { toned } from "../theme/tone.ts";
+import styles from "./CalibrationSheet.module.css";
+import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
+import { WhatsNext } from "./WhatsNext.tsx";
+
+const ABOUT = 120;
+/** Heavier than most pitchers, in g. */
+const HEAVY = 500;
+const NUMBERS: Readonly<Record<CalibrationStep["type"], number>> = {
+  pitcher: 1,
+  milk: 2,
+  ready: 3,
+  steaming: 3,
+  result: 4,
+};
+
+/** Four steps with one thing to do on each. All of them have their title, ring and buttons in the same places. */
+export function CalibrationSheet() {
+  const station = useStation();
+  const calibrating = useCalibrating();
+  const [alsoOthers, setAlsoOthers] = createSignal(false);
+  const step = () => calibrating.step;
+  const weight = () => station.scale?.readings?.weight;
+  const name = () => calibrating.milk?.name ?? "";
+  const zero = createCommand(() => calibrating.zero());
+  const needsScale = () => (step().type === "pitcher" || step().type === "milk") && weight() === undefined;
+  const steaming = () => {
+    const now = step();
+    return now.type === "steaming" ? now : undefined;
+  };
+  const measured = () => {
+    const now = step();
+    return now.type === "result" ? now : undefined;
+  };
+  const poured = () => {
+    const now = step();
+    return now.type === "ready" ? now.grams : undefined;
+  };
+  const start = () => calibrating.milk?.target ?? 60;
+  return (
+    <Sheet
+      title={`Calibrate ${name()} Milk`}
+      isLocked={toStop(station) !== undefined}
+      onClose={() => calibrating.close()}
+      tools={<span class={styles.number}>{NUMBERS[step().type]} of 4</span>}
+      actions={
+        <div class={styles.actions}>
+          <Either>
+            {/* Also when somebody steams before it's time. */}
+            <Match when={toStop(station)}>
+              {(machine) => (
+                <div class={styles.stop}>
+                  <StopButton command={() => machine().stop()} />
+                </div>
+              )}
+            </Match>
+            <Match when={step().type === "pitcher"}>
+              <Pill isMain isDisabled={!weight() || weight()! < 20 || zero.isBusy()} onPress={zero.run}>
+                Zero it
+              </Pill>
+            </Match>
+            <Match when={step().type === "milk"}>
+              <Pill
+                isMain
+                isDisabled={(weight() ?? 0) < LEAST_MILK}
+                onPress={() => calibrating.weighed(Math.round(weight() ?? 0))}
+              >
+                Next
+              </Pill>
+            </Match>
+            <Match when={step().type === "ready"}>
+              <Pill onPress={() => calibrating.startAgain()}>Start again</Pill>
+            </Match>
+            <Match when={step().type === "result"}>
+              <Pill onPress={() => calibrating.startAgain()}>Start again</Pill>
+              <Pill isMain onPress={() => calibrating.save(alsoOthers())}>
+                Save
+              </Pill>
+            </Match>
+          </Either>
+        </div>
+      }
+    >
+      <div class={styles.step} style={toned("steam")}>
+        <Either>
+          <Match when={needsScale()}>
+            <h3>No scale</h3>
+            <NoScale />
+          </Match>
+          <Match when={step().type === "pitcher"}>
+            <h3>{zero.problem() ?? "Empty pitcher on the scale"}</h3>
+            <Ring size={210} part={(weight() ?? 0) / HEAVY} below="the pitcher">
+              <Figure number={liveNumber(weight() ?? 0, 0)} unit="g" size={56} />
+            </Ring>
+            <p>You need a thermometer, a cold pitcher and cold milk.</p>
+          </Match>
+          <Match when={step().type === "milk"}>
+            <h3>
+              Add about {ABOUT}g of {name()} Milk
+            </h3>
+            <Ring size={210} part={Math.max(0, (weight() ?? 0) / ABOUT)} below={`about ${ABOUT}g`}>
+              <Figure number={liveNumber(weight() ?? 0, 0)} unit="g" size={56} />
+            </Ring>
+            <div class={styles.temperature}>
+              Milk from the fridge is about
+              <Stepper
+                label="Milk from the fridge is about"
+                value={calibrating.start}
+                unit="°"
+                range={START_TEMPERATURES}
+                showsValue
+                onChange={(value) => calibrating.changeStart(value)}
+              />
+            </div>
+          </Match>
+          <Match when={poured()}>
+            {(grams) => (
+              <>
+                <h3>{grams()}g. Thermometer in the pitcher</h3>
+                <WhatsNext what="steam" />
+                <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
+              </>
+            )}
+          </Match>
+          <Match when={steaming()}>
+            {(now) => (
+              <>
+                <h3>Stop at about {start()}°</h3>
+                <Ring size={210} part={now().run.seconds / LONGEST}>
+                  <Figure number={String(Math.floor(now().run.seconds))} unit="s" size={64} />
+                </Ring>
+                <p>Watch your thermometer, not this clock.</p>
+              </>
+            )}
+          </Match>
+          <Match when={measured()}>
+            {(now) => (
+              <>
+                <h3>What was the highest temperature?</h3>
+                <Stepper
+                  label="Highest temperature"
+                  value={calibrating.highest}
+                  unit="°"
+                  range={HIGHEST_TEMPERATURES}
+                  showsValue
+                  onChange={(value) => calibrating.changeHighest(value)}
+                />
+                <Show when={calibrating.outcome}>
+                  {(outcome) => (
+                    <div class={styles.outcome}>
+                      <p>
+                        {Math.round(now().seconds)}s for {now().grams}g. So {outcome().grams}g takes about{" "}
+                        <b>{outcome().after}s</b> to {start()}°. Until now it was {outcome().before}s.
+                      </p>
+                      <For each={outcome().replaced} keyed={(drink) => drink.name}>
+                        {(drink) => (
+                          <p>
+                            Your {drink().name}'s own time, {drink().before}s, becomes {drink().after}s.
+                          </p>
+                        )}
+                      </For>
+                    </div>
+                  )}
+                </Show>
+                <Switch
+                  label="Also use it for milks that aren't calibrated"
+                  isOn={alsoOthers()}
+                  onChange={setAlsoOthers}
+                />
+              </>
+            )}
+          </Match>
+        </Either>
+      </div>
+    </Sheet>
+  );
+}
+
+function NoScale() {
+  const lostScale = useLostScale();
+  return (
+    <Show when={lostScale()} fallback={<p>Turn your scale on.</p>}>
+      {(scale) => {
+        const command = createReconnect(scale);
+        return (
+          <>
+            <ReconnectPill isUrgent command={command} />
+            <p role="alert">{command.problem()}</p>
+          </>
+        );
+      }}
+    </Show>
+  );
+}

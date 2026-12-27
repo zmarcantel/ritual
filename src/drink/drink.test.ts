@@ -1,6 +1,8 @@
 import { createRoot, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
+import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
+import type { Run } from "../station/runs.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import type { Shot } from "../station/shots.ts";
 import { createDrink, ENOUGH, type Drink } from "./drink.ts";
@@ -10,17 +12,23 @@ const POURING = { type: "espresso", phase: "pouring" } as const;
 const READY = { type: "ready" } as const;
 
 let station: FakeStation;
+let kitchen: Kitchen;
 let drink: Drink;
 let dispose: () => void;
 beforeEach(() => {
+  vi.useFakeTimers();
   station = createFakeStation();
   drink = createRoot((end) => {
     dispose = end;
-    return createDrink(station);
+    kitchen = createKitchen(station);
+    return createDrink(station, kitchen);
   });
   flush();
 });
-afterEach(() => dispose());
+afterEach(() => {
+  dispose();
+  vi.useRealTimers();
+});
 
 function shot(number: number, phase: Shot["phase"], weight = 36): Shot {
   return { number, phase, weight, seconds: 28, recipe: RECIPE, targetYield: 36, samples: [] };
@@ -113,4 +121,109 @@ test("cleaning runs as an espresso, but isn't a drink", () => {
   station.change({ machine: { profile: { isForDrinking: false } } });
   say(POURING);
   expect(drink.stage).toBe("setup");
+});
+
+/** Steam or water, from the tap on. */
+function run(number: number, what: Run["what"], amount: number, phase: Run["phase"] = "over") {
+  const part = what === "steam" ? { seconds: amount, volume: 0 } : { seconds: 9, volume: amount };
+  const now = { number, what, phase, weight: undefined, ...part };
+  if (phase === "over") station.change({ runs: { latest: { ...now, phase: "running" } } });
+  station.change({ runs: { latest: now } });
+}
+const steamFor = () => drink.settings.steam?.seconds;
+
+test("a flat white wants its milk after the shot, and is done after that", () => {
+  act(() => drink.become("flatWhite"));
+  // To warm the wand. It isn't this drink's.
+  run(1, "steam", 30);
+  expect([drink.stage, drink.waitsFor, drink.settings]).toEqual(["setup", undefined, {}]);
+  brew(1);
+  expect([drink.stage, drink.waitsFor, steamFor()]).toEqual(["milk", "milk", 29]);
+  run(2, "steam", 12, "running");
+  expect([drink.stage, drink.added]).toEqual(["steaming", 12]);
+  run(2, "steam", 25, "ending");
+  expect(drink.stage).toBe("steaming");
+  run(2, "steam", 25);
+  expect([drink.stage, drink.waitsFor, drink.added]).toEqual(["done", undefined, 25]);
+  act(() => drink.startNew());
+  expect([drink.kind, drink.stage, drink.added]).toEqual(["flatWhite", "setup", 0]);
+});
+
+test("a few seconds of steam only clean the wand, and a stop too soon can go on", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 4);
+  expect([drink.stage, drink.added]).toEqual(["milk", 0]);
+  run(2, "steam", 9);
+  expect([drink.stage, drink.added, steamFor()]).toEqual(["steamStopped", 9, 20]);
+  act(() => drink.steamMore());
+  expect(drink.stage).toBe("milk");
+  run(3, "steam", 7);
+  expect([drink.stage, drink.added]).toEqual(["done", 16]);
+});
+
+test("an americano adds up its water, and either can be left out", () => {
+  act(() => drink.become("americano"));
+  brew(1);
+  expect(drink.settings.hotWater).toEqual({ temperature: 80, flow: 6, volume: 150, seconds: 48 });
+  station.change({ scale: undefined });
+  run(1, "hotWater", 50);
+  expect([drink.stage, drink.added, drink.settings.hotWater?.volume]).toEqual(["water", 50, 100]);
+  run(2, "hotWater", 98);
+  expect([drink.stage, drink.added]).toEqual(["done", 148]);
+  act(() => drink.startNew());
+  brew(2);
+  act(() => drink.finish());
+  expect([drink.stage, drink.added]).toEqual(["done", 0]);
+});
+
+test("another drink keeps the shot, and a hot chocolate can't, but it can be undone", () => {
+  brew(1);
+  expect(drink.stage).toBe("done");
+  act(() => drink.become("latte"));
+  // The espresso was done, so that's about the next one.
+  expect([drink.stage, drink.spareShot?.number]).toEqual(["setup", 1]);
+  act(() => drink.useSpareShot());
+  expect([drink.stage, drink.shot?.number, drink.spareShot]).toEqual(["milk", 1, undefined]);
+  act(() => drink.become("americano"));
+  expect([drink.stage, drink.shot?.number]).toEqual(["water", 1]);
+  act(() => drink.become("hotChocolate"));
+  expect([drink.stage, drink.shot]).toEqual(["setup", undefined]);
+  act(() => drink.undo?.());
+  expect([drink.kind, drink.stage]).toEqual(["americano", "water"]);
+});
+
+test("a hot chocolate has no shot, and a tap on espresso makes an espresso", () => {
+  act(() => drink.become("hotChocolate"));
+  act(() => drink.open("milk"));
+  expect([drink.stage, drink.waitsFor]).toEqual(["milk", "milk"]);
+  act(() => drink.open("setup"));
+  expect(drink.stage).toBe("setup");
+  act(() => drink.open("milk"));
+  run(1, "steam", 38);
+  expect(drink.stage).toBe("done");
+  say({ type: "espresso", phase: "preparing" });
+  expect([drink.kind, drink.stage]).toEqual(["espresso", "pouring"]);
+});
+
+test("after the shot, the earlier steps are only to look at", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  act(() => drink.open("brew"));
+  expect([drink.stage, drink.looksAt]).toEqual(["milk", "brew"]);
+  act(() => drink.open("milk"));
+  expect(drink.looksAt).toBeUndefined();
+  act(() => drink.open("setup"));
+  run(1, "steam", 2, "running");
+  expect(drink.looksAt).toBeUndefined();
+});
+
+test("how long somebody really steams is remembered, also over two goes", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 9);
+  act(() => drink.steamMore());
+  run(2, "steam", 11);
+  expect(drink.stage).toBe("done");
+  expect(kitchen.milks.now.all[0]?.stops).toEqual([20 / 25]);
 });

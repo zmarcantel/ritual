@@ -1,0 +1,174 @@
+// Measuring how fast a milk heats up. The guide's page on calibrating a milk has the sum and the reasons.
+
+import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
+import { within, type Range } from "../components/range.ts";
+import { DRINK_KINDS, DRINKS, withoutMilk, type DrinkKind } from "../kitchen/drinks.ts";
+import type { Kitchen } from "../kitchen/kitchen.ts";
+import { FROM_THE_FRIDGE, secondsPerGram, type Milk } from "../kitchen/milks.ts";
+import { STEAM_TIMES } from "../kitchen/steaming.ts";
+import type { CommandResult } from "../station/command.ts";
+import type { SettingsChange } from "../station/machine.ts";
+import type { Run } from "../station/runs.ts";
+import type { Station } from "../station/station.ts";
+import { PURGE } from "./milk.ts";
+
+export const START_TEMPERATURES: Range = { min: 0, max: 25, step: 1 };
+export const HIGHEST_TEMPERATURES: Range = { min: 40, max: 85, step: 1 };
+/** The thermometer decides when it stops. This is only for safety, in seconds. */
+export const LONGEST = 120;
+/** Less milk than this is too little to go by, in g. */
+export const LEAST_MILK = 50;
+
+export type CalibrationStep =
+  | { readonly type: "pitcher" }
+  | { readonly type: "milk" }
+  | { readonly type: "ready"; readonly grams: number }
+  | { readonly type: "steaming"; readonly grams: number; readonly run: Run }
+  | { readonly type: "result"; readonly grams: number; readonly seconds: number };
+
+/** A drink with this milk that's known, before and after. */
+interface Outcome {
+  readonly grams: number;
+  readonly before: number;
+  readonly after: number;
+  /** The drinks that lose the time they had of their own, and what they get. */
+  readonly replaced: readonly { readonly name: string; readonly before: number; readonly after: number }[];
+}
+
+export interface Calibrating {
+  /** What's being calibrated. `undefined` when nothing is. */
+  readonly milk: Milk | undefined;
+  readonly step: CalibrationStep;
+  begin(milk: string): void;
+  /** Not while it steams, because then there's something to stop. */
+  close(): void;
+  startAgain(): void;
+  zero(): Promise<CommandResult>;
+  weighed(grams: number): void;
+  /** Of the milk before steaming, and the highest that it got to, in °C. */
+  readonly start: number;
+  changeStart(temperature: number): void;
+  readonly highest: number;
+  changeHighest(temperature: number): void;
+  readonly outcome: Outcome | undefined;
+  save(alsoOthers: boolean): void;
+  /** What the next tap on Steam should make. */
+  readonly settings: SettingsChange;
+}
+
+export function createCalibrating(station: Station, kitchen: Kitchen): Calibrating {
+  const { milks, drinks } = kitchen;
+  const [id, setId] = createSignal<string>();
+  const [step, setStep] = createSignal<CalibrationStep>({ type: "pitcher" });
+  const [start, setStart] = createSignal(FROM_THE_FRIDGE);
+  const [highest, setHighest] = createSignal(60);
+  const milk = createMemo(() => milks.now.all.find((each) => each.id === id()));
+  /** Steam up to this run was before the milk was ready. */
+  let runsBefore = 0;
+
+  createEffect(
+    () => (id() === undefined ? undefined : station.runs.latest),
+    (run) => {
+      const now = untrack(step);
+      if (run?.what !== "steam" || run.number <= runsBefore || !("grams" in now) || now.type === "result") return;
+      const { grams } = now;
+      if (run.phase !== "over") return void setStep({ type: "steaming", grams, run });
+      runsBefore = run.number;
+      setStep(run.seconds <= PURGE ? { type: "ready", grams } : { type: "result", grams, seconds: run.seconds });
+    },
+  );
+
+  const pace = createMemo(() => {
+    const now = step();
+    return now.type === "result" ? now.seconds / (now.grams * Math.max(1, highest() - start())) : undefined;
+  });
+  const outcome = createMemo((): Outcome | undefined => {
+    const now = milk();
+    const next = pace();
+    if (!now || next === undefined) return undefined;
+    const { chosen, of } = drinks.now;
+    const example: DrinkKind = DRINKS[chosen].adds === "milk" ? chosen : "flatWhite";
+    const seconds = (rate: number, grams: number) => within(STEAM_TIMES, rate * grams);
+    const after = secondsPerGram({ ...now, pace: next });
+    const own = (kind: DrinkKind) => of[kind].ownTimes[now.id];
+    return {
+      grams: of[example].milk,
+      before: seconds(own(example) ?? secondsPerGram(now), of[example].milk),
+      after: seconds(after, of[example].milk),
+      replaced: DRINK_KINDS.flatMap((kind) => {
+        const rate = own(kind);
+        if (rate === undefined) return [];
+        const { milk: grams } = of[kind];
+        return [{ name: DRINKS[kind].name, before: seconds(rate, grams), after: seconds(after, grams) }];
+      }),
+    };
+  });
+
+  function startAgain(): void {
+    setStep({ type: "pitcher" });
+    setHighest(untrack(milk)?.target ?? 60);
+  }
+  function close(): void {
+    if (untrack(step).type !== "steaming") setId(undefined);
+  }
+
+  return {
+    get milk() {
+      return milk();
+    },
+    get step() {
+      return step();
+    },
+    begin(next) {
+      setId(next);
+      setStep({ type: "pitcher" });
+      setStart(FROM_THE_FRIDGE);
+      setHighest(untrack(() => milks.now.all.find((each) => each.id === next))?.target ?? 60);
+    },
+    close,
+    startAgain,
+    async zero() {
+      const result = (await station.scale?.tare()) ?? { type: "unreachable" };
+      if (result.type === "done") setStep({ type: "milk" });
+      return result;
+    },
+    weighed(grams) {
+      runsBefore = untrack(() => station.runs.latest?.number ?? 0);
+      setStep({ type: "ready", grams });
+    },
+    get start() {
+      return start();
+    },
+    changeStart: (temperature) => setStart(temperature),
+    get highest() {
+      return highest();
+    },
+    changeHighest: (temperature) => setHighest(temperature),
+    get outcome() {
+      return outcome();
+    },
+    save(alsoOthers) {
+      const measured = untrack(milk);
+      const next = untrack(pace);
+      if (!measured || next === undefined) return;
+      const { flow, temperature } = measured;
+      milks.change((now) => ({
+        ...now,
+        all: now.all.map((each) => {
+          if (each.id === measured.id) return { ...each, pace: next, calibratedAt: { flow, temperature }, stops: [] };
+          return alsoOthers && !each.calibratedAt ? { ...each, pace: next } : each;
+        }),
+      }));
+      drinks.change((now) => ({ ...now, of: withoutMilk(now.of, measured.id) }));
+      setId(undefined);
+    },
+    get settings() {
+      const now = milk();
+      if (!now) return {};
+      return { steam: { flow: now.flow, temperature: now.temperature, seconds: LONGEST } };
+    },
+  };
+}
+
+export const CalibratingContext = createContext<Calibrating>();
+export const useCalibrating = (): Calibrating => useContext(CalibratingContext);

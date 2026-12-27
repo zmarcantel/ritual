@@ -1,5 +1,5 @@
 import { Match, Show, Switch } from "solid-js";
-import { createCommand, describeResult } from "../components/command.ts";
+import { createCommand } from "../components/command.ts";
 import { InTheWay, MainButton, TapPrompt } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
@@ -7,6 +7,7 @@ import { inTheWayOf, type Obstacle } from "../drink/in-the-way.ts";
 import type { CommandResult } from "../station/command.ts";
 import { useStation } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
+import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 
 /** What to do to start: what's in the way, or where to tap, or a button on a machine that can be started from here. */
@@ -42,9 +43,7 @@ function Start(props: { readonly command: () => Promise<CommandResult> }) {
 }
 
 function Blocked(props: { readonly obstacle: Obstacle }) {
-  const station = useStation();
-  const lostScale = () =>
-    station.devices.find(({ type, state }) => type === "scale" && state !== "connected" && !station.scale);
+  const lostScale = useLostScale();
   return (
     <Switch fallback={<InTheWay>{describe(props.obstacle)}</InTheWay>}>
       <Match when={props.obstacle.type === "asleep"}>
@@ -68,19 +67,9 @@ function Wake() {
 }
 
 function ReconnectScale(props: { readonly scale: Device }) {
-  const station = useStation();
-  const command = createCommand(
-    () => station.reconnect(props.scale.id),
-    (result) => (result.type === "notFound" ? "Not found. Turn the scale on and try again." : describeResult(result)),
-  );
+  const command = createReconnect(() => props.scale);
   return (
-    <InTheWay
-      action={
-        <Pill isUrgent isDisabled={command.isBusy()} onPress={command.run}>
-          {command.isBusy() ? "Looking…" : "Reconnect"}
-        </Pill>
-      }
-    >
+    <InTheWay action={<ReconnectPill isUrgent command={command} />}>
       {command.problem() ?? "Scale unavailable"}
     </InTheWay>
   );

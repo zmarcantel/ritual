@@ -6,6 +6,8 @@ import styles from "./Sheet.module.css";
 interface Props extends ParentProps {
   readonly title: string;
   readonly onClose: () => void;
+  /** While it can't be closed. */
+  readonly isLocked?: boolean;
   /** As wide as the page, for a list with something beside it. */
   readonly isWide?: boolean;
   /** Between the title and the cross, such as a search field. */
@@ -29,9 +31,11 @@ export function Sheet(props: Props) {
         <header>
           <h2>{props.title}</h2>
           <div class={styles.tools}>{props.tools}</div>
-          <button type="button" class={styles.close} aria-label="Close" onClick={() => props.onClose()}>
-            <Icon name="close" size={22} />
-          </button>
+          <Show when={!props.isLocked}>
+            <button type="button" class={styles.close} aria-label="Close" onClick={() => props.onClose()}>
+              <Icon name="close" size={22} />
+            </button>
+          </Show>
         </header>
         <div class={styles.body}>{props.children}</div>
         <Show when={actions()}>
@@ -47,7 +51,7 @@ interface RowProps {
   /** One quiet line below it. */
   readonly detail?: string;
   /** Beside the name, such as "Your usual". */
-  readonly caption?: string;
+  readonly caption?: string | undefined;
   /** What it looks like, before its name. */
   readonly picture?: ParentProps["children"];
   /** One number, at the right. */

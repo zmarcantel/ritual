@@ -1,0 +1,90 @@
+import { createRoot, flush } from "solid-js";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
+import { withDrink } from "../kitchen/drinks.ts";
+import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
+import type { Run } from "../station/runs.ts";
+import { createCalibrating, LONGEST, type Calibrating } from "./calibrating.ts";
+import { createDrink, type Drink } from "./drink.ts";
+
+let station: FakeStation;
+let kitchen: Kitchen;
+let calibrating: Calibrating;
+let drink: Drink;
+let dispose: () => void;
+beforeEach(() => {
+  vi.useFakeTimers();
+  station = createFakeStation();
+  createRoot((end) => {
+    dispose = end;
+    kitchen = createKitchen(station);
+    calibrating = createCalibrating(station, kitchen);
+    drink = createDrink(station, kitchen, () => calibrating.milk !== undefined);
+  });
+  flush();
+});
+afterEach(() => {
+  dispose();
+  vi.useRealTimers();
+});
+function act(what: () => void) {
+  what();
+  flush();
+}
+function steam(number: number, seconds: number, phase: Run["phase"] = "over") {
+  station.change({ runs: { latest: { number, what: "steam", phase, seconds, volume: 0, weight: undefined } } });
+}
+async function weigh(grams: number) {
+  act(() => calibrating.begin("whole"));
+  await calibrating.zero();
+  flush();
+  act(() => calibrating.weighed(grams));
+}
+const whole = () => kitchen.milks.now.all.find(({ id }) => id === "whole");
+
+test("from the pitcher to what it means for a drink", async () => {
+  await weigh(122);
+  expect(calibrating.settings.steam).toEqual({ flow: 0.8, temperature: 150, seconds: LONGEST });
+  steam(1, 21, "running");
+  expect(calibrating.step.type).toBe("steaming");
+  act(() => calibrating.close());
+  expect(calibrating.milk).toBeDefined();
+  steam(1, 21);
+  expect(calibrating.outcome).toEqual({ grams: 130, before: 25, after: 22, replaced: [] });
+  // It got hotter than that, so it's faster.
+  act(() => calibrating.changeHighest(65));
+  expect(calibrating.outcome?.after).toBe(21);
+  act(() => calibrating.save(false));
+  expect(calibrating.milk).toBeUndefined();
+  expect(whole()).toMatchObject({ pace: 21 / (122 * 61), calibratedAt: { flow: 0.8, temperature: 150 } });
+  expect(kitchen.milks.now.all[1]?.pace).not.toBe(whole()?.pace);
+});
+
+test("it says which drinks lose their own time, and can be for other milks too", async () => {
+  act(() => kitchen.drinks.change((now) => withDrink(now, "cappuccino", { ownTimes: { whole: 22 / 120 } })));
+  await weigh(122);
+  steam(1, 21);
+  expect(calibrating.outcome?.replaced).toEqual([{ name: "Cappuccino", before: 22, after: 21 }]);
+  act(() => calibrating.save(true));
+  expect(kitchen.drinks.now.of.cappuccino.ownTimes).toEqual({});
+  expect(kitchen.milks.now.all.every(({ pace }) => pace === whole()?.pace)).toBe(true);
+});
+
+test("a purge doesn't count", async () => {
+  await weigh(122);
+  steam(1, 3);
+  expect(calibrating.step).toEqual({ type: "ready", grams: 122 });
+});
+
+test("in the middle of a drink, it leaves the drink alone", async () => {
+  act(() => drink.become("hotChocolate"));
+  act(() => drink.open("milk"));
+  await weigh(122);
+  steam(1, 38, "running");
+  expect([drink.stage, drink.run]).toEqual(["milk", undefined]);
+  steam(1, 38);
+  act(() => calibrating.save(false));
+  expect([drink.stage, drink.added]).toEqual(["milk", 0]);
+  steam(2, 38);
+  expect(drink.stage).toBe("done");
+});

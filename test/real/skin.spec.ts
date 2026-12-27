@@ -2,6 +2,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { ask, connectSimulatedDevices, hear, shotIds } from "./decaid.ts";
+import { weightOn } from "./weight-on.ts";
 import type { Profile } from "../../.decaid/rest.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
@@ -11,10 +12,6 @@ const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state
 /** The top bar, which begins with what the machine is doing. */
 const bar = (page: Page) => page.locator("header button[aria-expanded]");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
-async function weightOn(page: Page): Promise<number> {
-  const weight = /Scale\s+([−\d.]+)g/.exec(await bar(page).innerText())?.[1];
-  return Number.parseFloat(weight?.replace("−", "-") ?? "");
-}
 /** Goes to Brew and starts a shot, which this machine allows because it has no group head controller. */
 async function startShot(page: Page): Promise<void> {
   await press(page, "Next: Brew");
@@ -80,10 +77,10 @@ test("the machine sleeps and wakes up, and the scale with it", async ({ page }) 
   await page.goto(process.env.SKIN_URL!);
   await press(page, "Put the machine to sleep");
   await expect(bar(page)).toContainText("Asleep");
-  await expect(bar(page)).not.toContainText("Scale");
+  await expect.poll(() => weightOn(page)).toBeNaN();
   await press(page, "Wake the machine");
   await expect(bar(page)).toContainText("Ready");
-  await expect(bar(page)).toContainText("Scale");
+  await expect.poll(() => weightOn(page)).not.toBeNaN();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 

@@ -1,0 +1,188 @@
+// Drinks with something after the shot, or without one.
+
+import type { Page } from "@playwright/test";
+import type { Simulation } from "../mock/simulate.ts";
+import { grams } from "../mock/server/units.ts";
+import { attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
+
+const PITCHER = 312;
+
+/** From Setup to when the shot is done, and its cup is taken off. */
+async function brew(tablet: Tablet, { machine, scale }: Simulation) {
+  await tablet.press("Next: Brew");
+  machine.service.tapGroupHead("espresso");
+  await tablet.reach(async () => (await tablet.weight()) > 15);
+  await tablet.reachText("Start over");
+  scale.service.state.load = grams(0);
+  await tablet.pass(1);
+}
+
+const choose = (page: Page, drink: string) => page.getByRole("button", { name: drink, exact: true }).tap();
+
+test("a flat white, from the drinks to the summary", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  const { machine, scale, workflow } = decaid;
+  const place = async (weight: number) => {
+    scale.service.state.load = grams(weight);
+    await tablet.pass(2);
+  };
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Flat White");
+  await look("01 setup");
+  await brew(tablet, decaid);
+  await tablet.reachText("Empty pitcher on the scale");
+  await look("02 milk");
+  await page.getByRole("button", { name: /Setup/ }).tap();
+  await look("02a back to setup");
+  await page.getByRole("button", { name: /Brew \d/ }).tap();
+  await look("02b back to brew");
+  await tablet.press("Back to Milk");
+  await tablet.press("Start over");
+  await look("02c start over");
+  await tablet.press("Keep going");
+
+  await place(PITCHER);
+  await tablet.reachText("Is this the empty pitcher?");
+  await look("03 pitcher");
+  const zeroed = page.waitForResponse(/scale\/tare$/);
+  await tablet.press("Yes, zero it");
+  await zeroed;
+  await tablet.pass(1);
+  await tablet.reachText("130g to go");
+  scale.service.state.load = grams(PITCHER + 77);
+  await tablet.pass(1);
+  await tablet.reachText("53g to go");
+  await look("04 pouring");
+  await place(PITCHER + 133);
+  await tablet.reachText("On target");
+  await look("05 on target");
+  await place(PITCHER + 150);
+  await tablet.reachText("20g over");
+  await look("06 fitted");
+  await page.getByRole("button", { name: "Less time" }).tap();
+  await tablet.reachText("Only Flat White");
+  await look("07 every drink");
+  await page.getByRole("button", { name: "More time" }).tap();
+  await tablet.press("All settings");
+  await look("08 settings");
+  await tablet.press("Done");
+
+  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 34);
+  scale.service.state.load = grams(0);
+  await tablet.pass(2);
+  await expect(page.getByText("150g of Whole Milk. Stops at 34s")).toBeVisible();
+  await look("09 lifted");
+  machine.service.tapGroupHead("steam");
+  await tablet.reachStatus("Steaming");
+  await tablet.reach(() => page.getByText(/^9s$/).isVisible());
+  await tablet.stop();
+  await tablet.reachText("Steam more");
+  await look("10 stopped");
+  await tablet.press("Steam more");
+  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration < 34);
+  machine.service.tapGroupHead("steam");
+  await tablet.reachText("On time");
+  await look("11 on time");
+  await tablet.reachText("Another Flat White");
+  await look("12 summary");
+});
+
+test("an americano", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Americano");
+  await brew(tablet, decaid);
+  await tablet.reachText("Skip Water");
+  await attach(page, info, "1 water");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("All settings");
+  await attach(page, info, "2 settings");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Done");
+  await tablet.reachMock(() => decaid.workflow.service.state.current.hotWaterData.volume === 150);
+  decaid.machine.service.tapGroupHead("hotWater");
+  await tablet.reach(() => page.getByText(/^2\.\doz$/).isVisible());
+  await attach(page, info, "3 pouring");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.reachText("Another Americano");
+  await attach(page, info, "4 summary");
+  expect(await cutOff(page)).toEqual([]);
+});
+
+test("a hot chocolate has no shot, and its milk can be skipped", async ({ page, tablet }, info) => {
+  await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Hot Chocolate");
+  await attach(page, info, "1 chocolate");
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByRole("button", { name: "Milk: Whole. Change" }).tap();
+  await attach(page, info, "2 milks");
+  await tablet.press("Add a milk");
+  await tablet.press("Barista Oat");
+  await attach(page, info, "3 a milk");
+  await tablet.press("Add");
+  await tablet.press("Next: Milk");
+  await tablet.reachText("Empty pitcher on the scale");
+  await expect(page.getByRole("button", { name: "Milk: Barista Oat. Change" })).toBeVisible();
+  await page.getByRole("button", { name: "Steam", exact: true }).tap();
+  await tablet.reachText("Steam for your Hot Chocolate, Barista Oat Milk");
+  await attach(page, info, "4 the Steam tab");
+  await page.getByRole("button", { name: "Drinks", exact: true }).tap();
+  await tablet.press("Skip Milk");
+  await tablet.reachText("Another Hot Chocolate");
+  await attach(page, info, "5 summary");
+  expect(await cutOff(page)).toEqual([]);
+});
+
+test("a milk is calibrated, and somebody who stops early is asked about it", async ({ page, tablet }, info) => {
+  const { machine, scale, workflow } = await tablet.open("normalShot");
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Hot Chocolate");
+  await tablet.press("Next: Milk");
+  await tablet.reachText("Empty pitcher on the scale");
+  await page.getByRole("button", { name: "Milk: Whole. Change" }).tap();
+  await page.getByRole("button", { name: "Edit" }).first().tap();
+  await look("1 edit");
+  await tablet.press("Calibrate");
+  scale.service.state.load = grams(PITCHER);
+  await tablet.reach(() => page.getByRole("dialog").getByText("312g").isVisible());
+  await look("2 the pitcher");
+  await tablet.press("Zero it");
+  await tablet.reachText("Add about 120g of Whole Milk");
+  scale.service.state.load = grams(PITCHER + 122);
+  await tablet.reach(() => page.getByRole("dialog").getByText("122g").isVisible());
+  await look("3 the milk");
+  await tablet.press("Next");
+  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 120);
+  await look("4 ready");
+  machine.service.tapGroupHead("steam");
+  await tablet.reach(() => page.getByRole("dialog").getByText("21s").isVisible());
+  await look("5 steaming");
+  await tablet.stop();
+  await tablet.reachText("What was the highest temperature?");
+  await look("6 the result");
+  await tablet.press("Save");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tablet.reachText("Empty pitcher on the scale");
+
+  for (const drink of [1, 2, 3]) {
+    await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration < 60);
+    machine.service.tapGroupHead("steam");
+    await tablet.reach(() => page.getByText(/^2[5-7]s$/).isVisible());
+    await tablet.stop();
+    await tablet.reachText("Another Hot Chocolate");
+    if (drink === 3) break;
+    await tablet.press("Another Hot Chocolate");
+    await tablet.press("Next: Milk");
+  }
+  await expect(page.getByText(/You stopped early 3 of the last 3 times/)).toBeVisible();
+  await look("7 the offer");
+});

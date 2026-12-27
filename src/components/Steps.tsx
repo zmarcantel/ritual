@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { toned, type Tone } from "../theme/tone.ts";
 import styles from "./Steps.module.css";
 
 /** How far a step is. `untouched` was passed without changing anything, so it's as usual. */
@@ -12,6 +13,8 @@ export interface Step<T extends string> {
   readonly result: string;
   /** Whether it can be opened, to look back at or to go ahead to. */
   readonly canOpen: boolean;
+  /** The color of its circle, if it's about something else than the page. */
+  readonly tone?: Tone;
 }
 
 interface Props<T extends string> {
@@ -27,7 +30,11 @@ export function Steps<T extends string>(props: Props<T>) {
     <ol class={styles.steps}>
       <For each={props.steps} keyed={(step) => step.value}>
         {(step, index) => (
-          <li data-state={step().state} aria-current={step().state === "now" ? "step" : undefined}>
+          <li
+            style={toneOf(step().tone)}
+            data-state={step().state}
+            aria-current={step().state === "now" ? "step" : undefined}
+          >
             <button
               type="button"
               disabled={!step().canOpen}
@@ -48,6 +55,8 @@ export function Steps<T extends string>(props: Props<T>) {
     </ol>
   );
 }
+
+const toneOf = (tone: Tone | undefined) => (tone ? toned(tone) : undefined);
 
 function symbol(state: StepState, index: number): string {
   switch (state) {

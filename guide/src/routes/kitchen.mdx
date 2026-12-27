@@ -8,13 +8,15 @@ What Ritual itself has to remember, because Decaid has no place for it. Decaid k
 
 `src/kitchen/` has what there is and the rules that go with it, and no screens. It's made once in `App.tsx`, and screens get it with `useKitchen()`.
 
-| In `useKitchen()` | What it is                                                                   |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `steam`           | Time, flow and temperature for steam that's for no drink in particular       |
-| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk |
-| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen      |
-| `mugs`            | Somebody's own mugs, and which one is chosen                                 |
-| `preferences`     | Ounces or milliliters                                                        |
+| In `useKitchen()` | What it is                                                                      |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `steam`           | Time, flow and temperature for steam that's for no drink in particular          |
+| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk    |
+| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen |
+| `drinks`          | The chosen drink, and how much milk or water goes in each                       |
+| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen         |
+| `mugs`            | Somebody's own mugs, and which one is chosen                                    |
+| `preferences`     | Ounces or milliliters                                                           |
 
 Each is a `Kept`:
 
@@ -51,6 +53,14 @@ People will have what an older Ritual kept. So nothing there is trusted: `create
 
 The rules for how long are in `steaming.ts`, without anything of Solid, so they can be tested as plain functions. [How it behaves](/design/behavior) has the
 reasons.
+
+## Milk
+
+`milks.ts` has a **pace** for each milk: seconds for each gram and each degree. It's an estimate until somebody [calibrates](/design/calibration) the milk. The time for a drink is the pace, times its
+milk, times how much warmer it should get. So another target temperature needs no new measurement.
+
+The last five times that somebody steamed a milk are kept with it, as parts of the time it should have been. Three that are off in the same direction are a habit, and the summary
+offers to use it. **When the machine stopped it, that doesn't count**, or a time would grow by its own extra time for everybody who lets it finish.
 
 ## Water
 

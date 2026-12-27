@@ -25,6 +25,7 @@ export function Steaming(props: Props) {
   const isPurging = () => props.run.phase === "ending";
   return (
     <Frame
+      tone="steam"
       top={props.top}
       next={
         <Show when={isPurging()}>

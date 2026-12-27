@@ -3,6 +3,7 @@ import { createCommand } from "../components/command.ts";
 import { Figure } from "../components/Figure.tsx";
 import { liveNumber, written } from "../components/quantity.ts";
 import { Ring } from "../components/Ring.tsx";
+import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
 import styles from "./WeighingRing.module.css";
 
@@ -15,6 +16,7 @@ interface Props {
 
 /** What's on the scale now, on its way to a target, and Zero. */
 export function WeighingRing(props: Props) {
+  showsWeight();
   const station = useStation();
   const weight = () => station.scale?.readings?.weight;
   const zero = createCommand(async () => (await station.scale?.tare()) ?? { type: "unreachable" });

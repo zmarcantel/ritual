@@ -20,6 +20,8 @@ export interface Setting {
 interface Props extends ParentProps<Setting> {
   /** Whether the number is between the buttons. Leave it out where a dial already shows it. */
   readonly showsValue?: boolean;
+  /** For one hand, while the other holds something. */
+  readonly isLarge?: boolean;
 }
 
 /**
@@ -35,7 +37,7 @@ export function Stepper(props: Props) {
   const more = createHold(() => step(1));
   const what = () => props.label.toLowerCase();
   return (
-    <div class={styles.stepper} role="group" aria-label={props.label}>
+    <div class={styles.stepper} data-large={props.isLarge} role="group" aria-label={props.label}>
       <button type="button" class={styles.step} aria-label={`Less ${what()}`} {...less}>
         −
       </button>

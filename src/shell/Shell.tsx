@@ -1,9 +1,12 @@
 import { createEffect, createMemo, createSignal, Show, untrack, type Element as Content } from "solid-js";
+import { useCalibrating } from "../drink/calibrating.ts";
+import { useDrink } from "../drink/drink.ts";
 import { useTea } from "../drink/hot-water.ts";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
 import { useStation } from "../station/context.ts";
 import { isMaking, type Operation } from "../station/machine-state.ts";
+import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
 import { useTheme } from "../theme/theme.ts";
 import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
@@ -11,6 +14,7 @@ import { contentWidth, PageWidthContext } from "./page-width.ts";
 import { DevicePanel } from "./DevicePanel.tsx";
 import type { Fit } from "./screen-size.ts";
 import styles from "./Shell.module.css";
+import { createWeightOnPage, WeightOnPageContext } from "./weight-on-page.ts";
 import { SideTabs } from "./SideTabs.tsx";
 import { StopNow } from "./StopNow.tsx";
 import { TABS, type Tab, type TabName } from "./tabs.ts";
@@ -36,7 +40,9 @@ const tabCalled = (name: TabName): Tab => ALL.find(({ value }) => value === name
 /** What stays the same on a tablet while the middle of the page changes: the tabs, the top bar, and the scale of it all. */
 export function Shell(props: Props) {
   const station = useStation();
+  const drink = useDrink();
   const { hotWater, steeping } = useTea();
+  const calibrating = useCalibrating();
   const time = createClock();
   const [open, setOpen] = createSignal<TabName>("drinks");
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
@@ -64,50 +70,64 @@ export function Shell(props: Props) {
         return;
       }
       setIsPanelOpen(false);
+      // Its sheet stays over whatever was there.
+      if (what === "steam" && untrack(() => calibrating.milk) !== undefined) return;
+      calibrating.close();
       // Cleaning runs as an espresso.
       const isCleaning = untrack(() => what === "espresso" && station.machine?.profile?.isForDrinking === false);
-      const tabs = isCleaning ? SHOWN_ON.flush : SHOWN_ON[what];
+      const { waitsFor } = untrack(() => ({ waitsFor: drink.waitsFor }));
+      const isForDrink = (what === "steam" && waitsFor === "milk") || (what === "hotWater" && waitsFor === "water");
+      const tabs = isCleaning ? SHOWN_ON.flush : isForDrink ? (["drinks", ...SHOWN_ON[what]] as const) : SHOWN_ON[what];
       const before = untrack(open);
       if (tabs.includes(before)) return;
-      if (what !== "espresso") cameFrom = before;
+      // The summary comes after a drink.
+      if (what !== "espresso" && !isForDrink) cameFrom = before;
       setOpen(tabs[0]);
     },
   );
 
   return (
-    <div
-      class={styles.shell}
-      style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
-    >
-      <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
-      <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
-        <header class={styles.header}>
-          <Sleep isLocked={isRunning()} />
-          <div class={styles.bar} data-open={isPanelOpen()}>
-            <TopBar
-              time={time()}
-              isOpen={isPanelOpen()}
-              onPress={isRunning() ? undefined : () => (isPanelOpen() ? closePanel() : setIsPanelOpen(true))}
-            />
-          </div>
-          <ThemeButton />
-        </header>
-        <main class={styles.main}>
-          <Show when={tab()} keyed>
-            {(now) => (
-              <div class={styles.content}>
-                <PageWidthContext value={() => contentWidth(props.fit.width)}>{props.children(now)}</PageWidthContext>
-              </div>
-            )}
-          </Show>
-          <StopNow />
-        </main>
+    <WeightOnPageContext value={createWeightOnPage()}>
+      <div
+        class={styles.shell}
+        style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
+      >
+        <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+        <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
+          <header class={styles.header}>
+            <Sleep isLocked={isRunning()} />
+            <div class={styles.bar} data-open={isPanelOpen()}>
+              <TopBar
+                time={time()}
+                isOpen={isPanelOpen()}
+                onPress={isRunning() ? undefined : () => (isPanelOpen() ? closePanel() : setIsPanelOpen(true))}
+              />
+            </div>
+            <ThemeButton />
+          </header>
+          <main class={styles.main}>
+            <Show when={tab()} keyed>
+              {(now) => (
+                <div class={styles.content}>
+                  <PageWidthContext value={() => contentWidth(props.fit.width)}>{props.children(now)}</PageWidthContext>
+                </div>
+              )}
+            </Show>
+            {/* The sheet has its own. */}
+            <Show when={!calibrating.milk}>
+              <StopNow />
+            </Show>
+          </main>
+        </div>
+        <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+        <Show when={isPanelOpen()}>
+          <DevicePanel onClose={closePanel} />
+        </Show>
+        <Show when={calibrating.milk}>
+          <CalibrationSheet />
+        </Show>
       </div>
-      <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
-      <Show when={isPanelOpen()}>
-        <DevicePanel onClose={closePanel} />
-      </Show>
-    </div>
+    </WeightOnPageContext>
   );
 }
 

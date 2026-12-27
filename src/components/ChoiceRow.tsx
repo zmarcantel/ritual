@@ -25,6 +25,7 @@ export function ChoiceRow<T extends string>(props: Props<T>) {
             onClick={() => props.onChoose(choice.value)}
           >
             <Show when={choice.icon}>{(icon) => <Icon name={icon()} size={24} />}</Show>
+            {choice.picture?.()}
             <span>
               {choice.name}
               <Show when={choice.detail}>{(detail) => <small>{detail()}</small>}</Show>

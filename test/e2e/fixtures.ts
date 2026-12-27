@@ -54,7 +54,11 @@ export class Tablet {
 
   /** Moves the simulation on until something is true. */
   async reach(isTrue: () => Promise<boolean>): Promise<void> {
-    while (!(await isTrue())) this.#mock.advance(millis(100));
+    while (!(await isTrue())) {
+      this.#mock.advance(millis(100));
+      // Without this, a condition that never asks the page leaves no time for the network, and what it waits for never comes.
+      await new Promise((resolve) => setImmediate(resolve));
+    }
   }
 
   /** Moves the simulation on until the top bar says that this is happening. */
@@ -92,10 +96,15 @@ export class Tablet {
     }
   }
 
-  /** What's on the scale, as the top bar shows it. NaN without one. */
+  /** What's on the scale, as the top bar shows it, or the page if that has it larger. NaN without one. */
   async weight(): Promise<number> {
     const [bar] = await this.#bar.allInnerTexts();
-    return Number.parseFloat(/Scale\s+([−\d.]+)g/.exec(bar ?? "")?.[1]?.replace("−", "-") ?? "");
+    const inBar = /Scale\s+([−\d.]+)g/.exec(bar ?? "")?.[1];
+    const [large] = await this.#page
+      .getByRole("main")
+      .getByText(/^−?\d+\.\dg$/)
+      .allInnerTexts();
+    return Number.parseFloat((inBar ?? large ?? "").replace("−", "-"));
   }
 
   press(name: string): Promise<void> {

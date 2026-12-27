@@ -3,6 +3,7 @@
 import { Show, type ParentProps } from "solid-js";
 import type { CommandResult } from "../station/command.ts";
 import type { Operation } from "../station/machine-state.ts";
+import { toned, type Tone } from "../theme/tone.ts";
 import { createCommand } from "./command.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import styles from "./NextThing.module.css";
@@ -11,12 +12,20 @@ interface MainButtonProps extends ParentProps {
   readonly onPress: () => void;
   /** For a second choice beside the main one, and for Done. */
   readonly isQuiet?: boolean;
+  /** When it goes to something of another kind, such as Milk. */
+  readonly tone?: Tone;
 }
 
 /** When the next thing happens on the tablet. */
 export function MainButton(props: MainButtonProps) {
   return (
-    <button type="button" class={styles.main} data-quiet={props.isQuiet} onClick={() => props.onPress()}>
+    <button
+      type="button"
+      class={styles.main}
+      style={props.tone && toned(props.tone)}
+      data-quiet={props.isQuiet}
+      onClick={() => props.onPress()}
+    >
       {props.children}
     </button>
   );

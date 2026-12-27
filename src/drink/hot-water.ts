@@ -14,6 +14,9 @@ const FULL = 0.9;
 /** Less than this is a drip, and not a mug that somebody began. */
 const DRIP_ML = 5;
 
+/** The amount stops hot water. This is only for when that fails, in seconds. */
+export const limitFor = (volume: number, flow: number): number => Math.ceil((volume / flow) * 1.5) + 10;
+
 /** The mug that's being filled on the Hot Water tab. */
 export interface HotWater {
   /** How much goes in this mug, in ml. */
@@ -40,7 +43,13 @@ export interface HotWater {
   startOver(): void;
 }
 
-export function createHotWater(station: Station, kitchen: Kitchen, steeping: Steeping): HotWater {
+/** `isForDrink` is while a drink waits for its water. Then a pour is that drink's. */
+export function createHotWater(
+  station: Station,
+  kitchen: Kitchen,
+  steeping: Steeping,
+  isForDrink: () => boolean = () => false,
+): HotWater {
   const [changed, setChanged] = createSignal<number>();
   const [hasRoom, setHasRoom] = createSignal(false);
   /** What was poured in this mug by runs up to this one. Kept beside its signal, because Solid applies a change a moment later. */
@@ -48,13 +57,26 @@ export function createHotWater(station: Station, kitchen: Kitchen, steeping: Ste
   const [before, setBefore] = createSignal(counted);
   const count = (next: typeof counted) => setBefore((counted = next));
 
+  /** The last pour that was a drink's. */
+  const [notMine, setNotMine] = createSignal<number>();
   const own = createMemo(() => pourFor(chosenMug(kitchen.mugs.now), kitchen.preferences.now.volumeUnit));
   const amount = () => changed() ?? own();
   const full = createMemo(() => amount() - (hasRoom() ? ROOM_ML : 0));
   const latest = createMemo(() => {
     const run = station.runs.latest;
-    return run?.what === "hotWater" ? run : undefined;
+    if (run?.what !== "hotWater" || run.number === notMine()) return undefined;
+    return run.phase !== "over" && isForDrink() ? undefined : run;
   });
+  // The drink may be done as soon as it stops, so this has to be remembered.
+  createEffect(
+    () => {
+      const run = station.runs.latest;
+      return run && run.phase !== "over" && isForDrink() ? run.number : undefined;
+    },
+    (number) => {
+      if (number !== undefined) setNotMine(number);
+    },
+  );
   /** A gram of water is a milliliter. If the scale goes away meanwhile, its last weight is too old. */
   const amountOf = ({ weight, volume }: Run) => (station.scale ? (weight ?? volume) : volume);
   const poured = createMemo(() => {
@@ -120,8 +142,7 @@ export function createHotWater(station: Station, kitchen: Kitchen, steeping: Ste
     get settings() {
       const { temperature, flow } = chosenTea(kitchen.teas.now);
       const volume = Math.round(left() / pours());
-      // The amount stops it. The time is only for when that fails.
-      return { hotWater: { temperature, flow, volume, seconds: Math.ceil((volume / flow) * 1.5) + 10 } };
+      return { hotWater: { temperature, flow, volume, seconds: limitFor(volume, flow) } };
     },
     finish,
     startOver,

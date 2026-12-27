@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
+import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
+import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
 import { createKitchen } from "../kitchen/kitchen.ts";
@@ -14,18 +16,24 @@ import { createTheme, ThemeContext } from "../theme/theme.ts";
 import { Shell } from "./Shell.tsx";
 
 let steeping: Steeping;
+let drink: Drink;
 const chime = vi.fn<() => void>();
 function show(...change: Parameters<typeof createFakeStation>) {
   const station = createFakeStation(...change);
   render(() => {
     steeping = createSteeping(chime);
-    const hotWater = createHotWater(station, createKitchen(station), steeping);
+    const kitchen = createKitchen(station);
+    const hotWater = createHotWater(station, kitchen, steeping);
     return (
       <ThemeContext value={createTheme()}>
         <StationContext value={station}>
-          <TeaContext value={{ hotWater, steeping }}>
-            <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
-          </TeaContext>
+          <DrinkContext value={(drink = createDrink(station, kitchen))}>
+            <TeaContext value={{ hotWater, steeping }}>
+              <CalibratingContext value={createCalibrating(station, kitchen)}>
+                <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+              </CalibratingContext>
+            </TeaContext>
+          </DrinkContext>
         </StationContext>
       </ThemeContext>
     );
@@ -311,4 +319,23 @@ test("a mug that's half full keeps its tab", () => {
   expect(title()).toBe("Hot Water");
   station.change({ machine: { readings: { state: { type: "ready" } } }, runs: { latest: { ...run, phase: "over" } } });
   expect(title()).toBe("Hot Water");
+});
+
+const steaming = (phase: "running" | "over") =>
+  ({ number: 1, what: "steam", phase, seconds: 38, volume: 0, weight: undefined }) as const;
+
+test("a drink's steam is on Drinks, and its summary stays there", () => {
+  const station = show();
+  drink.become("hotChocolate");
+  flush();
+  drink.open("milk");
+  flush();
+  press("Clean");
+  station.change({
+    machine: { readings: { state: { type: "steam", phase: "pouring" } } },
+    runs: { latest: steaming("running") },
+  });
+  expect(title()).toBe("Drinks");
+  station.change({ machine: { readings: { state: { type: "ready" } } }, runs: { latest: steaming("over") } });
+  expect([title(), drink.stage]).toEqual(["Drinks", "done"]);
 });

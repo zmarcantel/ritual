@@ -1,0 +1,20 @@
+.cup {
+  flex: none;
+  border-radius: 0 0 11px 11px;
+}
+
+.coffee {
+  fill: var(--in-coffee);
+}
+
+.water {
+  fill: var(--in-water);
+}
+
+.milk {
+  fill: var(--in-milk);
+}
+
+.foam {
+  fill: var(--in-foam);
+}

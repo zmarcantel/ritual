@@ -16,6 +16,15 @@
   touch-action: none;
 }
 
+.stepper[data-large] {
+  gap: 64px;
+}
+
+.stepper[data-large] .step {
+  width: 76px;
+  height: 76px;
+}
+
 .step:active {
   background: var(--track);
 }

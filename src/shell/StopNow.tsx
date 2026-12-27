@@ -7,7 +7,7 @@ import type { Station } from "../station/station.ts";
 import styles from "./StopNow.module.css";
 
 /** The machine, if there may be something to stop. */
-function toStop({ machine }: Station): Machine | undefined {
+export function toStop({ machine }: Station): Machine | undefined {
   // Also when it isn't responding, because it may still be making something.
   return machine && (!machine.readings || isMaking(machine.readings.state)) ? machine : undefined;
 }

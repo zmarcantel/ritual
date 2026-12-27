@@ -1,6 +1,8 @@
 import { Show } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { Pill } from "../components/Pill.tsx";
+import { ShotChart } from "../components/ShotChart.tsx";
+import { usePageWidth } from "../shell/page-width.ts";
 import { createCommand } from "../components/command.ts";
 import { useDrink } from "../drink/drink.ts";
 import { TEMPERATURES, YIELDS } from "../drink/recipe.ts";
@@ -10,6 +12,7 @@ import styles from "./Brew.module.css";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
+import { BackToAddition } from "./Setup.tsx";
 import { WeighingRing } from "./WeighingRing.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { doseAtGrind, ratioOf, resultOf } from "./words.ts";
@@ -63,6 +66,27 @@ export function Brew() {
           />
         </div>
       </div>
+    </Frame>
+  );
+}
+
+/** Brew after the shot: how it went. */
+export function BrewLookBack() {
+  const drink = useDrink();
+  const width = usePageWidth();
+  return (
+    <Frame top={<DrinkSteps />} next={<BackToAddition />}>
+      <Show when={drink.shot}>
+        {(shot) => (
+          <>
+            <p class={styles.result}>
+              <b>{resultOf(shot())}</b>
+              <Show when={drink.lastShot}>{(last) => <>, last time {resultOf(last())}</>}</Show>
+            </p>
+            <ShotChart width={width()} height={300} shot={shot()} behind={drink.lastShot} caption="This shot" />
+          </>
+        )}
+      </Show>
     </Frame>
   );
 }

@@ -4,9 +4,15 @@ import { settledNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { useDrink } from "../drink/drink.ts";
+import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
+import { chocolateFor, DRINKS } from "../kitchen/drinks.ts";
+import { useKitchen } from "../kitchen/kitchen.ts";
+import { volumeOf } from "../kitchen/volume.ts";
+import { StopOffer } from "./StopOffer.tsx";
+import { DrinkRow } from "./DrinkRow.tsx";
 import { Frame } from "./Frame.tsx";
 import styles from "./Summary.module.css";
 import { ratioOf } from "./words.ts";
@@ -15,8 +21,13 @@ import { ratioOf } from "./words.ts";
 export function Summary() {
   const drink = useDrink();
   return (
-    <Frame next={<MainButton onPress={() => drink.startNew()}>Another Espresso</MainButton>}>
-      <Show when={drink.shot}>{(shot) => <About shot={shot()} last={drink.lastShot} />}</Show>
+    <Frame
+      top={<DrinkRow />}
+      next={<MainButton onPress={() => drink.startNew()}>Another {DRINKS[drink.kind].name}</MainButton>}
+    >
+      <Show when={DRINKS[drink.kind].hasCoffee && drink.shot} fallback={<Chocolate />}>
+        {(shot) => <About shot={shot()} last={drink.lastShot} />}
+      </Show>
     </Frame>
   );
 }
@@ -28,7 +39,9 @@ interface Props {
 
 function About(props: Props) {
   const station = useStation();
+  const drink = useDrink();
   const width = usePageWidth();
+  const habit = useHabit();
   /** The same number of this shot and of the last, in words. */
   const compared = (of: (shot: Shot) => number | undefined, unit: Unit) => {
     const now = of(props.shot);
@@ -50,9 +63,9 @@ function About(props: Props) {
   };
   return (
     <>
-      <section class={styles.panel} aria-label="Espresso">
+      <section class={styles.panel} aria-label={DRINKS[drink.kind].name}>
         <h1>
-          Espresso <small>{station.machine?.profile?.title}</small>
+          {DRINKS[drink.kind].name} <small>{station.machine?.profile?.title}</small>
         </h1>
         <div class={styles.stats}>
           <Stat
@@ -70,19 +83,82 @@ function About(props: Props) {
             }
           />
           <Stat label="Time" number={String(seconds(props.shot))} unit="s" note={compared(seconds, "s")} />
+          <AddedStats />
           <Stat label="Grind" number={props.shot.recipe?.grind ?? "–"} unit="none" note={lastGrind()} />
-          <Stat
-            label="Temperature"
-            number={number(props.shot.recipe?.temperature)}
-            unit="°"
-            note={compared((shot) => shot.recipe?.temperature, "°")}
-          />
+          <Show when={drink.added === 0 || DRINKS[drink.kind].adds !== "milk"}>
+            <Stat
+              label="Temperature"
+              number={number(props.shot.recipe?.temperature)}
+              unit="°"
+              note={compared((shot) => shot.recipe?.temperature, "°")}
+            />
+          </Show>
         </div>
         <Show when={station.guard.isScaleFlaky}>
           <p class={styles.flaky}>The scale was silent for a moment. Its battery may be weak.</p>
         </Show>
       </section>
-      <ShotChart width={width()} height={280} shot={props.shot} behind={props.last} caption="This shot" />
+      <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
+      <ShotChart
+        width={width()}
+        height={habit() ? 200 : 270}
+        shot={props.shot}
+        behind={props.last}
+        caption="This shot"
+      />
+    </>
+  );
+}
+
+/** The milk or water that went in, if any did. */
+function AddedStats() {
+  const drink = useDrink();
+  const { drinks, preferences } = useKitchen();
+  const water = () => volumeOf(drink.added, preferences.now.volumeUnit);
+  return (
+    <Show when={drink.added > 0}>
+      <Show
+        when={DRINKS[drink.kind].adds === "milk"}
+        fallback={
+          <Stat
+            label="Water"
+            number={settledNumber(water().value)}
+            unit={water().unit}
+            note={`${drinks.now.of[drink.kind].water.temperature}°`}
+          />
+        }
+      >
+        <Stat
+          label="Milk"
+          number={settledNumber(drink.milk.grams ?? drink.milk.target)}
+          unit="g"
+          note={drink.milk.milk.name}
+        />
+        <Stat label="Steamed" number={String(Math.round(drink.added))} unit="s" note="" />
+      </Show>
+    </Show>
+  );
+}
+
+/** Only when milk was just steamed, because that's when somebody knows. */
+function useHabit(): () => StopHabit | undefined {
+  const drink = useDrink();
+  return () => (DRINKS[drink.kind].adds === "milk" && drink.added > 0 ? drink.milk.habit : undefined);
+}
+
+function Chocolate() {
+  const { drinks } = useKitchen();
+  const habit = useHabit();
+  return (
+    <>
+      <section class={styles.panel} aria-label="Hot Chocolate">
+        <h1>Hot Chocolate</h1>
+        <div class={styles.stats}>
+          <Stat label="Chocolate" number={settledNumber(chocolateFor(drinks.now))} unit="g" note="" />
+          <AddedStats />
+        </div>
+      </section>
+      <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
     </>
   );
 }

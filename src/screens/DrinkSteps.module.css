@@ -3,6 +3,7 @@
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr) 130px;
   align-items: start;
+  padding-top: 14px;
 }
 
 .row > ol {

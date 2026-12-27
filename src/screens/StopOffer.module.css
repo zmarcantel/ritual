@@ -1,0 +1,14 @@
+.offer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 18px;
+  border-radius: var(--round-strip);
+  background: var(--raise);
+}
+
+.offer p {
+  flex: 1;
+}

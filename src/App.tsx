@@ -10,6 +10,7 @@ import { SteamTab } from "./screens/SteamTab.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
 import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
+import { CalibratingContext, createCalibrating } from "./drink/calibrating.ts";
 import { createChime } from "./drink/chime.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
@@ -37,13 +38,19 @@ function Screen() {
   const station = useStation();
   const welcomed = createWelcomed();
   // Here, so that a drink survives losing the connection for a moment.
-  const drink = createDrink(station);
   const kitchen = createKitchen(station);
+  const calibrating = createCalibrating(station, kitchen);
+  const drink = createDrink(station, kitchen, () => calibrating.milk !== undefined);
   const steeping = createSteeping(createChime());
-  const hotWater = createHotWater(station, kitchen, steeping);
+  const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   tellMachine(station, () => {
     const { flow, temperature, seconds } = kitchen.steam.now;
-    return { steam: { flow, temperature, seconds: stopsAt(seconds, kitchen.steamOptions.now) }, ...hotWater.settings };
+    return {
+      steam: { flow, temperature, seconds: stopsAt(seconds, kitchen.steamOptions.now) },
+      ...hotWater.settings,
+      ...drink.settings,
+      ...calibrating.settings,
+    };
   });
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
@@ -70,7 +77,9 @@ function Screen() {
         <DrinkContext value={drink}>
           <KitchenContext value={kitchen}>
             <TeaContext value={{ hotWater, steeping }}>
-              <Ready />
+              <CalibratingContext value={calibrating}>
+                <Ready />
+              </CalibratingContext>
             </TeaContext>
           </KitchenContext>
         </DrinkContext>

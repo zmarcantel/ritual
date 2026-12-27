@@ -4,7 +4,9 @@ import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, expect, test } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
+import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
+import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PageWidthContext } from "../shell/page-width.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
@@ -19,15 +21,22 @@ afterEach(() => localStorage.clear());
 
 function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeStation>) {
   const station = createFakeStation(...change);
-  render(() => (
-    <StationContext value={station}>
-      <DrinkContext value={createDrink(station)}>
-        <PageWidthContext value={() => 861}>
-          <Page />
-        </PageWidthContext>
-      </DrinkContext>
-    </StationContext>
-  ));
+  render(() => {
+    const kitchen = createKitchen(station);
+    return (
+      <StationContext value={station}>
+        <KitchenContext value={kitchen}>
+          <CalibratingContext value={createCalibrating(station, kitchen)}>
+            <DrinkContext value={createDrink(station, kitchen)}>
+              <PageWidthContext value={() => 861}>
+                <Page />
+              </PageWidthContext>
+            </DrinkContext>
+          </CalibratingContext>
+        </KitchenContext>
+      </StationContext>
+    );
+  });
   return station;
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -198,4 +207,48 @@ test("first-time setup only goes on in tracking mode, and leaves the switch as c
   await answered();
   expect(isDone).toBe(true);
   expect(station.commands.turnSafety).toHaveBeenLastCalledWith(true);
+});
+
+test("without a scale, milk is still steamed by time", () => {
+  const station = show(DrinksTab, { scale: undefined, devices: [SCALE] });
+  press("Hot Chocolate");
+  press("Next: Milk");
+  expect(screen.getByRole("heading", { name: "No scale" })).toBeVisible();
+  expect(screen.getByRole("switch", { name: "Fit to milk" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByText(/on the group head/)).toBeVisible();
+  press("Reconnect");
+  expect(station.commands.reconnect).toHaveBeenCalledExactlyOnceWith("cup");
+});
+
+test("milk that isn't weighed has only its time", () => {
+  show(DrinksTab);
+  press("Hot Chocolate");
+  press("Next: Milk");
+  press("All settings");
+  fireEvent.click(screen.getByRole("switch", { name: "Weigh the milk" }));
+  flush();
+  expect(screen.queryByRole("switch", { name: "Fit time to milk" })).toBeNull();
+  press("Done");
+  expect(screen.queryByRole("region", { name: "How much milk" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Plus 6s extra" })).toBeVisible();
+});
+
+test("two milks can't have the same name, and a usual one can't be removed", () => {
+  show(DrinksTab);
+  press("Flat White");
+  press("Milk: Whole. Change");
+  press("Add a milk");
+  fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: " oat " } });
+  flush();
+  expect(screen.getByRole("alert")).toHaveTextContent("There's already one with this name.");
+  expect(button("Add")).toBeDisabled();
+  press("Back");
+  fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+  flush();
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  press("Back");
+  fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[2]!);
+  flush();
+  press("Remove");
+  expect(screen.queryByText("Oat")).toBeNull();
 });

@@ -18,15 +18,25 @@
   min-height: 0;
 }
 
+.bottom {
+  position: relative;
+  flex: none;
+}
+
 /* As tall as Stop, which takes its place, so that nothing above it moves when a shot starts. */
 .next {
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   gap: 14px;
   min-height: 88px;
   padding-top: 16px;
+}
+
+.skip {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
 }
 
 /* Then the shell has Stop below this page. */

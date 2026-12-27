@@ -1,30 +1,55 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Match, Show, Switch } from "solid-js";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { GrindField } from "../components/GrindField.tsx";
 import { MainButton } from "../components/NextThing.tsx";
+import { Figure } from "../components/Figure.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { settledNumber } from "../components/quantity.ts";
 import { Stepper } from "../components/Stepper.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, GRINDS } from "../drink/recipe.ts";
+import { chocolateFor, CHOCOLATE_AMOUNTS, DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
+import { useKitchen } from "../kitchen/kitchen.ts";
 import { useStation } from "../station/context.ts";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
+import { MilkButton } from "./MilkSheet.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import styles from "./Setup.module.css";
 import { WeighingRing } from "./WeighingRing.tsx";
 
-/** Weighing and grinding, which people do as one. */
+/** The whole order on one screen, and weighing and grinding, which people do as one. */
 export function Setup() {
+  const drink = useDrink();
+  return (
+    <Show when={DRINKS[drink.kind].hasCoffee} fallback={<ChocolateSetup />}>
+      <CoffeeSetup />
+    </Show>
+  );
+}
+
+function CoffeeSetup() {
   const station = useStation();
   const drink = useDrink();
   const { recipe } = drink;
   const [isChoosing, setIsChoosing] = createSignal(false);
+  const first = () =>
+    drink.hasOldPuck ? "Knock out the old puck." : drink.spareShot ? "You just pulled an Espresso." : undefined;
   return (
     <>
       <Frame
         top={<DrinkSteps />}
         notices={
-          <Changed fields={["dose", "grind"]} first={drink.hasOldPuck ? "Knock out the old puck." : undefined} />
+          <Changed
+            fields={["dose", "grind"]}
+            first={first()}
+            right={
+              <Show when={drink.spareShot}>
+                <Pill onPress={() => drink.useSpareShot()}>Use the last shot</Pill>
+              </Show>
+            }
+          />
         }
         next={<MainButton onPress={() => drink.open("brew")}>Next: Brew</MainButton>}
       >
@@ -40,14 +65,19 @@ export function Setup() {
               onChange={(dose) => recipe.change({ dose })}
             />
           </div>
-          <ChoiceButton
-            label="Profile"
-            name={station.machine?.profile?.title ?? "Unavailable"}
-            detail="Profile"
-            icon="brew"
-            isLocked={!station.machine?.profile}
-            onPress={() => setIsChoosing(true)}
-          />
+          <div class={styles.choices}>
+            <ChoiceButton
+              label="Profile"
+              name={station.machine?.profile?.title ?? "Unavailable"}
+              detail="Profile"
+              icon="brew"
+              isLocked={!station.machine?.profile}
+              onPress={() => setIsChoosing(true)}
+            />
+            <Show when={DRINKS[drink.kind].adds === "milk"}>
+              <MilkButton />
+            </Show>
+          </div>
           <div class={styles.column}>
             <div class={styles.label}>Grind</div>
             <GrindField value={recipe.grind} range={GRINDS} onChange={(grind) => recipe.change({ grind })} />
@@ -58,5 +88,103 @@ export function Setup() {
         <ProfileSheet onClose={() => setIsChoosing(false)} />
       </Show>
     </>
+  );
+}
+
+/** The chocolate takes the place of the coffee, and the milk that of the grind. */
+function ChocolateSetup() {
+  const drink = useDrink();
+  const { drinks } = useKitchen();
+  const chocolate = () => chocolateFor(drinks.now);
+  return (
+    <Frame top={<DrinkSteps />} next={<MainButton onPress={() => drink.open("milk")}>Next: Milk</MainButton>}>
+      <div class={styles.columns}>
+        <div class={styles.column}>
+          <WeighingRing label="Chocolate" target={chocolate()} />
+          <Stepper
+            label="Chocolate"
+            value={chocolate()}
+            unit="g"
+            range={CHOCOLATE_AMOUNTS}
+            showsValue
+            onChange={(grams) => drinks.change((now) => ({ ...now, chocolate: grams / now.of.hotChocolate.milk }))}
+          />
+        </div>
+        <MilkButton />
+        <div class={styles.column}>
+          <div class={styles.label}>Milk</div>
+          <Stepper
+            label="Milk"
+            value={drink.milk.target}
+            unit="g"
+            range={MILK_AMOUNTS}
+            showsValue
+            onChange={(grams) => drink.milk.changeTarget(grams)}
+          />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/** Setup after the shot: what it was made with, as plain numbers. */
+export function SetupLookBack() {
+  const station = useStation();
+  const drink = useDrink();
+  const used = () => drink.shot?.recipe;
+  return (
+    <Frame
+      top={<DrinkSteps />}
+      notices={<p class={styles.locked}>{LOCKED[drink.waitsFor ?? "water"]}</p>}
+      next={<BackToAddition />}
+    >
+      <div class={styles.columns}>
+        <div class={styles.column}>
+          <div class={styles.label}>Dose</div>
+          <Figure number={settledNumber(used()?.dose ?? drink.recipe.dose)} unit="g" size={44} />
+        </div>
+        <div class={styles.choices}>
+          <ChoiceButton
+            label="Profile"
+            name={station.machine?.profile?.title ?? "Unavailable"}
+            detail="Profile"
+            icon="brew"
+            isLocked
+            onPress={() => {}}
+          />
+          <Show when={drink.waitsFor === "milk"}>
+            <MilkButton />
+          </Show>
+        </div>
+        <div class={styles.column}>
+          <div class={styles.label}>Grind</div>
+          <Figure number={used()?.grind ?? drink.recipe.grind ?? "–"} unit="none" size={44} />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+const LOCKED = {
+  milk: "The shot is pulled, so only the milk can change.",
+  water: "The shot is pulled.",
+} as const;
+
+/** From an earlier step to the one that's under way, in that one's color. */
+export function BackToAddition() {
+  const drink = useDrink();
+  return (
+    <Switch>
+      <Match when={drink.waitsFor === "milk"}>
+        <MainButton tone="steam" onPress={() => drink.open("milk")}>
+          Back to Milk
+        </MainButton>
+      </Match>
+      <Match when={drink.waitsFor === "water"}>
+        <MainButton tone="water" onPress={() => drink.open("water")}>
+          Back to Water
+        </MainButton>
+      </Match>
+    </Switch>
   );
 }

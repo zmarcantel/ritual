@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { Show, useContext } from "solid-js";
 import { useTea } from "../drink/hot-water.ts";
 import { clockTime } from "../kitchen/teas.ts";
 import { Contained } from "../components/Contained.tsx";
@@ -6,6 +6,7 @@ import { Icon } from "../components/Icon.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { useStation } from "../station/context.ts";
 import type { MachineState } from "../station/machine-state.ts";
+import { WeightOnPageContext } from "./weight-on-page.ts";
 import { concernsOf, doing, troubleOf, TROUBLES, type Concern, type Trouble } from "./status.ts";
 import styles from "./TopBar.module.css";
 
@@ -128,6 +129,7 @@ function TeaTimer() {
 function Readings(props: { readonly time: string }) {
   const station = useStation();
   const { steeping } = useTea();
+  const weight = useContext(WeightOnPageContext);
   const isSteeping = () => steeping.running.length > 0;
   const has = (concern: Concern) => concernsOf(station).has(concern);
   const state = (): MachineState | undefined => station.machine?.readings?.state;
@@ -141,7 +143,7 @@ function Readings(props: { readonly time: string }) {
         )}
       </Show>
       <TeaTimer />
-      <Show when={station.scale?.readings}>
+      <Show when={(!weight.isShown || has("battery")) && station.scale?.readings}>
         {(scale) => (
           <span class={has("battery") ? styles.concern : undefined}>
             Scale {liveNumber(scale().weight)}g

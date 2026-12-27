@@ -3,10 +3,12 @@ import type { ParentProps } from "solid-js";
 import { Figure } from "../components/Figure.tsx";
 import { settledNumber, type Quantity } from "../components/quantity.ts";
 import { TimerRing } from "../components/TimerRing.tsx";
+import type { Tone } from "../theme/tone.ts";
 import { Frame } from "./Frame.tsx";
 import styles from "./Running.module.css";
 
 interface Props {
+  readonly tone?: Tone;
   readonly top?: ParentProps["children"];
   /** What's counted: seconds of a flush, or water in a mug. */
   readonly number: string;
@@ -20,7 +22,7 @@ interface Props {
 /** Water that's running by itself, with nothing to do but wait or stop it. */
 export function Running(props: Props) {
   return (
-    <Frame top={props.top}>
+    <Frame tone={props.tone} top={props.top}>
       <div class={styles.running}>
         <TimerRing size={300} number={props.number} unit={props.unit} below={props.below} part={props.part} />
         <dl class={styles.facts}>

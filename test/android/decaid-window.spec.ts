@@ -9,6 +9,7 @@ import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import { TABS } from "../../src/shell/tabs.ts";
 import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 import { ask, hear } from "../real/decaid.ts";
+import { weightOn } from "../real/weight-on.ts";
 import { say, step } from "./progress.ts";
 import { closeDecaid, goHome, openDecaid, picture, skinPage, TABLET, tap } from "./tablet.ts";
 
@@ -19,9 +20,6 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const stop = (page: Page) => button(page, "Stop");
 const toSleep = (page: Page) => button(page, "Put the machine to sleep");
 const toWake = (page: Page) => button(page, "Wake the machine");
-async function weightOn(page: Page): Promise<number> {
-  return Number(/Scale (-?[\d.]+)g/.exec(await page.getByRole("banner").innerText())?.[1]);
-}
 
 /** Decaid with Ritual in it, once it's connected to a machine that's ready. */
 async function ritual(): Promise<Page> {

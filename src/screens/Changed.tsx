@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { Show, type ParentProps } from "solid-js";
 import { Notices } from "../components/Notices.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber, unitText, type Unit } from "../components/quantity.ts";
@@ -17,6 +17,8 @@ interface Props {
   readonly fields: readonly [RecipeField, RecipeField];
   /** Something more important than a change, in the place of the first line. */
   readonly first?: string | undefined;
+  /** What can be done about that. */
+  readonly right?: ParentProps["children"];
 }
 
 /** What was changed for this drink, and the way back. */
@@ -38,7 +40,7 @@ export function Changed(props: Props) {
         line(props.fields[1]),
       ]}
       right={
-        <Show when={isAnyChanged()}>
+        <Show when={isAnyChanged()} fallback={props.right}>
           <Pill onPress={() => recipe.reset(props.fields)}>Reset</Pill>
         </Show>
       }

@@ -1,0 +1,51 @@
+/* Always as tall, so that nothing jumps from one step to the next. */
+.step {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  height: 350px;
+  text-align: center;
+}
+
+.step h3 {
+  font-size: var(--text-action);
+  font-weight: 600;
+}
+
+.step p {
+  color: var(--dim);
+}
+
+.number {
+  align-self: center;
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.actions {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 72px;
+}
+
+.stop {
+  margin: 0 auto;
+}
+
+.temperature {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.outcome {
+  display: grid;
+  gap: 6px;
+}
+
+.outcome b {
+  color: var(--ink);
+}

@@ -9,12 +9,12 @@ interface Props {
   readonly label: string;
   /** What's chosen. */
   readonly name: string;
-  readonly detail?: string;
-  readonly icon?: IconName;
+  readonly detail?: string | undefined;
+  readonly icon?: IconName | undefined;
   /** Instead of an icon, such as the shape of a mug. */
   readonly picture?: ParentProps["children"];
   /** Beside the name, where there's no room for two lines. */
-  readonly isLow?: boolean;
+  readonly isLow?: boolean | undefined;
   /** The color of its icon. */
   readonly tone?: Tone;
   readonly onPress: () => void;

@@ -3,16 +3,3 @@
   font-weight: 600;
   text-align: center;
 }
-
-.stopping {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  min-height: 88px;
-}
-
-.extra {
-  color: var(--dim);
-  font-size: var(--text-control);
-}

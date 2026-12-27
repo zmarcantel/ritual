@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { Show, type ParentProps } from "solid-js";
 import styles from "./Dial.module.css";
 import { Figure } from "./Figure.tsx";
 import { settledNumber, written } from "./quantity.ts";
@@ -7,14 +7,19 @@ import { partToward, pointAt } from "./ring-shape.ts";
 import { Ring } from "./Ring.tsx";
 import { Stepper, type Setting } from "./Stepper.tsx";
 
-interface Props extends Setting {
+interface FaceProps extends Setting {
   readonly size: number;
-  /** What to call it on screen, if that's more than its label, such as "Yield, 1:2". */
-  readonly title?: string;
   /** How much longer than the value it goes on, such as extra steam time. */
   readonly extra?: number | undefined;
   /** Where the usual value is, when this one is different for a reason. */
   readonly usual?: number | undefined;
+  /** How far it's filled, when that isn't the value but something on its way there, such as the milk in the pitcher. */
+  readonly filledTo?: number | undefined;
+}
+
+interface Props extends FaceProps {
+  /** What to call it on screen, if that's more than its label, such as "Yield, 1:2". */
+  readonly title?: string;
   /** Where minus and plus are. */
   readonly steps?: "below" | "beside";
 }
@@ -31,8 +36,8 @@ const KEYS: Readonly<Record<string, number>> = {
 /** Further than this at once is the handle slipping over the opening, from one end to the other. */
 const LARGEST_MOVE = 0.5;
 
-/** A ring that can be set, by its handle, or with minus and plus. */
-export function Dial(props: Props) {
+/** Only the ring and its handle. What's in the middle is the value, unless there's something else to say. */
+export function DialFace(props: ParentProps<FaceProps>) {
   let ring!: HTMLDivElement;
   let isHeld = false;
 
@@ -58,19 +63,21 @@ export function Dial(props: Props) {
     set(end ?? stepped(props.range, props.value, steps ?? 0));
   }
 
-  const face = () => (
+  return (
     <div class={styles.ring} ref={ring}>
       <Ring
         size={props.size}
-        part={part()}
+        part={props.filledTo === undefined ? part() : partOf(props.range, props.filledTo)}
         extraTo={props.extra === undefined ? undefined : partOf(props.range, props.value + props.extra)}
         markAt={props.usual === undefined ? undefined : partOf(props.range, props.usual)}
       >
-        <Figure
-          number={props.write?.(props.value) ?? settledNumber(props.value)}
-          unit={props.unit}
-          size={numberSize(props.size, props.value)}
-        />
+        {props.children ?? (
+          <Figure
+            number={props.write?.(props.value) ?? settledNumber(props.value)}
+            unit={props.unit}
+            size={numberSize(props.size, props.value)}
+          />
+        )}
       </Ring>
       <div
         class={styles.handle}
@@ -93,7 +100,11 @@ export function Dial(props: Props) {
       />
     </div>
   );
+}
 
+/** A ring that can be set, by its handle, or with minus and plus. */
+export function Dial(props: Props) {
+  const face = () => <DialFace {...props} />;
   return (
     <div class={styles.dial}>
       <div class={styles.title}>{props.title ?? props.label}</div>
