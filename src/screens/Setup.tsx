@@ -190,11 +190,11 @@ function ChocolateSetup() {
           <div class={styles.label}>Milk</div>
           <Stepper
             label="Milk"
-            value={drink.milk.target}
+            value={drink.milk.inDrink}
             unit="g"
             range={MILK_AMOUNTS}
             showsValue
-            onChange={(grams) => drink.milk.changeTarget(grams)}
+            onChange={(grams) => drink.milk.changeInDrink(grams)}
           />
         </div>
       </div>

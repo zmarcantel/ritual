@@ -2,8 +2,9 @@
 id: R0006E
 title: Milk to steam and milk in the drink
 kind: task
-status: todo
+status: in-progress
 parent: R00005
+started: 2026-12-27
 ---
 
 # R0006E: Milk to steam and milk in the drink
@@ -23,3 +24,5 @@ the wand needs some depth in the pitcher. @zach noticed it on a real machine.
 ## Notes
 
 - Not designed yet. Open: where the pitcher's least amount comes from, and whether there can be several pitchers.
+
+@zach decided: one soft minimum for whichever pitcher is used, no list of pitchers, and a warning but no block. Both amounts are said on screen.

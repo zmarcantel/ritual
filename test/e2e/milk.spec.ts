@@ -60,15 +60,19 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.press("Yes, zero it");
   await zeroed;
   await tablet.pass(1);
-  await tablet.reachText("130g to go");
+  await tablet.reachText("150g to go");
+  await expect(page.getByText("150g to steam, 130g in the drink")).toBeVisible();
   scale.service.state.load = grams(PITCHER + 77);
   await tablet.pass(1);
-  await tablet.reachText("53g to go");
+  await tablet.reachText("73g to go");
   await look("04 pouring");
-  await place(PITCHER + 133);
+  await place(PITCHER + 110);
+  await tablet.reachText("Under 150g may be too shallow to steam well");
+  await look("04a too little");
+  await place(PITCHER + 153);
   await tablet.reachText("On target");
   await look("05 on target");
-  await place(PITCHER + 150);
+  await place(PITCHER + 170);
   await tablet.reachText("20g over");
   await look("06 fitted");
   await page.getByRole("button", { name: "Less time" }).tap();
@@ -79,10 +83,10 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await look("08 settings");
   await tablet.press("Done");
 
-  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 34);
+  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 37);
   scale.service.state.load = grams(0);
   await tablet.pass(2);
-  await expect(page.getByText("150g of Whole Milk. Stops at 34s")).toBeVisible();
+  await expect(page.getByText("170g of Whole Milk. Stops at 37s")).toBeVisible();
   await look("09 lifted");
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Steaming");
@@ -91,7 +95,7 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.reachText("Steam more");
   await look("10 stopped");
   await tablet.press("Steam more");
-  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration < 34);
+  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration < 37);
   machine.service.tapGroupHead("steam");
   await tablet.reachText("On time");
   await look("11 on time");

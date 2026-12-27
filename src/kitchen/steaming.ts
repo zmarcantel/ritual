@@ -26,8 +26,18 @@ export interface SteamOptions {
   /** Whether the milk is weighed, and the time follows what's really in the pitcher. */
   readonly weighsMilk: boolean;
   readonly fitsTime: boolean;
+  /** Less milk than this, in g, is too shallow to steam well in this pitcher. It only warns. 0 for none. */
+  readonly leastMilk: number;
 }
-export const STEAM_OPTIONS: SteamOptions = { extraPart: 1 / 6, stopsItself: true, weighsMilk: true, fitsTime: true };
+export const STEAM_OPTIONS: SteamOptions = {
+  extraPart: 1 / 6,
+  stopsItself: true,
+  weighsMilk: true,
+  fitsTime: true,
+  // For a pitcher of 350ml, which is what most people have for one drink.
+  leastMilk: 150,
+};
+export const LEAST_MILKS: Range = { min: 0, max: 300, step: 5 };
 
 export const extraTime = (seconds: number, { extraPart }: SteamOptions): number =>
   within(EXTRA_TIMES, seconds * extraPart);

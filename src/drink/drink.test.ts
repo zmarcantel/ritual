@@ -148,7 +148,7 @@ test("a flat white wants its milk after the shot, and is done after that", () =>
   run(1, "steam", 30);
   expect([drink.stage, drink.waitsFor, drink.settings]).toEqual(["setup", undefined, {}]);
   brew(1);
-  expect([drink.stage, drink.waitsFor, steamFor()]).toEqual(["milk", "milk", 29]);
+  expect([drink.stage, drink.waitsFor, steamFor()]).toEqual(["milk", "milk", 34]);
   run(2, "steam", 12, "running");
   expect([drink.stage, drink.added]).toEqual(["steaming", 12]);
   run(2, "steam", 25, "ending");
@@ -165,11 +165,11 @@ test("a few seconds of steam only clean the wand, and a stop too soon can go on"
   run(1, "steam", 4);
   expect([drink.stage, drink.added]).toEqual(["milk", 0]);
   run(2, "steam", 9);
-  expect([drink.stage, drink.added, steamFor()]).toEqual(["steamStopped", 9, 20]);
+  expect([drink.stage, drink.added, steamFor()]).toEqual(["steamStopped", 9, 25]);
   act(() => drink.steamMore());
   expect(drink.stage).toBe("milk");
-  run(3, "steam", 7);
-  expect([drink.stage, drink.added]).toEqual(["done", 16]);
+  run(3, "steam", 9);
+  expect([drink.stage, drink.added]).toEqual(["done", 18]);
 });
 
 test("an americano adds up its water, and either can be left out", () => {
@@ -235,5 +235,5 @@ test("how long somebody really steams is remembered, also over two goes", () => 
   act(() => drink.steamMore());
   run(2, "steam", 11);
   expect(drink.stage).toBe("done");
-  expect(kitchen.milks.now.all[0]?.stops).toEqual([20 / 25]);
+  expect(kitchen.milks.now.all[0]?.stops).toEqual([20 / 29]);
 });

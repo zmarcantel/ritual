@@ -2,7 +2,7 @@
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import { within, type Range } from "../components/range.ts";
-import { DRINK_KINDS, DRINKS, withoutMilk, type DrinkKind } from "../kitchen/drinks.ts";
+import { DRINK_KINDS, DRINKS, steamedFor, withoutMilk, type DrinkKind } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { FROM_THE_FRIDGE, secondsPerGram, type Milk } from "../kitchen/milks.ts";
 import { STEAM_TIMES } from "../kitchen/steaming.ts";
@@ -57,7 +57,7 @@ export interface Calibrating {
 }
 
 export function createCalibrating(station: Station, kitchen: Kitchen): Calibrating {
-  const { milks, drinks } = kitchen;
+  const { milks, drinks, steamOptions } = kitchen;
   const [id, setId] = createSignal<string>();
   const [step, setStep] = createSignal<CalibrationStep>({ type: "pitcher" });
   const [start, setStart] = createSignal(FROM_THE_FRIDGE);
@@ -90,15 +90,16 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
     const example: DrinkKind = DRINKS[chosen].adds === "milk" ? chosen : "flatWhite";
     const seconds = (rate: number, grams: number) => within(STEAM_TIMES, rate * grams);
     const after = secondsPerGram({ ...now, pace: next });
+    const amount = (kind: DrinkKind) => steamedFor(of[kind], steamOptions.now.leastMilk);
     const own = (kind: DrinkKind) => of[kind].ownTimes[now.id];
     return {
-      grams: of[example].milk,
-      before: seconds(own(example) ?? secondsPerGram(now), of[example].milk),
-      after: seconds(after, of[example].milk),
+      grams: amount(example),
+      before: seconds(own(example) ?? secondsPerGram(now), amount(example)),
+      after: seconds(after, amount(example)),
       replaced: DRINK_KINDS.flatMap((kind) => {
         const rate = own(kind);
         if (rate === undefined) return [];
-        const { milk: grams } = of[kind];
+        const grams = amount(kind);
         return [{ name: DRINKS[kind].name, before: seconds(rate, grams), after: seconds(after, grams) }];
       }),
     };

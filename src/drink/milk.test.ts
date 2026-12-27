@@ -25,6 +25,8 @@ beforeEach(() => {
     milk = createMilk(station, kitchen, kind, () => true);
   });
   flush();
+  // Most of these are about time, and the tests of the pitcher's own amount turn it on.
+  setLeast(0);
 });
 afterEach(() => {
   dispose();
@@ -39,6 +41,7 @@ function act(what: () => void) {
   what();
   flush();
 }
+const setLeast = (leastMilk: number) => act(() => kitchen.steamOptions.change((now) => ({ ...now, leastMilk })));
 const pour = (grams: number) => {
   on(PITCHER);
   on(PITCHER + grams);
@@ -159,4 +162,38 @@ test("a zero that nobody confirmed, but that the scale shows, has worked", async
   on(PITCHER);
   expect(await step().zero()).toEqual({ type: "done" });
   expect(step().weighing.type).toBe("weighed");
+});
+
+test("a pitcher needs more milk than a small drink, and the time is for what's steamed", () => {
+  setLeast(150);
+  expect([step().target, step().inDrink, step().time, step().isTooLittle]).toEqual([150, 130, 29, false]);
+  act(() => step().changeInDrink(170));
+  expect([step().target, step().inDrink]).toEqual([170, 170]);
+  become("latte");
+  expect([step().target, step().inDrink]).toEqual([180, 180]);
+});
+
+test("somebody can steam less than the pitcher needs, and is only warned", () => {
+  setLeast(150);
+  act(() => step().changeTarget(140));
+  expect([step().target, step().inDrink, step().isTooLittle]).toEqual([140, 130, true]);
+  act(() => step().changeTarget(100));
+  expect([step().target, step().inDrink, step().isTooLittle]).toEqual([100, 100, true]);
+  act(() => step().changeInDrink(110));
+  expect([step().target, step().inDrink]).toEqual([110, 110]);
+  // Back at what it would be anyway, it follows the pitcher again.
+  act(() => step().changeTarget(150));
+  setLeast(180);
+  expect([step().target, step().isTooLittle]).toEqual([180, false]);
+});
+
+test("too little in the pitcher is said once it's poured, and not while it's running in", () => {
+  setLeast(150);
+  on(PITCHER);
+  on(PITCHER + 100, 0.3);
+  expect(step().isTooLittle).toBe(false);
+  on(PITCHER + 100);
+  expect([step().isTooLittle, step().time]).toEqual([true, 19]);
+  on(PITCHER + 145);
+  expect(step().isTooLittle).toBe(false);
 });
