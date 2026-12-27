@@ -108,3 +108,17 @@ test("a drink that wasn't rated is asked about, now or while the next one pours"
   await tablet.reachMock(() => decaid.history.service.state.shots.get("shot-1")?.annotations?.enjoyment === 8);
   await expect(page.getByText("Rate the last Espresso?")).toBeHidden();
 });
+
+test("a grind that's still being typed when the shot starts is the shot's", async ({ page, tablet }) => {
+  const { machine, history } = await open(tablet);
+  await tap(page, /^Coffee:/);
+  await tap(page, /^Huila/);
+  await page.getByRole("textbox", { name: "Grind" }).fill("2.3");
+  // Nobody closes the keyboard first.
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachStatus("Pouring");
+  await page.clock.runFor(1_000);
+  await tablet.reachText("How was it?");
+  await expect(page.getByRole("region", { name: "Espresso" }).getByText("2.3", { exact: true })).toBeVisible();
+  expect(history.service.state.shots.get("shot-1")?.workflow?.context?.grinderSetting).toBe("2.3");
+});

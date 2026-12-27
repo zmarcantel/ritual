@@ -206,12 +206,16 @@ export function createMachine(
     if (settings) remember("settings", settings);
   }
 
+  /** How often Decaid has announced it. */
+  let announced = 0;
   async function changeWorkflow(body: WorkflowPatch): Promise<CommandResult> {
+    const before = announced;
     const answer = await transport.request("PUT /api/v1/workflow", { body });
     const problem = whyNot(answer);
     if (problem) return problem;
-    // It's announced too, but a moment later, and until then the old one would still be on screen.
-    if (answer.type === "ok" && answer.body) rememberWorkflow(answer.body);
+    // It's announced too, and until then the old one would still be on screen. But answers can overtake each other, and
+    // announcements can't. So once there was one, an answer could only bring back something older.
+    if (answer.type === "ok" && answer.body && announced === before) rememberWorkflow(answer.body);
     return { type: "done" };
   }
 
@@ -251,7 +255,9 @@ export function createMachine(
     transport.subscribe("ws/v1/app/events", {
       onMessage: (message) => {
         const workflow = workflowIn(message);
-        if (workflow) rememberWorkflow(workflow);
+        if (!workflow) return;
+        announced++;
+        rememberWorkflow(workflow);
       },
     }),
     transport.subscribe("ws/v1/machine/shotState", {

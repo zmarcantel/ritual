@@ -222,3 +222,34 @@ test("a machine that's started at its group head has nothing to start it with", 
   };
   expect(press).toBeTypeOf("function");
 });
+
+test("an answer that comes late doesn't bring back an older recipe", async () => {
+  const CHANGE = "PUT /api/v1/workflow";
+  const workflow = (grinderSetting: string) => ({
+    context: { targetDoseWeight: 18, targetYield: 36, grinderSetting },
+  });
+  const announce = (grind: string) =>
+    decaid.send(EVENTS, {
+      version: 1,
+      id: grind,
+      timestamp: "",
+      event: "workflow.updated",
+      data: { workflow: workflow(grind) },
+    });
+  const first = machine.changeRecipe({ grind: "2.4" });
+  const second = machine.changeRecipe({ grind: "2.3" });
+  await announce("2.4");
+  await announce("2.3");
+  // Another request, so it can take another time.
+  await decaid.answer(CHANGE, { type: "ok", body: workflow("2.4") });
+  expect(await first).toEqual({ type: "done" });
+  expect(machine.recipe?.grind).toBe("2.3");
+  await decaid.answer(CHANGE, { type: "ok", body: workflow("2.3") });
+  expect(await second).toEqual({ type: "done" });
+  expect(machine.recipe?.grind).toBe("2.3");
+
+  // An answer that's faster than its announcement counts, or the old one would still be on screen.
+  void machine.changeRecipe({ grind: "2.2" });
+  await decaid.answer(CHANGE, { type: "ok", body: workflow("2.2") });
+  expect(machine.recipe?.grind).toBe("2.2");
+});

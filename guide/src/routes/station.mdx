@@ -102,6 +102,13 @@ know.
 There's no way to ask the machine which profile it has. But Decaid gives it the one in its **workflow**, which is what it's set
 to make next, and announces every change of that on `ws/v1/app/events`. So `profile` is what Decaid has given the machine.
 
+**An answer can be older than what's already known.** Two changes right after each other, such as a coffee and then its grind, are two requests, and the first answer
+can come last. Decaid announces every change too, and always in order. So `changeWorkflow` in `machine.ts` ignores an answer once there was an announcement. Without that, the old
+grind came back and stayed.
+
+**A shot's `recipe` takes a late dose and grind**, up to when the shot is over. A change takes about a third of a second to get to Decaid, and the shot can start in that time.
+Decaid makes its own copy when the shot is over, so the two are the same. The yield and the temperature are those from the start, because the machine went by them.
+
 **A cleaning is a profile too**, with `isForDrinking: false`. While one is loaded, `recipe` keeps the yield and temperature from before, and
 `changeRecipe` refuses to change those, or a dial for coffee would change the cleaning. `loaded` is all of the profile, to give back to `load` afterward.
 

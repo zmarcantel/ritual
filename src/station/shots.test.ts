@@ -1,6 +1,6 @@
 import { flush } from "solid-js";
 import { beforeEach, expect, test } from "vitest";
-import type { Readings } from "./machine-messages.ts";
+import type { Readings, Recipe } from "./machine-messages.ts";
 import type { MachineState } from "./machine-state.ts";
 import { createShots } from "./shots.ts";
 
@@ -9,14 +9,16 @@ const POURING = { type: "espresso", phase: "pouring" } as const;
 const ENDING = { type: "espresso", phase: "ending" } as const;
 const READY = { type: "ready" } as const;
 
-const RECIPE = { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 };
+const RECIPE: Recipe = { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 };
 let weight: number | undefined;
 let isForDrinking = true;
+let recipe: Recipe;
 let shots: ReturnType<typeof createShots>;
 beforeEach(() => {
   weight = 0;
   isForDrinking = true;
-  shots = createShots({ weight: () => weight, recipe: () => RECIPE, isForDrinking: () => isForDrinking });
+  recipe = RECIPE;
+  shots = createShots({ weight: () => weight, recipe: () => recipe, isForDrinking: () => isForDrinking });
 });
 function read(state: MachineState, at: number, pressure = 9) {
   shots.onReadings({ state, pressure, flow: 2 } as Readings, at);
@@ -103,4 +105,21 @@ test("a cleaning isn't a shot", () => {
   read(POURING, 1_000);
   read(READY, 2_000);
   expect(shots.latest).toBeUndefined();
+});
+
+test("a grind that Decaid hears of late still counts, but a yield that came too late for the machine doesn't", () => {
+  shots.onFollowing("pouring");
+  read(POURING, 0);
+  recipe = { dose: 18.2, targetYield: 40, grind: "2.3", temperature: 90 };
+  read(POURING, 250);
+  expect(shots.latest?.recipe).toEqual({ ...RECIPE, dose: 18.2, grind: "2.3" });
+  read(ENDING, 500);
+  // Decaid makes its own copy when the shot is over, so what comes until then is in both.
+  recipe = { ...recipe, grind: "2.2" };
+  shots.onFollowing("finished");
+  flush();
+  expect(shots.latest).toMatchObject({ phase: "over", recipe: { grind: "2.2" } });
+  recipe = { ...recipe, grind: "2.1" };
+  read(READY, 5_000);
+  expect(shots.latest?.recipe?.grind).toBe("2.2");
 });

@@ -1,0 +1,42 @@
+import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { expect, test, vi } from "vitest";
+import { GrindField } from "./GrindField.tsx";
+
+const GRINDS = { min: 0, max: 99, step: 0.1 };
+function open() {
+  const onChange = vi.fn<(value: string) => void>();
+  const { unmount } = render(() => <GrindField value="2.4" range={GRINDS} onChange={onChange} />);
+  const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Grind" });
+  const type = (text: string) => {
+    fireEvent.focus(field);
+    field.value = text;
+    fireEvent.input(field);
+  };
+  return { onChange, unmount, field, type };
+}
+
+test("what's typed counts once the field loses its focus, and only once", async () => {
+  const { onChange, unmount, field, type } = open();
+  type("2,3");
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.blur(field);
+  unmount();
+  await Promise.resolve();
+  expect(onChange.mock.calls).toEqual([["2.3"]]);
+});
+
+test("what's typed isn't lost when the page changes meanwhile", async () => {
+  const { onChange, unmount, type } = open();
+  type("2.3");
+  unmount();
+  await Promise.resolve();
+  expect(onChange.mock.calls).toEqual([["2.3"]]);
+});
+
+test("a field that nobody typed in says nothing when it goes", async () => {
+  const { onChange, unmount, type } = open();
+  type("2.4");
+  unmount();
+  await Promise.resolve();
+  expect(onChange).not.toHaveBeenCalled();
+});

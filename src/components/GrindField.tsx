@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, onCleanup, untrack } from "solid-js";
 import styles from "./GrindField.module.css";
 import type { Range } from "./range.ts";
 import { Stepper } from "./Stepper.tsx";
@@ -20,12 +20,28 @@ export function GrindField(props: Props) {
   const [isTyping, setIsTyping] = createSignal(false);
   // A grinder that says 2.4 in German has "2,4" on its keyboard.
   const number = () => Number.parseFloat((props.value ?? "").replace(",", ".")) || 0;
-  function finish(input: HTMLInputElement): void {
-    setIsTyping(false);
+  /** The field, while somebody types in it. */
+  let typing: HTMLInputElement | undefined;
+  /** What was typed, if that's something new. */
+  const typedIn = (input: HTMLInputElement): string | undefined => {
     const text = input.value.trim().replace(/^(\d+),(\d+)$/, "$1.$2");
-    if (text !== "" && text !== props.value) props.onChange(text);
-    else input.value = props.value ?? "";
+    return text === "" || text === props.value ? undefined : text;
+  };
+  function finish(input: HTMLInputElement): void {
+    typing = undefined;
+    setIsTyping(false);
+    const text = typedIn(input);
+    if (text === undefined) input.value = props.value ?? "";
+    else props.onChange(text);
   }
+  // The page can change under the keyboard, when a shot starts at the group head. Safari doesn't say then that the field lost
+  // its focus, and Chrome does. Nothing can be changed while Solid takes the page away, so it's done right after.
+  onCleanup(() => {
+    const text = typing && untrack(() => typedIn(typing!));
+    const { onChange } = props;
+    typing = undefined;
+    if (text !== undefined) queueMicrotask(() => onChange(text));
+  });
   return (
     <Stepper
       label="Grind"
@@ -45,6 +61,7 @@ export function GrindField(props: Props) {
         data-long={(props.value ?? "").length > 4 && !isTyping()}
         value={props.value ?? ""}
         onFocus={(event) => {
+          typing = event.currentTarget;
           setIsTyping(true);
           event.currentTarget.select();
         }}

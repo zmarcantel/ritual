@@ -25,7 +25,7 @@ export interface Shot {
   readonly seconds: number;
   /** What's in the cup, also while it settles. `undefined` when the scale hasn't said. */
   readonly weight: number | undefined;
-  /** What it was made with. Changing the recipe later doesn't change it. */
+  /** What it was made with. Changing the recipe after the shot doesn't change it. */
   readonly recipe: Recipe | undefined;
   /** What it was meant to weigh. */
   readonly targetYield: number | undefined;
@@ -59,12 +59,23 @@ export function createShots(around: Around) {
   let isFollowed = false;
   let followedId: ShotId | undefined;
 
+  /** Only for a shot that isn't over. */
   function show(next: Shot): void {
-    shot = next;
-    setLatest(next);
+    shot = { ...next, recipe: withLateChanges(next.recipe) };
+    setLatest(shot);
   }
   function finish(): void {
     if (shot && shot.phase !== "over") show({ ...shot, phase: "over", weight: around.weight() ?? shot.weight });
+  }
+  /**
+   * Decaid hears of a change a moment after it's made, which can be after the first water. The beans were ground and weighed
+   * before that, so it still counts. Decaid makes its own copy when the shot is over, so the two are the same. The machine
+   * goes by the yield and the temperature that it had at the start.
+   */
+  function withLateChanges(recipe: Recipe | undefined): Recipe | undefined {
+    const now = around.recipe();
+    if (!recipe || !now || (recipe.grind === now.grind && recipe.dose === now.dose)) return recipe;
+    return { ...recipe, grind: now.grind, dose: now.dose };
   }
 
   return {
