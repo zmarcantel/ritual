@@ -1,0 +1,31 @@
+.panel {
+  display: grid;
+  flex: none;
+  gap: 18px;
+  margin-bottom: 22px;
+  padding: 22px 26px;
+  border-radius: var(--round-panel);
+  background: var(--raise);
+}
+
+.panel h1 {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.panel h1 small {
+  padding-left: 8px;
+  color: var(--dim);
+  font-size: var(--text-control);
+  font-weight: 400;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.flaky {
+  color: var(--warn);
+  font-size: var(--text-control);
+}

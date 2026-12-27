@@ -2,19 +2,29 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { ask, connectSimulatedDevices, hear, shotIds } from "./decaid.ts";
+import type { Profile } from "../../.decaid/rest.ts";
+import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 
 const TARGET = 36;
 const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "idle");
-const status = (page: Page) => page.getByRole("status");
+/** The top bar, which begins with what the machine is doing. */
+const bar = (page: Page) => page.locator("header button[aria-expanded]");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 async function weightOn(page: Page): Promise<number> {
-  return Number.parseFloat(await page.getByLabel("Scale").getByRole("definition").first().innerText());
+  const weight = /Scale\s+([−\d.]+)g/.exec(await bar(page).innerText())?.[1];
+  return Number.parseFloat(weight?.replace("−", "-") ?? "");
+}
+/** Goes to Brew and starts a shot, which this machine allows because it has no group head controller. */
+async function startShot(page: Page): Promise<void> {
+  await press(page, "Next: Brew");
+  await press(page, "Start");
 }
 
 let errors: string[];
 test.beforeEach(async ({ page }) => {
   errors = [];
+  await page.addInitScript((key) => localStorage.setItem(key, "yes"), WELCOMED_KEY);
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -23,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   // Each time, because Decaid disconnects the scale when the machine goes to sleep.
   await connectSimulatedDevices();
   await isSettled();
-  await ask("POST", "/settings", { gatewayMode: "tracking" });
+  await ask("POST", "/settings", { gatewayMode: "tracking", blockOnNoScale: true });
   await ask("PUT", "/workflow", { context: { targetYield: TARGET } });
 });
 test.afterEach(() => expect(errors).toEqual([]));
@@ -32,17 +42,17 @@ test("asks for tracking mode, and switches to it", async ({ page }) => {
   await ask("POST", "/settings", { gatewayMode: "disabled" });
   await page.goto(process.env.SKIN_URL!);
   await press(page, "Switch to tracking");
-  await expect(status(page)).toHaveText("Ready");
+  await expect(bar(page)).toContainText("Ready");
   expect(await ask("GET", "/settings")).toMatchObject({ gatewayMode: "tracking" });
 });
 
 test("a shot is followed, stops at its weight, and is saved", async ({ page }) => {
   const before = await shotIds();
   await page.goto(process.env.SKIN_URL!);
-  await press(page, "Start espresso");
-  await expect(status(page)).toHaveText("Espresso: pouring");
+  await startShot(page);
+  await expect(bar(page)).toContainText("Pouring");
   await expect.poll(() => weightOn(page)).toBeGreaterThan(5);
-  await expect(status(page)).toHaveText("Ready");
+  await expect(bar(page)).toContainText("Ready");
   await isSettled();
   expect(await weightOn(page)).toBeGreaterThan(TARGET / 2);
   expect(await weightOn(page)).toBeLessThan(TARGET * 1.25);
@@ -51,35 +61,35 @@ test("a shot is followed, stops at its weight, and is saved", async ({ page }) =
 
 test("a shot can be stopped, and the scale tared", async ({ page }) => {
   await page.goto(process.env.SKIN_URL!);
-  await press(page, "Start espresso");
+  await startShot(page);
   // Until then, the scale has the weight of the shot before.
-  await expect(status(page)).toHaveText("Espresso: pouring");
+  await expect(bar(page)).toContainText("Pouring");
+  await expect.poll(() => weightOn(page)).toBeLessThan(1);
   await expect.poll(() => weightOn(page)).toBeGreaterThan(3);
   await press(page, "Stop");
-  await expect(status(page)).toHaveText("Ready");
+  await expect(bar(page)).toContainText("Ready");
   await isSettled();
   expect(await weightOn(page)).toBeLessThan(TARGET * 0.75);
-  await press(page, "Tare");
-  await expect(page.getByRole("button", { name: "Tare" })).toHaveAttribute("aria-busy", "false");
+  await press(page, "Brew again");
+  await press(page, "Zero");
+  await expect.poll(() => weightOn(page)).toBeLessThan(1);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  expect(await weightOn(page)).toBeLessThan(1);
 });
 
 test("the machine sleeps and wakes up, and the scale with it", async ({ page }) => {
   await page.goto(process.env.SKIN_URL!);
-  await press(page, "Sleep");
-  await expect(status(page)).toHaveText("Asleep");
-  await expect(page.getByText("No scale.")).toBeVisible();
-  await press(page, "Wake");
-  await expect(status(page)).toHaveText("Ready");
-  // A sensor has a weight too, but writes it in lower case.
-  await expect(page.getByText("Weight", { exact: true })).toBeVisible();
+  await press(page, "Put the machine to sleep");
+  await expect(bar(page)).toContainText("Asleep");
+  await expect(bar(page)).not.toContainText("Scale");
+  await press(page, "Wake the machine");
+  await expect(bar(page)).toContainText("Ready");
+  await expect(bar(page)).toContainText("Scale");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("a scale that's gone is brought back", async ({ page }) => {
   await page.goto(process.env.SKIN_URL!);
-  await expect(status(page)).toHaveText("Ready");
+  await expect(bar(page)).toContainText("Ready");
   await ask("PUT", "/devices/disconnect", { deviceId: "MockScale" });
   await page.getByRole("button", { expanded: false }).click();
   const panel = page.getByRole("dialog", { name: "Machine and devices" });
@@ -90,20 +100,35 @@ test("a scale that's gone is brought back", async ({ page }) => {
   await expect(panel).toContainText(/Decaid \d/);
 });
 
-// Not something we want, but something that Ritual has to allow for (R0004B). When this fails, Decaid has fixed it.
-test("Decaid misses a shot that starts while the last one is settling", async ({ page }) => {
+test("a shot that starts while the last one is settling is stopped, because Decaid misses it", async ({ page }) => {
   const before = await shotIds();
   await page.goto(process.env.SKIN_URL!);
-  await press(page, "Start espresso");
+  await startShot(page);
   await hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "stopping");
-  await expect(status(page)).toHaveText("Ready");
-  await press(page, "Start espresso");
-  // The first one is done, and the machine is already making the second.
-  const done = await hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "idle");
-  expect(done).toMatchObject({ shotId: null, machineState: "espresso" });
-  await expect.poll(() => weightOn(page)).toBeGreaterThan(TARGET * 2);
-  await expect(status(page)).toHaveText("Espresso: pouring");
-  await press(page, "Stop");
-  await expect(status(page)).toHaveText("Ready");
+  // As a tap on the group head would.
+  await ask("PUT", "/machine/state/espresso");
+  await isSettled();
+  await expect(bar(page)).toContainText("Ready");
+  expect(await weightOn(page)).toBeLessThan(TARGET * 1.5);
   expect(await shotIds()).toHaveLength(before.length + 1);
+});
+
+test("a profile that's chosen is what Decaid brews with, at the temperature that's set", async ({ page }) => {
+  await page.goto(process.env.SKIN_URL!);
+  await page.getByRole("button", { name: /^Profile:/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Profile" });
+  await sheet.getByRole("button", { name: /^D-Flow/ }).click();
+  await sheet.getByRole("button", { name: /^default/ }).click();
+  await press(page, "Use this profile");
+  await expect(sheet).toHaveCount(0);
+  await press(page, "Next: Brew");
+  const temperatures = async () => {
+    const { profile } = (await ask("GET", "/workflow")) as { profile: Profile };
+    expect(profile.title).toMatch(/^D-Flow/);
+    return profile.steps.map(({ temperature }) => temperature);
+  };
+  const [first, ...others] = await temperatures();
+  await press(page, "Less temperature");
+  await expect.poll(async () => (await temperatures())[0]).toBe(first! - 0.5);
+  expect((await temperatures()).slice(1)).toEqual(others.map((temperature) => temperature - 0.5));
 });

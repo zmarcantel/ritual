@@ -1,0 +1,35 @@
+.frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.top {
+  flex: none;
+  padding-top: 18px;
+}
+
+.middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+
+/* As tall as Stop, which takes its place, so that nothing above it moves when a shot starts. */
+.next {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 88px;
+  padding-top: 16px;
+}
+
+/* Then the shell has Stop below this page. */
+.next:empty {
+  display: none;
+}

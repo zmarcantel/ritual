@@ -1,9 +1,13 @@
 import { Errored, Match, Show, Switch } from "solid-js";
 import { ComingTab } from "./screens/ComingTab.tsx";
+import { BrewTab } from "./screens/BrewTab.tsx";
 import { Companion } from "./screens/Companion.tsx";
-import { Debug } from "./screens/Debug.tsx";
+import { DrinksTab } from "./screens/DrinksTab.tsx";
 import { Failed } from "./screens/Failed.tsx";
+import { Welcome } from "./screens/Welcome.tsx";
+import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
+import { createDrink, DrinkContext } from "./drink/drink.ts";
 import { createFit } from "./shell/fit.ts";
 import { Shell } from "./shell/Shell.tsx";
 import { useStation } from "./station/context.ts";
@@ -22,6 +26,10 @@ export function App() {
 
 function Screen() {
   const station = useStation();
+  const welcomed = createWelcomed();
+  // Here, so that a drink survives losing the connection for a moment.
+  const drink = createDrink(station);
+  const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
   const wrongMode = () => (station.connection.type === "wrongMode" ? station.connection : undefined);
   return (
@@ -38,9 +46,14 @@ function Screen() {
           <p role="status">The connection to Decaid was lost. Trying again…</p>
         </main>
       </Match>
+      <Match when={isNew()}>
+        <Welcome onDone={() => welcomed.finish()} />
+      </Match>
       <Match when={wrongMode()}>{(connection) => <WrongMode connection={connection()} />}</Match>
       <Match when={station.connection.type === "ready"}>
-        <Ready />
+        <DrinkContext value={drink}>
+          <Ready />
+        </DrinkContext>
       </Match>
     </Switch>
   );
@@ -58,9 +71,14 @@ function Ready() {
       {(now) => (
         <Shell fit={now()}>
           {(tab) => (
-            <Show when={tab.value === "drinks"} fallback={<ComingTab tab={tab} />}>
-              <Debug />
-            </Show>
+            <Switch fallback={<ComingTab tab={tab} />}>
+              <Match when={tab.value === "drinks"}>
+                <DrinksTab />
+              </Match>
+              <Match when={tab.value === "brew"}>
+                <BrewTab />
+              </Match>
+            </Switch>
           )}
         </Shell>
       )}

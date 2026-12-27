@@ -45,6 +45,7 @@ export default defineConfig({
               items: [
                 { title: "How Solid works", link: "/solid" },
                 { title: "The Station", link: "/station" },
+                { title: "Making a drink", link: "/drink" },
               ],
             },
             {
@@ -77,7 +78,9 @@ export default defineConfig({
             {
               title: "Design: making a drink",
               items: [
+                { title: "The first time", link: "/design/first-time" },
                 { title: "Setup", link: "/design/setup" },
+                { title: "Choosing a profile", link: "/design/profiles" },
                 { title: "Brew", link: "/design/brew" },
                 { title: "Milk and water", link: "/design/milk" },
                 { title: "Calibrating a milk", link: "/design/calibration" },

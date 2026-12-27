@@ -2,11 +2,12 @@
 id: R0002E
 title: Espresso ritual
 kind: task
-status: todo
+status: in-progress
 parent: R00003
 requires:
   - R0002C
   - R0003E
+started: 2026-12-27
 ---
 
 # R0002E: Espresso ritual

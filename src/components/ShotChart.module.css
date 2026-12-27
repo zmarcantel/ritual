@@ -60,7 +60,6 @@
 /* The page's color around it, so that a line behind it doesn't cross the letters. */
 .name {
   font-size: var(--text-small);
-  /* stylelint-disable-next-line plugin/use-baseline -- The rule goes by HTML, where it's newer. On SVG text, every browser has had it since 2015. */
   paint-order: stroke;
   stroke: var(--page);
   stroke-linejoin: round;

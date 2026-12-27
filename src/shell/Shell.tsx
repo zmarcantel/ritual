@@ -1,11 +1,12 @@
-import { createEffect, createMemo, createSignal, Show, type Element as Content } from "solid-js";
+import { createEffect, createMemo, createSignal, Show, untrack, type Element as Content } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
 import { useStation } from "../station/context.ts";
-import { isMaking } from "../station/machine-state.ts";
+import { isMaking, type Operation } from "../station/machine-state.ts";
 import { useTheme } from "../theme/theme.ts";
 import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
+import { contentWidth, PageWidthContext } from "./page-width.ts";
 import { DevicePanel } from "./DevicePanel.tsx";
 import type { Fit } from "./screen-size.ts";
 import styles from "./Shell.module.css";
@@ -20,6 +21,14 @@ interface Props {
   readonly children: (tab: Tab) => Content;
 }
 
+/** The tabs that show each thing that the machine does. The first is for when another one is open. */
+const SHOWN_ON: Readonly<Record<Operation, readonly [TabName, ...TabName[]]>> = {
+  espresso: ["drinks", "brew"],
+  steam: ["steam"],
+  hotWater: ["hotWater"],
+  flush: ["clean"],
+};
+
 const ALL: readonly Tab[] = [...TABS.left, ...TABS.right];
 const tabCalled = (name: TabName): Tab => ALL.find(({ value }) => value === name) ?? ALL[0]!;
 
@@ -30,15 +39,21 @@ export function Shell(props: Props) {
   const [open, setOpen] = createSignal<TabName>("drinks");
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
   const tab = createMemo(() => tabCalled(open()));
-  const isRunning = createMemo(() => {
+  const running = createMemo((): Operation | undefined => {
     const state = station.machine?.readings?.state;
-    return state !== undefined && isMaking(state);
+    return state && isMaking(state) ? state.type : undefined;
   });
-  // What's happening comes first.
+  const isRunning = () => running() !== undefined;
+  // What's happening has the screen, whatever was on it.
   createEffect(
-    () => isRunning(),
-    (runs) => {
-      if (runs) setIsPanelOpen(false);
+    () => running(),
+    (what) => {
+      if (!what) return;
+      setIsPanelOpen(false);
+      // Cleaning runs as an espresso.
+      const isCleaning = untrack(() => what === "espresso" && station.machine?.profile?.isForDrinking === false);
+      const tabs = isCleaning ? SHOWN_ON.flush : SHOWN_ON[what];
+      setOpen((now) => (tabs.includes(now) ? now : tabs[0]));
     },
   );
 
@@ -62,7 +77,11 @@ export function Shell(props: Props) {
         </header>
         <main class={styles.main}>
           <Show when={tab()} keyed>
-            {(now) => <div class={styles.content}>{props.children(now)}</div>}
+            {(now) => (
+              <div class={styles.content}>
+                <PageWidthContext value={() => contentWidth(props.fit.width)}>{props.children(now)}</PageWidthContext>
+              </div>
+            )}
           </Show>
           <StopNow />
         </main>

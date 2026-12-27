@@ -47,6 +47,13 @@ button {
 button {
   touch-action: manipulation;
   user-select: none;
+  /* Android's browser would draw a blue square over it. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* So that a tap is felt at once, on every tablet. */
+button:enabled:active {
+  opacity: 0.7;
 }
 
 :focus-visible {

@@ -2,8 +2,10 @@
 id: R0002D
 title: Guided flow
 kind: task
-status: todo
+status: done
 parent: R00003
+started: 2026-12-27
+finished: 2026-12-27
 ---
 
 # R0002D: Guided flow

@@ -1,0 +1,122 @@
+import { Match, Show, Switch } from "solid-js";
+import { Figure } from "../components/Figure.tsx";
+import { settledNumber, type Unit } from "../components/quantity.ts";
+import type { Range } from "../components/range.ts";
+import { ShotChart } from "../components/ShotChart.tsx";
+import { Stepper } from "../components/Stepper.tsx";
+import { useDrink } from "../drink/drink.ts";
+import { DOSES, GRINDS, TEMPERATURES, YIELDS } from "../drink/recipe.ts";
+import { usePageWidth } from "../shell/page-width.ts";
+import { useStation } from "../station/context.ts";
+import styles from "./BrewTab.module.css";
+import { Frame } from "./Frame.tsx";
+import { Pouring } from "./Pouring.tsx";
+import { StoppedEarly } from "./StoppedEarly.tsx";
+import { WhatsNext } from "./WhatsNext.tsx";
+import { ratioOf, resultOf } from "./words.ts";
+
+/** Only the shot, with everything about it on one page. It's the same shot, and the same settings, as in Drinks. */
+export function BrewTab() {
+  const drink = useDrink();
+  return (
+    <Switch fallback={<Ready />}>
+      <Match when={drink.stage === "pouring" || drink.stage === "settling"}>
+        <Pouring chartHeight={350} />
+      </Match>
+      <Match when={drink.stage === "stoppedEarly"}>
+        <StoppedEarly />
+      </Match>
+    </Switch>
+  );
+}
+
+function Ready() {
+  const station = useStation();
+  const drink = useDrink();
+  const width = usePageWidth();
+  const { recipe } = drink;
+  const shot = () => drink.shot ?? drink.lastShot;
+  const caption = () => {
+    const last = shot();
+    if (!last) return "Your last shot will be here";
+    const grind = last.recipe?.grind;
+    return `Last shot${grind === undefined ? "" : `, grind ${grind}`}: ${resultOf(last)}`;
+  };
+  /** Decaid has it as text, and some grinders aren't at a plain number. */
+  const grind = () => Number.parseFloat(recipe.grind ?? "") || 0;
+  return (
+    <Frame next={<WhatsNext what="espresso" />}>
+      <p class={styles.about}>
+        <b>{station.machine?.profile?.title}</b>
+        <Show when={recipe.problem}>{(problem) => <span role="alert">{problem()}</span>}</Show>
+      </p>
+      <ShotChart width={width()} height={290} shot={shot()} caption={caption()} />
+      <div class={styles.settings}>
+        <Setting
+          label="Dose"
+          value={recipe.dose}
+          unit="g"
+          range={DOSES}
+          was={recipe.was("dose")}
+          onChange={(dose) => recipe.change({ dose })}
+        />
+        <Setting
+          label="Grind"
+          value={grind()}
+          text={recipe.grind ?? "–"}
+          unit="none"
+          range={GRINDS}
+          onChange={(value) => recipe.change({ grind: String(value) })}
+        />
+        <Setting
+          label="Yield"
+          title={`Yield, ${ratioOf(recipe.dose, recipe.targetYield)}`}
+          value={recipe.targetYield}
+          unit="g"
+          range={YIELDS}
+          was={recipe.was("targetYield")}
+          onChange={(targetYield) => recipe.change({ targetYield })}
+        />
+        <Show when={recipe.temperature}>
+          {(temperature) => (
+            <Setting
+              label="Temperature"
+              value={temperature()}
+              unit="°"
+              range={TEMPERATURES}
+              was={recipe.was("temperature")}
+              onChange={(value) => recipe.change({ temperature: value })}
+            />
+          )}
+        </Show>
+      </div>
+    </Frame>
+  );
+}
+
+function Setting(props: {
+  readonly label: string;
+  readonly title?: string;
+  readonly value: number;
+  /** If it's shown as something else than the number. */
+  readonly text?: string;
+  readonly unit: Unit;
+  readonly range: Range;
+  readonly was?: number | undefined;
+  readonly onChange: (value: number) => void;
+}) {
+  return (
+    <div class={styles.setting}>
+      <small>{props.title ?? props.label}</small>
+      <Figure number={props.text ?? settledNumber(props.value)} unit={props.unit} size={38} />
+      <Stepper
+        label={props.label}
+        value={props.value}
+        unit={props.unit}
+        range={props.range}
+        was={props.was}
+        onChange={(value) => props.onChange(value)}
+      />
+    </div>
+  );
+}

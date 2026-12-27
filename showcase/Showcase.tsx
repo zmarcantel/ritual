@@ -7,6 +7,7 @@ import { ChoiceButton } from "../src/components/ChoiceButton.tsx";
 import { ChoiceRow } from "../src/components/ChoiceRow.tsx";
 import { Dial } from "../src/components/Dial.tsx";
 import { Figure } from "../src/components/Figure.tsx";
+import { GrindField } from "../src/components/GrindField.tsx";
 import { Icon, ICON_NAMES } from "../src/components/Icon.tsx";
 import { InTheWay, MainButton, StopButton, TapPrompt } from "../src/components/NextThing.tsx";
 import { Notices } from "../src/components/Notices.tsx";
@@ -151,6 +152,7 @@ function Rings() {
 function Steppers() {
   const [dose, setDose] = createSignal(18);
   const [grind, setGrind] = createSignal(2.6);
+  const [typed, setTyped] = createSignal<string>();
   return (
     <Shown name="Minus and plus">
       <Beside>
@@ -170,6 +172,7 @@ function Steppers() {
           onChange={setGrind}
           was={2.4}
         />
+        <GrindField value={typed()} range={{ min: 0, max: 99, step: 0.1 }} onChange={setTyped} />
       </Beside>
     </Shown>
   );

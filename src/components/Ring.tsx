@@ -5,7 +5,7 @@ import { arc, pointAt, RING_INSET } from "./ring-shape.ts";
 interface Props extends ParentProps {
   readonly size: number;
   /** A quiet line below what's in it, such as "of 18g". */
-  readonly below?: string;
+  readonly below?: string | undefined;
   /** How much of it is filled, from 0 to 1. */
   readonly part: number;
   /** A second color after that, up to here, such as a steam timer's extra time. */

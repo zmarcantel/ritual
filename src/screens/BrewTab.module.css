@@ -1,0 +1,37 @@
+.about {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin-bottom: 16px;
+  padding: 0 18px;
+  border-radius: var(--round-strip);
+  background: var(--raise);
+  font-size: var(--text);
+}
+
+.about b {
+  font-weight: 600;
+}
+
+.about span {
+  color: var(--fault);
+}
+
+.settings {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  padding-top: 12px;
+}
+
+.setting {
+  display: grid;
+  justify-items: center;
+}
+
+.setting small {
+  color: var(--dim);
+  font-size: var(--text-control);
+}

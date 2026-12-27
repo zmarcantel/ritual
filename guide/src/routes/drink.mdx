@@ -1,0 +1,95 @@
+---
+title: Making a drink
+---
+
+# Making a drink
+
+How an espresso gets from Setup to its summary. How it should look, and why, is in [the design guide](/design/setup). This page is about the code.
+
+```text
+Station  →  drink  →  screens
+what the    what we're     what somebody
+machine     making, and    sees and touches
+says        how far it is
+```
+
+`src/drink/` is between [the Station](/station) and the screens. The Station only knows about machines and scales: it can say that a shot is pouring, but not
+that it's the second try with this coffee. The screens only show it.
+
+## The machine leads
+
+**Ritual follows the machine, and never the other way around.** Nearly every machine is started on its group head, so somebody can tap espresso on any screen,
+at any time. A list of steps that Ritual goes through by itself would be wrong the first time that happens.
+
+So `createDrink` keeps very little: which step is open, which shots belong to earlier drinks, and whether somebody took a short shot as it was. **The stage is
+worked out** from that and the Station:
+
+| Stage          | When                                                            | Screen             |
+| -------------- | --------------------------------------------------------------- | ------------------ |
+| `setup`        | Nothing has happened yet                                        | `Setup.tsx`        |
+| `brew`         | Somebody pressed Next                                           | `Brew.tsx`         |
+| `pouring`      | From the tap on the group head, so also before there's water    | `Pouring.tsx`      |
+| `settling`     | It has stopped, and the last drops still fall                   | `Pouring.tsx`      |
+| `stoppedEarly` | It's over with less than 85% of its yield                       | `StoppedEarly.tsx` |
+| `done`         | It's over, and near enough. Or somebody pressed Continue anyway | `Summary.tsx`      |
+
+- **A tap on Setup counts as Next**, and a tap on the summary begins the next drink.
+- **A shot that was stopped early isn't compared with.** The faint lines on the chart are from the last one that went well.
+- **Cleaning isn't a drink**, although the machine runs it as an espresso. Its profile says so.
+
+There's one drink for the whole app, made in `App.tsx`, above the tabs. So it goes on while somebody looks at another tab, and it survives a lost connection.
+Screens get it with `useDrink()`.
+
+## Changing the recipe
+
+Decaid keeps the recipe, and other skins can change it too. `createRecipe` puts what's being changed on top of it:
+
+1. A value changes on screen **at once**. A dial that waits for the network feels broken.
+2. Decaid gets it 300 ms after the last touch. Holding + goes through many values, and only the last one matters.
+3. When Decaid has it, Ritual forgets its own copy and shows Decaid's again.
+
+If Decaid refuses, the old value comes back and `problem` says why. Only one request is on its way at a time, or an older one could arrive last.
+
+**The yield follows the dose**, by the ratio from before the first change. If each step started from the last rounded yield, going up and back down would end
+somewhere else.
+
+`was(field)` is what a value was before this drink. That's what "Dose changed from 18g" is made of. `settle()` makes the current values the normal ones, and
+happens when the next drink begins.
+
+**The temperature is in every step of a profile**, not in one place. Changing it moves all of them by the same amount, so a profile that cools down still
+does. See `atTemperature` in `src/station/machine.ts`.
+
+## Profiles
+
+`station.profiles` has Decaid's espresso profiles. Those for cleaning, tea, or only steam are left out, because an espresso can't be made with them.
+
+- **They're asked for when somebody opens the sheet**, and not before: there can be over a hundred.
+- **A folder is whatever comes before a slash** in the title, as in "D-Flow / Q". Decaid has no folders of its own.
+- **Choosing one also takes its yield and its temperature.** The dose and the grind stay.
+- **Used lately** is remembered on the tablet, in `recent-profiles.ts`. Decaid doesn't keep it.
+
+The curve in the preview is worked out from the steps by `profile-curve.ts`. It's what the profile asks for, not what a shot looks like.
+
+## What's in the way
+
+`inTheWayOf("espresso", station)` says why it can't start yet, or `undefined`. Only the first reason is shown, so **their order matters**: first what
+somebody has to do something about, and only then what they wait for. A cold machine without a scale says that there's no scale, because the machine warms up by itself.
+
+`WhatsNext.tsx` turns that into the bottom of the page: the reason, with a button if one helps, or else the tap prompt. A Start button is only there for
+[a machine that allows it](/station#what-cant-be-started-from-the-screen).
+
+To add a reason, add it to `Obstacle`. The compiler then shows where else it's needed.
+
+## The first time
+
+`Welcome.tsx` is there until somebody has gone through it on this tablet. It comes before the screen for the wrong mode, because it has the same button. It also turns on
+[the switch that stops a shot nothing is weighing](/station#a-shot-that-nothing-would-stop), but only when you go on, so you can switch it off first.
+
+To see it again, remove `ritual.welcomed` from the browser's local storage.
+
+## Add a stage
+
+1. Add it to `Stage` in `drink.ts`, and say there when it's true.
+2. `DrinksTab.tsx` doesn't compile until it has a screen for it.
+3. Test when it's true in `drink.test.ts`, with a fake Station, and what's on it in `pages.test.tsx`.
+4. Walk through it in `test/e2e/espresso.spec.ts`, and look at the pictures.

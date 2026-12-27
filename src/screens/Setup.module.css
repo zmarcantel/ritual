@@ -1,0 +1,17 @@
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 264px 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.column {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.label {
+  color: var(--dim);
+  font-size: var(--text-control);
+}

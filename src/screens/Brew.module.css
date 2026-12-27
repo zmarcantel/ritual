@@ -1,0 +1,38 @@
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.loaded {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: var(--text);
+  text-align: center;
+}
+
+.loaded b {
+  color: var(--ink);
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.dials {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.unwatched {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.unwatched p {
+  color: var(--warn);
+}

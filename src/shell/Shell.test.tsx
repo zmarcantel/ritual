@@ -52,17 +52,37 @@ test("while the machine runs, there's only Stop", () => {
   expect(panel()).not.toBeNull();
   station.change(POURING);
   expect(panel()).toBeNull();
-  expect(title()).toBe("Clean");
+  // What's happening has the screen.
+  expect(title()).toBe("Drinks");
   const usable = screen.getAllByRole("button").filter((button) => !button.hasAttribute("disabled"));
   expect(usable.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+    "Drinks",
     "Light",
     "Stop",
-    "Clean",
   ]);
   fireEvent.pointerDown(screen.getByRole("button", { name: "Stop" }));
   expect(station.commands.stop).toHaveBeenCalledOnce();
   station.change({ machine: { readings: { state: { type: "ready" } } } });
   expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+});
+
+test.for([
+  ["espresso", "Coffee", "Drinks"],
+  ["espresso", "Brew", "Brew"],
+  ["steam", "Drinks", "Steam"],
+  ["hotWater", "Drinks", "Hot Water"],
+  ["flush", "Drinks", "Clean"],
+] as const)("when %s starts on the %s tab, %s is on screen", ([type, before, after]) => {
+  const station = show();
+  press(before);
+  station.change({ machine: { readings: { state: { type, phase: "preparing" } } } });
+  expect(title()).toBe(after);
+});
+
+test("cleaning runs as an espresso, but it isn't one", () => {
+  const station = show({ machine: { profile: { isForDrinking: false } } });
+  station.change(POURING);
+  expect(title()).toBe("Clean");
 });
 
 test("Stop is there when the machine isn't responding, because it may still be making something", () => {

@@ -2,11 +2,13 @@
 id: R0003E
 title: The next thing to do
 kind: task
-status: todo
+status: done
 parent: R00003
 labels: [design]
 requires:
   - R0001F
+started: 2026-12-27
+finished: 2026-12-27
 ---
 
 # R0003E: The next thing to do

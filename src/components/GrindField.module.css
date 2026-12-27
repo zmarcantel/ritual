@@ -1,0 +1,27 @@
+.grind {
+  width: 124px;
+  height: 64px;
+  border: 0;
+  border-radius: var(--round-field);
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 44px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.grind[data-long="true"] {
+  font-size: 26px;
+}
+
+.grind::placeholder {
+  color: var(--dim);
+  font-size: var(--text-title);
+  letter-spacing: 0;
+}
+
+.grind:focus {
+  background: var(--raise);
+}

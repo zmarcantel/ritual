@@ -6,6 +6,10 @@ import styles from "./Sheet.module.css";
 interface Props extends ParentProps {
   readonly title: string;
   readonly onClose: () => void;
+  /** As wide as the page, for a list with something beside it. */
+  readonly isWide?: boolean;
+  /** Between the title and the cross, such as a search field. */
+  readonly tools?: ParentProps["children"];
   /** The buttons of a form, with the main one last. A list doesn't need any. */
   readonly actions?: ParentProps["children"];
 }
@@ -16,10 +20,15 @@ export function Sheet(props: Props) {
   const actions = children(() => props.actions);
   const overlay = createOverlay(() => props.onClose());
   return (
-    <div class={styles.scrim} onClick={(event) => event.target === event.currentTarget && props.onClose()}>
+    <div
+      class={styles.scrim}
+      data-wide={props.isWide}
+      onClick={(event) => event.target === event.currentTarget && props.onClose()}
+    >
       <div class={styles.sheet} role="dialog" aria-modal="true" aria-label={props.title} {...overlay}>
         <header>
           <h2>{props.title}</h2>
+          <div class={styles.tools}>{props.tools}</div>
           <button type="button" class={styles.close} aria-label="Close" onClick={() => props.onClose()}>
             <Icon name="close" size={22} />
           </button>

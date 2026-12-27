@@ -15,6 +15,7 @@ const WORKS_IN_OURS = {
   ],
   ignoreProperties: {
     outline: ["/^.+$/"], // Safari was last with one that follows round corners, in 16.4. Chrome 91's doesn't, but it's there.
+    "paint-order": ["/^.+$/"], // The rule goes by HTML, where it's newer. On SVG text, every browser has had it since 2015.
     "color-scheme": ["/^.+$/"], // Firefox was last. This is for its values too.
     "user-select": ["/^.+$/"], // The build adds the name that Safari knows it by.
   },

@@ -1,0 +1,40 @@
+/* Each has a width of its own, so that nothing moves when a number gets another digit. */
+.numbers {
+  display: grid;
+  flex: none;
+  grid-template-columns: 236px 1fr 130px 118px;
+  align-items: end;
+  padding-bottom: 14px;
+}
+
+.main,
+.measured {
+  display: grid;
+}
+
+.main small,
+.measured small {
+  min-height: 25px;
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.measured .pressure {
+  color: var(--pressure);
+}
+
+.measured .flow {
+  color: var(--flow);
+}
+
+.unavailable {
+  color: var(--fault);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.settling {
+  color: var(--dim);
+  font-size: var(--text-action);
+  font-weight: 600;
+}

@@ -5,6 +5,7 @@
 
 import { setTimeout as wait } from "node:timers/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import { TABS } from "../../src/shell/tabs.ts";
 import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 import { ask, hear } from "../real/decaid.ts";
@@ -27,6 +28,9 @@ async function ritual(): Promise<Page> {
   return step("Opening Ritual, and waiting for its machine", async () => {
     await openDecaid();
     const page = await skinPage();
+    // As after first-time setup.
+    await page.evaluate((key) => localStorage.setItem(key, "yes"), WELCOMED_KEY);
+    await page.reload();
     await expect(toSleep(page).or(toWake(page))).toBeEnabled();
     await ask("PUT", "/machine/state/idle");
     await expect(toSleep(page)).toBeEnabled();

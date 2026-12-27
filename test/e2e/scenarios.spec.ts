@@ -11,7 +11,7 @@ async function startShot(tablet: Tablet, scenario: ScenarioName) {
   const decaid = await tablet.open(scenario);
   await tablet.reachStatus("Ready");
   decaid.machine.service.tapGroupHead("espresso");
-  await tablet.reachStatus("Espresso: pouring");
+  await tablet.reachStatus("Pouring");
   return decaid;
 }
 async function expectToStopAtTarget(tablet: Tablet) {
@@ -57,13 +57,13 @@ const TESTS: Readonly<Record<ScenarioName, (tablet: Tablet, page: Page) => Promi
 
   async tankRunsEmpty(tablet) {
     await startShot(tablet, "tankRunsEmpty");
-    await tablet.reachStatus("Needs water");
+    await tablet.reachStatus("Water tank empty");
     await tablet.reachStatus("Ready");
   },
 
   async machineDisconnects(tablet, page) {
     await startShot(tablet, "machineDisconnects");
-    await tablet.reachText("No machine.");
+    await tablet.reachStatus("Machine unavailable");
     // There's nothing to send it to.
     await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
     await tablet.reachStatus("Ready");
@@ -76,9 +76,10 @@ for (const [name, run] of Object.entries(TESTS)) {
 
 test("a machine without a group head controller is started from the screen", async ({ tablet }) => {
   await tablet.open("normalShot", { groupHeadController: false });
-  await tablet.reachText("Start espresso");
-  await tablet.press("Start espresso");
-  await tablet.reachStatus("Espresso: pouring");
+  await tablet.press("Next: Brew");
+  await tablet.reachText("Start");
+  await tablet.press("Start");
+  await tablet.reachStatus("Pouring");
   await expectToStopAtTarget(tablet);
 });
 
@@ -86,7 +87,7 @@ test("one with a group head controller can only be stopped from the screen", asy
   await startShot(tablet, "normalShot");
   await tablet.reach(async () => (await tablet.weight()) > 3);
   await tablet.press("Stop");
-  await tablet.reachText("Tap the group head to start.");
-  await expect(page.getByRole("button", { name: /^Start/ })).toHaveCount(0);
+  await tablet.reachText("Brew again");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
   expect(await tablet.weight()).toBeLessThan(TARGET / 2);
 });

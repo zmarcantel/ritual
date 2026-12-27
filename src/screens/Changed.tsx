@@ -1,0 +1,47 @@
+import { Show } from "solid-js";
+import { Notices } from "../components/Notices.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { settledNumber, unitText, type Unit } from "../components/quantity.ts";
+import { useDrink } from "../drink/drink.ts";
+import type { RecipeField } from "../drink/recipe.ts";
+
+const NAMES: Readonly<Record<RecipeField, { readonly name: string; readonly unit: Unit }>> = {
+  dose: { name: "Dose", unit: "g" },
+  targetYield: { name: "Yield", unit: "g" },
+  grind: { name: "Grind", unit: "none" },
+  temperature: { name: "Temperature", unit: "°" },
+};
+
+interface Props {
+  /** Each has a line of its own, so that nothing moves when one goes. */
+  readonly fields: readonly [RecipeField, RecipeField];
+  /** Something more important than a change, in the place of the first line. */
+  readonly first?: string | undefined;
+}
+
+/** What was changed for this drink, and the way back. */
+export function Changed(props: Props) {
+  const { recipe } = useDrink();
+  const line = (field: RecipeField) => {
+    const was = recipe.was(field);
+    if (was === undefined) return "";
+    const { name, unit } = NAMES[field];
+    return `${name} changed from ${typeof was === "number" ? settledNumber(was) : was}${unitText(unit)}`;
+  };
+  const isAnyChanged = () => props.fields.some((field) => recipe.was(field) !== undefined);
+  return (
+    <Notices
+      lines={[
+        <Show when={recipe.problem ?? props.first} fallback={line(props.fields[0])}>
+          {(text) => <b>{text()}</b>}
+        </Show>,
+        line(props.fields[1]),
+      ]}
+      right={
+        <Show when={isAnyChanged()}>
+          <Pill onPress={() => recipe.reset(props.fields)}>Reset</Pill>
+        </Show>
+      }
+    />
+  );
+}

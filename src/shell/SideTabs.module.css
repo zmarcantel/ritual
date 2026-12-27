@@ -21,8 +21,6 @@
   font-size: var(--text-caption);
   font-weight: 500;
   transition: opacity var(--fade-time);
-  /* Android's browser would draw a blue box over it for a moment. It shows the tap by opening. */
-  -webkit-tap-highlight-color: transparent;
 }
 
 .tabs button:disabled {

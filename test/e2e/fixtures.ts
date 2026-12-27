@@ -5,11 +5,14 @@ import { play, type ScenarioName } from "../mock/scenarios.ts";
 import { MockDecaid } from "../mock/server/server.ts";
 import { millis } from "../mock/server/units.ts";
 import { API_HOST, SKIN_HOST, SKIN_ORIGIN, SKIN_URL } from "./addresses.ts";
+import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import { startNetwork } from "./network.ts";
 import { helpPlaywright } from "./old-browser-help.ts";
 
 interface Options extends MachineOptions {
   readonly gatewayMode?: GatewayMode;
+  /** Whether nobody has been through first-time setup yet. */
+  readonly isNew?: boolean;
 }
 
 /** Ritual on a tablet, with a mock Decaid of its own. Time only passes in `reach`. */
@@ -25,16 +28,17 @@ export class Tablet {
   }
 
   /** Opens Ritual, with a machine and a scale that do what the scenario says. */
-  async open(scenario: ScenarioName, { gatewayMode = "tracking", ...options }: Options = {}) {
+  async open(scenario: ScenarioName, { gatewayMode = "tracking", isNew = false, ...options }: Options = {}) {
     const decaid = play(this.#mock, scenario, options);
     // As first-time setup leaves it.
-    Object.assign(decaid.settings.service.state, { gatewayMode, blockOnNoScale: true });
-    await this.show();
+    Object.assign(decaid.settings.service.state, { gatewayMode, blockOnNoScale: !isNew });
+    await this.show({ isNew });
     return decaid;
   }
 
   /** Opens Ritual, with whatever the mock has already. */
-  async show(): Promise<void> {
+  async show({ isNew = false } = {}): Promise<void> {
+    if (!isNew) await this.#page.addInitScript((key) => localStorage.setItem(key, "yes"), WELCOMED_KEY);
     // Otherwise Ritual could take the machine for gone when this computer is slow.
     await this.#page.clock.install({ time: 0 });
     await this.#page.clock.pauseAt(1_000);
@@ -53,10 +57,14 @@ export class Tablet {
     while (!(await isTrue())) this.#mock.advance(millis(100));
   }
 
-  /** Moves the simulation on until the machine is doing this. */
+  /** Moves the simulation on until the top bar says that this is happening. */
   reachStatus(text: string): Promise<void> {
-    // A locator's `innerText` would wait for there to be a status, and the simulation would never get there.
-    return this.reach(async () => (await this.#page.getByRole("status").allInnerTexts()).includes(text));
+    // A locator's `innerText` would wait for there to be a bar, and the simulation would never get there.
+    return this.reach(async () => (await this.#bar.allInnerTexts()).some((bar) => bar.startsWith(text)));
+  }
+
+  get #bar() {
+    return this.#page.locator("header button[aria-expanded]");
   }
 
   /** Moves the simulation on until this is on screen. */
@@ -64,10 +72,10 @@ export class Tablet {
     return this.reach(() => this.#page.getByText(text, { exact: true }).isVisible());
   }
 
-  /** What's on the scale, as Ritual shows it. NaN without one. */
+  /** What's on the scale, as the top bar shows it. NaN without one. */
   async weight(): Promise<number> {
-    const [weight] = await this.#page.getByLabel("Scale").getByRole("definition").allInnerTexts();
-    return Number.parseFloat(weight ?? "");
+    const [bar] = await this.#bar.allInnerTexts();
+    return Number.parseFloat(/Scale\s+([−\d.]+)g/.exec(bar ?? "")?.[1]?.replace("−", "-") ?? "");
   }
 
   press(name: string): Promise<void> {

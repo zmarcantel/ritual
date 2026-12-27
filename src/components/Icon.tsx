@@ -22,6 +22,11 @@ const PATHS = {
   more: "M6 9l6 6 6-6",
   close: "M6 6l12 12M18 6L6 18",
   star: "M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z",
+  folder: "M3 7a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21",
+  next: "M9 6l6 6-6 6",
+  screen: "M3 5h18v12H3zM9 20.5h6",
+  stop: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5h5v5h-5z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

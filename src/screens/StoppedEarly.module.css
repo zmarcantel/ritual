@@ -1,0 +1,16 @@
+.about {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+
+.about h1 {
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.about p {
+  color: var(--dim);
+  font-size: var(--text-choice);
+}

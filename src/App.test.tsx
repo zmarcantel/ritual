@@ -1,4 +1,4 @@
-// All of Ritual, against the mock.
+// All of Ritual, against the mock, on a screen that shows everything there is to know. `Drinks.test.tsx` has the tablet.
 
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -10,6 +10,7 @@ import { simulate } from "../test/mock/simulate.ts";
 import { reach, reachOnPage, stopRitualsClock } from "../test/simulation.ts";
 import { App } from "./App.tsx";
 import { createTransport, type Transport } from "./decaid/transport.ts";
+import { WELCOMED_KEY } from "./screens/welcomed.ts";
 import { StationContext } from "./station/context.ts";
 import { createStation, type Station } from "./station/station.ts";
 
@@ -18,12 +19,18 @@ let transport: Transport;
 let station: Station;
 beforeEach(async () => {
   stopRitualsClock();
+  localStorage.setItem(WELCOMED_KEY, "yes");
+  // Upright.
+  vi.stubGlobal("innerWidth", 744);
+  vi.stubGlobal("innerHeight", 1133);
   mock = await MockDecaid.start();
 });
 afterEach(async () => {
   station.close();
   transport.close();
   await mock.close();
+  vi.unstubAllGlobals();
+  localStorage.clear();
   vi.useRealTimers();
 });
 

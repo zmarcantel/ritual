@@ -4,8 +4,7 @@ title: The Station
 
 # The Station
 
-**What's built:** the connection, the list of devices, the machine, the scale, and [the transport](#the-transport). Only
-[the debug screen](/layout) uses it so far.
+**What's built:** the connection, the list of devices, the machine, the scale, shots, profiles, and [the transport](#the-transport). For how screens make a drink with it, see [Making a drink](/drink).
 
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
 and never to Decaid:
@@ -35,6 +34,7 @@ interface Station {
   readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
   readonly lastBattery: LastBattery; // of each scale, also once it's gone
   readonly shots: Shots; // the latest, and the one before
+  readonly profiles: Profiles; // those for espresso, once somebody asks
   readonly guard: Guard; // why Ritual stopped a shot, and what it noticed
   readonly safety: Safety; // the switch for that
   reconnect(id: DeviceId): Promise<ReconnectResult>;
@@ -47,9 +47,10 @@ interface Machine {
   readonly water: Water | undefined;
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
-  readonly recipe: Recipe | undefined; // the dose, and the yield to stop at
+  readonly recipe: Recipe | undefined; // dose, yield, grind and temperature
   readonly starting: Starting;
   stop(): Promise<CommandResult>; // and sleep() and wake()
+  changeRecipe(change: RecipeChange): Promise<CommandResult>;
 }
 
 interface Scale {
@@ -332,7 +333,7 @@ profile ends, which can be over 100g. `guard.ts` watches each shot by itself, an
 
 | What happened                                      | When it stops                                | `guard.stopped`    |
 | -------------------------------------------------- | -------------------------------------------- | ------------------ |
-| Decaid was still waiting for the last shot's drops | At once, before the water                    | `lastShotSettling` |
+| Decaid was still busy with the last shot           | Before the water, or after a second          | `lastShotSettling` |
 | Decaid had no scale when it started                | At once, before the water                    | `noScale`          |
 | The scale said nothing for 2 seconds during a shot | Then                                         | `scaleLost`        |
 | Decaid had lost the scale, and it's back           | At its weight, because Decaid won't any more | `undefined`        |
@@ -342,6 +343,8 @@ profile ends, which can be over 100g. `guard.ts` watches each shot by itself, an
   a second during a shot, and each one is a moment to look.
 - **While the scale is silent, the weight is worked out** from the last one and the flow over the second before it. It's only used for
   those 2 seconds.
+- **Decaid has to say that it follows the shot**, before there's water. It misses one that starts while the last drops fall, and also one
+  that starts in the moment after that. Then it doesn't zero the scale either, so the weight means nothing.
 - **It decides on the second reading of a shot**, not the first. Each kind of message has a connection of its own, so what Decaid says
   about a new shot can come a moment after the machine's first reading of it.
 - **A scale that's connected but hasn't said anything is good enough to start**, because one can be slow at rest.
