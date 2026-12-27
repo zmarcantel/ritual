@@ -36,3 +36,5 @@ Ritual's recipe for each coffee is in its own storage for now, not in DYE2 as th
 **Grinder records are done too**: adding, editing and removing them, several sets of burrs, a grind for each set and coffee with a guess for a new one, and settling a record that another app changed. Only DYE2 is left ("Open in DYE2", and recipes there), which needs an answer first: it doesn't come with Decaid. See Open questions in the design guide.
 
 **DYE2 does come with Decaid**, although it isn't in Decaid's source: the release adds it. It's on unless somebody turned it off, and it takes each dose out of the bag, so Ritual only does that when DYE2 doesn't. Left to decide: whether "Open in DYE2" is worth having when it can't open one coffee, and whether recipes go there.
+
+**"Open in DYE2" is dropped.** Only one question is left: whether a coffee's recipe goes to DYE2.
