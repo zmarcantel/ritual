@@ -7,6 +7,7 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
+import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PageWidthContext } from "../shell/page-width.ts";
 import { StationContext } from "../station/context.ts";
@@ -24,15 +25,18 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
   const station = createFakeStation(...change);
   render(() => {
     const kitchen = createKitchen(station);
+    const drink = createDrink(station, kitchen);
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
           <CleaningContext value={createCleaning(station, kitchen)}>
             <CalibratingContext value={createCalibrating(station, kitchen)}>
-              <DrinkContext value={createDrink(station, kitchen)}>
-                <PageWidthContext value={() => 861}>
-                  <Page />
-                </PageWidthContext>
+              <DrinkContext value={drink}>
+                <ShelfContext value={createShelf(station, kitchen, drink)}>
+                  <PageWidthContext value={() => 861}>
+                    <Page />
+                  </PageWidthContext>
+                </ShelfContext>
               </DrinkContext>
             </CalibratingContext>
           </CleaningContext>
@@ -60,6 +64,7 @@ const SCALE = {
   isShotScale: false,
 } as unknown as Device;
 const SHOT: Shot = {
+  id: "shot-1",
   number: 1,
   phase: "over",
   seconds: 12,

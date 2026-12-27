@@ -1,0 +1,303 @@
+import { createMemo, createSignal, For, Match, onSettled, Show, Switch, useContext, type ParentProps } from "solid-js";
+import { createCommand } from "../components/command.ts";
+import { MainButton } from "../components/NextThing.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { written } from "../components/quantity.ts";
+import { Switch as OnOff } from "../components/Switch.tsx";
+import { useDrink } from "../drink/drink.ts";
+import { useShelf } from "../drink/shelf.ts";
+import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
+import { OpenTabContext } from "../shell/open-tab.ts";
+import type { Bag, Coffee, CoffeeId } from "../station/coffees.ts";
+import { useStation } from "../station/context.ts";
+import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
+import styles from "./CoffeeTab.module.css";
+import { doseAtGrind, exactDaysAgo } from "./words.ts";
+
+type Open =
+  | { readonly type: "add" }
+  | { readonly type: "edit" }
+  | { readonly type: "newBag" }
+  | { readonly type: "correct"; readonly bag: Bag };
+
+/** Every coffee that somebody has, and what's left of it. */
+export function CoffeeTab() {
+  const station = useStation();
+  const shelf = useShelf();
+  // Another skin may have changed them, and Decaid doesn't say so.
+  onSettled(() => void station.coffees.ask());
+  const [looking, setLooking] = createSignal<CoffeeId>();
+  const [open, setOpen] = createSignal<Open>();
+  /** The one that somebody tapped, or else the one in use. */
+  const coffee = createMemo(() => {
+    const { all } = shelf;
+    return all?.find(({ id }) => id === looking()) ?? shelf.chosen ?? all?.[0];
+  });
+  const corrected = () => {
+    const now = open();
+    return now?.type === "correct" ? now.bag : undefined;
+  };
+  const close = () => setOpen(undefined);
+  return (
+    <>
+      <Switch>
+        <Match when={shelf.all === undefined}>
+          <p class={styles.none}>Asking Decaid for your coffees…</p>
+        </Match>
+        <Match when={coffee()}>
+          {(now) => (
+            <div class={styles.columns}>
+              <div class={styles.list}>
+                <For each={shelf.all ?? []} keyed={({ id }) => id}>
+                  {(each) => (
+                    <Card coffee={each()} isChosen={each().id === now().id} onPress={() => setLooking(each().id)} />
+                  )}
+                </For>
+                <div class={styles.add}>
+                  <Pill onPress={() => setOpen({ type: "add" })}>Add a coffee</Pill>
+                </div>
+              </div>
+              <About coffee={now()} onOpen={setOpen} />
+            </div>
+          )}
+        </Match>
+        <Match when={shelf.all?.length === 0}>
+          <div class={styles.empty}>
+            <h1>No coffees yet</h1>
+            <p>Each one keeps its own recipe, and Ritual counts what's left in the bag.</p>
+            <MainButton onPress={() => setOpen({ type: "add" })}>Add a coffee</MainButton>
+            <Undo />
+          </div>
+        </Match>
+      </Switch>
+      <Show when={open()?.type === "add"}>
+        <AddCoffee onClose={close} onAdded={setLooking} />
+      </Show>
+      <Show when={open()?.type === "edit" && coffee()}>{(now) => <EditCoffee coffee={now()} onClose={close} />}</Show>
+      <Show when={open()?.type === "newBag" && coffee()}>{(now) => <NewBag coffee={now()} onClose={close} />}</Show>
+      <Show when={corrected()}>
+        {(bag) => <Show when={coffee()}>{(now) => <CorrectBag coffee={now()} bag={bag()} onClose={close} />}</Show>}
+      </Show>
+    </>
+  );
+}
+
+interface CardProps {
+  readonly coffee: Coffee;
+  readonly isChosen: boolean;
+  readonly onPress: () => void;
+}
+
+function Card(props: CardProps) {
+  const shelf = useShelf();
+  const bag = () => shelf.bagsOf(props.coffee)[0];
+  const badge = () =>
+    props.coffee.id === shelf.chosen?.id ? "In use" : props.coffee.id === shelf.next?.id ? "Next" : undefined;
+  const level = () => {
+    const { size, left } = bag() ?? {};
+    return shelf.countsBags && size && left !== undefined ? Math.min(1, left / size) : undefined;
+  };
+  const about = () => {
+    const now = bag();
+    if (!shelf.countsBags) return now?.roastedAt === undefined ? "" : bagWords(now, false);
+    return now ? bagWords(now, true) : "No open bag";
+  };
+  return (
+    <button
+      type="button"
+      class={styles.card}
+      aria-pressed={props.isChosen ? "true" : "false"}
+      onClick={() => props.onPress()}
+    >
+      <small>{props.coffee.roaster}</small>
+      <span class={styles.name}>
+        <b>{props.coffee.name}</b>
+        <Show when={badge()}>{(text) => <span class={styles.badge}>{text()}</span>}</Show>
+      </span>
+      <small>{about()}</small>
+      <Show when={level() !== undefined}>
+        <span class={styles.level}>
+          <span style={{ width: `${(level() ?? 0) * 100}%` }} />
+        </span>
+      </Show>
+    </button>
+  );
+}
+
+/** "162g left, roasted 12 days ago". */
+function bagWords({ left, roastedAt }: Bag, hasGrams: boolean): string {
+  const grams = hasGrams && left !== undefined ? `${Math.round(left)}g left` : undefined;
+  const roasted = roastedAt === undefined ? undefined : `roasted ${exactDaysAgo(roastedAt, Date.now())}`;
+  const words = [grams, roasted].filter((part) => part !== undefined).join(", ");
+  return words === "" ? "An open bag" : words[0]!.toUpperCase() + words.slice(1);
+}
+
+function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) => void }) {
+  const shelf = useShelf();
+  const drink = useDrink();
+  const openTab = useContext(OpenTabContext);
+  const bags = () => shelf.bagsOf(props.coffee);
+  const recipe = () => shelf.recipeOf(props.coffee.id);
+  const origin = () =>
+    [props.coffee.roaster, props.coffee.country, props.coffee.processing?.toLowerCase()].filter(Boolean).join(", ");
+  const canChoose = () => props.coffee.id !== (shelf.next ?? shelf.chosen)?.id;
+  return (
+    <section class={styles.about} aria-label={props.coffee.name}>
+      <div class={styles.scrolls}>
+        <header>
+          <h1>{props.coffee.name}</h1>
+          <Pill onPress={() => props.onOpen({ type: "edit" })}>Edit</Pill>
+        </header>
+        <p class={styles.origin}>{origin()}</p>
+        <p class={styles.origin}>{props.coffee.notes}</p>
+        <Row label="Recipe">
+          <div class={styles.facts}>
+            <Show when={recipe()} fallback={<b>None yet</b>}>
+              {(now) => (
+                <>
+                  <b>{recipeWords(now())}</b>
+                  <small>{now().profile?.title}</small>
+                </>
+              )}
+            </Show>
+            <Show when={!recipe()}>
+              <small>It starts as what's set when you first brew with it.</small>
+            </Show>
+          </div>
+        </Row>
+        <Row label={bags().length > 1 ? "Bags" : "Bag"}>
+          <div class={styles.bags}>
+            <Show when={shelf.countsBags}>
+              <For
+                each={bags()}
+                keyed={({ id }) => id}
+                fallback={
+                  <div class={styles.facts}>
+                    <b>No open bag</b>
+                  </div>
+                }
+              >
+                {(bag, index) => (
+                  <BagRow
+                    coffee={props.coffee}
+                    bag={bag()}
+                    isInUse={index() === 0}
+                    onCorrect={() => props.onOpen({ type: "correct", bag: bag() })}
+                  />
+                )}
+              </For>
+            </Show>
+            <div class={styles.bag}>
+              <OnOff
+                label="Keep track of bags"
+                isOn={shelf.countsBags}
+                onChange={(counts) => shelf.countBags(counts)}
+              />
+              <Show when={shelf.countsBags}>
+                <Pill onPress={() => props.onOpen({ type: "newBag" })}>New bag</Pill>
+              </Show>
+            </div>
+          </div>
+        </Row>
+        <Row label="Usual">
+          <Show
+            when={props.coffee.id !== shelf.usual?.id}
+            fallback={<span class={styles.facts}>Drinks start with it after a break</span>}
+          >
+            <Pill onPress={() => shelf.makeUsual(props.coffee.id)}>Make it my usual</Pill>
+          </Show>
+        </Row>
+      </div>
+      <Undo />
+      <div class={styles.next}>
+        <Show
+          when={canChoose()}
+          fallback={
+            <MainButton isQuiet onPress={() => openTab("drinks")}>
+              Go to Drinks
+            </MainButton>
+          }
+        >
+          <Show
+            when={drink.shot === undefined}
+            fallback={<MainButton onPress={() => shelf.choose(props.coffee.id)}>Use for the next drink</MainButton>}
+          >
+            <MainButton
+              onPress={() => {
+                shelf.choose(props.coffee.id);
+                openTab("drinks");
+              }}
+            >
+              Brew with it
+            </MainButton>
+          </Show>
+        </Show>
+      </div>
+    </section>
+  );
+}
+
+/** "18g at 2.4, 36g out, 93°". */
+function recipeWords({ dose, grind, targetYield, temperature }: CoffeeRecipe): string {
+  const out = `${written({ value: targetYield, unit: "g" })} out`;
+  const heat = temperature === undefined ? [] : [written({ value: temperature, unit: "°" })];
+  return [doseAtGrind(dose, grind), out, ...heat].join(", ");
+}
+
+function Row(props: ParentProps<{ readonly label: string }>) {
+  return (
+    <div class={styles.row}>
+      <span class={styles.label}>{props.label}</span>
+      {props.children}
+    </div>
+  );
+}
+
+interface BagProps {
+  readonly coffee: Coffee;
+  readonly bag: Bag;
+  readonly isInUse: boolean;
+  readonly onCorrect: () => void;
+}
+
+function BagRow(props: BagProps) {
+  const shelf = useShelf();
+  const finishing = createCommand(() => shelf.finishBag(props.coffee, props.bag));
+  const roasted = () =>
+    props.bag.roastedAt === undefined ? undefined : `Roasted ${exactDaysAgo(props.bag.roastedAt, Date.now())}`;
+  const about = () => {
+    const inUse = roasted() === undefined ? "In use" : "in use";
+    return [roasted(), props.isInUse ? inUse : undefined].filter(Boolean).join(", ");
+  };
+  return (
+    <div class={styles.bag}>
+      <span class={styles.facts}>
+        <b>{props.bag.left === undefined ? "An open bag" : `${Math.round(props.bag.left)}g left`}</b>
+        <small>{finishing.problem() ?? about()}</small>
+      </span>
+      <Pill onPress={() => props.onCorrect()}>Edit</Pill>
+      <Show
+        when={props.isInUse}
+        fallback={<Pill onPress={() => shelf.useBag(props.coffee.id, props.bag.id)}>Use this bag</Pill>}
+      >
+        <Pill isDisabled={finishing.isBusy()} onPress={finishing.run}>
+          Finished
+        </Pill>
+      </Show>
+    </div>
+  );
+}
+
+function Undo() {
+  const shelf = useShelf();
+  return (
+    <Show when={shelf.undo}>
+      {(undo) => (
+        <div class={styles.undo} role="status">
+          <span>{undo().text}</span>
+          <Pill onPress={() => undo().run()}>Undo</Pill>
+        </div>
+      )}
+    </Show>
+  );
+}

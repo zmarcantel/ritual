@@ -17,7 +17,9 @@ interface Props {
   readonly fields: readonly [RecipeField, RecipeField];
   /** Something more important than a change, in the place of the first line. */
   readonly first?: string | undefined;
-  /** What can be done about that. */
+  /** What can be done about that, at the left. */
+  readonly left?: ParentProps["children"];
+  /** And at the right, where Reset comes too. */
   readonly right?: ParentProps["children"];
 }
 
@@ -33,6 +35,7 @@ export function Changed(props: Props) {
   const isAnyChanged = () => props.fields.some((field) => recipe.was(field) !== undefined);
   return (
     <Notices
+      left={props.left}
       lines={[
         <Show when={recipe.problem ?? props.first} fallback={line(props.fields[0])}>
           {(text) => <b>{text()}</b>}

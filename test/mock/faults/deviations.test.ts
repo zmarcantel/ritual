@@ -68,7 +68,23 @@ interface Example {
   readonly specOnlySaysSoInWords?: boolean;
 }
 const grinder = { id: "one", model: "Niche Zero", archived: false, settingType: "numeric" };
+const TIMES = { createdAt: reading.timestamp, updatedAt: reading.timestamp };
+const LOCAL_TIMES = { createdAt: "2026-01-01T18:30:00.000", updatedAt: "2026-01-01T18:30:00.000" };
+const bean = { id: "a", roaster: "Harbor", name: "Kieni", decaf: false, archived: false };
+const bag = { id: "b", beanId: "a", frozen: false, archived: false };
 const examples: Example[] = [
+  {
+    deviation: known.coffeeTimesAreLocal,
+    endpoint: "GET /api/v1/beans",
+    sent: { status: 200, body: [{ ...bean, ...TIMES }] },
+    real: { status: 200, body: [{ ...bean, ...LOCAL_TIMES }] },
+  },
+  {
+    deviation: known.bagTimesAreLocal,
+    endpoint: "GET /api/v1/bean-batches",
+    sent: { status: 200, body: [{ ...bag, ...TIMES, roastDate: reading.timestamp }] },
+    real: { status: 200, body: [{ ...bag, ...LOCAL_TIMES, roastDate: reading.timestamp }] },
+  },
   {
     deviation: known.grinderRecordTimesAreLocal,
     endpoint: "GET /api/v1/grinders",

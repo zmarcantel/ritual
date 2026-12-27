@@ -3,7 +3,8 @@ import { vi } from "vitest";
 import type { CommandResult } from "../src/station/command.ts";
 import type { DeviceId, ScaleId } from "../src/station/devices.ts";
 import type { Operation } from "../src/station/machine-state.ts";
-import type { LoadedProfile, RecipeChange, SettingsChange, Starting } from "../src/station/machine.ts";
+import type { BagId, CoffeeId } from "../src/station/coffees.ts";
+import type { CoffeeInUse, LoadedProfile, RecipeChange, SettingsChange, Starting } from "../src/station/machine.ts";
 import type { ProfileId } from "../src/station/profiles.ts";
 import type { Connection, Station } from "../src/station/station.ts";
 
@@ -72,6 +73,7 @@ const DEFAULTS = {
   guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
   safety: { isOn: true },
   profiles: { all: undefined, forCleaning: undefined },
+  coffees: { all: undefined },
   grinder: {
     connected: undefined,
     records: [],
@@ -93,6 +95,15 @@ function createCommands() {
     keep: command<[name: string, value: object]>(),
     askProfiles: vi.fn<() => Promise<void>>(async () => {}),
     useProfile: command<[id: ProfileId]>(),
+    useCoffee: command<[coffee: CoffeeInUse | undefined]>(),
+    askCoffees: vi.fn<() => Promise<void>>(async () => {}),
+    addCoffee: vi.fn<Station["coffees"]["add"]>(async () => ({ type: "added", id: "new" as CoffeeId })),
+    changeCoffee: command<Parameters<Station["coffees"]["change"]>>(),
+    removeCoffee: command<[id: CoffeeId]>(),
+    restoreCoffee: command<[id: CoffeeId]>(),
+    addBag: vi.fn<Station["coffees"]["addBag"]>(async () => ({ type: "added", id: "new bag" as BagId })),
+    changeBag: command<Parameters<Station["coffees"]["changeBag"]>>(),
+    takeFrom: command<Parameters<Station["coffees"]["takeFrom"]>>(),
     load: command<[before: LoadedProfile]>(),
     switchToTracking: command(),
     turnSafety: command<[isOn: boolean]>(),
@@ -121,6 +132,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
   // The real Station has new ones each time, and these are kept or passed on, so they must not change in place.
   const [shots, setShots] = createSignal(structuredClone(now.shots));
   const [profiles, setProfiles] = createSignal(structuredClone(now.profiles));
+  const [coffees, setCoffees] = createSignal(structuredClone(now.coffees));
   const [runs, setRuns] = createSignal(structuredClone(now.runs));
   const [kept, setKept] = createSignal(structuredClone(now.store));
   const commands = createCommands();
@@ -165,6 +177,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       return data.now.machine?.loaded;
     },
     load: commands.load,
+    useCoffee: commands.useCoffee,
     changeRecipe,
     changeSettings,
     stop,
@@ -219,6 +232,19 @@ export function createFakeStation(change: Change = {}): FakeStation {
       ask: askProfiles,
       use: useProfile,
     },
+    coffees: {
+      get all() {
+        return coffees().all;
+      },
+      ask: commands.askCoffees,
+      add: commands.addCoffee,
+      change: commands.changeCoffee,
+      remove: commands.removeCoffee,
+      restore: commands.restoreCoffee,
+      addBag: commands.addBag,
+      changeBag: commands.changeBag,
+      takeFrom: commands.takeFrom,
+    },
     safety: {
       get isOn() {
         return data.now.safety.isOn;
@@ -255,8 +281,10 @@ export function createFakeStation(change: Change = {}): FakeStation {
       now = merge(now, change, DEFAULTS) as StationData;
       setShots(structuredClone(now.shots));
       setRuns(structuredClone(now.runs));
-      setKept(structuredClone(now.store));
+      // A new one would mean that Decaid answered again, and what a test changed since then would be gone.
+      if (change.store) setKept(structuredClone(now.store));
       setProfiles(structuredClone(now.profiles));
+      setCoffees(structuredClone(now.coffees));
       setData((draft) => {
         reconcile({ now: structuredClone(now) }, "id")(draft);
       });

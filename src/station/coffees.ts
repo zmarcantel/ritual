@@ -1,0 +1,182 @@
+import { createSignal } from "solid-js";
+import type { Transport } from "../decaid/transport.ts";
+import { whyNot, type CommandResult } from "./command.ts";
+import { numberOf } from "./number-of.ts";
+import { createQuestion } from "./question.ts";
+import { textOf } from "./text-of.ts";
+
+declare const isCoffeeId: unique symbol;
+export type CoffeeId = string & { readonly [isCoffeeId]: true };
+declare const isBagId: unique symbol;
+export type BagId = string & { readonly [isBagId]: true };
+
+/** A bag that isn't finished. Decaid calls it a batch. */
+export interface Bag {
+  readonly id: BagId;
+  /** In grams, when it was new, and now. `undefined` if nobody has said. */
+  readonly size: number | undefined;
+  readonly left: number | undefined;
+  /** At noon of that day, in ms. */
+  readonly roastedAt: number | undefined;
+}
+
+/** A coffee that somebody has or had. Decaid calls it a bean, and other skins see the same ones. */
+export interface Coffee {
+  readonly id: CoffeeId;
+  readonly roaster: string;
+  readonly name: string;
+  readonly country: string | undefined;
+  readonly processing: string | undefined;
+  /** Whatever somebody wrote, which is often what the roaster says that it tastes of. */
+  readonly notes: string | undefined;
+  /** The oldest first. */
+  readonly bags: readonly Bag[];
+}
+
+export type CoffeeNames = Pick<Coffee, "roaster" | "name">;
+/** `null` is for nothing any more. */
+export interface BagChange {
+  readonly size?: number | null;
+  readonly left?: number | null;
+  readonly roastedAt?: number | null;
+  readonly isFinished?: boolean;
+}
+export type Added<Id> = { readonly type: "added"; readonly id: Id } | Exclude<CommandResult, { type: "done" }>;
+
+export interface Coffees {
+  /** Without those that were removed, in the order that they were added. `undefined` until Decaid has answered. */
+  readonly all: readonly Coffee[] | undefined;
+  /** Asks Decaid again. It doesn't announce when they change. */
+  ask(): Promise<void>;
+  add(names: CoffeeNames): Promise<Added<CoffeeId>>;
+  change(id: CoffeeId, change: Partial<CoffeeNames>): Promise<CommandResult>;
+  /** It's only put away, so that its shots can still be found. `restore` brings it back. */
+  remove(id: CoffeeId): Promise<CommandResult>;
+  restore(id: CoffeeId): Promise<CommandResult>;
+  addBag(coffee: CoffeeId, bag: BagChange): Promise<Added<BagId>>;
+  changeBag(id: BagId, change: BagChange): Promise<CommandResult>;
+  /** Takes what a shot used out of a bag, but only once for each shot: every tablet that's open wants to. */
+  takeFrom(id: BagId, grams: number, shotId: string): Promise<CommandResult>;
+}
+
+type Raw = Partial<Record<string, unknown>>;
+
+export function createCoffees(transport: Transport): Coffees & { forget(): void } {
+  const [all, setAll] = createSignal<readonly Coffee[] | undefined>(undefined, {
+    // So that asking again doesn't redraw anything when nothing changed.
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+  const question = createQuestion(() => askCoffees(transport), setAll);
+  /** What changed is only on screen once Decaid says so. */
+  async function thenAsk<T>(command: Promise<T>): Promise<T> {
+    const result = await command;
+    await question.ask();
+    return result;
+  }
+  const put = async (id: CoffeeId, body: Raw) =>
+    whyNot(await transport.request("PUT /api/v1/beans/{id}", { params: { id }, body })) ?? { type: "done" as const };
+  const putBag = async (id: BagId, body: Raw) =>
+    whyNot(await transport.request("PUT /api/v1/bean-batches/{id}", { params: { id }, body })) ?? {
+      type: "done" as const,
+    };
+
+  return {
+    get all() {
+      return all();
+    },
+    ask: () => question.ask(),
+    forget: () => question.giveUp(),
+    add: (names) =>
+      thenAsk(transport.request("POST /api/v1/beans", { body: names }).then((answer) => toAdded<CoffeeId>(answer))),
+    change: (id, change) => thenAsk(put(id, { ...change })),
+    remove: (id) => thenAsk(put(id, { archived: true })),
+    restore: (id) => thenAsk(put(id, { archived: false })),
+    addBag(beanId, { size, roastedAt }) {
+      const body = { ...(size ? { weight: size } : {}), ...(roastedAt ? { roastDate: toDate(roastedAt) } : {}) };
+      const answer = transport.request("POST /api/v1/beans/{beanId}/batches", { params: { beanId }, body });
+      return thenAsk(answer.then((now) => toAdded<BagId>(now)));
+    },
+    changeBag(id, { size, left, roastedAt, isFinished }) {
+      const body: Raw = {};
+      if (size !== undefined) body.weight = size;
+      if (left !== undefined) body.weightRemaining = left;
+      if (roastedAt !== undefined) body.roastDate = roastedAt === null ? null : toDate(roastedAt);
+      if (isFinished !== undefined) body.archived = isFinished;
+      return thenAsk(putBag(id, body));
+    },
+    async takeFrom(id, grams, shotId) {
+      const answer = await transport.request("GET /api/v1/bean-batches/{id}", { params: { id } });
+      const problem = whyNot(answer);
+      if (problem) return problem;
+      const { weightRemaining, extras } = (answer.type === "ok" ? (answer.body ?? {}) : {}) as Raw;
+      const left = numberOf(weightRemaining);
+      const others = isRaw(extras) ? extras : {};
+      const ours = isRaw(others.ritual) ? others.ritual : {};
+      if (left === undefined || ours.lastShot === shotId) return { type: "done" };
+      // It replaces all of `extras`, and some of that can be another skin's.
+      const ritual = { ...ours, version: 1, lastShot: shotId };
+      // Dialing in by hand ends with numbers such as 143.99999999999997.
+      const weight = Math.max(0, Math.round((left - grams) * 10) / 10);
+      return thenAsk(putBag(id, { weightRemaining: weight, extras: { ...others, ritual } }));
+    },
+  };
+}
+
+const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function toAdded<Id extends string>(answer: { readonly type: string; readonly body?: unknown }): Added<Id> {
+  const problem = whyNot(answer as Parameters<typeof whyNot>[0]);
+  if (problem && problem.type !== "done") return problem;
+  const id = isRaw(answer.body) ? answer.body.id : undefined;
+  return typeof id === "string" ? { type: "added", id: id as Id } : { type: "unconfirmed" };
+}
+
+async function askCoffees(transport: Transport): Promise<readonly Coffee[] | undefined> {
+  const [beans, batches] = await Promise.all([
+    transport.request("GET /api/v1/beans"),
+    transport.request("GET /api/v1/bean-batches"),
+  ]);
+  const coffees = listIn(beans);
+  const bags = listIn(batches);
+  if (!coffees || !bags) return undefined;
+  return coffees.sort(byAge).flatMap((each) => toCoffee(each, bags.sort(byAge)) ?? []);
+}
+function listIn(answer: { readonly type: string; readonly body?: unknown }): Raw[] | undefined {
+  return answer.type === "ok" && Array.isArray(answer.body) ? answer.body.filter(isRaw) : undefined;
+}
+const byAge = (a: Raw, b: Raw) => String(a.createdAt).localeCompare(String(b.createdAt));
+
+function toCoffee({ id, roaster, name, country, processing, notes }: Raw, bags: readonly Raw[]): Coffee | undefined {
+  if (typeof id !== "string" || typeof name !== "string") return undefined;
+  return {
+    id: id as CoffeeId,
+    roaster: textOf(roaster) ?? "",
+    name,
+    country: textOf(country),
+    processing: textOf(processing),
+    notes: textOf(notes),
+    bags: bags.filter(({ beanId }) => beanId === id).flatMap((bag) => toBag(bag) ?? []),
+  };
+}
+
+function toBag({ id, weight, weightRemaining, roastDate }: Raw): Bag | undefined {
+  if (typeof id !== "string") return undefined;
+  return {
+    id: id as BagId,
+    size: numberOf(weight),
+    left: numberOf(weightRemaining),
+    roastedAt: typeof roastDate === "string" ? dayOf(roastDate) : undefined,
+  };
+}
+
+/**
+ * It's a day, but Decaid has a time. Ritual sends noon, so that no time zone makes it another day. Others send midnight in
+ * UTC, which in America is still the day before.
+ */
+function dayOf(date: string): number | undefined {
+  const isMidnightInUtc = /T00:00:00(\.0+)?Z$/.test(date);
+  const at = isMidnightInUtc ? new Date(date.slice(0, 10) + "T12:00:00") : new Date(date);
+  const noon = at.setHours(12, 0, 0, 0);
+  return Number.isNaN(noon) ? undefined : noon;
+}
+const toDate = (at: number) => new Date(at).toISOString();

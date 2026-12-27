@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 function shot(number: number, phase: Shot["phase"], weight = 36): Shot {
-  return { number, phase, weight, seconds: 28, recipe: RECIPE, targetYield: 36, samples: [] };
+  return { number, id: `shot-${number}`, phase, weight, seconds: 28, recipe: RECIPE, targetYield: 36, samples: [] };
 }
 const say = (state: MachineState, latest?: Shot) =>
   station.change({ machine: { readings: { state } }, ...(latest ? { shots: { latest } } : {}) });

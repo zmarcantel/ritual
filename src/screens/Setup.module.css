@@ -25,3 +25,8 @@
   color: var(--dim);
   text-align: center;
 }
+
+.bags {
+  display: flex;
+  gap: 10px;
+}

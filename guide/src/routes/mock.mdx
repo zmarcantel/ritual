@@ -193,6 +193,15 @@ grinder there's `grinder.service.connect(id)`, and `grinder.service.addRecord(id
 A basket reports every 300 ms, like Decaid's own simulated one. A new listener is first sent the last reading again, however
 old it is. To disconnect a sensor, use `sensors.service.state.baskets.delete("basket")`.
 
+### Coffees
+
+`coffees.service.add(coffee, ...bags)` adds one, as somebody does in another skin:
+
+```ts
+const { coffees } = simulate(mock);
+coffees.service.add({ roaster: "Harbor", name: "Kieni" }, { weight: 250, weightRemaining: 231 });
+```
+
 ## Devices that come and go
 
 Decaid keeps listing a machine or a scale that's gone, and so does the mock. Whether a search finds it is up to the test:

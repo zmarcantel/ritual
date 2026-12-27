@@ -5,6 +5,7 @@ import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
+import { useShelf } from "../drink/shelf.ts";
 import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
@@ -21,10 +22,12 @@ import { ratioOf } from "./words.ts";
 /** What came of it. It stays until somebody goes on. */
 export function Summary() {
   const drink = useDrink();
+  const shelf = useShelf();
+  const next = () => (shelf.next ? `, with ${shelf.nameOf(shelf.next)}` : "");
   return (
     <Frame
       top={<DrinkRow />}
-      next={<MainButton onPress={() => drink.startNew()}>Another {DRINKS[drink.kind].name}</MainButton>}
+      next={<MainButton onPress={() => drink.startNew()}>Another {DRINKS[drink.kind].name + next()}</MainButton>}
     >
       <Show when={DRINKS[drink.kind].hasCoffee && drink.shot} fallback={<Chocolate />}>
         {(shot) => <About shot={shot()} last={drink.lastShot} />}
@@ -40,6 +43,7 @@ interface Props {
 
 function About(props: Props) {
   const cleaning = useCleaning();
+  const shelf = useShelf();
   const station = useStation();
   const drink = useDrink();
   const width = usePageWidth();
@@ -67,7 +71,7 @@ function About(props: Props) {
     <>
       <section class={styles.panel} aria-label={DRINKS[drink.kind].name}>
         <h1>
-          {DRINKS[drink.kind].name} <small>{cleaning.coffeeProfile}</small>
+          {DRINKS[drink.kind].name} <small>{shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile}</small>
         </h1>
         <div class={styles.stats}>
           <Stat

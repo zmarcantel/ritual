@@ -5,6 +5,7 @@ import { NO_CLEANINGS, readCleanings, type Cleanings } from "./cleanings.ts";
 import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
+import { EMPTY_SHELF, readShelfNotes, type ShelfNotes } from "./shelf-notes.ts";
 import { STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
 import type { VolumeUnit } from "./volume.ts";
@@ -20,6 +21,8 @@ export interface Kitchen {
   readonly milks: Kept<Milks>;
   readonly drinks: Kept<Drinks>;
   readonly teas: Kept<Teas>;
+  /** Which coffee is in the drink, and how each is made. */
+  readonly shelf: Kept<ShelfNotes>;
   readonly cleanings: Kept<Cleanings>;
   readonly mugs: Kept<Mugs>;
   readonly preferences: Kept<Preferences>;
@@ -32,6 +35,7 @@ export function createKitchen(station: Station): Kitchen {
     milks: createKept(station, "milks", FIRST_MILKS, readMilks),
     drinks: createKept(station, "drinks", FIRST_DRINKS, readDrinks),
     teas: createKept(station, "teas", NO_TEAS, readTeas),
+    shelf: createKept(station, "shelf", EMPTY_SHELF, readShelfNotes),
     cleanings: createKept(station, "cleanings", NO_CLEANINGS, readCleanings),
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
     preferences: createKept(station, "preferences", { volumeUnit: "oz" }, readPreferences),

@@ -1,0 +1,289 @@
+// The small forms about coffees and their bags.
+
+import { createSignal, Show, untrack } from "solid-js";
+import { createCommand } from "../components/command.ts";
+import { Pill } from "../components/Pill.tsx";
+import { Segments } from "../components/Segments.tsx";
+import { Sheet } from "../components/Sheet.tsx";
+import { TextField } from "../components/TextField.tsx";
+import { useDrink } from "../drink/drink.ts";
+import { useShelf } from "../drink/shelf.ts";
+import type { Bag, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
+import type { CommandResult } from "../station/command.ts";
+import styles from "./CoffeeForms.module.css";
+import { Form, FormCaption, FormLine } from "./Form.tsx";
+import { dateText, dayIn, gramsIn } from "./grams.ts";
+
+interface FormProps {
+  readonly onClose: () => void;
+}
+
+/** Runs it, and closes the form if that worked. */
+function createSaving(save: () => Promise<CommandResult>, onDone: () => void) {
+  return createCommand(async () => {
+    const result = await save();
+    if (result.type === "done") onDone();
+    return result;
+  });
+}
+
+interface NamesProps {
+  readonly names: CoffeeNames;
+  readonly onInput: (names: CoffeeNames) => void;
+  readonly isTaken: boolean;
+}
+
+function Names(props: NamesProps) {
+  return (
+    <div class={styles.two}>
+      <TextField
+        label="Roaster"
+        value={props.names.roaster}
+        onInput={(roaster) => props.onInput({ ...props.names, roaster })}
+      />
+      <TextField
+        label="Name"
+        value={props.names.name}
+        problem={props.isTaken ? "You have it already" : undefined}
+        onInput={(name) => props.onInput({ ...props.names, name })}
+      />
+    </div>
+  );
+}
+const trimmed = ({ roaster, name }: CoffeeNames): CoffeeNames => ({ roaster: roaster.trim(), name: name.trim() });
+const isNamed = (names: CoffeeNames) => names.roaster.trim() !== "" && names.name.trim() !== "";
+
+/** What's typed about a bag. */
+interface BagText {
+  readonly grams: string;
+  readonly date: string;
+}
+const NEW_BAG: BagText = { grams: "250", date: "" };
+const isAmount = ({ grams }: BagText) => gramsIn(grams) !== undefined;
+const DAY_MS = 86_400_000;
+
+function BagFields(props: { readonly label: string; readonly bag: BagText; readonly onInput: (bag: BagText) => void }) {
+  const setDate = (date: string) => props.onInput({ ...props.bag, date });
+  const ago = (days: number) => setDate(dateText(Date.now() - days * DAY_MS));
+  return (
+    <>
+      <div class={styles.two}>
+        <TextField
+          label={props.label}
+          kind="number"
+          value={props.bag.grams}
+          problem={isAmount(props.bag) ? undefined : "A number, please"}
+          onInput={(grams) => props.onInput({ ...props.bag, grams })}
+        />
+        <TextField label="Roasted on, if you know" kind="date" value={props.bag.date} onInput={setDate} />
+      </div>
+      <div class={styles.pills}>
+        <Pill onPress={() => ago(0)}>Today</Pill>
+        <Pill onPress={() => ago(7)}>1 week ago</Pill>
+        <Pill onPress={() => ago(14)}>2 weeks ago</Pill>
+        <Show when={props.bag.date !== ""}>
+          <Pill onPress={() => setDate("")}>Clear</Pill>
+        </Show>
+      </div>
+    </>
+  );
+}
+
+export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId) => void }) {
+  const shelf = useShelf();
+  const [names, setNames] = createSignal<CoffeeNames>({ roaster: "", name: "" });
+  const [bag, setBag] = createSignal(NEW_BAG);
+  const [like, setLike] = createSignal(untrack(() => shelf.chosen?.id));
+  const isTaken = () => shelf.isTaken(names());
+  const saving = createSaving(
+    async () => {
+      const { grams, date } = bag();
+      const added = await shelf.add(trimmed(names()), { size: gramsIn(grams) ?? null, roastedAt: dayIn(date) }, like());
+      if (added.type !== "added") return added;
+      props.onAdded?.(added.id);
+      return { type: "done" };
+    },
+    () => props.onClose(),
+  );
+  return (
+    <Sheet
+      title="Add a coffee"
+      onClose={() => props.onClose()}
+      actions={
+        <>
+          <Problem text={saving.problem()} />
+          <Pill onPress={() => props.onClose()}>Cancel</Pill>
+          <Pill
+            isMain
+            isDisabled={!isNamed(names()) || isTaken() || !isAmount(bag()) || saving.isBusy()}
+            onPress={saving.run}
+          >
+            Add
+          </Pill>
+        </>
+      }
+    >
+      <Form>
+        <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+        <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
+        <Show when={shelf.all?.length}>
+          <FormCaption>Start with the recipe of</FormCaption>
+          <div class={styles.scrolls}>
+            <Segments
+              label="Start with the recipe of"
+              choices={(shelf.all ?? []).map((coffee) => ({ value: coffee.id, name: shelf.nameOf(coffee) }))}
+              chosen={like()}
+              onChoose={setLike}
+            />
+          </div>
+        </Show>
+      </Form>
+    </Sheet>
+  );
+}
+
+export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
+  const shelf = useShelf();
+  const [names, setNames] = createSignal<CoffeeNames>(
+    untrack(() => ({ roaster: props.coffee.roaster, name: props.coffee.name })),
+  );
+  const isTaken = () => shelf.isTaken(names(), props.coffee.id);
+  const close = () => props.onClose();
+  const saving = createSaving(() => shelf.rename(props.coffee.id, trimmed(names())), close);
+  const removing = createSaving(() => shelf.remove(props.coffee), close);
+  const isBusy = () => saving.isBusy() || removing.isBusy();
+  return (
+    <Sheet
+      title={`Edit ${props.coffee.name}`}
+      onClose={close}
+      actions={
+        <>
+          <Problem text={saving.problem() ?? removing.problem()} />
+          <Pill onPress={close}>Cancel</Pill>
+          <Pill isMain isDisabled={!isNamed(names()) || isTaken() || isBusy()} onPress={saving.run}>
+            Save
+          </Pill>
+        </>
+      }
+    >
+      <Form>
+        <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+        <div class={styles.pills}>
+          <Pill isDisabled={isBusy()} onPress={removing.run}>
+            Remove
+          </Pill>
+          <span class={styles.about}>Its shots stay in the history.</span>
+        </div>
+      </Form>
+    </Sheet>
+  );
+}
+
+type OldBag = "finished" | "open";
+
+export function NewBag(props: FormProps & { readonly coffee: Coffee }) {
+  const shelf = useShelf();
+  const drink = useDrink();
+  const old = () => shelf.bagsOf(props.coffee)[0];
+  const left = () => (shelf.countsBags ? old()?.left : undefined);
+  const [bag, setBag] = createSignal(NEW_BAG);
+  /** With a dose in it, it isn't finished unless somebody says so. */
+  const [oldBag, setOldBag] = createSignal<OldBag>(
+    untrack(() => ((left() ?? 0) >= drink.recipe.dose ? "open" : "finished")),
+  );
+  const saving = createSaving(
+    () => {
+      const { grams, date } = bag();
+      const change = { size: gramsIn(grams) ?? null, roastedAt: dayIn(date) };
+      return shelf.addBag(props.coffee, change, oldBag() === "finished" ? old() : undefined);
+    },
+    () => props.onClose(),
+  );
+  return (
+    <Sheet
+      title={`New bag of ${props.coffee.name}`}
+      onClose={() => props.onClose()}
+      actions={
+        <>
+          <Problem text={saving.problem()} />
+          <Pill onPress={() => props.onClose()}>Cancel</Pill>
+          <Pill isMain isDisabled={!isAmount(bag()) || saving.isBusy()} onPress={saving.run}>
+            Add
+          </Pill>
+        </>
+      }
+    >
+      <Form>
+        <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
+        <Show when={old()}>
+          <FormLine>
+            {left() === undefined ? "The old bag" : `The old bag, ${Math.round(left() ?? 0)}g left`}
+            <Segments<OldBag>
+              label="The old bag"
+              choices={[
+                { value: "finished", name: "Finished" },
+                { value: "open", name: "Keep it open" },
+              ]}
+              chosen={oldBag()}
+              onChoose={setOldBag}
+            />
+          </FormLine>
+        </Show>
+      </Form>
+    </Sheet>
+  );
+}
+
+export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonly bag: Bag }) {
+  const shelf = useShelf();
+  const [bag, setBag] = createSignal<BagText>(
+    untrack(() => {
+      const { left, roastedAt } = props.bag;
+      return { grams: left === undefined ? "" : String(left), date: roastedAt ? dateText(roastedAt) : "" };
+    }),
+  );
+  const close = () => props.onClose();
+  const saving = createSaving(() => {
+    const { grams, date } = bag();
+    return shelf.correctBag(props.bag.id, { left: gramsIn(grams) ?? null, roastedAt: dayIn(date) });
+  }, close);
+  const finishing = createSaving(() => shelf.finishBag(props.coffee, props.bag), close);
+  const isBusy = () => saving.isBusy() || finishing.isBusy();
+  return (
+    <Sheet
+      title="Correct this bag"
+      onClose={close}
+      actions={
+        <>
+          <Problem text={saving.problem() ?? finishing.problem()} />
+          <Pill onPress={close}>Cancel</Pill>
+          <Pill isMain isDisabled={!isAmount(bag()) || isBusy()} onPress={saving.run}>
+            Save
+          </Pill>
+        </>
+      }
+    >
+      <Form>
+        <BagFields label="Left in the bag (g)" bag={bag()} onInput={setBag} />
+        <div class={styles.pills}>
+          <Pill isDisabled={isBusy()} onPress={finishing.run}>
+            Finished
+          </Pill>
+          <span class={styles.about}>Nothing is left in it, or you threw it out.</span>
+        </div>
+      </Form>
+    </Sheet>
+  );
+}
+
+function Problem(props: { readonly text: string | undefined }) {
+  return (
+    <Show when={props.text}>
+      {(text) => (
+        <span class={styles.problem} role="alert">
+          {text()}
+        </span>
+      )}
+    </Show>
+  );
+}

@@ -35,6 +35,7 @@ interface Station {
   readonly lastBattery: LastBattery; // of each scale, also once it's gone
   readonly shots: Shots; // the latest, and the one before
   readonly profiles: Profiles; // those for espresso, once somebody asks
+  readonly coffees: Coffees; // and their bags
   readonly guard: Guard; // why Ritual stopped a shot, and what it noticed
   readonly safety: Safety; // the switch for that
   reconnect(id: DeviceId): Promise<ReconnectResult>;
@@ -344,6 +345,20 @@ comes out, not from the tap. Espressos aren't in it, because Decaid has much mor
 
 A [cleaning](/drink#cleaning) is in it, as `"cleaning"`, although the machine calls it an espresso. It isn't in `shots`, and Decaid doesn't save it either.
 
+## Coffees and bags
+
+`station.coffees` has the coffees that somebody has, each with its open bags. They're Decaid's own records, which it calls beans and batches, so other skins see the
+same ones. Some things about them aren't obvious:
+
+- **Decaid doesn't say when they change**, so the Coffee tab asks again each time it's opened, and every change of ours is followed by another question.
+- **Removing a coffee only puts it away.** Decaid would delete its bags with it, and Undo couldn't bring those back.
+- **Decaid doesn't count a bag down.** `takeFrom` does, and leaves the shot's id in the bag, so that two tablets don't both take the same dose.
+- **Changing `extras` replaces all of it**, and some can be another skin's. So the rest is sent back as it was.
+- **A roast date is a day, but Decaid keeps a time.** Ritual sends noon. Midnight in UTC, which others may send, would still be the day before in America.
+
+`machine.useCoffee` says which coffee is in the drink, and Decaid saves that with each shot. Decaid has a place for the bag and for the coffee's name, but not for the
+coffee itself, so Ritual adds its id in `extras`. Otherwise the shots of a coffee without a bag couldn't be found once its name changes.
+
 ## What Ritual itself remembers
 
 `station.store` is Decaid's storage for skins, under the name `ritual`. It's read as a whole when there's a connection. Screens don't use it: they use
@@ -514,6 +529,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `question.ts`              | Asks for something that can change                                                                              |
 | `sensor-kind.ts`           | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
 | `runs.ts`                  | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
+| `coffees.ts`               | [Coffees and their bags](#coffees-and-bags)                                                                     |
 | `store.ts`                 | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`              | Asks Decaid for the settings that Ritual goes by                                                                |
 | `guard.ts`                 | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |

@@ -78,6 +78,8 @@ export interface Machine {
   changeSettings(change: SettingsChange): Promise<CommandResult>;
   /** Changes some of the recipe, for every shot from now on. The temperature moves all of the profile's steps by as much. */
   changeRecipe(change: RecipeChange): Promise<CommandResult>;
+  /** Says which coffee is in the next shots. */
+  useCoffee(coffee: CoffeeInUse | undefined): Promise<CommandResult>;
   /** `atGroupHead` unless we're told otherwise, because a Start button that does nothing is worse than none. */
   readonly starting: Starting;
   /** Stops whatever it's making. This works on every machine, but also wakes one that's asleep. */
@@ -91,6 +93,17 @@ export interface LoadedProfile {
   readonly profile: DecaidProfile;
   /** In grams. */
   readonly targetYield: number | undefined;
+  /** Left as they are if they aren't here. */
+  readonly dose?: number | undefined;
+  readonly grind?: string | undefined;
+}
+
+/** Which coffee it brews. Decaid saves that with every shot. */
+export interface CoffeeInUse {
+  readonly id: string;
+  readonly name: string;
+  readonly roaster: string;
+  readonly bagId: string | undefined;
 }
 
 /** What isn't in it stays as it is. */
@@ -132,7 +145,7 @@ export interface MachineListener {
   /** `at` is when the machine measured it, in milliseconds. */
   onReadings(readings: Readings, at: number): void;
   /** What Decaid says about the shot that it's following. */
-  onFollowing(state: ShotStateEventState): void;
+  onFollowing(state: ShotStateEventState, shotId: string | undefined): void;
   /** Decaid isn't connected to it any more. */
   onGone(): void;
 }
@@ -222,7 +235,9 @@ export function createMachine(
         if (workflow) rememberWorkflow(workflow);
       },
     }),
-    transport.subscribe("ws/v1/machine/shotState", { onMessage: ({ state }) => listener.onFollowing(state) }),
+    transport.subscribe("ws/v1/machine/shotState", {
+      onMessage: ({ state, shotId }) => listener.onFollowing(state, shotId ?? undefined),
+    }),
   ];
   const questions = [
     keepAsking(() => askCapabilities(transport), setCapabilities),
@@ -261,7 +276,12 @@ export function createMachine(
     get loaded() {
       return original && { profile: original, targetYield: told.recipe?.targetYield };
     },
-    load: ({ profile, targetYield = 0 }) => changeWorkflow({ profile: toSend(profile), context: { targetYield } }),
+    load({ profile, targetYield = 0, dose, grind }) {
+      const context: WorkflowContextPatch = { targetYield };
+      if (dose !== undefined) context.targetDoseWeight = dose;
+      if (grind !== undefined) context.grinderSetting = grind;
+      return changeWorkflow({ profile: toSend(profile), context });
+    },
     get settings() {
       return told.settings;
     },
@@ -292,6 +312,16 @@ export function createMachine(
       const body: WorkflowPatch = { context };
       if (temperature !== undefined && original) body.profile = toSend(atTemperature(original, temperature));
       return changeWorkflow(body);
+    },
+    useCoffee(coffee) {
+      const context: WorkflowContextPatch = {
+        beanBatchId: coffee?.bagId ?? null,
+        coffeeName: coffee?.name ?? null,
+        coffeeRoaster: coffee?.roaster ?? null,
+        // Decaid only has a place for the bag, and a shot without one would only have a name, which can change.
+        extras: { ritual: { coffeeId: coffee?.id ?? null } },
+      };
+      return changeWorkflow({ context });
     },
     useProfile: (profile, targetYield) =>
       changeWorkflow({ profile: toSend(profile), ...(targetYield === undefined ? {} : { context: { targetYield } }) }),

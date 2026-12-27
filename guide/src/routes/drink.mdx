@@ -108,6 +108,20 @@ Nobody presses anything on the tablet before they tap the group head. So the mac
 to that. It works out what's wanted in `App.tsx`, and tells the machine when that changes, once it isn't running. It doesn't argue: if another skin changes the machine,
 that stays until something changes in Ritual.
 
+## Coffees
+
+`createShelf` in `shelf.ts` puts two things together: [the coffees and bags](/station#coffees-and-bags), which are Decaid's, and
+[what Ritual remembers about them](/kitchen). Screens get it with `useShelf()`.
+
+- **A coffee brings its recipe**: dose, grind, yield, temperature and profile. The whole profile is kept, so the recipe still works if somebody removes that profile in Decaid.
+- **A recipe only changes when somebody says so.** Turning a dial is for this drink. A coffee that has none, such as one from another skin, gets what's set when it's first chosen.
+- **After the shot, another coffee is for the next drink.** `choose` works out which. It's put in when a new drink starts.
+- **During a cleaning** the machine has the cleaning's profile, and has to keep it. The coffee's recipe then takes the place of the one that comes back afterwards.
+- **Each shot takes its dose out of the bag in use**, also one that was stopped early, because the coffee is ground either way.
+- **Undo puts back one thing.** What was chosen since then stays.
+
+Without a coffee, Ritual leaves the names that Decaid has alone, because another skin may have set them.
+
 ## Tea
 
 Tea isn't a drink with steps, so `createDrink` has nothing to do with it. `hot-water.ts` is about the mug that's being filled, and `steeping.ts` has the timers. Both are made in
@@ -121,7 +135,7 @@ The timers go by the time of day and not by counting, because a tablet that slee
 ## After a break
 
 `noticeBreaks` in `break.ts` says when nobody has touched the screen, the machine or the scale for 15 minutes. `App.tsx` then starts a new drink with
-the usual milk. The dose, grind and so on stay.
+the usual coffee and milk. Without a usual coffee, the dose, grind and so on stay.
 
 It goes by the time of day, because timers stand still while a tablet sleeps. So it also looks when the screen comes on, and before a touch counts. The last
 use is kept on the tablet, so closing Ritual overnight is a break too.

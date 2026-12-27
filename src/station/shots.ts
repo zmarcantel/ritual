@@ -16,6 +16,8 @@ export interface ShotSample {
 export interface Shot {
   /** Counted since Ritual was opened, to tell one from another. */
   readonly number: number;
+  /** What Decaid saves it as. `undefined` if it isn't following this shot. */
+  readonly id: string | undefined;
   /** After the water stops, the last drops still fall. That's `settling`, for as long as Decaid waits for them. */
   readonly phase: "pouring" | "settling" | "over";
   /** How long the water ran. */
@@ -54,6 +56,7 @@ export function createShots(around: Around) {
   let shot: Shot | undefined;
   let startedAt = 0;
   let isFollowed = false;
+  let followedId: string | undefined;
 
   function show(next: Shot): void {
     shot = next;
@@ -87,6 +90,7 @@ export function createShots(around: Around) {
           const recipe = now && { ...now };
           shot = {
             number: (shot?.number ?? 0) + 1,
+            id: followedId,
             phase: "pouring",
             seconds: 0,
             weight,
@@ -105,13 +109,17 @@ export function createShots(around: Around) {
         show({ ...shot, weight: weight ?? shot.weight });
       }
     },
-    onFollowing(state: ShotStateEventState): void {
+    onFollowing(state: ShotStateEventState, shotId?: string): void {
       isFollowed = state !== "idle" && state !== "finished";
+      followedId = isFollowed ? shotId : undefined;
+      // It can say so a moment after the first water.
+      if (followedId && shot?.phase === "pouring" && !shot.id) show({ ...shot, id: followedId });
       if (!isFollowed && shot?.phase === "settling") finish();
     },
     /** It won't tell how the shot ended. */
     onGone(): void {
       isFollowed = false;
+      followedId = undefined;
       finish();
     },
   };

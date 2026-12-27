@@ -4,6 +4,7 @@ import type { Transport } from "../decaid/transport.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import { devicesIn, type Device, type DeviceId, type GrinderId, type ScaleId } from "./devices.ts";
 import { askSettings, type GatewayMode, type Settings } from "./settings.ts";
+import { createCoffees, type Coffees } from "./coffees.ts";
 import { createConnectedGrinder, createGrinderRecords, type Grinder } from "./grinder.ts";
 import { ASK_AGAIN_MS } from "./keep-asking.ts";
 import { createMachine, type Machine } from "./machine.ts";
@@ -64,6 +65,8 @@ export interface Station {
   readonly guard: Guard;
   /** Everything that an espresso can be brewed with. */
   readonly profiles: Profiles;
+  /** The coffees that somebody has, and their bags. */
+  readonly coffees: Coffees;
   /** What Ritual itself remembers. */
   readonly store: Store;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
@@ -116,9 +119,9 @@ export function createStation(transport: Transport): Station {
         shots.onReadings(readings, at);
         runs.onReadings(readings, at);
       },
-      onFollowing(state) {
+      onFollowing(state, shotId) {
         guard.onFollowing(state);
-        shots.onFollowing(state);
+        shots.onFollowing(state, shotId);
       },
       onGone() {
         guard.onGone();
@@ -158,6 +161,7 @@ export function createStation(transport: Transport): Station {
     async (profile, targetYield) =>
       machine.current?.useProfile(profile, targetYield) ?? { type: "refused", reason: "There's no machine." },
   );
+  const coffees = createCoffees(transport);
   const store = createKeptStore(transport);
   const isReady = () => connection().type === "ready";
 
@@ -180,6 +184,7 @@ export function createStation(transport: Transport): Station {
       setConnection({ type: "ready" });
       void sensors.ask();
       void grinderRecords.ask();
+      void coffees.ask();
       void decaidQuestion.ask();
       store.ask();
     } else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
@@ -241,6 +246,7 @@ export function createStation(transport: Transport): Station {
     decaidQuestion.giveUp();
     profiles.forget();
     grinderRecords.forget();
+    coffees.forget();
     store.forget();
   }
 
@@ -308,6 +314,7 @@ export function createStation(transport: Transport): Station {
     guard,
     safety,
     profiles,
+    coffees,
     store,
     reconnect: reconnectTo,
     close() {

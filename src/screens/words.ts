@@ -24,13 +24,22 @@ const DAY_MS = 86_400_000;
 
 /** "today", "6 days ago", or "5 weeks ago". Days begin at midnight. */
 export function daysAgo(at: number, now: number): string {
+  const days = daysBetween(at, now);
+  if (days < 14) return exactDaysAgo(at, now);
+  return days < 70 ? `${Math.floor(days / 7)} weeks ago` : `${Math.floor(days / 30)} months ago`;
+}
+
+/** The same, but always in days, such as "20 days ago". A few of them matter to how a coffee brews. */
+export function exactDaysAgo(at: number, now: number): string {
+  const days = daysBetween(at, now);
+  if (days === 0) return "today";
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+function daysBetween(at: number, now: number): number {
   const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
   // A day with a clock change is an hour longer or shorter.
-  const days = Math.max(0, Math.round((midnight(now) - midnight(at)) / DAY_MS));
-  if (days === 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  return days < 70 ? `${Math.floor(days / 7)} weeks ago` : `${Math.floor(days / 30)} months ago`;
+  return Math.max(0, Math.round((midnight(now) - midnight(at)) / DAY_MS));
 }
 
 /** "about 32s", or "at most 7min" if nobody has seen how long it takes here. */

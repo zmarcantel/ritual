@@ -8,12 +8,15 @@ import { settledNumber } from "../components/quantity.ts";
 import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
+import { useShelf } from "../drink/shelf.ts";
 import { DOSES, GRINDS } from "../drink/recipe.ts";
 import { chocolateFor, CHOCOLATE_AMOUNTS, DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
+import { CoffeeButton } from "./CoffeeSheet.tsx";
+import { NewBag } from "./CoffeeForms.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
@@ -34,9 +37,23 @@ function CoffeeSetup() {
   const cleaning = useCleaning();
   const drink = useDrink();
   const { recipe } = drink;
+  const shelf = useShelf();
   const [isChoosing, setIsChoosing] = createSignal(false);
-  const first = () =>
-    drink.hasOldPuck ? "Knock out the old puck." : drink.spareShot ? "You just pulled an Espresso." : undefined;
+  const [hasNewBag, setHasNewBag] = createSignal(false);
+  /** One thing at a time, and what matters most comes first. */
+  const first = () => {
+    if (drink.hasOldPuck) return "Knock out the old puck.";
+    if (drink.spareShot) return "You just pulled an Espresso.";
+    if (isLow()) return `Only ${settledNumber(shelf.tooLittle ?? 0)}g left in this bag.`;
+    return shelf.isBagFresh ? "New bag: the grind may need a change." : undefined;
+  };
+  const isLow = () => !drink.hasOldPuck && !drink.spareShot && shelf.tooLittle !== undefined;
+  /** Another open bag with a dose in it. */
+  const fuller = () => {
+    const { chosen } = shelf;
+    const bag = chosen && shelf.bagsOf(chosen).find(({ left }) => left !== undefined && left >= recipe.dose);
+    return bag && { coffee: chosen.id, bag: bag.id, left: Math.round(bag.left ?? 0) };
+  };
   return (
     <>
       <Frame
@@ -45,6 +62,18 @@ function CoffeeSetup() {
           <Changed
             fields={["dose", "grind"]}
             first={first()}
+            left={
+              <Show when={isLow()}>
+                <div class={styles.bags}>
+                  <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
+                  <Show when={fuller()}>
+                    {(now) => (
+                      <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>Use the {now().left}g bag</Pill>
+                    )}
+                  </Show>
+                </div>
+              </Show>
+            }
             right={
               <Show when={drink.spareShot}>
                 <Pill onPress={() => drink.useSpareShot()}>Use the last shot</Pill>
@@ -71,6 +100,7 @@ function CoffeeSetup() {
             />
           </div>
           <div class={styles.choices}>
+            <CoffeeButton />
             <ChoiceButton
               label="Profile"
               name={cleaning.coffeeProfile ?? "Unavailable"}
@@ -91,6 +121,9 @@ function CoffeeSetup() {
       </Frame>
       <Show when={isChoosing()}>
         <ProfileSheet onClose={() => setIsChoosing(false)} />
+      </Show>
+      <Show when={hasNewBag() && shelf.chosen}>
+        {(coffee) => <NewBag coffee={coffee()} onClose={() => setHasNewBag(false)} />}
       </Show>
     </>
   );
@@ -149,6 +182,7 @@ export function SetupLookBack() {
           <Figure number={settledNumber(used()?.dose ?? drink.recipe.dose)} unit="g" size={44} />
         </div>
         <div class={styles.choices}>
+          <CoffeeButton isLocked />
           <ChoiceButton
             label="Profile"
             name={cleaning.coffeeProfile ?? "Unavailable"}

@@ -365,6 +365,14 @@ export const workflowHasMore = reshaped({
 // Grinders: lib/src/models/data/grinder.dart
 
 const localTime = { type: "string", pattern: "T[\\d:.]+$" };
+const listWithLocalTimes = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: { createdAt: localTime, updatedAt: localTime },
+    required: ["createdAt", "updatedAt"],
+  },
+};
 export const grinderRecordTimesAreLocal = reshaped({
   recheck: simulated,
   report: unreported("When a grinder was created and updated is in local time, without a time zone"),
@@ -385,6 +393,39 @@ export const grinderRecordTimesAreLocal = reshaped({
             required: ["createdAt", "updatedAt"],
           },
         },
+      },
+    },
+  },
+});
+
+// Coffees and bags: lib/src/models/data/bean.dart
+
+export const coffeeTimesAreLocal = reshaped({
+  recheck: simulated,
+  report: unreported("When a bean was created and updated is in local time, without a time zone"),
+  replies: {
+    "GET /api/v1/beans": {
+      200: {
+        change: (beans) =>
+          beans.map((bean) => ({ ...bean, createdAt: toLocal(bean.createdAt), updatedAt: toLocal(bean.updatedAt) })),
+        schema: listWithLocalTimes,
+      },
+    },
+  },
+});
+export const bagTimesAreLocal = reshaped({
+  recheck: simulated,
+  report: unreported("When a bean's batch was created and updated is in local time, without a time zone"),
+  replies: {
+    "GET /api/v1/bean-batches": {
+      200: {
+        change: (bags) =>
+          bags.map((bag) => ({
+            ...bag,
+            createdAt: toLocal(bag.createdAt),
+            updatedAt: toLocal(bag.updatedAt),
+          })),
+        schema: listWithLocalTimes,
       },
     },
   },
@@ -413,4 +454,6 @@ export const DEVIATIONS: readonly SpecDeviation[] = [
   unknownScalesChannel,
   workflowHasMore,
   grinderRecordTimesAreLocal,
+  coffeeTimesAreLocal,
+  bagTimesAreLocal,
 ];

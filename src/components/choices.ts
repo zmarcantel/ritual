@@ -16,6 +16,6 @@ export interface ChoicesProps<T extends string> {
   /** What's being chosen, such as "Drink". */
   readonly label: string;
   readonly choices: readonly Choice<T>[];
-  readonly chosen: T;
+  readonly chosen: T | undefined;
   readonly onChoose: (value: T) => void;
 }

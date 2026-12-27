@@ -2,8 +2,9 @@
 id: R00035
 title: Coffees and grinder records
 kind: task
-status: todo
+status: in-progress
 parent: R00005
+started: 2026-12-27
 ---
 
 # R00035: Coffees and grinder records
@@ -26,3 +27,8 @@ The screen for updating a grinder is also where these are settled:
   model, and the person fills in the brand and the rest.
 
 It never opens by itself while the machine is doing something: that has the screen (R0002D). It waits until the machine is done.
+
+**Coffees and bags are done**: the Coffee tab, choosing one on Setup, a recipe for each, and counting bags down. Still to do: grinder records and the
+screen for them, a grind for each grinder and coffee, and "Open in DYE2".
+
+Ritual's recipe for each coffee is in its own storage for now, not in DYE2 as the design says. That can be decided once it's clear what DYE2 keeps.

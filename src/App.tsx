@@ -1,7 +1,7 @@
 import { Errored, Match, Show, Switch } from "solid-js";
-import { ComingTab } from "./screens/ComingTab.tsx";
 import { BrewTab } from "./screens/BrewTab.tsx";
 import { CleanTab } from "./screens/CleanTab.tsx";
+import { CoffeeTab } from "./screens/CoffeeTab.tsx";
 import { Companion } from "./screens/Companion.tsx";
 import { DrinksTab } from "./screens/DrinksTab.tsx";
 import { HotWaterTab } from "./screens/HotWaterTab.tsx";
@@ -16,6 +16,7 @@ import { CleaningContext, createCleaning } from "./drink/cleaning.ts";
 import { createChime } from "./drink/chime.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
+import { createShelf, ShelfContext } from "./drink/shelf.ts";
 import { tellMachine } from "./drink/tell-machine.ts";
 import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
@@ -47,7 +48,9 @@ function Screen() {
   noticeBreaks(station, () => {
     kitchen.milks.change((now) => ({ ...now, chosen: now.usual }));
     drink.startNew();
+    shelf.backToUsual();
   });
+  const shelf = createShelf(station, kitchen, drink);
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   tellMachine(station, () => {
@@ -84,11 +87,13 @@ function Screen() {
         <DrinkContext value={drink}>
           <KitchenContext value={kitchen}>
             <TeaContext value={{ hotWater, steeping }}>
-              <CleaningContext value={cleaning}>
-                <CalibratingContext value={calibrating}>
-                  <Ready />
-                </CalibratingContext>
-              </CleaningContext>
+              <ShelfContext value={shelf}>
+                <CleaningContext value={cleaning}>
+                  <CalibratingContext value={calibrating}>
+                    <Ready />
+                  </CalibratingContext>
+                </CleaningContext>
+              </ShelfContext>
             </TeaContext>
           </KitchenContext>
         </DrinkContext>
@@ -109,7 +114,7 @@ function Ready() {
       {(now) => (
         <Shell fit={now()}>
           {(tab) => (
-            <Switch fallback={<ComingTab tab={tab} />}>
+            <Switch>
               <Match when={tab.value === "drinks"}>
                 <DrinksTab />
               </Match>
@@ -124,6 +129,9 @@ function Ready() {
               </Match>
               <Match when={tab.value === "clean"}>
                 <CleanTab />
+              </Match>
+              <Match when={tab.value === "coffee"}>
+                <CoffeeTab />
               </Match>
             </Switch>
           )}

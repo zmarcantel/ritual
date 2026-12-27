@@ -157,7 +157,28 @@ export const SIGHTINGS: readonly Sighting[] = [
       }
     },
   },
+  {
+    name: "coffeeTimesAreLocal",
+    deviation: known.coffeeTimesAreLocal,
+    look: () => withCoffee(() => reply("GET /api/v1/beans", "/beans")),
+  },
+  {
+    name: "bagTimesAreLocal",
+    deviation: known.bagTimesAreLocal,
+    look: () => withCoffee(() => reply("GET /api/v1/bean-batches", "/bean-batches")),
+  },
 ];
+
+async function withCoffee(look: () => ReturnType<typeof reply>) {
+  const { id } = await ask<{ id: string }>("POST", "/beans", { roaster: "Ritual", name: "Ritual's test" });
+  try {
+    await ask("POST", `/beans/${id}/batches`, { weight: 250, roastDate: "2026-12-14T12:00:00.000Z" });
+    return await look();
+  } finally {
+    // Its bags go with it.
+    await ask("DELETE", `/beans/${id}`);
+  }
+}
 
 const spec = await Spec.load();
 const ajv = new Ajv2019({ strict: true, strictNumbers: true, allErrors: true, allowUnionTypes: true });
