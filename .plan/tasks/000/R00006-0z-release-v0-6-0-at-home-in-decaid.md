@@ -5,6 +5,7 @@ kind: milestone
 status: todo
 requires:
   - R00005
+  - R00069
 ---
 
 # R00006: Release: v0.6.0 (At home in Decaid)
@@ -20,4 +21,5 @@ Ritual installs from a release URL and survives a week of daily use.
 
 ## Links
 
-- Requires: [R00005: Release: v0.5.0 (Memory)](R00005-h6-release-v0-5-0-memory.md)
+- Requires: [R00005: Release: v0.5.0 (Memory)](R00005-h6-release-v0-5-0-memory.md),
+  [R00069: Report Decaid's note about leaving a skin, which never goes away](R00069-1c-report-decaid-s-note-about-leaving-a-skin-which.md)

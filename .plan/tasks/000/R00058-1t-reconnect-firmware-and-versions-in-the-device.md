@@ -46,6 +46,10 @@ Without a scale nobody can make an espresso, so Reconnect has to be there from t
 - On @zach's DE1 and Lunar, Reconnect works after the scale was turned off and on, and the firmware and serial number are the same as in Decaid.
 - The mock's routes for searching, connecting and machine info are hand-written, not stubs.
 
+## Notes
+
+On @zach's DE1, the firmware and serial number are the same as in Decaid (@zach, 2026-12-27). Reconnect with the Lunar is still to be checked.
+
 ## Links
 
 - guide/src/routes/design/shell.mdx, "Machine and devices" and "Reconnect"

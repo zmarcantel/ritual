@@ -18,6 +18,13 @@ Only the obvious work is listed here; it is refined as earlier releases land.
 
 You can repeat yesterday's drink in two taps, and rate today's.
 
+## Notes
+
+**Before this is released, remind @zach to check on the real tablet:**
+
+- Lunar: turn it off and on, then tap Reconnect. Does its battery level change while it stays connected?
+- Does the full list of profiles scroll smoothly?
+
 ## Links
 
 - Requires: [R00004: Release: v0.4.0 (Milk and water)](R00004-t9-release-v0-4-0-milk-and-water.md)

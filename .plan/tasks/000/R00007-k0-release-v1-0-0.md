@@ -5,6 +5,8 @@ kind: milestone
 status: todo
 requires:
   - R00006
+  - R00045
+  - R0004C
 ---
 
 # R00007: Release: v1.0.0
@@ -19,4 +21,6 @@ To be defined once v0.6.0 is in daily use.
 
 ## Links
 
-- Requires: [R00006: Release: v0.6.0 (At home in Decaid)](R00006-0z-release-v0-6-0-at-home-in-decaid.md)
+- Requires: [R00006: Release: v0.6.0 (At home in Decaid)](R00006-0z-release-v0-6-0-at-home-in-decaid.md),
+  [R00045: Report the spec deviations to Decaid](R00045-2d-report-the-spec-deviations-to-decaid.md),
+  [R0004C: Report that Decaid misses a shot started right after another](R0004C-16-report-that-decaid-misses-a-shot-started-right.md)
