@@ -23,6 +23,16 @@ What someone sees the first time that they open Ritual. If it turns out not to b
 
 A new user ends up with tracking mode and the switch on, having seen what both do, and never sees this again.
 
+## Design
+
+Agreed with @zach, 2026-12-27: one page, "Welcome to Ritual", with a row for each of the three things. What's right already says so.
+
+- **A scale:** which one is connected.
+- **Tracking mode:** a button, "Turn on". The button at the bottom can't be used until it's on.
+- **Stop a shot that nothing is weighing:** a switch, on to begin with.
+
+Below them: "The last two are settings of Decaid, so they count for every skin."
+
 ## Links
 
 - Requires: [R0004B: Never let a shot run that nothing will stop](R0004B-9e-don-t-start-a-shot-that-decaid-won-t-follow.md)

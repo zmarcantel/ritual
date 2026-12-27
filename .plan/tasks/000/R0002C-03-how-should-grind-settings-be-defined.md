@@ -2,9 +2,10 @@
 id: R0002C
 title: How should grind settings be defined?
 kind: decision
-status: todo
+status: done
 parent: R00003
 labels: [station]
+finished: 2026-12-27
 ---
 
 # R0002C: How should grind settings be defined?
@@ -50,3 +51,13 @@ How it's stored, agreed with @zach:
 None yet.
 
 ## Outcome
+
+Decided by @zach, 2026-12-27:
+
+- **The name is optional.** Without one, the brand and model are shown. It's mainly for popups, cafes and the like, which can have
+  several grinders at one station: one for light and one for dark roasts, or with different burrs.
+- **Several burr sets belong to one grinder.** It has a list of them and says which one is in, and each remembers its own grind for
+  each coffee.
+- **The catch cup is only a note.** It can matter a lot for preparing the puck, such as a blind shaker rather than a WDT tool, so it's
+  worth writing down.
+- How it's stored is as agreed under Options.
