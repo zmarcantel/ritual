@@ -153,13 +153,13 @@ descaling, fails the test. To see another state, set it: `machine.service.state.
 const { machine, scale } = play(mock, "scaleDropsOut"); // from test/mock/scenarios.ts
 ```
 
-| Scenario             | What happens                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `normalShot`         | Nothing goes wrong                                                                        |
-| `channeling`         | Halfway, the water finds a way through the coffee, and it flows much faster               |
-| `scaleDropsOut`      | Halfway, the scale is gone, so nothing stops the shot at its weight. It's back afterwards |
-| `tankRunsEmpty`      | There's water for one shot. Then the machine asks for more, and gets it 15 seconds later  |
-| `machineDisconnects` | Halfway, Decaid loses the machine, which carries on. It's back 5 seconds after the shot   |
+| Scenario             | What happens                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `normalShot`         | Nothing goes wrong                                                                       |
+| `channeling`         | Halfway, the water finds a way through the coffee, and it flows much faster              |
+| `scaleDropsOut`      | Halfway, the scale is gone, so nothing stops the shot at its weight. It's back afterward |
+| `tankRunsEmpty`      | There's water for one shot. Then the machine asks for more, and gets it 15 seconds later |
+| `machineDisconnects` | Halfway, Decaid loses the machine, which carries on. It's back 5 seconds after the shot  |
 
 To see how Ritual reacts, use one with the mock by itself: `npm run mock -- --scenario scaleDropsOut`. With a name that
 doesn't exist, it lists them all.
@@ -277,7 +277,7 @@ A route's handler is given its `params`, `query` and `body`, already checked. `q
 `?limit=5` arrives as the number 5.
 
 A wrong name or status doesn't compile. Nor does a wrong field, but only where TypeScript knows which fields to expect:
-that's what `satisfies MachineSnapshot` is for. Without it, a misspelt field compiles, and it's the check below that
+that's what `satisfies MachineSnapshot` is for. Without it, a misspelled field compiles, and it's the check below that
 finds it. Don't write it as `#snapshot(): MachineSnapshot`: Decaid's two API files each list machine states that the
 other lacks, so neither's `MachineSnapshot` fits both a route and a channel.
 

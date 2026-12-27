@@ -63,7 +63,7 @@ export interface Gap<E extends Endpoint, Known> {
   readonly schema: object;
   /** For a request. */
   readonly status?: number;
-  /** For a channel: whether Decaid closes it afterwards. */
+  /** For a channel: whether Decaid closes it afterward. */
   readonly thenClose?: boolean;
 }
 type Ending<E extends Endpoint> = [E] extends [Route]

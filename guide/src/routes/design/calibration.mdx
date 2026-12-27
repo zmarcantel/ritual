@@ -15,9 +15,9 @@ temperature. The times it starts with are estimates. Calibrating measures it: **
 
 Four steps in one sheet. One thing to do on each.
 
-<Screen name="calibrate-jug" alt="1 of 4: empty jug on the scale, 312g, Zero it" />
+<Screen name="calibrate-pitcher" alt="1 of 4: empty pitcher on the scale, 312g, Zero it" />
 
-A cold jug, because a warm one takes less heat, and the result would be wrong for the first drink of the day.
+A cold pitcher, because a warm one takes less heat, and the result would be wrong for the first drink of the day.
 
 <Screen name="calibrate-milk" alt="2 of 4: add about 120g of whole milk. 122g. Milk from the fridge is about 4°">
   <Mark at="starting temperature">
@@ -27,7 +27,7 @@ The milk's own temperature, 4° unless you know better. The amount doesn't have 
   </Mark>
 </Screen>
 
-<Screen name="calibrate-ready" alt="3 of 4: 122g, thermometer in the jug, tap steam on the group head" />
+<Screen name="calibrate-ready" alt="3 of 4: 122g, thermometer in the pitcher, tap steam on the group head" />
 
 <Screen name="calibrate-steaming" alt="15 seconds. Stop at about 60°. Watch your thermometer, not this clock">
   <Mark at="stop">
@@ -49,7 +49,8 @@ stopped.
   </Mark>
   <Mark at="before and after">
 
-What it means for a drink you know, and what it was. Then decide.
+What it means for a drink you know, and what it was. Then decide. If a drink has a steam time of its own, **saving replaces it**, and this says so:
+"Your Cappuccino's own time, 22s, becomes 20s."
 
   </Mark>
   <Mark at="other milks">
@@ -71,17 +72,19 @@ time for a drink                  =  that × grams of milk × (target − start)
 It's a straight line. Milk really heats a little more slowly as it gets hotter, but at these temperatures the difference is small.
 
 **Two things are left out on purpose**, until they've been measured on a real machine: another flow or steam temperature, which it only warns about, and
-the heat that the jug takes.
+the heat that the pitcher takes.
 
 :::warning[Build it differently]
 
-- **Calibrating in the middle of a drink must leave the drink alone.** In the prototype the big timer stays afterwards. The scale was zeroed for another
-  jug, so go back to "Empty jug on the scale".
+- **Name every drink whose own time is replaced**, before saving. The prototype leaves those times as they were, and doesn't say so.
+
+- **Calibrating in the middle of a drink must leave the drink alone.** In the prototype the big timer stays afterward. The scale was zeroed for another
+  pitcher, so go back to "Empty pitcher on the scale".
 - **Milk that was just calibrated is hot.** Never ask to steam it again.
 - **Say what's wrong inside the sheet.** Without a scale, it needs Reconnect. While heating, it says "Heating, 86 of 93°" instead of "Tap steam". The
   prototype hides both behind the sheet.
 - **The sheet has one size**, with its title, ring and buttons in one place. In the prototype it's between 427 and 599 tall, and jumps at every step.
-- The first step says what you need: a thermometer, a cold jug and cold milk.
+- The first step says what you need: a thermometer, a cold pitcher and cold milk.
   :::
 
-What to do with a result that can't be right, and with a drink that has its own time, are [open questions](/design/open#calibration).
+What to do with a result that can't be right is an [open question](/design/open#calibration).

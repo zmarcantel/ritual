@@ -24,7 +24,7 @@ export function markNumber(name: ScreenName, mark: string): number {
   return found + 1;
 }
 
-export const colours: Readonly<Record<Theme, Readonly<Record<string, string | undefined>>>> = measured.colours;
+export const colors: Readonly<Record<Theme, Readonly<Record<string, string | undefined>>>> = measured.colors;
 
 // Shared by every picture, so that choosing once is enough.
 export const [theme, setTheme] = createSignal<Theme>("dark");

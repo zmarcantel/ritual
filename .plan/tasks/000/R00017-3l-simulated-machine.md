@@ -13,7 +13,7 @@ finished: 2026-12-24
 
 # R00017: Simulated machine
 
-Hand-written machine behaviour: state changes, heating, and a shot that follows the profile and stops at
+Hand-written machine behavior: state changes, heating, and a shot that follows the profile and stops at
 the target weight. It can act as a plain DE1 or a Bengle, which report different capabilities.
 
 ## Done when

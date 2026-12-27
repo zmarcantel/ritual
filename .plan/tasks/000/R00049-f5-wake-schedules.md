@@ -13,7 +13,7 @@ See, add, change and remove the schedules that wake the machine, so that it's wa
 ## Scope
 
 - **Wake schedules**, through `/api/v1/presence/schedules`: a time, the days, whether it's on, and how long to keep the
-  machine awake afterwards (`keepAwakeFor`).
+  machine awake afterward (`keepAwakeFor`).
 - **When it goes to sleep**, through `/api/v1/presence/settings`.
 - The mock simulates both, and wakes the machine at the scheduled time on its virtual clock.
 

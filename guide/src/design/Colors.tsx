@@ -1,19 +1,19 @@
 import { For } from "solid-js";
-import { colours, type Theme } from "./pictures";
+import { colors, type Theme } from "./pictures";
 import styles from "./design.module.css";
 
 const THEMES: readonly Theme[] = ["dark", "light"];
 
-function colourOf(theme: Theme, name: string): string {
-  const colour = colours[theme][name];
-  if (colour === undefined) throw new Error(`The prototype has no colour called "${name}".`);
-  return colour;
+function colorOf(theme: Theme, name: string): string {
+  const color = colors[theme][name];
+  if (color === undefined) throw new Error(`The prototype has no color called "${name}".`);
+  return color;
 }
 
-/** How bright a colour is, from 0 to 1, as WCAG counts it. */
-function luminance(colour: string): number {
-  const short = /^#(.)(.)(.)$/.exec(colour);
-  const hex = short ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}` : colour;
+/** How bright a color is, from 0 to 1, as WCAG counts it. */
+function luminance(color: string): number {
+  const short = /^#(.)(.)(.)$/.exec(color);
+  const hex = short ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}` : color;
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) => {
     const part = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
     return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
@@ -26,10 +26,10 @@ function contrast(one: string, other: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Colours of the prototype by name, in both themes, with their contrast against the page. */
-export function Colours(props: { uses: Readonly<Record<string, string>> }) {
+/** Colors of the prototype by name, in both themes, with their contrast against the page. */
+export function Colors(props: { uses: Readonly<Record<string, string>> }) {
   return (
-    <div class={styles.colours}>
+    <div class={styles.colors}>
       <table>
         <thead>
           <tr>
@@ -49,9 +49,9 @@ export function Colours(props: { uses: Readonly<Record<string, string>> }) {
                 <For each={THEMES}>
                   {(theme) => (
                     <td>
-                      <span class={styles.swatch} style={{ background: colourOf(theme, name) }} />
-                      <code>{colourOf(theme, name)}</code>
-                      <small>{contrast(colourOf(theme, name), colourOf(theme, "page")).toFixed(1)}</small>
+                      <span class={styles.swatch} style={{ background: colorOf(theme, name) }} />
+                      <code>{colorOf(theme, name)}</code>
+                      <small>{contrast(colorOf(theme, name), colorOf(theme, "page")).toFixed(1)}</small>
                     </td>
                   )}
                 </For>

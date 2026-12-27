@@ -61,7 +61,7 @@ const calibrating = async (d: Drive) => {
 
 const calibratedTo = async (d: Drive, step: "milk" | "steam" | "going" | "temperature") => {
   await calibrating(d);
-  await d.tap("milk:jug", "calnext", "milk:1.02");
+  await d.tap("milk:pitcher", "calnext", "milk:1.02");
   await d.run(2500);
   if (step === "milk") return;
   await d.tap("calnext");
@@ -96,7 +96,7 @@ export const screens = {
     go: async (d) => {
       await toMilk(d);
       await weighMilk(d);
-      await d.tap("jug:lift");
+      await d.tap("pitcher:lift");
       await d.run(1500);
     },
     crop: "header",
@@ -367,10 +367,10 @@ export const screens = {
       skip: '[data-a="skip"]',
     },
   },
-  "milk-jug": {
+  "milk-pitcher": {
     go: async (d) => {
       await toMilk(d);
-      await d.tap("milk:jug");
+      await d.tap("milk:pitcher");
     },
     marks: { question: `${ROW(1)} .head`, zero: '[data-a="tare"]' },
   },
@@ -414,13 +414,13 @@ export const screens = {
     go: async (d) => {
       await toMilk(d);
       await weighMilk(d);
-      await d.tap("jug:lift");
+      await d.tap("pitcher:lift");
       await d.run(1500);
     },
     marks: {
       timer: ".waiting > div",
       "less and more": '[data-a="more:steamT"]',
-      "what's in the jug": ".milkfor",
+      "what's in the pitcher": ".milkfor",
     },
   },
   "milk-settings": {
@@ -541,10 +541,10 @@ export const screens = {
 
   // --- Calibrating a milk
 
-  "calibrate-jug": {
+  "calibrate-pitcher": {
     go: async (d) => {
       await calibrating(d);
-      await d.tap("milk:jug");
+      await d.tap("milk:pitcher");
     },
   },
   "calibrate-milk": { go: (d) => calibratedTo(d, "milk"), marks: { "starting temperature": ".sheet .pm" } },

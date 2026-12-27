@@ -42,7 +42,7 @@ const sensorReadingIsBare = reshaped({
 ```
 
 - **Each one has a `report`**, or it doesn't compile. We report every deviation to Decaid, which then fixes either the
-  spec or its behaviour. Nothing is posted without @zach's approval of the text.
+  spec or its behavior. Nothing is posted without @zach's approval of the text.
 - **A service says when the spec has nothing for it to send**, by returning `unspecified(theGap, data)`, much like an
   `Err` with a value. The compiler checks that the gap covers that endpoint, and that the data fits. With the gap
   turned off, the test fails, because the spec doesn't cover what happened.
@@ -57,7 +57,7 @@ const sensorReadingIsBare = reshaped({
   as it is and as specified, and is ready for either fix.
 - **A test for each one shows that it still differs from the spec.** When Decaid fixes the spec, that test fails, and
   says to delete it. The tests against real Decaid ([R00025](R00025-s5-smoke-tests-against-real-decaid.md)) do the same
-  for its behaviour, where its simulated devices behave like real ones. The simulated basket sends an empty time.
+  for its behavior, where its simulated devices behave like real ones. The simulated basket sends an empty time.
 - The tests run in a time zone that isn't UTC, or a mistake with local times wouldn't show.
 - Something that Decaid only does sometimes, such as dropping a connection, is an ordinary fault.
 

@@ -28,7 +28,7 @@ Turning on the simulated devices isn't enough. According to Decaid's source, the
 
 - start Decaid with `--bypass-onboarding` and `--skin-path=<dist>`
 - set `gatewayMode` to `tracking`, and a target yield in the workflow
-- call `POST /api/v1/devices/scan` afterwards
+- call `POST /api/v1/devices/scan` afterward
 - turn on the simulated `machine` or `bengle`, not both
 
 It should also check each spec deviation ([R00044](R00044-1t-spec-deviations-in-the-mock.md)) whose `recheck` is

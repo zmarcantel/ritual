@@ -14,7 +14,7 @@ import {
   celsius,
   grams,
   gramsPerSecond,
-  millimetres,
+  millimeters,
   millis,
   mlPerSecond,
   seconds,
@@ -90,9 +90,9 @@ export class MockMachine implements Service<R, C> {
     activity: { type: "idle" } as Activity,
     groupTemperature: celsius(90),
     steamTemperature: celsius(150),
-    waterLevel: millimetres(50),
+    waterLevel: millimeters(50),
     /** Below this, it asks for water. */
-    refillLevel: millimetres(5),
+    refillLevel: millimeters(5),
     /** How hard it is to get water through the coffee. 1 is normal, more is a finer grind, and less is a coarser one. */
     puckResistance: 1,
     /** What's falling into the cup. */
@@ -227,7 +227,7 @@ export class MockMachine implements Service<R, C> {
   tick(): void {
     this.#work();
     this.#heat();
-    this.state.waterLevel = millimetres(Math.max(0, this.state.waterLevel - this.flow * TICK_SECONDS * MM_PER_ML));
+    this.state.waterLevel = millimeters(Math.max(0, this.state.waterLevel - this.flow * TICK_SECONDS * MM_PER_ML));
 
     const { activity, waterLevel, refillLevel } = this.state;
     if (activity.type === "idle" && waterLevel < refillLevel) this.state.activity = { type: "needsWater" };

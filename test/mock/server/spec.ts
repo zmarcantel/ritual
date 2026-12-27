@@ -384,7 +384,7 @@ function toJsonSchema(node: unknown): unknown {
 type Node = Record<string, unknown>;
 
 /**
- * Makes every object that lists its fields refuse any others, so that a misspelt field is noticed. The specs hardly ever
+ * Makes every object that lists its fields refuse any others, so that a misspelled field is noticed. The specs hardly ever
  * say this themselves. An object that lists none, such as a plugin's own settings, can still hold anything.
  *
  * It changes the document it's given. Where a schema is made of several others, only the whole refuses fields: each part

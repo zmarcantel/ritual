@@ -11,7 +11,7 @@ test("it starts with a machine that's ready, and a scale", () => {
   expect(station.scale?.readings?.weight).toBe(0);
 });
 
-test("without a connection there's nothing, and afterwards it's all back", () => {
+test("without a connection there's nothing, and afterward it's all back", () => {
   const station = createFakeStation({
     grinder: { records: [{ id: "one" as never, brand: undefined, model: "Zero", changedElsewhere: undefined }] },
   });

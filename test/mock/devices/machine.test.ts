@@ -7,7 +7,7 @@ import { DEFAULT_PROFILE, type MachineOptions } from "./machine.ts";
 import { MockDecaid } from "../server/server.ts";
 import type { GatewayMode } from "./shots.ts";
 import { simulate } from "../simulate.ts";
-import { celsius, grams, millimetres, millis, seconds } from "../server/units.ts";
+import { celsius, grams, millimeters, millis, seconds } from "../server/units.ts";
 
 const SNAPSHOT = "ws/v1/machine/snapshot";
 const SHOT_STATE = "ws/v1/machine/shotState";
@@ -337,14 +337,14 @@ test.each(["DE1", "Bengle"] as const)("a %s has a group head controller unless i
 });
 
 test("an empty tank has to be filled first", async () => {
-  machine().state.waterLevel = millimetres(5.5);
+  machine().state.waterLevel = millimeters(5.5);
   machine().tapGroupHead("flush");
   mock.advance(seconds(11));
   expect(machine().status.state).toBe("needsWater");
   machine().tapGroupHead("espresso");
   await ask("idle");
   expect(machine().status.state).toBe("needsWater");
-  machine().state.waterLevel = millimetres(40);
+  machine().state.waterLevel = millimeters(40);
   mock.advance(millis(100));
   expect(machine().status.state).toBe("idle");
 });

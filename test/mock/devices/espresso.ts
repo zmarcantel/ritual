@@ -93,7 +93,7 @@ export class Espresso {
         }
         return true;
       case "ending":
-        this.#moveTowards(0, 0);
+        this.#moveToward(0, 0);
         return this.#elapsed < ENDING;
       case "running":
         this.#brew(resistance);
@@ -123,11 +123,11 @@ export class Espresso {
       flow = Math.min(flow, limit / barPerFlow);
     }
     flow = Math.min(flow, MOST_FLOW, MOST_PRESSURE / barPerFlow);
-    this.#moveTowards(flow, flow * barPerFlow);
+    this.#moveToward(flow, flow * barPerFlow);
     this.#inPuck += this.flow * TICK_SECONDS;
   }
 
-  #moveTowards(flow: number, pressure: number): void {
+  #moveToward(flow: number, pressure: number): void {
     this.flow = mlPerSecond(this.flow + (flow - this.flow) * RESPONSE);
     this.pressure = bar(this.pressure + (pressure - this.pressure) * RESPONSE);
   }

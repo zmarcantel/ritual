@@ -1,6 +1,6 @@
 import type { MockDecaid } from "./server/server.ts";
 import type { Service } from "./server/service.ts";
-import { millimetres, millis, seconds, type Millis } from "./server/units.ts";
+import { millimeters, millis, seconds, type Millis } from "./server/units.ts";
 import { simulate } from "./simulate.ts";
 import type { MachineOptions } from "./devices/machine.ts";
 
@@ -33,7 +33,7 @@ const isHalfway = (decaid: Simulation) => isBrewing(decaid) && decaid.scale.serv
 const isOver = (decaid: Simulation) => !isBrewing(decaid);
 
 const nearlyEmpty = ({ machine: { service } }: Simulation) => {
-  service.state.waterLevel = millimetres(service.state.refillLevel + 0.5);
+  service.state.waterLevel = millimeters(service.state.refillLevel + 0.5);
 };
 
 export const SCENARIOS = {

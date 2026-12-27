@@ -17,7 +17,7 @@ Clean the machine with a cleaning profile, step by step, and choose between seve
   `beverage_type` is `cleaning`: `cleaning_forward_flush.json`, `Cleaning__Forward_Flush_x5_2.json` and
   `weber_spring_clean.json`, in `assets/defaultProfiles/`.
 - **Steps**, such as putting in the blind basket and the detergent, and then the same again with only water.
-- **The recipe from before is back afterwards.** A cleaning profile is loaded like any other, so otherwise the next coffee would
+- **The recipe from before is back afterward.** A cleaning profile is loaded like any other, so otherwise the next coffee would
   be made with it.
 
 A quick flush is in R00030.
@@ -30,4 +30,4 @@ A quick flush is in R00030.
 ## Done when
 
 - Against the mock, each of the profiles can be chosen and runs to its end, without a scale.
-- The recipe from before is loaded again afterwards, also when the cleaning was stopped halfway.
+- The recipe from before is loaded again afterward, also when the cleaning was stopped halfway.

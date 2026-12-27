@@ -54,7 +54,7 @@ export default defineConfig({
                 { title: "Clean", link: "/design/clean" },
                 { title: "Coffee", link: "/design/coffee" },
                 { title: "The guide for guests", link: "/design/guided" },
-                { title: "How it behaves", link: "/design/behaviour" },
+                { title: "How it behaves", link: "/design/behavior" },
                 { title: "Decisions", link: "/design/decisions" },
                 { title: "Open questions", link: "/design/open" },
               ],

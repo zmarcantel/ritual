@@ -112,7 +112,7 @@ Ritual has limits of its own, such as 3 seconds until a machine counts as gone, 
 slow computer a test could run into one. `test/simulation.ts` has what's needed against that:
 
 ```ts
-beforeEach(() => stopRitualsClock()); // and vi.useRealTimers() afterwards
+beforeEach(() => stopRitualsClock()); // and vi.useRealTimers() afterward
 await reach(mock, () => station.machine?.readings?.state.type === "ready"); // moves the mock on until it's true
 await reachOnPage(mock, () => screen.queryByText("Ready") !== null); // the same, for what the page shows
 const result = await whileMoving(mock, machine.stop()); // the same, until a promise is settled

@@ -13,7 +13,7 @@ A check that fails when a style uses something that Chrome 91 doesn't have. The 
 nothing does it for CSS, and an old WebView skips what it doesn't know without a word.
 
 Known to be too new: `color-mix()`, `:has()`, container queries and nesting. The prototypes of the look use `color-mix()`, so that
-has to become plain colours (R00027).
+has to become plain colors (R00027).
 
 ## Done when
 

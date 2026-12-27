@@ -2,12 +2,12 @@
  * Photographs every screen of the prototype for the design guide, in dark and in light: `npm run design:pictures`.
  * Give it names to take only those: `npm run design:pictures -- setup milk`.
  *
- * It also writes down where the marked parts are, and the prototype's colours, so that the guide can't get them wrong.
+ * It also writes down where the marked parts are, and the prototype's colors, so that the guide can't get them wrong.
  */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium, type Browser, type Page } from "@playwright/test";
+import { chromium, type Browser, type Locator, type Page } from "@playwright/test";
 import { Drive } from "./drive.ts";
 import { screens, type Screen } from "./screens.ts";
 
@@ -28,7 +28,7 @@ type Theme = (typeof THEMES)[number];
 type Box = [number, number, number, number];
 
 interface Measured {
-  colours: Record<Theme, Record<string, string>>;
+  colors: Record<Theme, Record<string, string>>;
   pictures: Record<string, { width: number; height: number; marks: Record<string, Box> }>;
 }
 
@@ -65,7 +65,7 @@ async function photograph(
   const whole = { x: 0, y: 0, ...SIZE };
   let clip = whole;
   if (screen.crop) {
-    const box = await page.locator(screen.crop).first().boundingBox();
+    const box = await boxOf(page.locator(screen.crop));
     if (!box) throw new Error(`${name}: nothing to crop to.`);
     clip = {
       x: box.x - CROP_MARGIN,
@@ -77,11 +77,7 @@ async function photograph(
 
   const marks: Record<string, Box> = {};
   for (const [mark, selector] of Object.entries(screen.marks ?? {})) {
-    const box = await page
-      .locator(selector)
-      .first()
-      .boundingBox({ timeout: 2000 })
-      .catch(() => null);
+    const box = await boxOf(page.locator(selector));
     if (!box) throw new Error(`${name}: nothing on the screen for the mark "${mark}".`);
     marks[mark] = [
       round((box.x - clip.x) / clip.width),
@@ -101,10 +97,22 @@ async function photograph(
   return { width: Math.round(clip.width), height: Math.round(clip.height), marks };
 }
 
+/** Where something is. The prototype may redraw it between finding and measuring it, and then it has to be found again. */
+async function boxOf(locator: Locator) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const box = await locator
+      .first()
+      .boundingBox({ timeout: 2000 })
+      .catch(() => null);
+    if (box) return box;
+  }
+  return null;
+}
+
 const round = (part: number) => Math.round(part * 10_000) / 10_000;
 
-/** The colours by name, as the prototype's page has them. */
-async function coloursOf(page: Page): Promise<Record<string, string>> {
+/** The colors by name, as the prototype's page has them. */
+async function colorsOf(page: Page): Promise<Record<string, string>> {
   const found: unknown = await page.evaluate(`(() => {
     const names = new Set();
     for (const sheet of document.styleSheets) {
@@ -128,7 +136,7 @@ await mkdir(PICTURES, { recursive: true });
 const measured: Measured =
   wanted.length > 0
     ? (JSON.parse(await readFile(MEASURED, "utf8")) as Measured)
-    : { colours: { dark: {}, light: {} }, pictures: {} };
+    : { colors: { dark: {}, light: {} }, pictures: {} };
 
 const browser = await chromium.launch();
 const failed: string[] = [];
@@ -138,7 +146,7 @@ for (const theme of THEMES) {
     if (!screen) continue;
     const page = await open(browser, theme);
     try {
-      if (name === names[0]) measured.colours[theme] = await coloursOf(page);
+      if (name === names[0]) measured.colors[theme] = await colorsOf(page);
       measured.pictures[name] = await photograph(page, name, theme, screen);
     } catch (error) {
       failed.push(`${name}, ${theme}: ${error instanceof Error ? error.message : String(error)}`);

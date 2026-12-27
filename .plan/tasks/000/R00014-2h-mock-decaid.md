@@ -11,7 +11,7 @@ finished: 2026-12-25
 # R00014: Mock Decaid
 
 Ritual's own mock Decaid, in TypeScript, in two tiers: generated stubs for every route and channel, and
-hand-written behaviour for the routes Ritual uses. Every response and message is validated against the
+hand-written behavior for the routes Ritual uses. Every response and message is validated against the
 pinned specs.
 
 ## Done when

@@ -16,7 +16,7 @@ finished: 2026-12-25
 
 Basic shells for the grinder and for sensors, so the Station's shape is complete. The grinder covers both a
 connected smart grinder and the grinder records kept for manual grinders; sensors are generic, with a
-typed view for kinds such as a thermometer. Proper behaviour comes in later releases.
+typed view for kinds such as a thermometer. Proper behavior comes in later releases.
 
 ## Out of scope
 

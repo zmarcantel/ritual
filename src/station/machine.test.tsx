@@ -8,7 +8,7 @@ import { Espresso } from "../../test/mock/devices/espresso.ts";
 import type { MachineOptions } from "../../test/mock/devices/machine.ts";
 import { request } from "../../test/mock/server/client.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
-import { celsius, millimetres } from "../../test/mock/server/units.ts";
+import { celsius, millimeters } from "../../test/mock/server/units.ts";
 import { simulate } from "../../test/mock/simulate.ts";
 import type { CommandResult } from "./command.ts";
 import type { Machine, Starting } from "./machine.ts";
@@ -54,7 +54,7 @@ test("every reading follows the machine", async () => {
   expect(machine.profile).toEqual({ title: "Simple", steps: [{ name: "Preinfusion" }, { name: "Pour" }] });
 
   decaid.machine.service.state.groupTemperature = celsius(20);
-  decaid.machine.service.state.waterLevel = millimetres(30);
+  decaid.machine.service.state.waterLevel = millimeters(30);
   await reach(mock, () => machine.readings?.state.type === "heating" && machine.water?.level === 30);
   expect(machine.readings?.groupTemperature).toBeLessThan(30);
 

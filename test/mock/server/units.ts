@@ -22,6 +22,6 @@ export const bar = (value: number): Bar => value as Bar;
 /** Of water. */
 export type MlPerSecond = Quantity<"ml/s">;
 /** How high the water is in the tank. */
-export type Millimetres = Quantity<"mm">;
+export type Millimeters = Quantity<"mm">;
 export const mlPerSecond = (value: number): MlPerSecond => value as MlPerSecond;
-export const millimetres = (value: number): Millimetres => value as Millimetres;
+export const millimeters = (value: number): Millimeters => value as Millimeters;

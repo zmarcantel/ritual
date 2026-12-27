@@ -14,7 +14,7 @@ finished: 2026-12-25
 # R00016: Generated stubs for every route and channel
 
 The first tier: every REST route and WebSocket channel in the specs answers, from the spec's examples or
-from data generated from its schemas. Routes Ritual starts using move to hand-written behaviour.
+from data generated from its schemas. Routes Ritual starts using move to hand-written behavior.
 
 ## Done when
 

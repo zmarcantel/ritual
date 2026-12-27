@@ -15,7 +15,7 @@ started: 2026-12-25
 
 A scheduled GitHub Actions job checks for a newer Decaid release on the tracked channel. If there is one,
 it updates the lock file on a fixed branch (`chore/decaid-update`) and force-pushes it, so there is only
-ever one open pull request. The description summarises the API differences (routes and schemas added,
+ever one open pull request. The description summarizes the API differences (routes and schemas added,
 removed and changed). If upstream goes back to matching the pin, the job closes the pull request.
 
 The description also lists the deviations that have to be checked by hand for the new release, as

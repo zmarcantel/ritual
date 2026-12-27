@@ -31,7 +31,7 @@ type SensorKind =
 ```
 
 - **Plugins are checked first**, by their id, which starts with `plugin:`. A plugin can copy a built-in sensor's name
-  and vendor. The other kinds are recognised by name and vendor together. The simulated debug port reports a different
+  and vendor. The other kinds are recognized by name and vendor together. The simulated debug port reports a different
   name and vendor from the real one, and both are `debug-port`.
 - **A kind doesn't say what a sensor is for.** Several report a temperature, so code that wants the milk's temperature
   can't take the first one that does.
@@ -41,6 +41,6 @@ Decaid defines a sensor, we define it too, and there's always a fallback for tho
 
 ## Done when
 
-- Tests show each kind being recognised, a plugin that copies a built-in sensor, and an unknown sensor.
+- Tests show each kind being recognized, a plugin that copies a built-in sensor, and an unknown sensor.
 - A `switch` that misses a kind doesn't compile.
 - The guide's page is written.

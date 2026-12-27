@@ -16,7 +16,7 @@ a different one, change the component or ask, but don't make a second version.
 Shows a live number on its way to a target. Used for the dose, the cup, milk, timers and water.
 
 - An arc of 275°, open at the bottom, 8 thick with round ends, 10 from the edge. A raised disc fills the middle.
-- The unfilled part is `track`, and the filled part is the colour of the step.
+- The unfilled part is `track`, and the filled part is the color of the step.
 - The number is in the middle, with "of 18g" below it, smaller and quiet.
 - Sizes: 190 for the scale on Setup and Brew, 192 on Milk, 370 for the steam timer, 300 for other timers. With the guide on, they
   shrink to make room: 154 and 330.
@@ -27,7 +27,7 @@ Shows a live number on its way to a target. Used for the dose, the cup, milk, ti
 
 <Screen name="part-dial" alt="The yield dial at 36g, with a minus and a plus beside it" />
 
-A ring that can be set. It has a round handle in the colour of text, so white on dark, and − and + beside or under it.
+A ring that can be set. It has a round handle in the color of text, so white on dark, and − and + beside or under it.
 
 - Drag the handle, or tap − and +, or hold them. All three do the same.
 - The ring's own numbers never change size while it's dragged.
@@ -52,16 +52,19 @@ Two round buttons, 56 wide, with something between them:
 - **"was 2.4"**, when it was changed. Tap it to go back.
 - **nothing**, when a dial shows the number and nothing was changed. The space stays, so − and + never move.
 
-One tap is one step of that value. [How it behaves](/design/behaviour#ranges-and-steps) lists the steps.
+One tap is one step of that value. [How it behaves](/design/behavior#ranges-and-steps) lists the steps.
 
 ## Choice button
 
-<Screen name="part-choices" alt="Two buttons, Huila with a coffee bean and Whole with a jug, each with a small arrow" />
+<Screen
+  name="part-choices"
+  alt="Two buttons, Huila with a coffee bean and Whole with a pitcher, each with a small arrow"
+/>
 
-What's chosen, with an icon in its own colour and an arrow that says there's more. It opens a [sheet](#sheet). Used for the
+What's chosen, with an icon in its own color and an arrow that says there's more. It opens a [sheet](#sheet). Used for the
 person, coffee, milk and mug, always in that order.
 
-- 264 × 58, fully round, on the raised colour.
+- 264 × 58, fully round, on the raised color.
 - **Locked**, it loses its background and arrow, and stays readable. It looks like information, not like a broken button.
 
 <Screen name="part-grinder" alt="Niche Zero, 63mm conical, with a small arrow" />
@@ -85,13 +88,13 @@ One row for drinks, teas and cleaning. They're the same component, at different 
 
 Where you are in the drink. Each step has a circle, its name, and what it came to.
 
-| Circle                       | Means                                          |
-| ---------------------------- | ---------------------------------------------- |
-| A number, with a grey ring   | Still to come                                  |
-| A number, with a colour ring | Now                                            |
-| ✓, filled                    | Done                                           |
-| =                            | Passed without being touched, so it's as usual |
-| –                            | Skipped                                        |
+| Circle                      | Means                                          |
+| --------------------------- | ---------------------------------------------- |
+| A number, with a gray ring  | Still to come                                  |
+| A number, with a color ring | Now                                            |
+| ✓, filled                   | Done                                           |
+| =                           | Passed without being touched, so it's as usual |
+| –                           | Skipped                                        |
 
 - Beside each name is **what's planned, and then what happened**: "Brew 36g" becomes "Brew 36.3g in 28s".
 - Tap a step to look back at it, or ahead to Brew. Not while the machine runs.
@@ -109,8 +112,8 @@ At the bottom, in the middle, on every screen that makes something. It's always 
 
 <Screen name="part-next" alt="A tan button that says Next: brew" />
 
-**A button**, when the next thing happens on the tablet. It has the colour of the step it's on. A quiet version, on the raised
-colour, is for a second choice beside it, and for Done.
+**A button**, when the next thing happens on the tablet. It has the color of the step it's on. A quiet version, on the raised
+color, is for a second choice beside it, and for Done.
 
 <Screen name="part-tap" alt="A hand icon and the words Tap espresso on the group head" />
 
@@ -127,7 +130,7 @@ without a group head controller, a Start button takes its place.
 ## Pill
 
 A small round button for everything else: Zero, Reset, All settings, Edit. 44 tall, with an outline and no fill. The one that
-matters most in its group is filled with the step's colour, and there's at most one.
+matters most in its group is filled with the step's color, and there's at most one.
 
 **A pill never shrinks to fit.** Its text stays on one line, with 20 at each side.
 
@@ -175,12 +178,12 @@ For choosing from a list, and for small forms. It's 600 wide, in the middle, ove
 
 <Screen name="brew-look-back" alt="Pressure, flow and weight over 28 seconds" />
 
-Pressure, flow and weight over time, in their own colours, on one grid.
+Pressure, flow and weight over time, in their own colors, on one grid.
 
 - Each name stands **at the end of its line**, so there's no legend. Names stay 20 apart, so they never overlap.
 - While pouring, the last shot is **behind it, faint**, at 28%. The names move along with the new lines.
 - The time axis fits the longer of the two shots, and doesn't rescale while pouring.
-- Only the names carry the meaning besides colour, so they're never left out.
+- Only the names carry the meaning besides color, so they're never left out.
 
 ## Number with a label
 

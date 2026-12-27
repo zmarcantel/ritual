@@ -11,7 +11,7 @@ requires:
 
 # R00027: Theme and design tokens
 
-Colours, typography, spacing and motion as tokens that every component uses.
+Colors, typography, spacing and motion as tokens that every component uses.
 
 ## Links
 

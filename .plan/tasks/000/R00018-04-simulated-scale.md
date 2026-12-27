@@ -13,7 +13,7 @@ finished: 2026-12-24
 
 # R00018: Simulated scale
 
-Hand-written scale behaviour: weight that rises during a shot, flow, tare, and connection state.
+Hand-written scale behavior: weight that rises during a shot, flow, tare, and connection state.
 
 ## Done when
 

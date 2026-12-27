@@ -6,15 +6,15 @@ import type {
 
 // The states that Decaid really has. Its two specs each leave some out, and both misspell `cleaningGroup`.
 
-type Misspelt = "cleaingGroup";
+type Misspelled = "cleaingGroup";
 export type MachineState = RestState | "schedIdle";
-export type MachineSubstate = Exclude<RestSubstate, Misspelt> | "cleaningGroup";
+export type MachineSubstate = Exclude<RestSubstate, Misspelled> | "cleaningGroup";
 export interface MachineStatus {
   readonly state: MachineState;
   readonly substate: MachineSubstate;
 }
 
-type Listed<State, Substate> = { readonly state: State; readonly substate: Exclude<Substate, Misspelt> };
+type Listed<State, Substate> = { readonly state: State; readonly substate: Exclude<Substate, Misspelled> };
 type ListedInRest = Listed<RestState, RestSubstate>;
 type ListedForChannels = Listed<Exclude<ChannelState, "transportMode">, ChannelSubstate>;
 
@@ -28,7 +28,7 @@ const NOT_FOR_CHANNELS: Record<Exclude<MachineState, ChannelState>, true> = {
   selfTest: true,
   steamRinse: true,
 };
-const SUBSTATES_FOR_CHANNELS: Record<Exclude<ChannelSubstate, Misspelt>, true> = {
+const SUBSTATES_FOR_CHANNELS: Record<Exclude<ChannelSubstate, Misspelled>, true> = {
   cleanSoaking: true,
   cleaningStart: true,
   cleaningSteam: true,

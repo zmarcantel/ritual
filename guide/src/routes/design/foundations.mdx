@@ -2,12 +2,12 @@
 title: Foundations
 ---
 
-import { Colours } from "../../design/Colours";
+import { Colors } from "../../design/Colors";
 import { Screen, Mark } from "../../design/Screen";
 
 # Foundations
 
-Ritual is **modern, quiet and flat**: neutral graphite, thin rings, large numbers, and colour only where it says something.
+Ritual is **modern, quiet and flat**: neutral graphite, thin rings, large numbers, and color only where it says something.
 It isn't skeuomorphic. No metal, wood, gauges with needles, or shadows that pretend to be depth.
 
 ## The page
@@ -30,15 +30,15 @@ All sizes in this guide are in those pixels.
 
 **The stage is the only part that differs much between screens.** The rest stays where it is.
 
-## Colour
+## Color
 
-The page is neutral. **Colour is an accent**: a ring, an icon, the one main button. The whole screen is never tinted.
+The page is neutral. **Color is an accent**: a ring, an icon, the one main button. The whole screen is never tinted.
 
 ### Surfaces and text
 
-The small number beside a colour is its contrast against the page. Text needs 4.5, and a shape that has to be seen needs 3.
+The small number beside a color is its contrast against the page. Text needs 4.5, and a shape that has to be seen needs 3.
 
-<Colours
+<Colors
   uses={{
     bg: "Behind everything, and inside the top bar",
     page: "The page, the open tab, and sheets",
@@ -48,18 +48,18 @@ The small number beside a colour is its contrast against the page. Text needs 4.
     track: "The part of a ring that isn't filled, outlines of pills, dividers",
     ink: "Text and numbers, the weight on a chart, and what's chosen",
     dim: "Labels, units, and anything said quietly",
-    on: "Text on a coloured button",
+    on: "Text on a colored button",
   }}
 />
 
-### What each colour means
+### What each color means
 
-A colour belongs to one kind of work, everywhere: its tab icon, its rings and switches, its main button, and what to tap.
+A color belongs to one kind of work, everywhere: its tab icon, its rings and switches, its main button, and what to tap.
 
-<Colours
+<Colors
   uses={{
     home: "Making a drink, and the default for a main button",
-    brew: "Espresso. The same tan as Drinks: everything about coffee is one colour",
+    brew: "Espresso. The same tan as Drinks: everything about coffee is one color",
     steam: "Milk and steam",
     water: "Hot water and tea",
     clean: "Flushing and cleaning",
@@ -67,17 +67,17 @@ A colour belongs to one kind of work, everywhere: its tab icon, its rings and sw
   }}
 />
 
-Inside a drink, the colour follows the step: Setup and Brew are tan, Milk is teal, Water is blue.
+Inside a drink, the color follows the step: Setup and Brew are tan, Milk is teal, Water is blue.
 
 ### Measurements
 
-<Colours uses={{ p: "Pressure", f: "Flow", w: "Weight" }} />
+<Colors uses={{ p: "Pressure", f: "Flow", w: "Weight" }} />
 
 These three are only for what's measured, on the chart and in the numbers above it.
 
 ### How it's going
 
-<Colours
+<Colors
   uses={{
     good: "On target, on time, tea that's ready",
     near: "Over the target, and the extra time on a steam dial",
@@ -90,12 +90,12 @@ These three are only for what's measured, on the chart and in the numbers above 
 - **Red is only for Stop**, and for steaming well past its time. An ordinary value is never red or pink: next to a number, red
   says that something is wrong.
 - **Orange text means "I can't"**: no scale, still heating, a calibration that may be off.
-- **Colour is never the only sign.** "20g over" is yellow, and it also says so.
+- **Color is never the only sign.** "20g over" is yellow, and it also says so.
 
-A ring that fills towards a target goes **grey, then teal, then green on target, then yellow, then red**. Green comes at the
+A ring that fills toward a target goes **gray, then teal, then green on target, then yellow, then red**. Green comes at the
 target, so reaching it feels right. Yellow and red come only after it.
 
-:::note[Colours have to be plain values]
+:::note[Colors have to be plain values]
 Older tablets have a Chrome from 2021, which doesn't know `color-mix()`, `:has()`, nesting or container queries. The prototype uses
 some of those. Ritual can't.
 :::
@@ -103,7 +103,7 @@ some of those. Ritual can't.
 ### Light and dark
 
 Dark comes first: kitchens are dim early in the morning, and a bright tablet beside the machine is unpleasant. Light is for a
-sunny counter, and it's a full theme with its own colours, not the dark one inverted. The button at the top right switches
+sunny counter, and it's a full theme with its own colors, not the dark one inverted. The button at the top right switches
 between them. Check both, every time.
 
 ## Type
@@ -129,7 +129,7 @@ Ritual: a tablet can be offline. It's free to include, under the SIL Open Font L
 | Text, pills and switches                 | 17 to 18    | 400 to 500 |
 | Captions under something                 | 14 to 16    | 400        |
 
-- A unit is 0.36 of its number's size, but at least 18, in the quiet colour, and 1 pixel away.
+- A unit is 0.36 of its number's size, but at least 18, in the quiet color, and 1 pixel away.
 - Large numbers are set tight: −0.03em.
 - **Nothing is smaller than 14.** Older tablets have less sharp screens.
 - Weight and brightness make the order, before size does: **Huila** bold, with "Your usual" small and quiet beside it.
@@ -148,7 +148,7 @@ Round things are controls, and flat things are places.
 | Buttons, pills and switches | Fully round   |
 
 There are **no shadows**. Three surfaces make the depth: behind, page and raised. **What's chosen gets an outline** in the
-colour of text, 1.5 or 2 thick, not a fill.
+color of text, 1.5 or 2 thick, not a fill.
 
 ## Icons and drawings
 
