@@ -33,7 +33,7 @@ interface Props {
 /** Everything about the machine and what's connected, below the top bar. */
 export function DevicePanel(props: Props) {
   const station = useStation();
-  const { ref, ...overlay } = createOverlay(() => props.onClose());
+  const { ref, ...overlay } = createOverlay(() => props.onClose(), "above");
   let panel!: HTMLElement;
   const devices = () => ORDER.flatMap((type) => station.devices.filter((device) => device.type === type));
   return (

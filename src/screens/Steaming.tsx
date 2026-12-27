@@ -1,7 +1,10 @@
-import { Show, type ParentProps } from "solid-js";
+import { onSettled, Show, untrack, type ParentProps } from "solid-js";
+import { LABELS_WIDTH } from "../components/Pitcher.tsx";
 import { TimerRing, type Going } from "../components/TimerRing.tsx";
 import { timingOf, type Timing } from "../kitchen/steaming.ts";
+import { usePageWidth } from "../shell/page-width.ts";
 import type { Run } from "../station/runs.ts";
+import { moveFrom } from "../theme/motion.ts";
 import styles from "./Steaming.module.css";
 import { Frame } from "./Frame.tsx";
 
@@ -20,6 +23,9 @@ interface Props {
   /** What was steamed before this, when it goes on after a stop. */
   readonly before?: number;
 }
+
+/** How wide the pitcher is, here and on the Milk step. */
+export const PITCHER = 144;
 
 /** How large the timer is on a page with steps at the top. */
 export const TIMER = 316;
@@ -41,7 +47,7 @@ export function Steaming(props: Props) {
         </Show>
       }
     >
-      <BesideTimer beside={props.beside?.(isPurging())}>
+      <BesideTimer beside={props.beside?.(isPurging())} isAlone>
         <TimerRing
           size={props.top ? TIMER : 340}
           number={String(Math.floor(seconds()))}
@@ -64,12 +70,33 @@ export function Steaming(props: Props) {
   );
 }
 
+interface BesideProps extends ParentProps {
+  readonly beside?: ParentProps["children"];
+  /** Without minus and plus. What's beside the timer moves to the middle of the space that they leave. */
+  readonly isAlone?: boolean;
+}
+
 /** The timer in the middle of what's left, and something at its right. */
-export function BesideTimer(props: ParentProps<{ readonly beside?: ParentProps["children"] }>) {
+export function BesideTimer(props: BesideProps) {
+  const pageWidth = usePageWidth();
+  /** Half of the gap between the two, which is a quarter of what the timer leaves. */
+  const toMiddle = () => (props.isAlone ? (pageWidth() - PITCHER - LABELS_WIDTH - TIMER) / 4 : 0);
+  let beside: HTMLElement | undefined;
+  // The page before had it at the edge.
+  onSettled(() => {
+    const by = untrack(toMiddle);
+    if (beside && by > 0) moveFrom(beside, by);
+  });
   return (
     <div class={styles.both}>
       <div class={styles.steaming}>{props.children}</div>
-      <Show when={props.beside}>{(beside) => <div>{beside()}</div>}</Show>
+      <Show when={props.beside}>
+        {(content) => (
+          <div ref={(element) => (beside = element)} style={{ transform: `translateX(-${toMiddle()}px)` }}>
+            {content()}
+          </div>
+        )}
+      </Show>
     </div>
   );
 }

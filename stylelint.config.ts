@@ -40,6 +40,11 @@ export default {
       ["/\\[data-[^\\]]*=[\"']?(true|false)/"],
       { message: 'Solid never writes "true" or "false" here. Use `[data-name]`, or `:not([data-name])`.' },
     ],
+    // The guide's page on foundations says what may move, and for how long.
+    "declaration-property-value-allowed-list": [
+      { "/^(transition|animation)/": ["/^[a-z-]+ var\\(--(quick|slow)\\) var\\(--ease\\)$/"] },
+      { message: "Use `var(--quick)` or `var(--slow)`, and then `var(--ease)`." },
+    ],
     "plugin/use-baseline": [
       true,
       {

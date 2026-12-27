@@ -27,3 +27,9 @@ test.for([
   expect(design.length).toBeGreaterThan(15);
   expect(design.map(([name]) => [name, long(tokens.get(name!))])).toEqual(design);
 });
+
+test("nothing moves for longer than 0.3s, and nothing moves at all with reduced motion", () => {
+  expect([dark.get("quick"), dark.get("slow")]).toEqual(["0.2s", "0.3s"]);
+  const reduced = css.split("(prefers-reduced-motion: reduce)")[1];
+  expect(reduced).toMatch(/--quick: 0s;\s+--slow: 0s;/);
+});

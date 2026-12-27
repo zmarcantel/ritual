@@ -12,6 +12,8 @@ interface Props extends Portions {
 const WORDS: Readonly<Record<LayerName, string>> = { foam: "Foam", milk: "Milk", leftover: "Leftover" };
 const FILLS = { foam: styles.foam, milk: styles.milk, leftover: styles.leftover } as const;
 const LABEL_HEIGHT = 28;
+/** The words, and the gap between them and the pitcher. */
+export const LABELS_WIDTH = 72 + 16;
 
 /** What becomes of the milk, as parts. It isn't anybody's own pitcher, so it has no lines or numbers, and it never fills up. */
 export function Pitcher(props: Props) {

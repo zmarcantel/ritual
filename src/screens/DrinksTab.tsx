@@ -1,5 +1,7 @@
-import { Match, Show, Switch } from "solid-js";
-import { useDrink } from "../drink/drink.ts";
+import { createEffect, Match, Show, Switch } from "solid-js";
+import { useDrink, type Stage } from "../drink/drink.ts";
+import { comeIn } from "../theme/motion.ts";
+import { middleOfPage } from "./Frame.tsx";
 import { useTasting } from "../drink/tasting.ts";
 import { RateLast } from "./Rating.tsx";
 import { Brew, BrewLookBack } from "./Brew.tsx";
@@ -11,10 +13,36 @@ import { MilkPage } from "./MilkPage.tsx";
 import { WaterPage } from "./WaterPage.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 
+/** How far along the drink is. The next step comes in from the right, and an earlier one from the left. */
+const PLACES: Readonly<Record<Stage, number>> = {
+  setup: 0,
+  brew: 1,
+  pouring: 1,
+  settling: 1,
+  stoppedEarly: 1,
+  milk: 2,
+  steaming: 2,
+  steamStopped: 2,
+  water: 2,
+  pouringWater: 2,
+  done: 3,
+};
+/** The machine has started, and what it does is on screen at once. */
+const RUNNING: ReadonlySet<Stage> = new Set<Stage>(["pouring", "steaming", "pouringWater"]);
+
 /** Leads through a whole drink. */
 export function DrinksTab() {
   const drink = useDrink();
   const tasting = useTasting();
+  createEffect(
+    () => ({ stage: drink.looksAt ?? drink.stage }),
+    ({ stage }, before) => {
+      const middle = middleOfPage();
+      if (!middle || !before || RUNNING.has(stage)) return;
+      const steps = PLACES[stage] - PLACES[before.stage];
+      if (steps !== 0) comeIn(middle, steps > 0 ? "right" : "left");
+    },
+  );
   return (
     <Switch>
       <Match when={drink.looksAt === "setup"}>

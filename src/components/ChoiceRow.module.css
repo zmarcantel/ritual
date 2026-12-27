@@ -27,7 +27,7 @@
   font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
-  transition: opacity var(--fade-time);
+  transition: opacity var(--quick) var(--ease);
 }
 
 .row .add {

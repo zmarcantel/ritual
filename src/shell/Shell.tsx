@@ -8,6 +8,7 @@ import { useStation } from "../station/context.ts";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
 import { GrinderSheet } from "../screens/GrinderSheet.tsx";
+import { comeIn } from "../theme/motion.ts";
 import { useTheme } from "../theme/theme.ts";
 import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
@@ -90,6 +91,16 @@ export function Shell(props: Props) {
     },
   );
 
+  let content: HTMLElement | undefined;
+  createEffect(
+    () => open(),
+    (now, before) => {
+      // What the machine does is on screen at once.
+      if (!content || before === undefined || untrack(isRunning)) return;
+      comeIn(content, TABS.left.some(({ value }) => value === now) ? "left" : "right");
+    },
+  );
+
   return (
     <OpenTabContext value={setOpen}>
       <WeightOnPageContext value={createWeightOnPage()}>
@@ -113,7 +124,7 @@ export function Shell(props: Props) {
             <main class={styles.main}>
               <Show when={tab()} keyed>
                 {(now) => (
-                  <div class={styles.content}>
+                  <div class={styles.content} ref={(element) => (content = element)}>
                     <PageWidthContext value={() => contentWidth(props.fit.width)}>
                       {props.children(now)}
                     </PageWidthContext>

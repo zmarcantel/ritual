@@ -79,7 +79,11 @@
 
   /* What can't be used while the machine runs */
   --faded: 0.35;
-  --fade-time: 0.2s;
+
+  /* Motion: what answers a tap, what moves by itself, and the one curve for both. Nothing takes longer. */
+  --quick: 0.2s;
+  --slow: 0.3s;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 :root[data-theme="light"] {
@@ -111,4 +115,12 @@
   --warn-text: #985a00;
   --fault: #a84300;
   --stop: #c62828;
+}
+
+/* Then everything is just where it belongs. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 0s;
+    --slow: 0s;
+  }
 }

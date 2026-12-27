@@ -20,7 +20,7 @@
   color: var(--tone);
   font-size: var(--text-caption);
   font-weight: 500;
-  transition: opacity var(--fade-time);
+  transition: opacity var(--quick) var(--ease);
 }
 
 .tabs button:disabled {

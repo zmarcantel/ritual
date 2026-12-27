@@ -19,12 +19,16 @@ interface Props extends ParentProps {
   readonly skip?: Content;
 }
 
+let middle: HTMLElement | undefined;
+/** Of the page that's shown. There's only ever one. */
+export const middleOfPage = (): HTMLElement | undefined => middle;
+
 /** What every page has in the same places: what's at the top, the next thing at the bottom, and the rest between them. */
 export function Frame(props: Props) {
   return (
     <div class={styles.frame} style={props.tone && toned(props.tone)}>
       <div class={styles.top}>{props.top}</div>
-      <div class={styles.middle} data-middle>
+      <div class={styles.middle} data-middle ref={(element) => (middle = element)}>
         {props.children}
       </div>
       {props.notices}

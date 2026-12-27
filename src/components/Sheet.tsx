@@ -20,7 +20,7 @@ interface Props extends ParentProps {
 export function Sheet(props: Props) {
   // Reading a prop with elements in it makes them, so it's only read once.
   const actions = children(() => props.actions);
-  const overlay = createOverlay(() => props.onClose());
+  const overlay = createOverlay(() => props.onClose(), "below");
   return (
     <div
       class={styles.scrim}

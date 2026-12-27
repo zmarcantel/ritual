@@ -1,4 +1,5 @@
 import { onSettled } from "solid-js";
+import { openOver, type Side } from "../theme/motion.ts";
 
 const FOCUSABLE = 'button:not(:disabled), input, textarea, [tabindex="0"]';
 
@@ -6,12 +7,14 @@ const FOCUSABLE = 'button:not(:disabled), input, textarea, [tabindex="0"]';
  * For something that opens over the page: the focus moves into it, stays in it, and goes back to where it was. Escape
  * closes it. Browsers have `<dialog>` for this, but it's drawn outside the page, so it wouldn't be scaled with it.
  */
-export function createOverlay(close: () => void) {
+export function createOverlay(close: () => void, from: Side) {
   let element!: HTMLElement;
   onSettled(() => {
     const before = document.activeElement;
     element.focus();
+    const leave = openOver(element, from);
     return () => {
+      leave();
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
   });

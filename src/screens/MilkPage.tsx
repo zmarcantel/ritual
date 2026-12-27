@@ -27,7 +27,7 @@ import { Frame } from "./Frame.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import styles from "./MilkPage.module.css";
 import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
-import { BesideTimer, Steaming, TIMER } from "./Steaming.tsx";
+import { BesideTimer, PITCHER, Steaming, TIMER } from "./Steaming.tsx";
 import { isTakenOff, RingZero } from "./RingZero.tsx";
 import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
@@ -77,7 +77,7 @@ function MilkPitcher(props: { readonly isSteamed?: boolean }) {
   const drink = useDrink();
   return (
     <Pitcher
-      width={144}
+      width={PITCHER}
       steamed={drink.milk.inPitcher}
       inDrink={drink.milk.inDrink}
       growsTo={DRINKS[drink.kind].growsTo}

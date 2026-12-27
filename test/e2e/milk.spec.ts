@@ -135,8 +135,11 @@ test("what becomes of the milk, for each drink", async ({ page, tablet }, info) 
   await look("3 latte, light");
   scale.service.state.load = grams(PITCHER);
   await tablet.pass(2);
-  await page.getByRole("button", { name: "Yes, zero it" }).tap();
+  const zeroed = page.waitForResponse(/scale\/tare$/);
+  await tablet.press("Yes, zero it");
+  await zeroed;
   await tablet.pass(1);
+  await tablet.reachText("180g to go");
   scale.service.state.load = grams(PITCHER + 280);
   await tablet.pass(2);
   await expect(layers).toHaveText(["Foam", "Milk", "Leftover"]);

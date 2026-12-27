@@ -63,6 +63,9 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  /* As far as the page goes, or what slides in would be cut off at the side. */
+  margin: 0 -30px;
+  padding: 0 30px;
   overflow-y: auto;
 }
 

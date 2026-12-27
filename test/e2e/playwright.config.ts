@@ -37,6 +37,8 @@ export default defineConfig<TabletOptions>({
     baseURL: SKIN_ORIGIN,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Or a picture could be of something on its way.
+    contextOptions: { reducedMotion: "reduce" },
   },
   // The smallest and largest of the Decent tablets Ritual is designed for, and an iPad. The guide's page on screens lists
   // the rest, and where the sizes come from.
