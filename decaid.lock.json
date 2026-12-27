@@ -14,6 +14,10 @@
     "darwin-arm64": {
       "name": "decaid-macos-v0.9.5.zip",
       "sha256": "98c8e504264931b0c1d927a58ad3340ab4108a3042fd9b1c54030fbf397c0a94"
+    },
+    "android": {
+      "name": "decaid-android-v0.9.5.apk",
+      "sha256": "b53a3e07b22112345e1c120bc2f8eb0d7ac65e1c9cc7c22ba08c7f64644e02b2"
     }
   }
 }

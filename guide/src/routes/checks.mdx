@@ -92,5 +92,8 @@ often. The other way around, they'd be skipped, and nobody would know.
 
 If you add a check to `npm run check`, add it to the workflow too.
 
+`.github/workflows/android.yml` runs [inside Decaid's own window](/testing#inside-decaids-own-window), only when something changed that could break
+that.
+
 Two more run every night: the [tests against a real Decaid](/testing#against-a-real-decaid), and the
 [search for a newer one](/decaid#move-to-another-release).

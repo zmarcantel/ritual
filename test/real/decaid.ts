@@ -1,7 +1,9 @@
 // What the tests against a real Decaid use to talk to it, besides Ritual itself.
 
 import { once } from "node:events";
-import { request as httpRequest } from "node:http";
+import { readFile } from "node:fs/promises";
+import { createServer, request as httpRequest } from "node:http";
+import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 import { WebSocket } from "ws";
 import type { DeviceInfo } from "../../.decaid/websocket-schemas.ts";
@@ -65,4 +67,22 @@ export async function connectSimulatedDevices(): Promise<void> {
 export async function shotIds(): Promise<string[]> {
   const shots = await ask<{ items: { id: string }[] }>("GET", "/shots?limit=100");
   return shots.items.map(({ id }) => id);
+}
+
+/**
+ * Installs a zip, and makes it the skin that Decaid shows. Decaid downloads it, so it has to be served for a moment.
+ * `makeReachable` is for a Decaid on another device, where 127.0.0.1 is that device.
+ */
+export async function installSkin(zip: string, makeReachable?: (port: number) => Promise<void>): Promise<void> {
+  const content = await readFile(zip);
+  const server = createServer((_, response) => response.end(content));
+  await once(server.listen(0, "127.0.0.1"), "listening");
+  const { port } = server.address() as AddressInfo;
+  try {
+    await makeReachable?.(port);
+    await ask("POST", "/webui/skins/install/url", { url: `http://127.0.0.1:${port}/ritual.zip` });
+  } finally {
+    server.close();
+  }
+  await ask("PUT", "/webui/skins/default", { skinId: "ritual" });
 }

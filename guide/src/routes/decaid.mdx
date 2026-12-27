@@ -11,13 +11,13 @@ Ritual talks to the machine through Decaid's API. Decaid describes it in two fil
 
 `decaid.lock.json` says which release:
 
-| Field    | What it holds                                                                                                                    |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `track`  | Which releases to follow when looking for a newer one: `stable`, or `beta`                                                       |
-| `tag`    | The release                                                                                                                      |
-| `commit` | The commit that was tagged. Files are downloaded by commit, because a tag can be moved                                           |
-| `specs`  | Each API file, and its sha256                                                                                                    |
-| `apps`   | The app itself, for Linux and for the Mac, with its sha256. [Tests against a real Decaid](/testing#against-a-real-decaid) use it |
+| Field    | What it holds                                                                                                                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `track`  | Which releases to follow when looking for a newer one: `stable`, or `beta`                                                                                                                                |
+| `tag`    | The release                                                                                                                                                                                               |
+| `commit` | The commit that was tagged. Files are downloaded by commit, because a tag can be moved                                                                                                                    |
+| `specs`  | Each API file, and its sha256                                                                                                                                                                             |
+| `apps`   | The app itself, for Linux, the Mac and Android, with its sha256. The tests [against a real Decaid](/testing#against-a-real-decaid) and [inside its own window](/testing#inside-decaids-own-window) use it |
 
 A sha256 is a fingerprint of a file's contents: if one byte changes, so does the fingerprint.
 

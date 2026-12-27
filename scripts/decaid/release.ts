@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { get, REPOSITORY, sha256, type Computer, type DecaidLock } from "./sync.ts";
+import { get, REPOSITORY, sha256, type DecaidLock, type Platform } from "./sync.ts";
 
 /** What GitHub says about a release, as far as we need it. */
 export interface Release {
@@ -67,13 +67,13 @@ export async function pin(release: Release, lock: DecaidLock, download = fetch) 
       }),
   );
   const apps = Object.fromEntries(
-    Object.entries(lock.apps).map(([computer, { name }]) => {
+    Object.entries(lock.apps).map(([platform, { name }]) => {
       const next = name.replace(lock.tag, tag);
       const hash = hashes.get(next);
       if (!hash) throw new Error(`${sumsName} has nothing for ${next}. Is it called something else now?`);
-      return [computer, { name: next, sha256: hash }];
+      return [platform, { name: next, sha256: hash }];
     }),
-  ) as Record<Computer, { name: string; sha256: string }>;
+  ) as Record<Platform, { name: string; sha256: string }>;
 
   const specHashes = Object.fromEntries([...specs].map(([path, content]) => [path, sha256(content)]));
   const next: DecaidLock = { track: lock.track, tag, commit, specs: specHashes, apps };

@@ -12,6 +12,7 @@ const lock: DecaidLock = {
   apps: {
     "linux-x64": { name: "decaid-linux-x86_64-v0.9.5.AppImage", sha256: "old" },
     "darwin-arm64": { name: "decaid-macos-v0.9.5.zip", sha256: "old" },
+    android: { name: "decaid-android-v0.9.5.apk", sha256: "old" },
   },
 };
 const release = (tag_name: string, more: Partial<Release> = {}): Release => ({
@@ -59,7 +60,13 @@ const serving = (sums: string) =>
   });
 
 test("pins the commit, the specs and the apps of a release", async () => {
-  const sums = "aaa  decaid-linux-x86_64-v0.9.6.AppImage\nbbb  decaid-macos-v0.9.6.dmg\nccc *decaid-macos-v0.9.6.zip\n";
+  const sums = [
+    "aaa  decaid-linux-x86_64-v0.9.6.AppImage",
+    "bbb  decaid-macos-v0.9.6.dmg",
+    "ccc *decaid-macos-v0.9.6.zip",
+    "ddd  decaid-android-v0.9.6.apk",
+    "",
+  ].join("\n");
   const pinned = await pin(next, lock, serving(sums));
   expect(pinned.lock).toEqual({
     track: "stable",
@@ -69,6 +76,7 @@ test("pins the commit, the specs and the apps of a release", async () => {
     apps: {
       "linux-x64": { name: "decaid-linux-x86_64-v0.9.6.AppImage", sha256: "aaa" },
       "darwin-arm64": { name: "decaid-macos-v0.9.6.zip", sha256: "ccc" },
+      android: { name: "decaid-android-v0.9.6.apk", sha256: "ddd" },
     },
   });
   expect(pinned.specs.get("assets/api/rest_v1.yml")).toBe("the spec");

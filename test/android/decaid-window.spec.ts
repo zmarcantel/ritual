@@ -1,0 +1,113 @@
+// Ritual inside Decaid's own window. Only what that window can change belongs here: its size, touch, live data, and what
+// happens when it closes or goes to the background. Everything else about Ritual is tested in test/e2e, which is far faster.
+//
+// It only uses what's on every page: the tabs, the top bar and Stop. So a new page or a new design needs nothing here.
+
+import { setTimeout as wait } from "node:timers/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { TABS } from "../../src/shell/tabs.ts";
+import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
+import { ask, hear } from "../real/decaid.ts";
+import { say, step } from "./progress.ts";
+import { closeDecaid, goHome, openDecaid, picture, skinPage, TABLET, tap } from "./tablet.ts";
+
+/** Chromium writes what a page stores to the tablet at most 5 seconds later. */
+const BROWSER_REMEMBERS_MS = 8_000;
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const stop = (page: Page) => button(page, "Stop");
+const toSleep = (page: Page) => button(page, "Put the machine to sleep");
+const toWake = (page: Page) => button(page, "Wake the machine");
+async function weightOn(page: Page): Promise<number> {
+  return Number(/Scale (-?[\d.]+)g/.exec(await page.getByRole("banner").innerText())?.[1]);
+}
+
+/** Decaid with Ritual in it, once it's connected to a machine that's ready. */
+async function ritual(): Promise<Page> {
+  return step("Opening Ritual, and waiting for its machine", async () => {
+    await openDecaid();
+    const page = await skinPage();
+    await expect(toSleep(page).or(toWake(page))).toBeEnabled();
+    await ask("PUT", "/machine/state/idle");
+    await expect(toSleep(page)).toBeEnabled();
+    return page;
+  });
+}
+
+test.beforeEach(() => say(`Test: ${test.info().title}`));
+
+test("the page fills the screen, in Ritual's own font", async () => {
+  const page = await ritual();
+  const { width, height, density } = TABLET;
+  const shown = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    return {
+      width: innerWidth * devicePixelRatio,
+      height: innerHeight * devicePixelRatio,
+      density: devicePixelRatio * 160,
+      scrolls: scrollWidth > innerWidth || scrollHeight > innerHeight,
+      hasFont: [...document.fonts].some(({ family, status }) => family.includes("Geist") && status === "loaded"),
+    };
+  });
+  expect(shown).toMatchObject({ scrolls: false, hasFont: true });
+  // Less than a pixel of the page's own, because it only has whole ones.
+  expect(Math.abs(shown.width - width)).toBeLessThan(2);
+  expect(Math.abs(shown.height - height)).toBeLessThan(2);
+  expect(Math.abs(shown.density - density)).toBeLessThan(2);
+});
+
+test("a finger lands on the tab that it's on, at every side", async () => {
+  const page = await ritual();
+  for (const { name } of [...TABS.left, ...TABS.right]) {
+    await step(`Tapping ${name}`, async () => {
+      await tap(page, button(page, name));
+      await expect(button(page, name)).toHaveAttribute("aria-current", "page");
+    });
+    await test.info().attach(name, { body: await picture(), contentType: "image/png" });
+  }
+});
+
+test("a shot is live, and Stop stops it", async () => {
+  const page = await ritual();
+  await step("Starting a shot, until there's more than 3g in the cup", async () => {
+    await ask("PUT", "/machine/state/espresso");
+    await expect(stop(page)).toBeVisible();
+    await expect.poll(() => weightOn(page)).toBeGreaterThan(3);
+  });
+  await test.info().attach("pouring", { body: await picture(), contentType: "image/png" });
+  await step("Tapping Stop, until it has stopped", async () => {
+    const stopped = hear<ShotStateEvent>("ws/v1/machine/shotState", ({ decision }) => decision?.kind === "stop");
+    await tap(page, stop(page));
+    await expect(stop(page)).toBeHidden();
+    // It also stops by itself, at its weight, so this is what shows that the tap arrived.
+    expect((await stopped).decision?.reason).toBe("apiStop");
+  });
+  expect(await ask("GET", "/machine/state")).toMatchObject({ state: { state: "idle" } });
+});
+
+test("it's up to date again after another app was on screen", async () => {
+  const page = await ritual();
+  await step("Leaving Decaid, and coming back to a machine that's asleep", async () => {
+    await goHome();
+    await ask("PUT", "/machine/state/sleeping");
+    await openDecaid();
+    await expect(toWake(page)).toBeEnabled();
+  });
+  await step("Tapping Wake", async () => {
+    await tap(page, toWake(page));
+    await expect(toSleep(page)).toBeEnabled();
+  });
+});
+
+test("light or dark is remembered when Decaid starts again", async () => {
+  const page = await ritual();
+  const now = button(page, "Light").or(button(page, "Dark"));
+  const other = (await now.getAttribute("aria-label")) === "Light" ? "Dark" : "Light";
+  await tap(page, now);
+  await expect(button(page, other)).toBeVisible();
+  // The browser only writes it down after a few seconds, and closing it like this doesn't give it the time.
+  await step("Giving the browser time to remember it", () => wait(BROWSER_REMEMBERS_MS));
+  await closeDecaid();
+  await expect(button(await ritual(), other)).toBeVisible();
+});

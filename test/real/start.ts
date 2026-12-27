@@ -1,14 +1,11 @@
 // Runs once, before the tests against a real Decaid: starts it, and installs the built skin in it. What it returns runs
 // after them.
 
-import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { installApp, startApp } from "../../scripts/decaid/app.ts";
 import type { DecaidLock } from "../../scripts/decaid/sync.ts";
-import { ask, request, shotIds } from "./decaid.ts";
+import { ask, installSkin, request, shotIds } from "./decaid.ts";
 
 const root = join(import.meta.dirname, "../..");
 const log = join(root, "build/decaid.log");
@@ -47,7 +44,6 @@ export default async function start(): Promise<() => Promise<void>> {
     decaid = await startApp(executable, log);
 
     await installSkin(join(root, `build/ritual-v${version}.zip`));
-    await ask("PUT", "/webui/skins/default", { skinId: "ritual" });
     await ask("POST", "/webui/server/stop");
     await ask("POST", "/webui/server/start");
     const { port } = await ask<{ port: number }>("GET", "/webui/server/status");
@@ -78,17 +74,4 @@ async function removeSkin(): Promise<void> {
     throw new Error("Ritual is already installed in this Decaid. Remove it there first, if that's all right.");
   }
   await ask("DELETE", "/webui/skins/ritual");
-}
-
-/** The way Decaid installs a zip: it downloads it, so it has to be served for a moment. */
-async function installSkin(zip: string): Promise<void> {
-  const content = await readFile(zip);
-  const server = createServer((_, response) => response.end(content));
-  await once(server.listen(0, "127.0.0.1"), "listening");
-  const { port } = server.address() as AddressInfo;
-  try {
-    await ask("POST", "/webui/skins/install/url", { url: `http://127.0.0.1:${port}/ritual.zip` });
-  } finally {
-    server.close();
-  }
 }

@@ -48,7 +48,7 @@ export async function installApp(lock: DecaidLock, directory: string): Promise<s
 }
 
 function isComputer(lock: DecaidLock, computer: string): computer is Computer {
-  return computer in lock.apps;
+  return computer !== "android" && computer in lock.apps;
 }
 
 /** Starts it, and waits until its API answers. Everything it prints goes to `log`. */

@@ -16,6 +16,7 @@ const lock: DecaidLock = {
   apps: {
     "linux-x64": { name: "decaid.AppImage", sha256: createHash("sha256").update("app").digest("hex") },
     "darwin-arm64": { name: "decaid.zip", sha256: "" },
+    android: { name: "decaid.apk", sha256: "" },
   },
 };
 

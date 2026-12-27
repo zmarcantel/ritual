@@ -6,6 +6,8 @@ export const REPOSITORY = "decentespresso/decaid";
 
 /** The computers that a real Decaid can be tested on, by Node's names for them. */
 export type Computer = "linux-x64" | "darwin-arm64";
+/** What Decaid is pinned for. The Android app has every processor in one file. */
+export type Platform = Computer | "android";
 
 /** What decaid.lock.json holds. The developer guide's page on Decaid's API describes each field. */
 export interface DecaidLock {
@@ -15,7 +17,7 @@ export interface DecaidLock {
   /** The sha256 of each spec, by its path in Decaid's repository. */
   specs: Record<string, string>;
   /** The app itself, for the tests against a real Decaid. */
-  apps: Record<Computer, { name: string; sha256: string }>;
+  apps: Record<Platform, { name: string; sha256: string }>;
 }
 
 /**
@@ -34,9 +36,9 @@ export async function syncSpecs(lock: DecaidLock, directory: string, download = 
   return downloaded;
 }
 
-/** Makes `directory` hold the app that `lock` pins for a computer, and returns where it is. */
-export async function syncApp(lock: DecaidLock, computer: Computer, directory: string, download = fetch) {
-  const { name, sha256 } = lock.apps[computer];
+/** Makes `directory` hold the app that `lock` pins for a platform, and returns where it is. */
+export async function syncApp(lock: DecaidLock, platform: Platform, directory: string, download = fetch) {
+  const { name, sha256 } = lock.apps[platform];
   const url = `https://github.com/${REPOSITORY}/releases/download/${lock.tag}/${name}`;
   await fetchPinned({ url, name, sha256 }, pinnedBy(lock), directory, download);
   return join(directory, name);

@@ -1,0 +1,90 @@
+name: Android
+
+# Ritual inside Decaid's own window, on Android emulators. Little can break it, so it only runs when one of those things
+# changes, and by hand. A release changes the skin's version in src/public/, so it always runs for one.
+on:
+  push: &when
+    paths:
+      # Another Decaid. The nightly update starts this itself.
+      - decaid.lock.json
+      # How the page is sized, and what the tests use.
+      - src/shell/**
+      # How it's built and packaged.
+      - index.html
+      - vite.config.ts
+      - package-lock.json
+      - scripts/zip.ts
+      - scripts/oldest-browsers.ts
+      - src/public/**
+      - test/android/**
+      - .github/workflows/android.yml
+  pull_request: *when
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run before it.
+concurrency:
+  group: android-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: ${{ matrix.tablet }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Side by side. The tablets are in test/android/tablet.ts, which refuses an emulator with another Android. An API level is
+        # Android's own number for a version: 34 is Android 14.
+        include:
+          - { tablet: m50-mini, api: 34 }
+          - { tablet: tab-a9-plus, api: 36 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Only saves downloading them again. Their hashes are checked either way.
+      - name: Cache Decaid and its API specs
+        uses: actions/cache@v6
+        with:
+          path: .decaid
+          key: android-decaid-${{ hashFiles('decaid.lock.json') }}
+      - run: npm run build
+
+      # Without it, the emulator is far too slow.
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The only action here that isn't GitHub's own, so it's pinned to a commit: v2.38.0.
+      - name: Tests
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          TABLET: ${{ matrix.tablet }}
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          script: npx playwright test --config test/android
+
+      - name: Save the report, the pictures, and what Android said
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-report-${{ matrix.tablet }}
+          path: |
+            build/android-report/
+            build/android-stuck.png
+            build/android.log
+          if-no-files-found: ignore
+          retention-days: 7

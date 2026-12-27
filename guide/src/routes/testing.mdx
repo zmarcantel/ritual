@@ -251,3 +251,44 @@ aren't about Ritual, but about Decaid:
   look at Decaid's simulated devices and gateway mode. On Linux it starts empty each time.
 
 When one fails, `npx playwright show-report build/real-report` opens the report, and what Decaid said is in `build/decaid.log`.
+
+## Inside Decaid's own window
+
+On a tablet, Decaid shows Ritual in a window of its own, which isn't the browser that the other tests use. `npm run android` builds the
+skin, installs it in the pinned Decaid on an Android emulator, and touches it there as a finger would.
+
+**Only what that window can change is tested here:** that Ritual fills the screen, that a finger lands where it should, that a shot is live and
+Stop stops it, and what happens after another app was on screen or Decaid was closed. Everything else belongs in `test/e2e/`, which is
+far faster. The tests only use what every page has, the tabs, the top bar and Stop, so a new page needs nothing here.
+
+GitHub runs it on two tablets side by side, in about 3 minutes. Little can break it, so `.github/workflows/android.yml` lists what does: another
+Decaid, how the page is sized, and how it's packaged. Start "Android" there by hand if you want it for something else. Each run
+keeps its report for a week, with pictures of what was on screen.
+
+### The tablets
+
+`test/android/tablet.ts` has the smallest and the largest of the [Decent tablets](/screens), each with an Android that they really have. The
+M50 Mini's 14 and the Galaxy Tab A9+'s 16 are what Decaid's developers have said theirs run. To add a tablet, or move one to a newer
+Android, change it there and in the workflow. The tests stop if the two don't agree.
+
+An emulator's browser is as old as its Android, and never updates itself. A real tablet's usually does, through the Play Store. The
+[oldest browser](#an-old-tablet) that Ritual runs in is tested separately, because no tablet here has it.
+
+### Run it yourself
+
+You don't have to: GitHub can do it. If you want to, install the Android tools and Java, start an emulator with the tablet's Android, and
+choose the tablet:
+
+```sh
+TABLET=tab-a9-plus npm run android
+```
+
+It only ever touches an emulator, never a tablet that's plugged in.
+
+### When one fails
+
+The log says what it's doing, and what takes long. The report has the pictures. If it never got as far as the tests, `android-stuck.png` shows
+where it stopped, and `android.log` has what Android and Decaid said.
+
+A new Decaid is the likeliest reason: the test has to press through the screens that Decaid shows the first time. Those are in
+`FIRST_RUN` in `test/android/start.ts`.

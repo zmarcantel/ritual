@@ -10,7 +10,9 @@ on:
       - guide/**
       - "*.md"
       - test/real/**
+      - test/android/**
       - .vscode/**
+      - .github/workflows/android.yml
       - .github/workflows/ci.yml
       - .github/workflows/decaid-update.yml
       - .github/workflows/real-decaid.yml
