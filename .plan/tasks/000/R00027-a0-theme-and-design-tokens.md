@@ -2,11 +2,12 @@
 id: R00027
 title: Theme and design tokens
 kind: task
-status: todo
+status: done
 parent: R00002
 labels: [design]
 requires:
   - R00026
+finished: 2026-12-26
 ---
 
 # R00027: Theme and design tokens

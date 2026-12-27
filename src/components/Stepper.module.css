@@ -1,0 +1,48 @@
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.step {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--raise);
+  font-size: 26px;
+  /* Holding it mustn't scroll the page. */
+  touch-action: none;
+}
+
+.step:active {
+  background: var(--track);
+}
+
+/* As wide as the widest thing that can be in it, so that minus and plus never move. */
+.between {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 78px;
+  height: 56px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.between b {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.was {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--round-row);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--track);
+  text-underline-offset: 3px;
+}

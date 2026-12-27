@@ -1,0 +1,89 @@
+// The one thing to do next, at the bottom of the page, in the middle. It's always one of these.
+
+import { Show, type ParentProps } from "solid-js";
+import type { CommandResult } from "../station/command.ts";
+import type { Operation } from "../station/machine-state.ts";
+import { createCommand } from "./command.ts";
+import { Icon, type IconName } from "./Icon.tsx";
+import styles from "./NextThing.module.css";
+
+interface MainButtonProps extends ParentProps {
+  readonly onPress: () => void;
+  /** For a second choice beside the main one, and for Done. */
+  readonly isQuiet?: boolean;
+}
+
+/** When the next thing happens on the tablet. */
+export function MainButton(props: MainButtonProps) {
+  return (
+    <button type="button" class={styles.main} data-quiet={props.isQuiet} onClick={() => props.onPress()}>
+      {props.children}
+    </button>
+  );
+}
+
+/** What the group head's buttons are called, and look like. */
+const AT_GROUP_HEAD: Readonly<Record<Operation, { readonly name: string; readonly icon: IconName }>> = {
+  espresso: { name: "Espresso", icon: "brew" },
+  steam: { name: "Steam", icon: "steam" },
+  hotWater: { name: "Hot Water", icon: "water" },
+  flush: { name: "Flush", icon: "clean" },
+};
+
+/** When the next thing happens at the machine. It mustn't look like a button, because it isn't one. */
+export function TapPrompt(props: { readonly what: Operation }) {
+  return (
+    <p class={styles.line}>
+      <span class={styles.toned}>
+        <Icon name="tap" size={30} />
+      </span>
+      <span class={styles.words}>
+        Tap
+        <span class={styles.toned}>
+          <Icon name={AT_GROUP_HEAD[props.what].icon} size={30} />
+        </span>
+        {AT_GROUP_HEAD[props.what].name} on the group head
+      </span>
+    </p>
+  );
+}
+
+/** Why it can't start. What can be done about it, such as Reconnect, goes in `action`. */
+export function InTheWay(props: ParentProps<{ readonly action?: ParentProps["children"] }>) {
+  return (
+    <p class={styles.line} data-blocked>
+      <Icon name="warning" size={30} />
+      <span>{props.children}</span>
+      {props.action}
+    </p>
+  );
+}
+
+/**
+ * While the machine runs. It acts as soon as it's touched, because every tenth of a second is coffee in the cup, and it can
+ * be pressed again at once if that didn't help.
+ */
+export function StopButton(props: { readonly command: () => Promise<CommandResult> }) {
+  const command = createCommand(() => props.command());
+  return (
+    <div class={styles.stopping}>
+      <Show when={command.problem()}>
+        {(text) => (
+          <span role="alert" class={styles.problem}>
+            {text()}
+          </span>
+        )}
+      </Show>
+      <button
+        type="button"
+        class={styles.stop}
+        aria-busy={command.isBusy() ? "true" : "false"}
+        onPointerDown={(event) => event.button === 0 && command.run()}
+        // From a keyboard or a screen reader. A finger has already stopped it.
+        onClick={(event) => event.detail === 0 && command.run()}
+      >
+        Stop
+      </button>
+    </div>
+  );
+}

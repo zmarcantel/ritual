@@ -1,0 +1,55 @@
+/* What every element starts from. Everything else is in the component that it's for. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  /* Otherwise a long word makes a grid or flex column wider than its share. */
+  min-width: 0;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  /* Digits of the same width, so that numbers don't move when they change. */
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
+svg {
+  display: block;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* An old tablet waits 300ms after a tap, in case it's a double one, unless told that there's no zooming. */
+button {
+  touch-action: manipulation;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tone, var(--home));
+  outline-offset: 3px;
+}

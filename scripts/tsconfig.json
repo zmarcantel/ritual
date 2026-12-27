@@ -21,5 +21,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "../node_modules/.cache/tsconfig.scripts.tsbuildinfo"
   },
-  "include": ["../*.config.ts", ".", "../test/mock", "../test/tags.d.ts"]
+  "include": ["../*.config.ts", "../showcase/*.config.ts", ".", "../test/mock", "../test/tags.d.ts"]
 }

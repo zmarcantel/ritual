@@ -1,0 +1,350 @@
+// Every component in every state that matters, to look at and to test. Add a new component here when you make it:
+// showcase.test.ts fails if one is missing.
+
+import { createSignal, For, Show, type ParentProps } from "solid-js";
+import { Battery } from "../src/components/Battery.tsx";
+import { ChoiceButton } from "../src/components/ChoiceButton.tsx";
+import { ChoiceRow } from "../src/components/ChoiceRow.tsx";
+import { Dial } from "../src/components/Dial.tsx";
+import { Figure } from "../src/components/Figure.tsx";
+import { Icon, ICON_NAMES } from "../src/components/Icon.tsx";
+import { InTheWay, MainButton, StopButton, TapPrompt } from "../src/components/NextThing.tsx";
+import { Notices } from "../src/components/Notices.tsx";
+import { Pill } from "../src/components/Pill.tsx";
+import { Ring } from "../src/components/Ring.tsx";
+import { Segments } from "../src/components/Segments.tsx";
+import { Sheet, SheetRow } from "../src/components/Sheet.tsx";
+import { Stars, type StarCount } from "../src/components/Stars.tsx";
+import { Stat } from "../src/components/Stat.tsx";
+import { Stepper } from "../src/components/Stepper.tsx";
+import { Steps } from "../src/components/Steps.tsx";
+import { Strip } from "../src/components/Strip.tsx";
+import { Switch } from "../src/components/Switch.tsx";
+import type { CommandResult } from "../src/station/command.ts";
+import type { ThemeSwitch } from "../src/theme/theme.ts";
+import { toned, type Tone } from "../src/theme/tone.ts";
+
+const nothing = () => {};
+
+export function Showcase(props: { readonly theme: ThemeSwitch }) {
+  return (
+    <main class="showcase">
+      <header>
+        <h1>Components</h1>
+        <Pill onPress={() => props.theme.toggle()}>{props.theme.theme === "dark" ? "Light" : "Dark"}</Pill>
+      </header>
+      <Dials />
+      <Rings />
+      <Steppers />
+      <NextThings />
+      <Choices />
+      <StepRows />
+      <Small />
+      <Words />
+      <Sheets />
+      <Shown name="Icons">
+        <Beside>
+          <For each={ICON_NAMES}>{(name) => <Icon name={name} />}</For>
+        </Beside>
+      </Shown>
+    </main>
+  );
+}
+
+function Shown(props: ParentProps<{ readonly name: string; readonly tone?: Tone }>) {
+  return (
+    <section class="shown" aria-label={props.name} style={toned(props.tone ?? "home")}>
+      <h2>{props.name}</h2>
+      {props.children}
+    </section>
+  );
+}
+
+function Beside(props: ParentProps) {
+  return <div class="beside">{props.children}</div>;
+}
+
+function Dials() {
+  const [amount, setAmount] = createSignal(36);
+  const [temperature, setTemperature] = createSignal(93.5);
+  const [time, setTime] = createSignal(29);
+  return (
+    <Shown name="Dial">
+      <Beside>
+        <Dial
+          label="Yield"
+          title={`Yield, 1:${Number((amount() / 18).toFixed(1))}`}
+          value={amount()}
+          unit="g"
+          range={{ min: 10, max: 80, step: 1 }}
+          size={200}
+          onChange={setAmount}
+          was={36}
+        />
+        <Dial
+          label="Temperature"
+          value={temperature()}
+          unit="°"
+          range={{ min: 80, max: 98, step: 0.5 }}
+          size={126}
+          steps="beside"
+          onChange={setTemperature}
+        />
+        <div style={toned("steam")}>
+          <Dial
+            label="Steam time"
+            value={time()}
+            unit="s"
+            range={{ min: 0, max: 60, step: 1 }}
+            size={160}
+            extra={4}
+            usual={25}
+            onChange={setTime}
+          />
+        </div>
+      </Beside>
+    </Shown>
+  );
+}
+
+function Rings() {
+  return (
+    <Shown name="Ring" tone="steam">
+      <Beside>
+        <Ring size={190} part={0.6} below="of 18g">
+          <Figure number="10.8" unit="g" size={54} />
+        </Ring>
+        <Ring size={190} part={0} />
+        <Ring size={190} part={1}>
+          <Figure number="65" unit="°" size={51} />
+        </Ring>
+      </Beside>
+    </Shown>
+  );
+}
+
+function Steppers() {
+  const [dose, setDose] = createSignal(18);
+  const [grind, setGrind] = createSignal(2.6);
+  return (
+    <Shown name="Minus and plus">
+      <Beside>
+        <Stepper
+          label="Dose"
+          value={dose()}
+          unit="g"
+          range={{ min: 5, max: 30, step: 0.1 }}
+          onChange={setDose}
+          showsValue
+        />
+        <Stepper
+          label="Grind"
+          value={grind()}
+          unit="none"
+          range={{ min: 0, max: 10, step: 0.1 }}
+          onChange={setGrind}
+          was={2.4}
+        />
+      </Beside>
+    </Shown>
+  );
+}
+
+function NextThings() {
+  const refuse = async (): Promise<CommandResult> => ({ type: "unconfirmed" });
+  return (
+    <Shown name="The next thing">
+      <Beside>
+        <MainButton onPress={nothing}>Next: Brew</MainButton>
+        <MainButton isQuiet onPress={nothing}>
+          Done
+        </MainButton>
+      </Beside>
+      <TapPrompt what="espresso" />
+      <InTheWay
+        action={
+          <Pill isUrgent onPress={nothing}>
+            Reconnect
+          </Pill>
+        }
+      >
+        Scale unavailable
+      </InTheWay>
+      <StopButton command={refuse} />
+    </Shown>
+  );
+}
+
+type Drink = "espresso" | "flatWhite" | "cappuccino" | "latte" | "americano" | "tea";
+type Clean = "flush" | "backflush" | "descale";
+
+function Choices() {
+  const [drink, setDrink] = createSignal<Drink>("flatWhite");
+  const [clean, setClean] = createSignal<Clean>("flush");
+  return (
+    <Shown name="Choices">
+      <Beside>
+        <ChoiceButton
+          label="Coffee"
+          name="Huila"
+          detail="Roasted 9 days ago"
+          icon="coffee"
+          tone="coffee"
+          onPress={nothing}
+        />
+        <ChoiceButton label="Milk" name="Whole Milk" icon="pitcher" tone="steam" onPress={nothing} />
+        <ChoiceButton label="Milk" name="Whole Milk" icon="pitcher" tone="steam" isLocked onPress={nothing} />
+      </Beside>
+      <ChoiceRow
+        label="Drink"
+        choices={[
+          { value: "espresso", name: "Espresso" },
+          { value: "flatWhite", name: "Flat White" },
+          { value: "cappuccino", name: "Cappuccino" },
+          { value: "latte", name: "Latte" },
+          { value: "americano", name: "Americano" },
+          { value: "tea", name: "Tea" },
+        ]}
+        chosen={drink()}
+        onChoose={setDrink}
+      />
+      <ChoiceRow
+        label="Cleaning"
+        height="tall"
+        choices={[
+          { value: "flush", name: "Flush", detail: "Today" },
+          { value: "backflush", name: "Backflush", detail: "3 days ago" },
+          { value: "descale", name: "Descale", detail: "2 months ago" },
+        ]}
+        chosen={clean()}
+        onChoose={setClean}
+      />
+      <ChoiceRow
+        label="Locked"
+        height="low"
+        isLocked
+        choices={[
+          { value: "oz", name: "Espresso" },
+          { value: "ml", name: "Flat White" },
+        ]}
+        chosen="ml"
+        onChoose={nothing}
+      />
+    </Shown>
+  );
+}
+
+type StepName = "setup" | "brew" | "milk" | "pour";
+
+function StepRows() {
+  const [open, setOpen] = createSignal<StepName>("setup");
+  return (
+    <Shown name="Steps">
+      <Steps
+        open={open()}
+        onOpen={setOpen}
+        steps={[
+          { value: "setup", name: "Setup", state: "untouched", result: "", canOpen: true },
+          { value: "brew", name: "Brew", state: "done", result: "36.3g in 28s", canOpen: true },
+          { value: "milk", name: "Milk", state: "now", result: "150g", canOpen: true },
+          { value: "pour", name: "Pour", state: "ahead", result: "", canOpen: false },
+        ]}
+      />
+    </Shown>
+  );
+}
+
+function Small() {
+  const [isOn, setIsOn] = createSignal(true);
+  const [unit, setUnit] = createSignal<"ml" | "oz">("ml");
+  const [stars, setStars] = createSignal<StarCount | undefined>(3);
+  return (
+    <Shown name="Small controls" tone="steam">
+      <Beside>
+        <Pill onPress={nothing}>All settings</Pill>
+        <Pill isMain onPress={nothing}>
+          Use 27s
+        </Pill>
+        <Pill isDisabled onPress={nothing}>
+          Looking…
+        </Pill>
+        <Switch label="Stop automatically" isOn={isOn()} onChange={setIsOn} />
+        <Segments
+          label="Unit"
+          choices={[
+            { value: "ml", name: "ml" },
+            { value: "oz", name: "oz" },
+          ]}
+          chosen={unit()}
+          onChoose={setUnit}
+        />
+        <Stars stars={stars()} onRate={setStars} />
+        <Battery percent={64} isLow={false} />
+        <Battery percent={18} isLow />
+      </Beside>
+      <Beside>
+        <Stat label="In the cup" number="36.3" unit="g" note="last 36g" />
+        <Stat label="Time" number="28" unit="s" note="same as last" />
+        <Stat label="Grind" number="2.6" unit="none" />
+      </Beside>
+    </Shown>
+  );
+}
+
+function Words() {
+  const [isThere, setIsThere] = createSignal(true);
+  return (
+    <Shown name="Words">
+      <Notices
+        lines={[
+          <>
+            Dose is <b>18.5g</b>, was 18g
+          </>,
+          "Grind is as usual",
+        ]}
+        right={<Pill onPress={nothing}>Reset</Pill>}
+      />
+      <Show when={isThere()}>
+        <Strip actions={<Pill onPress={nothing}>Later</Pill>} onClose={() => setIsThere(false)}>
+          Rate the last Flat White
+        </Strip>
+      </Show>
+    </Shown>
+  );
+}
+
+type Milk = "whole" | "oat";
+
+function Sheets() {
+  const [isOpen, setIsOpen] = createSignal(false);
+  const [milk, setMilk] = createSignal<Milk>("whole");
+  const choose = (value: Milk) => {
+    setMilk(value);
+    setIsOpen(false);
+  };
+  return (
+    <Shown name="Sheet" tone="steam">
+      <Pill onPress={() => setIsOpen(true)}>Choose a milk</Pill>
+      <Show when={isOpen()}>
+        <div class="sheet-place">
+          <Sheet title="Milk" onClose={() => setIsOpen(false)} actions={<Pill onPress={nothing}>Add a milk</Pill>}>
+            <SheetRow
+              name="Whole Milk"
+              caption="Your usual"
+              detail="Steams to 65°"
+              figure="150g"
+              isChosen={milk() === "whole"}
+              onPress={() => choose("whole")}
+            />
+            <SheetRow
+              name="Oat Milk"
+              detail="Steams to 60°"
+              isChosen={milk() === "oat"}
+              onPress={() => choose("oat")}
+            />
+          </Sheet>
+        </div>
+      </Show>
+    </Shown>
+  );
+}

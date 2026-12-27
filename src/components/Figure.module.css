@@ -1,0 +1,14 @@
+.figure {
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.unit {
+  margin-left: 1px;
+  color: var(--dim);
+  font-size: max(18px, 0.36em);
+  font-weight: 400;
+  letter-spacing: 0;
+}

@@ -1,0 +1,38 @@
+.notices {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  height: 66px;
+}
+
+/* Equally wide, so that the lines are in the middle. A button is never cut off: the lines give way instead. */
+.side {
+  display: flex;
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+.side:first-child {
+  justify-content: flex-end;
+}
+
+.lines {
+  flex: 0 1 500px;
+  color: var(--dim);
+  font-size: var(--text-control);
+  text-align: center;
+}
+
+.lines p {
+  overflow: hidden;
+  height: 25px;
+  line-height: 25px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lines b {
+  color: var(--ink);
+  font-weight: 600;
+}

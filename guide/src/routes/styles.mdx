@@ -9,6 +9,24 @@ title: Writing CSS
 That matters because the oldest tablets have a Chrome from 2021. An old browser skips a style that it doesn't know, without an error, so nobody
 notices until something is in the wrong place on a tablet that none of us have.
 
+## Colors and sizes have names
+
+They're in `src/theme/tokens.css`: `var(--page)`, `var(--text-title)`, `var(--round-row)`. **A component never has a color of its own**, or it would be wrong in one of the two themes.
+[Foundations](/design/foundations) says what each color means, and a test checks that they're the same as in the design.
+
+A color for a kind of work comes from above. A tab or a step sets it with `style={toned("steam")}`, and everything in it that uses `var(--tone)` is teal. So a dial doesn't need to be
+told where it is.
+
+## Each component has its own classes
+
+`Dial.module.css` belongs to `Dial.tsx`, which uses it as `styles.ring`. The build makes the names unique, so two components can both have a `ring`. TypeScript doesn't notice a
+mistake in such a name, but `src/css-modules.test.ts` does, and it also finds classes that nothing uses.
+
+- **What something is goes in a class, and the state it's in goes in an attribute**: `[aria-pressed="true"]`, `:disabled`, or `[data-low]` when there's none for it. Then a
+  screen reader is told the same as what you see.
+- `src/theme/base.css` is what every element starts from. It comes first, so a component's own styles win.
+- `src/plain.css` is only for screens that aren't designed yet.
+
 ## Three kinds of new CSS
 
 | Kind                                 | Examples                                                     | What to do                      |
@@ -48,7 +66,7 @@ that need it, and it moves things after they've been drawn.
 
 ## How it's checked
 
-1. **`npm run lint:css`** reads `src/`. It refuses what isn't in every browser since 2021, apart from what's translated and what's in `@supports`.
+1. **`npm run lint:css`** reads `src/` and `showcase/`. It refuses what isn't in every browser since 2021, apart from what's translated and what's in `@supports`.
 2. **`npm run lint:built-css`** reads the CSS that the build made, and is stricter: by then, everything has to be translated. `npm run build` runs it.
 3. **`translations.spec.ts`** has a test for each kind that's translated. It builds a bit of CSS, and looks at what a real old browser makes of it. It
    also checks that the original doesn't work there, because otherwise it would say nothing about the build.

@@ -1,0 +1,104 @@
+.scrim {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-content: center;
+  grid-template-columns: minmax(0, 600px);
+  padding: 12px;
+  background: var(--scrim);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: 700px;
+  padding: 26px 30px;
+  border-radius: var(--round-page);
+  background: var(--page);
+  box-shadow: 0 0 0 1px var(--line);
+  font-size: var(--text);
+}
+
+/* It only has the focus so that a keyboard and a screen reader are in it. */
+.sheet:focus {
+  outline: none;
+}
+
+.sheet header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+}
+
+.sheet h2 {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.close {
+  display: grid;
+  place-content: center;
+  width: 52px;
+  height: 48px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+}
+
+.body {
+  display: grid;
+  gap: 8px;
+  /* Room for the outline of what has the focus, which would be cut off otherwise. */
+  margin: -5px;
+  padding: 5px;
+  overflow-y: auto;
+}
+
+.sheet footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 66px;
+  padding: 6px 18px;
+  border-radius: var(--round-row);
+  background: var(--raise);
+  text-align: left;
+}
+
+.row[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.about {
+  display: grid;
+  gap: 2px;
+}
+
+.row b {
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.row small {
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.row .caption {
+  margin-left: 10px;
+}

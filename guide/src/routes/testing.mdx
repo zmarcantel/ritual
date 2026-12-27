@@ -183,6 +183,11 @@ shot takes a second or two. The page's own clock stands still. A test also fails
 `expect(...)` keeps trying until it's true, so there's no need to wait for something to appear. It gives up after a
 minute, only to stop a test that hangs.
 
+### The showcase
+
+`showcase.spec.ts` doesn't open Ritual, but [a page with every component](/interface#see-every-component), as wide as a tablet and as two phones. It's a project of its
+own: `npm run e2e -- --project=showcase`.
+
 ### The screens
 
 The tests run at three sizes, all landscape: the smallest and largest of the Decent tablets Ritual is designed for, and

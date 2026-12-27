@@ -1,0 +1,24 @@
+.segments {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+}
+
+.segments button {
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 15px;
+  border-radius: var(--round-full);
+  color: var(--dim);
+  font-size: var(--text-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.segments button[aria-pressed="true"] {
+  background: var(--page);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}

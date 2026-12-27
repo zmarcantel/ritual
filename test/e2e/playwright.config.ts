@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 import { executableOf, oldBrowser } from "../../scripts/old-browser.ts";
-import { BUILT_SKIN, OLD_BROWSER_DIRECTORY, SKIN_ORIGIN } from "./addresses.ts";
+import { BUILT_SHOWCASE, BUILT_SKIN, OLD_BROWSER_DIRECTORY, SKIN_ORIGIN } from "./addresses.ts";
 
 import type { TabletOptions } from "./fixtures.ts";
 
@@ -12,10 +12,19 @@ const skinUrl = process.env.SKIN_URL;
 
 const old = oldBrowser();
 
+const server = {
+  cwd: root,
+  // A server that's already there could be serving an older build.
+  reuseExistingServer: false,
+  timeout: 5 * 60_000,
+};
+
 const touch = { isMobile: true, hasTouch: true };
 
 export default defineConfig<TabletOptions>({
   testDir: ".",
+  // It has a project of its own.
+  testIgnore: "showcase.spec.ts",
   outputDir: join(root, "build/test-results"),
   globalSetup: "./install-old-browser.ts",
   // On CI, a test.only left in by mistake fails the run instead of skipping everything else.
@@ -32,8 +41,13 @@ export default defineConfig<TabletOptions>({
   // The smallest and largest of the Decent tablets Ritual is designed for, and an iPad. The guide's page on screens lists
   // the rest, and where the sizes come from.
   projects: [
+    // By itself: it's the components without Ritual, at sizes of its own.
+    ...(skinUrl ? [] : [{ name: "showcase", testIgnore: [], testMatch: "showcase.spec.ts", use: { hasTouch: true } }]),
     { name: "teclast-m50-mini", use: { ...touch, browserName: "chromium", viewport: { width: 1007, height: 602 } } },
-    { name: "galaxy-tab-a9-plus", use: { ...touch, browserName: "chromium", viewport: { width: 1280, height: 800 } } },
+    {
+      name: "galaxy-tab-a9-plus",
+      use: { ...touch, browserName: "chromium", viewport: { width: 1280, height: 800 } },
+    },
     // Skins on an iPad run in Safari's engine.
     { name: "ipad-mini", use: { ...touch, browserName: "webkit", viewport: { width: 1133, height: 744 } } },
     // The same tablet as the first, with a browser as old as the one it can have. The guide's page on testing says more.
@@ -54,12 +68,13 @@ export default defineConfig<TabletOptions>({
   ],
   webServer: skinUrl
     ? undefined
-    : {
-        command: "npx vite build && npx vite preview",
-        cwd: root,
-        url: BUILT_SKIN,
-        // A server that's already there could be serving an older build.
-        reuseExistingServer: false,
-        timeout: 5 * 60_000,
-      },
+    : [
+        { ...server, command: "npx vite build && npx vite preview", url: BUILT_SKIN },
+        {
+          ...server,
+          command:
+            "npx vite build --config showcase/vite.config.ts && npx vite preview --config showcase/vite.config.ts",
+          url: BUILT_SHOWCASE,
+        },
+      ],
 });

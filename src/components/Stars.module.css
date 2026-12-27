@@ -1,0 +1,17 @@
+.stars {
+  display: flex;
+  /* The first star lines up with what's above it, and not the space around it. */
+  margin-left: -7px;
+}
+
+.stars button {
+  display: grid;
+  place-content: center;
+  width: 52px;
+  height: 48px;
+  color: var(--dim);
+}
+
+.stars button[data-filled] {
+  color: var(--home);
+}

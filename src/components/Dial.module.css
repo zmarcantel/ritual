@@ -1,0 +1,37 @@
+.dial {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.title {
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.ring {
+  position: relative;
+  flex: none;
+}
+
+/* It looks 22 wide, and can be grabbed over 64, because a finger covers it. */
+.handle {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.handle::after {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+}

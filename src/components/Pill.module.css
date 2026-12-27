@@ -1,0 +1,26 @@
+.pill {
+  flex: none;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border-radius: var(--round-full);
+  box-shadow: inset 0 0 0 1.5px var(--track);
+  font-size: var(--text-control);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pill:disabled {
+  opacity: 0.6;
+}
+
+.pill[data-look="main"] {
+  background: var(--tone, var(--home));
+  box-shadow: none;
+  color: var(--on);
+}
+
+.pill[data-look="urgent"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--page);
+}

@@ -1,0 +1,51 @@
+.ring {
+  position: relative;
+  flex: none;
+}
+
+.disc {
+  fill: var(--raise);
+}
+
+.track,
+.fill,
+.extra,
+.mark {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--track);
+}
+
+.fill {
+  stroke: var(--tone);
+}
+
+.extra {
+  stroke: var(--near);
+}
+
+.mark {
+  stroke: var(--dim);
+  stroke-width: 3;
+}
+
+.middle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.middle small {
+  color: var(--dim);
+  font-size: var(--text-small);
+}

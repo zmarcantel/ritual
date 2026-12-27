@@ -1,0 +1,105 @@
+/*
+ * Every color, size and shape that Ritual uses, by what it's for. Components never have a color of their own.
+ * The guide's page on foundations says what each means. `tokens.test.ts` checks that these are the ones in the design.
+ */
+
+@font-face {
+  font-family: Geist;
+  font-weight: 100 900;
+  /* It comes from the same place as the page, so text may wait for it instead of jumping when it arrives. */
+  font-display: block;
+  src: url("./geist.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces and text */
+  --bg: #0a0b0d;
+  --page: #181b1f;
+  --raise: #22262b;
+  --tab: #121518;
+  --line: #2c3036;
+  --track: #454c55;
+  --ink: #eceef0;
+  --dim: #98a0a8;
+  --on: #101214;
+  --scrim: rgb(0 0 0 / 62%);
+
+  /* One for each kind of work */
+  --home: #dcb394;
+  --brew: #dcb394;
+  --steam: #7fc4b4;
+  --water: #86b4e2;
+  --clean: #b1a8ea;
+  --coffee: #d8b56c;
+
+  /* What's measured */
+  --pressure: #93d17f;
+  --flow: #5cb2ff;
+  --weight: #eceef0;
+
+  /* How it's going */
+  --good: #93d17f;
+  --near: #ffc53d;
+  --warn: #ffc53d;
+  --on-warn: #1b1400;
+  --fault: #ff9a62;
+  --stop: #ef5350;
+
+  /* Type. Numbers in a ring and live numbers have a size of their own. */
+  --font: Geist, system-ui, sans-serif;
+  --text-caption: 15px;
+  --text-small: 16px;
+  --text-control: 17px;
+  --text: 18px;
+  --text-choice: 19px;
+  --text-action: 21px;
+  --text-title: 24px;
+  --text-heading: 26px;
+
+  /* Corners */
+  --round-page: 24px;
+  --round-panel: 20px;
+  --round-strip: 16px;
+  --round-row: 14px;
+  --round-field: 12px;
+  --round-full: 999px;
+
+  /* The least that a finger can hit */
+  --touch: 44px;
+
+  /* What can't be used while the machine runs */
+  --faded: 0.35;
+  --fade-time: 0.2s;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #dfe2e4;
+  --page: #f8f9f9;
+  --raise: #e9ecee;
+  --tab: #eceff1;
+  --line: #d0d5d9;
+  --track: #aab2b9;
+  --ink: #191c1f;
+  --dim: #5a636b;
+  --on: #fff;
+
+  --home: #8a4b12;
+  --brew: #8a4b12;
+  --steam: #11705d;
+  --water: #205f9e;
+  --clean: #5a4bb0;
+  --coffee: #7d560c;
+
+  --pressure: #2f7d1f;
+  --flow: #0b66b8;
+  --weight: #191c1f;
+
+  --good: #2f7d1f;
+  --near: #a86400;
+  --fault: #a84300;
+  --stop: #c62828;
+}

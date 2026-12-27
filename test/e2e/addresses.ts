@@ -10,6 +10,8 @@ export const SKIN_ORIGIN = `http://${SKIN_HOST}`;
 
 /** Where the skin that these tests build is served. */
 export const BUILT_SKIN = "http://localhost:4173";
+/** The page with every component. */
+export const BUILT_SHOWCASE = "http://localhost:4174";
 /** Where the skin really is. `SKIN_URL` is for one that's already being served, such as by a Decaid that it's installed in. */
 export const SKIN_URL = process.env.SKIN_URL ?? BUILT_SKIN;
 

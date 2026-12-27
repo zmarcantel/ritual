@@ -1,0 +1,9 @@
+{
+  // The same as for the skin, because it shows the skin's components.
+  "extends": "../src/tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.cache/tsconfig.showcase.tsbuildinfo"
+  },
+  "include": ["*.tsx"],
+  "exclude": []
+}

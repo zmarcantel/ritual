@@ -1,0 +1,11 @@
+.stat {
+  display: grid;
+  justify-items: start;
+}
+
+/* Kept when it's empty, so that numbers beside each other line up. */
+.stat small {
+  min-height: 21px;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}

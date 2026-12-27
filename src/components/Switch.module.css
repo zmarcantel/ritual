@@ -1,0 +1,38 @@
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: var(--text-control);
+  font-weight: 500;
+  text-align: left;
+}
+
+.groove {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: var(--round-full);
+  background: var(--track);
+}
+
+.groove::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.switch[aria-checked="true"] .groove {
+  background: var(--tone, var(--home));
+}
+
+.switch[aria-checked="true"] .groove::after {
+  left: 22px;
+  background: var(--on);
+}

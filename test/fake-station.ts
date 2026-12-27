@@ -91,7 +91,8 @@ export interface FakeStation extends Station {
  */
 export function createFakeStation(change: Change = {}): FakeStation {
   let now = merge(DEFAULTS, change, DEFAULTS) as StationData;
-  const [data, setData] = createStore<{ now: StationData }>({ now });
+  // A store changes the objects it's given. Without a copy, those would be the defaults, and so every later station's.
+  const [data, setData] = createStore<{ now: StationData }>({ now: structuredClone(now) });
   const commands = createCommands();
   const { start, stop, sleep, wake, tare, switchToTracking } = commands;
 
@@ -166,7 +167,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
     change(change) {
       now = merge(now, change, DEFAULTS) as StationData;
       setData((draft) => {
-        reconcile({ now }, "id")(draft);
+        reconcile({ now: structuredClone(now) }, "id")(draft);
       });
       flush();
     },

@@ -2,9 +2,10 @@
 id: R0002B
 title: Component showcase
 kind: task
-status: todo
+status: done
 parent: R00002
 labels: [design, docs]
+finished: 2026-12-26
 ---
 
 # R0002B: Component showcase

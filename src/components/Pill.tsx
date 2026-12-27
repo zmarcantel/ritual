@@ -1,0 +1,26 @@
+import type { ParentProps } from "solid-js";
+import styles from "./Pill.module.css";
+
+interface Props extends ParentProps {
+  readonly onPress: () => void;
+  /** The one that matters most in its group. There's at most one. */
+  readonly isMain?: boolean;
+  /** For something that can't wait to be noticed but belongs to no kind of work, such as reconnecting the scale. */
+  readonly isUrgent?: boolean;
+  readonly isDisabled?: boolean;
+}
+
+/** A small round button, for everything that isn't the next thing to do. */
+export function Pill(props: Props) {
+  return (
+    <button
+      type="button"
+      class={styles.pill}
+      data-look={props.isUrgent ? "urgent" : props.isMain ? "main" : undefined}
+      disabled={props.isDisabled}
+      onClick={() => props.onPress()}
+    >
+      {props.children}
+    </button>
+  );
+}

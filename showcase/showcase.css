@@ -1,0 +1,47 @@
+/* Only the page around the components. How they look is their own. */
+
+.showcase {
+  display: grid;
+  gap: 16px;
+  max-width: 1133px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.showcase > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.showcase h1 {
+  font-size: var(--text-heading);
+}
+
+.shown {
+  /* The sheet covers it instead of the whole page. */
+  position: relative;
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border-radius: var(--round-page);
+  background: var(--page);
+}
+
+.shown > h2 {
+  color: var(--dim);
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.sheet-place {
+  position: relative;
+  height: 560px;
+}

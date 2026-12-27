@@ -1,0 +1,81 @@
+.steps {
+  display: flex;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  flex: 1;
+  color: var(--dim);
+  font-size: var(--text-control);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* From the circle before it to its own. */
+.steps li + li::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: calc(-50% + 22px);
+  width: calc(100% - 44px);
+  height: 2px;
+  background: var(--line);
+}
+
+.steps li:not([data-state="ahead"]) {
+  color: var(--ink);
+}
+
+.steps li + li:not([data-state="ahead"])::before {
+  background: var(--dim);
+}
+
+.steps button {
+  width: 100%;
+  padding-bottom: 6px;
+  border-radius: var(--round-row);
+  font-weight: 500;
+}
+
+.steps button:disabled {
+  cursor: default;
+}
+
+.circle {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: var(--page);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.steps [data-state="done"] .circle {
+  background: var(--dim);
+  box-shadow: none;
+  color: var(--page);
+}
+
+.steps [data-state="now"] .circle {
+  box-shadow: inset 0 0 0 2px var(--tone, var(--home));
+  color: var(--tone, var(--home));
+}
+
+.name {
+  padding-bottom: 3px;
+}
+
+/* The one on screen, which can be another than the one under way. */
+.steps [aria-pressed="true"] .name {
+  border-bottom: 2px solid var(--ink);
+}
+
+.name small {
+  color: var(--dim);
+  font-size: var(--text-small);
+  font-weight: 400;
+}

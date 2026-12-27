@@ -14,9 +14,9 @@ const WORKS_IN_OURS = {
     "focus-visible", // Safari was last, in 15.4.
   ],
   ignoreProperties: {
-    outline: [], // Safari was last with one that follows round corners, in 16.4. Chrome 91's doesn't, but it's there.
+    outline: ["/^.+$/"], // Safari was last with one that follows round corners, in 16.4. Chrome 91's doesn't, but it's there.
     "color-scheme": ["/^.+$/"], // Firefox was last. This is for its values too.
-    "user-select": [], // The build adds the name that Safari knows it by.
+    "user-select": ["/^.+$/"], // The build adds the name that Safari knows it by.
   },
 };
 

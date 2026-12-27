@@ -70,7 +70,7 @@ export default defineConfig(({ mode }) => {
       // The mock needs the real one. In a simulated browser, ws would load as a stub with no server.
       alias: { ws: join(import.meta.dirname, "node_modules/ws/wrapper.mjs") },
       setupFiles: ["test/setup.ts"],
-      include: ["{src,scripts,test}/**/*.test.{ts,tsx}"],
+      include: ["{src,scripts,test,showcase}/**/*.test.{ts,tsx}"],
       // Only shows what a test printed if it failed, such as a random fault's seed.
       silent: "passed-only",
       tags: [
