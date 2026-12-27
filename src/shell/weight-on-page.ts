@@ -1,4 +1,4 @@
-import { createContext, createSignal, onSettled, useContext } from "solid-js";
+import { createContext, createEffect, createSignal, useContext } from "solid-js";
 
 interface WeightOnPage {
   /** Whether the page already shows the scale's reading, larger than the top bar could. */
@@ -22,8 +22,8 @@ export function createWeightOnPage(): WeightOnPage {
 
 export const WeightOnPageContext = createContext<WeightOnPage>(createWeightOnPage());
 
-/** For a component that shows the scale's reading large, for as long as it's on the page. */
-export function showsWeight(): void {
+/** For a component that shows the scale's reading large, for as long as it's on the page and `isShown`. */
+export function showsWeight(isShown: () => boolean = () => true): void {
   const weight = useContext(WeightOnPageContext);
-  onSettled(() => weight.show());
+  createEffect(isShown, (now) => (now ? weight.show() : undefined));
 }

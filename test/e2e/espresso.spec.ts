@@ -20,8 +20,20 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   await tablet.reach(async () => (await tablet.weight()) === 18);
   expect(await cutOff(page)).toEqual([]);
 
+  // The beans go into the grinder, with the cup that was zeroed.
+  scale.service.tare();
+  scale.service.state.load = grams(-97.8);
+  await tablet.reachText("Scale −115.8g");
+  await attach(page, info, "setup, cup taken off");
   await tablet.press("Next: Brew");
-  scale.service.state.load = grams(0);
+  await expect(page.getByRole("main").getByText("115.8")).toHaveCount(0);
+  await attach(page, info, "brew, cup taken off");
+  expect(await cutOff(page)).toEqual([]);
+  // Anywhere in the ring will do.
+  const zero = page.getByRole("button", { name: "Zero", exact: true });
+  expect((await zero.boundingBox())!.width).toBeGreaterThan(100);
+  await zero.tap();
+  await tablet.reach(async () => (await tablet.weight()) === 0);
   await tablet.reach(async () => (await tablet.weight()) === 0);
   await page.getByRole("button", { name: "More yield" }).tap();
   const answer = page.waitForResponse(/workflow$/);
