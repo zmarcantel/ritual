@@ -3,11 +3,12 @@ import { createCommand } from "../components/command.ts";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { Switch } from "../components/Switch.tsx";
+import { Stepper } from "../components/Stepper.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { NIGHT, type Screensaver } from "../kitchen/screensaver.ts";
 import { timeOnClock } from "../shell/clock.ts";
 import { useStation } from "../station/context.ts";
+import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import { MOST_PHOTOS, type PhotoId, type PhotoSize } from "../station/photos.ts";
 import { useTheme } from "../theme/theme.ts";
 import styles from "./ScreenSettings.module.css";
@@ -19,6 +20,11 @@ const PHOTO_TIMES = [
   { value: "10", name: "10min", minutes: 10 },
   { value: "60", name: "1h", minutes: 60 },
 ] as const;
+
+/** In percent. */
+const BRIGHTNESS = { min: 0, max: AS_THE_TABLET_WANTS, step: 5 };
+const inWords = (brightness: number) =>
+  brightness === 0 ? "Lowest" : brightness === AS_THE_TABLET_WANTS ? "Not dimmed" : `${brightness}%`;
 
 export function ScreenSettings() {
   const theme = useTheme();
@@ -73,12 +79,29 @@ export function ScreenSettings() {
           />
         </Option>
       </Show>
-      <Option name="Dim at night" about={`From ${timeOnClock(NIGHT.from * 60)} to ${timeOnClock(NIGHT.to * 60)}`}>
-        <Switch
-          label="Dim at night"
-          hidesLabel
-          isOn={screensaver.now.dimsAtNight}
-          onChange={(dimsAtNight) => change({ dimsAtNight })}
+      <Option name="Brightness by day" about="While the machine sleeps">
+        <Stepper
+          label="Brightness by day"
+          value={screensaver.now.brightnessByDay}
+          unit="none"
+          write={inWords}
+          range={BRIGHTNESS}
+          showsValue
+          onChange={(brightnessByDay) => change({ brightnessByDay })}
+        />
+      </Option>
+      <Option
+        name="Brightness at night"
+        about={`From ${timeOnClock(NIGHT.from * 60)} to ${timeOnClock(NIGHT.to * 60)}`}
+      >
+        <Stepper
+          label="Brightness at night"
+          value={screensaver.now.brightnessAtNight}
+          unit="none"
+          write={inWords}
+          range={BRIGHTNESS}
+          showsValue
+          onChange={(brightnessAtNight) => change({ brightnessAtNight })}
         />
       </Option>
     </>

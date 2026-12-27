@@ -115,12 +115,9 @@ test("without a clock there's nothing until somebody taps", async () => {
   expect(page()).toHaveTextContent("9:41Wakes at 6:30 AM tomorrow");
 });
 
-test("it's dark at night, but not for whoever taps", async () => {
+test("the tablet doesn't turn its screen off if there's a wake-up time", async () => {
   const station = await show();
-  expect(station.commands.dim).toHaveBeenLastCalledWith(true);
   expect(station.commands.keepOn).toHaveBeenLastCalledWith(true);
-  await tap();
-  expect(station.commands.dim).toHaveBeenLastCalledWith(false);
 });
 
 test("photos take turns, and black has none", async () => {

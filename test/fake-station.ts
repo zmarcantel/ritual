@@ -125,7 +125,8 @@ function createCommands() {
     removeWakeUp: command<[id: WakeUpId]>(),
     sleepAfter: command<[minutes: number]>(),
     touched: vi.fn<Station["rest"]["touched"]>(),
-    dim: vi.fn<Station["display"]["dim"]>(),
+    brightness: vi.fn<Station["display"]["brightness"]>().mockResolvedValue(100),
+    setBrightness: vi.fn<Station["display"]["setBrightness"]>().mockResolvedValue(undefined),
     keepOn: vi.fn<Station["display"]["keepOn"]>(),
     addPhoto: vi.fn<Station["photos"]["add"]>(async () => ({ type: "added", id: "new photo" as PhotoId })),
     removePhoto: command<[id: PhotoId]>(),
@@ -299,7 +300,11 @@ export function createFakeStation(change: Change = {}): FakeStation {
       sleepAfter: commands.sleepAfter,
       touched: commands.touched,
     },
-    display: { dim: commands.dim, keepOn: commands.keepOn },
+    display: {
+      brightness: commands.brightness,
+      setBrightness: commands.setBrightness,
+      keepOn: commands.keepOn,
+    },
     photos: {
       get all() {
         return data.now.photos.all;

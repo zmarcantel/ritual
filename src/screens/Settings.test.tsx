@@ -127,6 +127,10 @@ test("light and dark are here, and so is what's on screen while the machine slee
   expect(document.documentElement.dataset.theme).toBe("light");
   await press("Off");
   await press("Black");
+  expect(screen.getByRole("group", { name: "Brightness at night" })).toHaveTextContent("Lowest");
+  fireEvent.pointerDown(screen.getByRole("button", { name: "More brightness by day" }), { button: 0 });
+  fireEvent.pointerUp(screen.getByRole("button", { name: "More brightness by day" }));
+  flush();
   // There are no photos to say anything about.
   expect(screen.queryByText("Next photo every")).toBeNull();
   await pass(KEEP_AFTER_MS);
@@ -134,6 +138,7 @@ test("light and dark are here, and so is what's on screen while the machine slee
     shows: "black",
     clock: "off",
     photoTime: 10,
-    dimsAtNight: true,
+    brightnessByDay: 45,
+    brightnessAtNight: 0,
   });
 });

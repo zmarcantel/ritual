@@ -103,12 +103,18 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   await tablet.reload();
   await tablet.reachStatus("Ready");
   await tablet.press("Put the machine to sleep");
+  const screen = decaid.display.service.state;
   await tablet.reach(() => saver(page).locator("img").isVisible());
+  await tablet.reachMock(() => screen.brightness === 40);
   await attach(page, info, "7 with a small clock");
   await saver(page).tap({ position: { x: 300, y: 100 } });
   await attach(page, info, "8 tapped");
-  await page.clock.runFor(1_000);
-  await tablet.press("Just open Ritual");
+  await tablet.reachMock(() => screen.brightness === 100);
+  // Closed while it's dim, and opened again.
+  await tablet.pass(12);
+  await tablet.reachMock(() => screen.brightness === 40);
+  await tablet.reload();
+  await tablet.reachMock(() => screen.brightness === 100);
 
   await tablet.press("Settings");
   await tablet.press("Screen");

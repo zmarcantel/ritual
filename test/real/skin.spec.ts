@@ -274,12 +274,13 @@ test("a shot takes its dose out of the bag once, with DYE2 and without it", asyn
 test("a photo from before a restart and a new installation is on the screensaver, and a double tap ends it", async ({
   page,
 }) => {
-  // Not dim, because on a Mac that would be the screen somebody is using.
+  // Not dimmed, because on a Mac that would be the screen somebody is using.
   await ask("POST", "/store/ritual/screensaver", {
     shows: "photos",
     clock: "small",
     photoTime: 10,
-    dimsAtNight: false,
+    brightnessByDay: 100,
+    brightnessAtNight: 100,
   });
   await page.goto(process.env.SKIN_URL!);
   await expect(bar(page)).toContainText("Ready");

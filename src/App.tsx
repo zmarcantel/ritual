@@ -23,6 +23,7 @@ import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
 import { createDrink, DrinkContext } from "./drink/drink.ts";
 import { createFit } from "./shell/fit.ts";
+import { createBrightness } from "./shell/brightness.ts";
 import { createSleeping, type Sleeping } from "./shell/asleep.ts";
 import { SleepScreen } from "./shell/SleepScreen.tsx";
 import { createWakeUps, WakeUpsContext } from "./shell/wake-ups.ts";
@@ -69,6 +70,7 @@ function Screen() {
   });
   // Here too, so that it also stays asleep.
   const sleeping = createSleeping(station);
+  createBrightness(station, kitchen, sleeping);
   const wakeUps = createWakeUps(station, kitchen);
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */

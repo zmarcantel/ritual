@@ -3,7 +3,6 @@ import { createCommand } from "../components/command.ts";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { isNight } from "../kitchen/screensaver.ts";
 import { dayInWords } from "../kitchen/wake-ups.ts";
 import { useStation } from "../station/context.ts";
 import type { PhotoId } from "../station/photos.ts";
@@ -55,19 +54,11 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
 
   onSettled(() => page.focus());
 
-  const isDim = createMemo(() => choices() === "gone" && screensaver.now.dimsAtNight && isNight(now()));
-  createEffect(
-    () => isDim(),
-    (is) => station.display.dim(is),
-  );
   createEffect(
     () => wakeUps.next !== undefined,
     (is) => station.display.keepOn(is),
   );
-  onSettled(() => () => {
-    station.display.dim(false);
-    station.display.keepOn(false);
-  });
+  onSettled(() => () => station.display.keepOn(false));
 
   /** It follows from the time, so that it's the same one after a restart. */
   const photo = createMemo((): PhotoId | undefined => {

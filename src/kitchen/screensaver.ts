@@ -12,10 +12,18 @@ export interface Screensaver {
   /** With what else there is to say, such as when it wakes. */
   readonly clock: (typeof CLOCKS)[number];
   readonly photoTime: (typeof PHOTO_TIMES)[number];
-  readonly dimsAtNight: boolean;
+  /** In percent. `AS_THE_TABLET_WANTS` is not dimmed, and 0 is as dark as the tablet goes, which on some is still easy to read. */
+  readonly brightnessByDay: number;
+  readonly brightnessAtNight: number;
 }
 
-export const FIRST_SCREENSAVER: Screensaver = { shows: "photos", clock: "large", photoTime: 10, dimsAtNight: true };
+export const FIRST_SCREENSAVER: Screensaver = {
+  shows: "photos",
+  clock: "large",
+  photoTime: 10,
+  brightnessByDay: 40,
+  brightnessAtNight: 0,
+};
 
 export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver {
   const oneOf = <T>(all: readonly T[], value: unknown, otherwise: T) => all.find((each) => each === value) ?? otherwise;
@@ -23,8 +31,14 @@ export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver 
     shows: oneOf(SHOWN, kept.shows, initial.shows),
     clock: oneOf(CLOCKS, kept.clock, initial.clock),
     photoTime: oneOf(PHOTO_TIMES, kept.photoTime, initial.photoTime),
-    dimsAtNight: typeof kept.dimsAtNight === "boolean" ? kept.dimsAtNight : initial.dimsAtNight,
+    brightnessByDay: readBrightness(kept.brightnessByDay, initial.brightnessByDay),
+    brightnessAtNight: readBrightness(kept.brightnessAtNight, initial.brightnessAtNight),
   };
+}
+
+/** In percent. */
+export function readBrightness(value: unknown, otherwise: number): number {
+  return typeof value === "number" && value >= 0 && value <= 100 ? Math.round(value) : otherwise;
 }
 
 /** From 21:00 to 7:00, by the tablet's clock. */

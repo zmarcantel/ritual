@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import type { Station } from "../station/station.ts";
 import { createKept, readFlat, type Kept, type Parts } from "./kept.ts";
 import { NO_CLEANINGS, readCleanings, type Cleanings } from "./cleanings.ts";
@@ -6,7 +7,7 @@ import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
 import { EMPTY_SHELF, readShelfNotes, type ShelfNotes } from "./shelf-notes.ts";
-import { FIRST_SCREENSAVER, readScreensaver, type Screensaver } from "./screensaver.ts";
+import { FIRST_SCREENSAVER, readBrightness, readScreensaver, type Screensaver } from "./screensaver.ts";
 import { STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
 import type { VolumeUnit } from "./volume.ts";
@@ -14,6 +15,11 @@ import { NO_ONCE, readOnce, type OnceNotes } from "./wake-ups.ts";
 
 export interface Preferences {
   readonly volumeUnit: VolumeUnit;
+}
+
+export interface Brightness {
+  /** In percent, while nothing is dimmed. */
+  readonly usual: number;
 }
 
 /** What Ritual itself remembers. Decaid keeps it, so it's the same on every tablet. */
@@ -29,6 +35,8 @@ export interface Kitchen {
   readonly mugs: Kept<Mugs>;
   readonly preferences: Kept<Preferences>;
   readonly screensaver: Kept<Screensaver>;
+  /** What the tablet goes back to after the screensaver. */
+  readonly brightness: Kept<Brightness>;
   /** Which wake-up times are only for once. */
   readonly once: Kept<OnceNotes>;
 }
@@ -45,11 +53,17 @@ export function createKitchen(station: Station): Kitchen {
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
     preferences: createKept(station, "preferences", { volumeUnit: "oz" }, readPreferences),
     screensaver: createKept(station, "screensaver", FIRST_SCREENSAVER, readScreensaver),
+    brightness: createKept(station, "brightness", { usual: AS_THE_TABLET_WANTS }, readUsual),
     once: createKept(station, "once", NO_ONCE, readOnce),
   };
 }
 
 const readPreferences = ({ volumeUnit }: Parts): Preferences => ({ volumeUnit: volumeUnit === "ml" ? "ml" : "oz" });
+
+/** Not 0, or a tablet could stay dark. */
+const readUsual = ({ usual }: Parts, initial: Brightness): Brightness => ({
+  usual: readBrightness(usual, initial.usual) || initial.usual,
+});
 
 export const KitchenContext = createContext<Kitchen>();
 export const useKitchen = (): Kitchen => useContext(KitchenContext);

@@ -6,6 +6,7 @@ import { MockDecaid } from "../../test/mock/server/server.ts";
 import { seconds } from "../../test/mock/server/units.ts";
 import { simulate, type Simulation } from "../../test/mock/simulate.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
+import { AS_THE_TABLET_WANTS } from "./display.ts";
 import { WEEKDAYS, type WakeUpId } from "./rest.ts";
 import { createStation, type Station } from "./station.ts";
 
@@ -108,27 +109,16 @@ test("the machine sleeps after as long as somebody says, and never if Decaid doe
   expect(decaid.presence.service.state).toMatchObject({ isOn: true, sleepsAfter: 20 });
 });
 
-test("a dark screen is as it was afterward", async () => {
+test("Decaid changes the tablet's screen, and says what it was", async () => {
   const { state: screen } = decaid.display.service;
-  screen.brightness = 60;
-  decaid.machine.service.request("sleeping");
-  station.display.dim(false);
-  station.display.dim(true);
-  await reachOnPage(mock, () => screen.brightness === 0);
-  station.display.dim(false);
-  await reachOnPage(mock, () => screen.brightness === 60);
+  expect(await station.display.brightness()).toBe(AS_THE_TABLET_WANTS);
+  await station.display.setBrightness(40);
+  expect(screen.brightness).toBe(40);
+  expect(await station.display.brightness()).toBe(40);
   station.display.keepOn(true);
   await reachOnPage(mock, () => screen.isKeptOn);
   station.display.keepOn(false);
   await reachOnPage(mock, () => !screen.isKeptOn);
-  // Ritual could be gone by the time that the machine wakes.
-  station.display.dim(true);
-  await reachOnPage(mock, () => screen.brightness === 0);
-  close();
-  decaid.machine.service.stop();
-  mock.advance(seconds(1));
-  expect(screen.brightness).toBe(60);
-  await open();
 });
 
 test("photos are still there after a restart, and nothing is left of one that's removed", async () => {
