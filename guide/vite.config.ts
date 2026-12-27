@@ -22,7 +22,8 @@ export default defineConfig({
       lang: "en",
       lastUpdated: false,
       themeConfig: {
-        // A new page in src/routes/ has to be added here to show in the sidebar.
+        // A new page in src/routes/ has to be added here to show in the sidebar. It's in reading order: the links to the
+        // previous and next page follow it.
         sidebar: {
           "/": [
             {
@@ -34,42 +35,69 @@ export default defineConfig({
             },
             {
               title: "Understanding Decaid",
-              items: [{ title: "Devices and sensors", link: "/devices" }],
+              items: [
+                { title: "Devices and sensors", link: "/devices" },
+                { title: "Decaid's API", link: "/decaid" },
+              ],
             },
             {
-              title: "The design",
+              title: "How Ritual works",
+              items: [
+                { title: "How Solid works", link: "/solid" },
+                { title: "The Station", link: "/station" },
+              ],
+            },
+            {
+              title: "Testing",
+              items: [
+                { title: "Testing", link: "/testing" },
+                { title: "The mock Decaid", link: "/mock" },
+              ],
+            },
+            {
+              title: "Making a change",
+              items: [
+                { title: "Before you commit", link: "/checks" },
+                { title: "Keeping this guide current", link: "/this-guide" },
+              ],
+            },
+            {
+              title: "Design: the basics",
               items: [
                 { title: "The design guide", link: "/design" },
+                { title: "Screens and sizes", link: "/screens" },
                 { title: "Foundations", link: "/design/foundations" },
                 { title: "Words and numbers", link: "/design/words" },
                 { title: "Components", link: "/design/components" },
                 { title: "The page around it", link: "/design/shell" },
+              ],
+            },
+            {
+              title: "Design: making a drink",
+              items: [
                 { title: "Setup", link: "/design/setup" },
                 { title: "Brew", link: "/design/brew" },
                 { title: "Milk and water", link: "/design/milk" },
                 { title: "Calibrating a milk", link: "/design/calibration" },
                 { title: "The summary", link: "/design/summary" },
-                { title: "The Brew and Steam tabs", link: "/design/machine-tabs" },
-                { title: "Hot water", link: "/design/hot-water" },
-                { title: "Clean", link: "/design/clean" },
-                { title: "Coffee", link: "/design/coffee" },
                 { title: "The guide for guests", link: "/design/guided" },
-                { title: "How it behaves", link: "/design/behavior" },
-                { title: "Decisions", link: "/design/decisions" },
-                { title: "Open questions", link: "/design/open" },
               ],
             },
             {
-              title: "Working on Ritual",
+              title: "Design: the other tabs",
               items: [
-                { title: "How Solid works", link: "/solid" },
-                { title: "Decaid's API", link: "/decaid" },
-                { title: "The Station", link: "/station" },
-                { title: "Screens and sizes", link: "/screens" },
-                { title: "Testing", link: "/testing" },
-                { title: "The mock Decaid", link: "/mock" },
-                { title: "Before you commit", link: "/checks" },
-                { title: "Keeping this guide current", link: "/this-guide" },
+                { title: "Brew and Steam", link: "/design/machine-tabs" },
+                { title: "Hot water", link: "/design/hot-water" },
+                { title: "Clean", link: "/design/clean" },
+                { title: "Coffee", link: "/design/coffee" },
+              ],
+            },
+            {
+              title: "Design: the thinking",
+              items: [
+                { title: "How it behaves", link: "/design/behavior" },
+                { title: "Decisions", link: "/design/decisions" },
+                { title: "Open questions", link: "/design/open" },
               ],
             },
           ],
