@@ -3,7 +3,7 @@
 
 import type { Message } from "../decaid/api.ts";
 import { numberOf } from "./number-of.ts";
-import { textOf } from "./text-of.ts";
+import { grindOf } from "./grind-of.ts";
 import { toState, type MachineState } from "./machine-state.ts";
 
 /** What the machine measures, several times a second. Pressure is in bar, flow in ml/s, and temperatures are in °C. */
@@ -128,7 +128,7 @@ export function toRecipe({ context, profile }: Workflow): Recipe {
   return {
     dose: amountOf(targetDoseWeight),
     targetYield: amountOf(targetYield),
-    grind: textOf(grinderSetting),
+    grind: grindOf(grinderSetting),
     temperature: numberOf(first?.temperature),
   };
 }

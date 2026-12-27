@@ -203,6 +203,23 @@ test("another drink keeps the shot, and a hot chocolate can't, but it can be und
   expect([drink.kind, drink.stage]).toEqual(["americano", "water"]);
 });
 
+test("opening the milk step takes the espresso that was just pulled", () => {
+  brew(1);
+  act(() => drink.become("latte"));
+  act(() => drink.open("brew"));
+  act(() => drink.open("milk"));
+  expect([drink.stage, drink.shot?.number, drink.spareShot]).toEqual(["milk", 1, undefined]);
+  // From here it's as usual, so Setup is only to look at.
+  act(() => drink.open("setup"));
+  expect([drink.stage, drink.looksAt]).toEqual(["milk", "setup"]);
+});
+
+test("without a shot, the milk step can't be opened", () => {
+  act(() => drink.become("latte"));
+  act(() => drink.open("milk"));
+  expect([drink.stage, drink.shot]).toEqual(["setup", undefined]);
+});
+
 test("a hot chocolate has no shot, and a tap on espresso makes an espresso", () => {
   act(() => drink.become("hotChocolate"));
   act(() => drink.open("milk"));

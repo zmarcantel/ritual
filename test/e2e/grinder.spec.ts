@@ -61,14 +61,22 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await grind(page).fill("24");
   await grind(page).blur();
   await tablet.reachMock(() => context().grinderSetting === "24");
-  // As long as it can be, and one that Decaid gives in hundredths.
-  for (const long of ["12.34567", "29.00"]) {
-    await grind(page).fill(long);
-    await grind(page).blur();
-    await tablet.reachMock(() => context().grinderSetting === long);
-    expect(await grind(page).evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
-  }
-  await look("07 hundredths");
+  // As long as it can be.
+  await grind(page).fill("12.34567");
+  await grind(page).blur();
+  await tablet.reachMock(() => context().grinderSetting === "12.34567");
+  expect(await grind(page).evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
+  // Zeros at the end say nothing.
+  await grind(page).fill("29.00");
+  await grind(page).blur();
+  await tablet.reachMock(() => context().grinderSetting === "29");
+  await expect(grind(page)).toHaveValue("29");
+  await look("07 a whole number");
+  // The Brew tab goes by the same grinder.
+  await tablet.press("Brew");
+  await tap(page, "More grind");
+  await tablet.reachMock(() => context().grinderSetting === "30");
+  await tablet.press("Drinks");
   await grind(page).fill("24");
   await grind(page).blur();
   await tablet.reachMock(() => context().grinderSetting === "24");

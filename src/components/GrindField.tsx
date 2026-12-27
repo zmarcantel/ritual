@@ -1,4 +1,5 @@
 import { createSignal, onCleanup, untrack } from "solid-js";
+import { grindOf } from "../station/grind-of.ts";
 import styles from "./GrindField.module.css";
 import type { Range } from "./range.ts";
 import { Stepper } from "./Stepper.tsx";
@@ -24,8 +25,8 @@ export function GrindField(props: Props) {
   let typing: HTMLInputElement | undefined;
   /** What was typed, if that's something new. */
   const typedIn = (input: HTMLInputElement): string | undefined => {
-    const text = input.value.trim().replace(/^(\d+),(\d+)$/, "$1.$2");
-    return text === "" || text === props.value ? undefined : text;
+    const text = grindOf(input.value);
+    return text === props.value ? undefined : text;
   };
   function finish(input: HTMLInputElement): void {
     typing = undefined;

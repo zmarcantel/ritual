@@ -1,5 +1,6 @@
 // What Ritual remembers about coffees. The coffees and bags themselves are Decaid's, so that other skins see them too.
 
+import { grindOf } from "../station/grind-of.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { BagId, CoffeeId } from "../station/coffees.ts";
 import type { BurrsId, GrinderRecordId } from "../station/grinder.ts";
@@ -82,7 +83,10 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
 
 const readGrinds = (raw: unknown) =>
   Object.fromEntries(
-    Object.entries(isParts(raw) ? raw : {}).filter(([, grind]) => typeof grind === "string"),
+    Object.entries(isParts(raw) ? raw : {}).flatMap(([key, value]) => {
+      const grind = grindOf(value);
+      return grind === undefined ? [] : [[key, grind]];
+    }),
   ) as Grinds;
 
 function readRecipe({ dose, targetYield, temperature, profile }: Parts): Omit<CoffeeRecipe, "grind"> | undefined {

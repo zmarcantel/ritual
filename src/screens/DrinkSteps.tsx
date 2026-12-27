@@ -60,7 +60,7 @@ export function DrinkSteps() {
         ? `${drink.milk.milk.name}, ${secondsOf(drink.milk.time)}`
         : writtenVolume(drinks.now.of[drink.kind].water.amount, preferences.now.volumeUnit),
       // Without coffee, there's nothing before it that has to be done.
-      canOpen: isByHand() && (drink.waitsFor !== undefined || !about().hasCoffee),
+      canOpen: isByHand() && (drink.waitsFor !== undefined || drink.spareShot !== undefined || !about().hasCoffee),
       tone: isMilk ? "steam" : "water",
     };
   };

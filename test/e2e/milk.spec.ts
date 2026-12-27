@@ -20,6 +20,26 @@ async function brew(tablet: Tablet, { machine, scale }: Simulation, beforeCupIsO
 
 const choose = (page: Page, drink: string) => page.getByRole("button", { name: drink, exact: true }).tap();
 
+test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  const milk = page.getByRole("button", { name: /^\S* ?Milk \S/ });
+  await choose(page, "Flat White");
+  await expect(milk).toBeDisabled();
+  await choose(page, "Espresso");
+  await tablet.press("Next: Brew");
+  decaid.machine.service.tapGroupHead("espresso");
+  await tablet.reachText("Another Espresso");
+  await choose(page, "Flat White");
+  await expect(page.getByText("You just pulled an Espresso.")).toBeVisible();
+  await expect(milk).toBeEnabled();
+  await attach(page, info, "an espresso to use");
+  await milk.tap();
+  await tablet.reachText("Swap the cup for the empty pitcher");
+  await attach(page, info, "its milk");
+  expect(await cutOff(page)).toEqual([]);
+});
+
 test("a flat white, from the drinks to the summary", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   const { machine, scale, workflow } = decaid;

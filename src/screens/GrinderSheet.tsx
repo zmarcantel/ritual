@@ -243,7 +243,8 @@ function grinderIn(text: GrinderText, burrsIn: BurrsId | undefined): RitualGrind
   };
 }
 
-const STEPS = [1, 0.5, 0.25, 0.1, 0.01];
+/** No dial that we know of can be set to hundredths. */
+const STEPS = [1, 0.5, 0.1];
 
 function Fields(props: { readonly text: GrinderText; readonly onInput: (change: Partial<GrinderText>) => void }) {
   const changeBurrs = (id: BurrsId, change: Partial<BurrsText>) =>

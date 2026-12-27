@@ -110,6 +110,30 @@ test("a profile is chosen from a folder", async ({ page, tablet }, info) => {
   expect(machine.service.state.profile.title).toBe("Lever / Light");
 });
 
+test("a profile is chosen on the Brew tab, and Setup has it too", async ({ page, tablet }, info) => {
+  const { machine, workflow } = await tablet.open("normalShot");
+  // As some skins and plugins write it.
+  Object.assign(workflow.service.state.current.context, { grinderSetting: "29.00" });
+  await tablet.reload();
+  await tablet.reachText("Next: Brew");
+  await expect(page.getByRole("textbox", { name: "Grind" })).toHaveValue("29");
+  await tablet.press("Brew");
+  await expect(page.getByText("29", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Profile:/ }).tap();
+  const sheet = page.getByRole("dialog", { name: "Profile" });
+  await sheet.getByRole("button", { name: /^Lever/ }).tap();
+  await sheet.getByRole("button", { name: /^Light/ }).tap();
+  await tablet.press("Use this profile");
+  await expect(sheet).toHaveCount(0);
+  const profile = page.getByRole("button", { name: /^Profile: Lever \/ Light/ });
+  await expect(profile).toBeVisible();
+  expect(machine.service.state.profile.title).toBe("Lever / Light");
+  await attach(page, info, "the Brew tab's profile");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Drinks");
+  await expect(profile).toBeVisible();
+});
+
 test("the first time, Ritual says what it needs", async ({ page, tablet }, info) => {
   const { settings } = await tablet.open("normalShot", { isNew: true, gatewayMode: "disabled" });
   await expect(page.getByRole("heading", { name: "Welcome to Ritual" })).toBeVisible();

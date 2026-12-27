@@ -2,8 +2,9 @@
 id: R00071
 title: Choose the profile on the Brew tab too
 kind: task
-status: todo
+status: done
 parent: R00005
+finished: 2026-12-27
 ---
 
 # R00071: Choose the profile on the Brew tab too

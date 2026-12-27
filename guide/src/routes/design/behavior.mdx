@@ -146,4 +146,10 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 | Chocolate         | 5g      | 80g                   | 1g                |
 | Flush             | 2s      | 30s                   | 1s                |
 
+**A grind is whole, or has tenths.** Each grinder's settings say how much one step on its dial is: 1, 0.5 or 0.1. No dial that we know of can be set to hundredths. Another skin can
+have saved another step, and that one stays.
+
+**A grind never ends in zeros:** 29, and not 29.00, as some skins and plugins write it. `grindOf` in `src/station/grind-of.ts` cleans up everything that comes in, so 29.00 and 29 are also
+the same when shots are compared. It never rounds, because then the shot list would say something that the grinder wasn't at.
+
 These are the prototype's. Check them against what the machine accepts before they're used.

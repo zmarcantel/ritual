@@ -1,16 +1,19 @@
-import { Match, Show, Switch } from "solid-js";
+import { createSignal, Match, Show, Switch } from "solid-js";
+import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { Figure } from "../components/Figure.tsx";
 import { settledNumber, type Unit } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
+import { useShelf } from "../drink/shelf.ts";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, GRINDS, TEMPERATURES, YIELDS } from "../drink/recipe.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import styles from "./BrewTab.module.css";
 import { Frame } from "./Frame.tsx";
 import { Pouring } from "./Pouring.tsx";
+import { ProfileSheet } from "./ProfileSheet.tsx";
 import { StoppedEarly } from "./StoppedEarly.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { ratioOf, resultOf } from "./words.ts";
@@ -33,7 +36,9 @@ export function BrewTab() {
 function Ready() {
   const cleaning = useCleaning();
   const drink = useDrink();
+  const shelf = useShelf();
   const width = usePageWidth();
+  const [isChoosing, setIsChoosing] = createSignal(false);
   const { recipe } = drink;
   const shot = () => drink.shot ?? drink.lastShot;
   const caption = () => {
@@ -45,52 +50,65 @@ function Ready() {
   /** Decaid has it as text, and some grinders aren't at a plain number. */
   const grind = () => Number.parseFloat(recipe.grind ?? "") || 0;
   return (
-    <Frame next={<WhatsNext what="espresso" />}>
-      <p class={styles.about}>
-        <b>{cleaning.coffeeProfile}</b>
-        <Show when={recipe.problem}>{(problem) => <span role="alert">{problem()}</span>}</Show>
-      </p>
-      <ShotChart width={width()} height={290} shot={shot()} caption={caption()} />
-      <div class={styles.settings}>
-        <Setting
-          label="Dose"
-          value={recipe.dose}
-          unit="g"
-          range={DOSES}
-          was={recipe.was("dose")}
-          onChange={(dose) => recipe.change({ dose })}
-        />
-        <Setting
-          label="Grind"
-          value={grind()}
-          text={recipe.grind ?? "–"}
-          unit="none"
-          range={GRINDS}
-          onChange={(value) => recipe.change({ grind: String(value) })}
-        />
-        <Setting
-          label="Yield"
-          title={`Yield, ${ratioOf(recipe.dose, recipe.targetYield)}`}
-          value={recipe.targetYield}
-          unit="g"
-          range={YIELDS}
-          was={recipe.was("targetYield")}
-          onChange={(targetYield) => recipe.change({ targetYield })}
-        />
-        <Show when={recipe.temperature}>
-          {(temperature) => (
-            <Setting
-              label="Temperature"
-              value={temperature()}
-              unit="°"
-              range={TEMPERATURES}
-              was={recipe.was("temperature")}
-              onChange={(value) => recipe.change({ temperature: value })}
-            />
-          )}
-        </Show>
-      </div>
-    </Frame>
+    <>
+      <Frame next={<WhatsNext what="espresso" />}>
+        <div class={styles.about}>
+          <ChoiceButton
+            label="Profile"
+            name={cleaning.coffeeProfile ?? "Unavailable"}
+            detail="Profile"
+            icon="brew"
+            isLow
+            isLocked={!cleaning.coffeeProfile}
+            onPress={() => setIsChoosing(true)}
+          />
+          <Show when={recipe.problem}>{(problem) => <span role="alert">{problem()}</span>}</Show>
+        </div>
+        <ShotChart width={width()} height={290} shot={shot()} caption={caption()} />
+        <div class={styles.settings}>
+          <Setting
+            label="Dose"
+            value={recipe.dose}
+            unit="g"
+            range={DOSES}
+            was={recipe.was("dose")}
+            onChange={(dose) => recipe.change({ dose })}
+          />
+          <Setting
+            label="Grind"
+            value={grind()}
+            text={recipe.grind ?? "–"}
+            unit="none"
+            range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
+            onChange={(value) => recipe.change({ grind: String(value) })}
+          />
+          <Setting
+            label="Yield"
+            title={`Yield, ${ratioOf(recipe.dose, recipe.targetYield)}`}
+            value={recipe.targetYield}
+            unit="g"
+            range={YIELDS}
+            was={recipe.was("targetYield")}
+            onChange={(targetYield) => recipe.change({ targetYield })}
+          />
+          <Show when={recipe.temperature}>
+            {(temperature) => (
+              <Setting
+                label="Temperature"
+                value={temperature()}
+                unit="°"
+                range={TEMPERATURES}
+                was={recipe.was("temperature")}
+                onChange={(value) => recipe.change({ temperature: value })}
+              />
+            )}
+          </Show>
+        </div>
+      </Frame>
+      <Show when={isChoosing()}>
+        <ProfileSheet onClose={() => setIsChoosing(false)} />
+      </Show>
+    </>
   );
 }
 

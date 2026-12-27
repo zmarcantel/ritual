@@ -3,19 +3,11 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  min-height: 52px;
-  margin-bottom: 16px;
-  padding: 0 18px;
-  border-radius: var(--round-strip);
-  background: var(--raise);
+  margin-bottom: 14px;
   font-size: var(--text);
 }
 
-.about b {
-  font-weight: 600;
-}
-
-.about span {
+.about [role="alert"] {
   color: var(--fault);
 }
 

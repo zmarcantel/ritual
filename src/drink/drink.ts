@@ -72,7 +72,7 @@ export interface Drink {
   readonly isWeighed: boolean;
   /** The old puck is still in the machine. */
   readonly hasOldPuck: boolean;
-  /** Opens a step. After the shot, that's only to look. */
+  /** Opens a step. After the shot, that's only to look. The milk or water before there's a shot takes the spare one. */
   open(step: StepName): void;
   /** Takes a shot that was stopped early as it is. */
   accept(): void;
@@ -197,6 +197,13 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     recipe.settle();
   }
 
+  function useSpareShot(): void {
+    const spare = untrack(spareShot);
+    if (!spare) return;
+    setSpareShot(undefined);
+    setShotsBefore(spare.number - 1);
+  }
+
   // Steam from before the milk's turn, such as to warm the wand, isn't this drink's.
   createEffect(waitsFor, (waits) => {
     if (waits && untrack(() => station.runs.latest?.phase) === "over") countRuns();
@@ -300,12 +307,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     get spareShot() {
       return about().adds && about().hasCoffee ? spareShot() : undefined;
     },
-    useSpareShot() {
-      const spare = untrack(spareShot);
-      if (!spare) return;
-      setSpareShot(undefined);
-      setShotsBefore(spare.number - 1);
-    },
+    useSpareShot,
     get stage() {
       return stage();
     },
@@ -325,6 +327,9 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     },
     open(next) {
       setUndo(undefined);
+      // Somebody who pulled an espresso and wants milk in it after all.
+      const { adds, hasCoffee } = untrack(about);
+      if (next === adds && hasCoffee && untrack(() => !shot())) return useSpareShot();
       if (untrack(waitsFor) && untrack(shot)) setLooksAt(next === "setup" || next === "brew" ? next : undefined);
       else setStep(next);
     },
