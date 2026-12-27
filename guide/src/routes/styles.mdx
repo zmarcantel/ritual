@@ -75,6 +75,8 @@ that need it, and it moves things after they've been drawn.
 
 The first two use [Stylelint](https://stylelint.io). Its settings, in `stylelint.config.ts`, say why each exception is there.
 
+**Write `[data-long]`, not `[data-long="true"]`.** Solid writes `data-long={true}` as an empty attribute, unlike React, so the second never matches. Stylelint says so.
+
 ### To allow something new
 
 If lint refuses something, check it on [caniuse](https://caniuse.com) for Chrome 91 and Safari 16.6.

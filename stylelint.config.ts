@@ -35,6 +35,11 @@ export default {
   reportDescriptionlessDisables: true,
   reportNeedlessDisables: true,
   rules: {
+    // Solid writes `data-long={true}` as an empty `data-long`, and leaves it out for `false`. So these never match.
+    "selector-disallowed-list": [
+      ["/\\[data-[^\\]]*=[\"']?(true|false)/"],
+      { message: 'Solid never writes "true" or "false" here. Use `[data-name]`, or `:not([data-name])`.' },
+    ],
     "plugin/use-baseline": [
       true,
       {

@@ -61,6 +61,17 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await grind(page).fill("24");
   await grind(page).blur();
   await tablet.reachMock(() => context().grinderSetting === "24");
+  // As long as it can be, and one that Decaid gives in hundredths.
+  for (const long of ["12.34567", "29.00"]) {
+    await grind(page).fill(long);
+    await grind(page).blur();
+    await tablet.reachMock(() => context().grinderSetting === long);
+    expect(await grind(page).evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
+  }
+  await look("07 hundredths");
+  await grind(page).fill("24");
+  await grind(page).blur();
+  await tablet.reachMock(() => context().grinderSetting === "24");
   await tablet.press("Next: Brew");
   decaid.machine.service.tapGroupHead("espresso");
   await tablet.reachText("Another Espresso");

@@ -12,7 +12,7 @@
   text-align: center;
 }
 
-.grind[data-long="true"] {
+.grind[data-long] {
   font-size: 26px;
 }
 
