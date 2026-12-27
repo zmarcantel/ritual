@@ -80,9 +80,15 @@ type.
 
 ## On GitHub
 
-`.github/workflows/ci.yml` runs the same checks on every push and pull request, along with the long tests, the build, the
-end-to-end tests, and this guide's build. Each is a separate step, so you can see at once which one failed. When an end-to-end test
-fails, its report is attached to the run for a week.
+Every push and pull request starts two workflows, side by side:
+
+- `.github/workflows/ci.yml` runs the same checks, the long tests, the build, and this guide's build. Each is a separate step, so you
+  can see at once which one failed.
+- `.github/workflows/e2e.yml` runs the end-to-end tests. When one fails, its report is attached to the run for a week. It's skipped when
+  only something changed that those tests can't notice, such as the plan or this guide.
+
+The second has a list of what to **leave out**, not of what to test. If you add a folder and forget the list, the tests run once too
+often. The other way around, they'd be skipped, and nobody would know.
 
 If you add a check to `npm run check`, add it to the workflow too.
 

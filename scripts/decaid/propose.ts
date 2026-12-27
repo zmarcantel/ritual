@@ -4,7 +4,7 @@ export const BRANCH = "chore/decaid-update";
 /** GitHub's own account for workflows. It isn't a person's. */
 export const BOT = { name: "github-actions[bot]", email: "41898282+github-actions[bot]@users.noreply.github.com" };
 /** GitHub doesn't run these for a pull request that a workflow made, so they have to be started. */
-const WORKFLOWS = ["ci.yml", "real-decaid.yml"];
+const WORKFLOWS = ["ci.yml", "e2e.yml", "real-decaid.yml"];
 
 export interface Update {
   readonly tag: string;

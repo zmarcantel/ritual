@@ -1,0 +1,69 @@
+name: Browser tests
+
+# The end-to-end tests, in every browser that Ritual is for. They run next to the other checks, and not when only something
+# changed that they can't notice. That's a list of what to leave out, so that anything new is tested until someone says it
+# needn't be.
+on:
+  push: &when
+    paths-ignore:
+      - .plan/**
+      - guide/**
+      - "*.md"
+      - test/real/**
+      - .vscode/**
+      - .github/workflows/ci.yml
+      - .github/workflows/decaid-update.yml
+      - .github/workflows/real-decaid.yml
+  pull_request: *when
+  # For the nightly Decaid update: GitHub doesn't run this by itself for a pull request that a workflow made.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run before it.
+concurrency:
+  group: e2e-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Only saves downloading them again. The sync checks their hashes either way.
+      - name: Cache Decaid's API specs
+        uses: actions/cache@v6
+        with:
+          path: .decaid
+          key: decaid-${{ hashFiles('decaid.lock.json') }}
+      - name: Sync Decaid's API specs
+        run: npm run decaid:sync
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium webkit
+      # Only saves downloading it again. Its hash is checked either way.
+      - name: Cache the old browser
+        uses: actions/cache@v6
+        with:
+          path: .old-browser/*.zip
+          key: old-browser-${{ hashFiles('scripts/old-browser.ts') }}
+      - name: Tests
+        run: npm run e2e
+      - name: Save the report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: build/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
