@@ -1,6 +1,7 @@
-import { Show } from "solid-js";
+import { Show, useContext } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
 import { settledNumber, written, type Unit } from "../components/quantity.ts";
+import { Pill } from "../components/Pill.tsx";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
@@ -9,6 +10,7 @@ import { useShelf } from "../drink/shelf.ts";
 import { useTasting } from "../drink/tasting.ts";
 import type { SavedShot } from "../station/history.ts";
 import type { StopHabit } from "../drink/milk.ts";
+import { OpenTabContext } from "../shell/open-tab.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
@@ -32,12 +34,25 @@ export function Summary() {
     <Frame
       top={<DrinkRow />}
       next={<MainButton onPress={() => drink.startNew()}>Another {DRINKS[drink.kind].name + next()}</MainButton>}
+      skip={<FlushPill />}
     >
       <Show when={DRINKS[drink.kind].hasCoffee && drink.shot} fallback={<Chocolate />}>
         {(shot) => <About shot={shot()} last={tasting.last} />}
       </Show>
     </Frame>
   );
+}
+
+/** Leads to the flush, because most machines can only be started at the group head. */
+function FlushPill() {
+  const openTab = useContext(OpenTabContext);
+  const cleaning = useCleaning();
+  function open(): void {
+    // Another cleaning may still be chosen there.
+    cleaning.choose(undefined);
+    openTab("clean", "comeBack");
+  }
+  return <Pill onPress={open}>Flush</Pill>;
 }
 
 /** What this shot and one from before both have. */

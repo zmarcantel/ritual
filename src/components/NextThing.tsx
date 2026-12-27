@@ -26,7 +26,7 @@ export function MainButton(props: MainButtonProps) {
       data-quiet={props.isQuiet}
       onClick={() => props.onPress()}
     >
-      {props.children}
+      <span class={styles.label}>{props.children}</span>
     </button>
   );
 }

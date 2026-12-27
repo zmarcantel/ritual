@@ -1,0 +1,25 @@
+---
+id: R0006E
+title: Milk to steam and milk in the drink
+kind: task
+status: todo
+parent: R00005
+---
+
+# R0006E: Milk to steam and milk in the drink
+
+A drink has one amount of milk now, such as 130g for a flat white. That's what the cup needs, but it can be too little to steam:
+the wand needs some depth in the pitcher. @zach noticed it on a real machine.
+
+## Scope
+
+- Two amounts: what's poured into the pitcher and steamed, and what the drink takes. The rest is left over.
+- The least that a pitcher needs. The weighing and the steam time go by what's in the pitcher.
+
+## Done when
+
+- A drink that needs less milk than the pitcher does asks for enough to steam, and says how much belongs in the cup.
+
+## Notes
+
+- Not designed yet. Open: where the pitcher's least amount comes from, and whether there can be several pitchers.

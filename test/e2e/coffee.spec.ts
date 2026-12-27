@@ -58,6 +58,19 @@ test("coffees, from the tab to the drink and back", async ({ page, tablet }, inf
   await tablet.reach(async () => batches().some(({ weightRemaining }) => weightRemaining === 213));
   await tablet.reachText("Another Espresso");
   await look("05 summary");
+  // A long name stays clear of Flush.
+  decaid.coffees.service.add(
+    { roaster: "Harbor", name: "Yirgacheffe Kochere Natural Reserve" },
+    { weight: 250, weightRemaining: 250, roastDate: daysBefore(9) },
+  );
+  await tab(page, "Coffee");
+  await page.getByRole("button", { name: /Yirgacheffe/ }).tap();
+  await tablet.press("Use for the next drink");
+  await tablet.press("Go to Drinks");
+  await look("05a a long name");
+  const another = (await page.getByRole("button", { name: /^Another Espresso, with Yirg/ }).boundingBox())!;
+  const flush = (await page.getByRole("button", { name: "Flush", exact: true }).boundingBox())!;
+  expect(another.x + another.width).toBeLessThan(flush.x);
   await tab(page, "Coffee");
   await page.getByRole("button", { name: /Huila/ }).tap();
   await tablet.press("Use for the next drink");

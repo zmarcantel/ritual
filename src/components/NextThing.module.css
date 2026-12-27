@@ -14,6 +14,16 @@
   white-space: nowrap;
 }
 
+.main {
+  max-width: var(--next-width, 100%);
+}
+
+/* A coffee can have a long name. */
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .main[data-quiet] {
   background: var(--raise);
   color: var(--ink);

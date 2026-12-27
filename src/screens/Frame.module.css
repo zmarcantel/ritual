@@ -23,6 +23,11 @@
   flex: none;
 }
 
+/* The next thing stays in the middle, and clear of what's at the right. */
+.bottom[data-skip] {
+  --next-width: calc(100% - 280px);
+}
+
 /* As tall as Stop, which takes its place, so that nothing above it moves when a shot starts. */
 .next {
   display: flex;

@@ -15,7 +15,7 @@ import { contentWidth, PageWidthContext } from "./page-width.ts";
 import { DevicePanel } from "./DevicePanel.tsx";
 import type { Fit } from "./screen-size.ts";
 import styles from "./Shell.module.css";
-import { OpenTabContext } from "./open-tab.ts";
+import { OpenTabContext, type AfterRun } from "./open-tab.ts";
 import { createWeightOnPage, WeightOnPageContext } from "./weight-on-page.ts";
 import { SideTabs } from "./SideTabs.tsx";
 import { StopNow } from "./StopNow.tsx";
@@ -62,6 +62,12 @@ export function Shell(props: Props) {
   }
   /** The tab that made way for what's running, and comes back after it. */
   let cameFrom: TabName | undefined;
+  /** The tab whose button led to this one, if it comes back after the next run. */
+  let ledFrom: TabName | undefined;
+  function openTab(name: TabName, afterRun: AfterRun = "stay"): void {
+    ledFrom = afterRun === "comeBack" ? untrack(open) : undefined;
+    setOpen(name);
+  }
   // What's happening has the screen, whatever was on it.
   createEffect(
     () => ({ what: running(), hasMore: hotWater.isPartlyPoured }),
@@ -83,7 +89,12 @@ export function Shell(props: Props) {
       const isForDrink = (what === "steam" && waitsFor === "milk") || (what === "hotWater" && waitsFor === "water");
       const tabs = isCleaning ? SHOWN_ON.flush : isForDrink ? (["drinks", ...SHOWN_ON[what]] as const) : SHOWN_ON[what];
       const before = untrack(open);
-      if (tabs.includes(before)) return;
+      const back = ledFrom;
+      ledFrom = undefined;
+      if (tabs.includes(before)) {
+        cameFrom = back;
+        return;
+      }
       // The summary comes after a drink.
       if (what !== "espresso" && !isForDrink) cameFrom = before;
       setOpen(tabs[0]);
@@ -91,13 +102,19 @@ export function Shell(props: Props) {
   );
 
   return (
-    <OpenTabContext value={setOpen}>
+    <OpenTabContext value={openTab}>
       <WeightOnPageContext value={createWeightOnPage()}>
         <div
           class={styles.shell}
           style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
         >
-          <SideTabs side="left" tabs={TABS.left} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+          <SideTabs
+            side="left"
+            tabs={TABS.left}
+            open={open()}
+            onOpen={(name) => openTab(name)}
+            isLocked={isRunning()}
+          />
           <div class={styles.page} data-corner={cornerOf(open())} style={toned(tab().tone)}>
             <header class={styles.header}>
               <Sleep isLocked={isRunning()} />
@@ -126,7 +143,13 @@ export function Shell(props: Props) {
               </Show>
             </main>
           </div>
-          <SideTabs side="right" tabs={TABS.right} open={open()} onOpen={setOpen} isLocked={isRunning()} />
+          <SideTabs
+            side="right"
+            tabs={TABS.right}
+            open={open()}
+            onOpen={(name) => openTab(name)}
+            isLocked={isRunning()}
+          />
           <Show when={isPanelOpen()}>
             <DevicePanel
               onClose={closePanel}

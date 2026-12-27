@@ -53,6 +53,14 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   await attach(page, info, "summary");
   expect(await cutOff(page)).toEqual([]);
 
+  // A flush comes back to the summary.
+  await tablet.press("Flush");
+  await expect(page.getByText("Another Espresso")).toHaveCount(0);
+  await attach(page, info, "flush from the summary");
+  machine.service.tapGroupHead("flush");
+  await tablet.reachStatus("Flushing");
+  await tablet.reachText("Another Espresso");
+
   await tablet.press("Another Espresso");
   await tablet.press("Next: Brew");
   await expect(page.getByText(/^Last shot: 3\d/)).toBeVisible();
