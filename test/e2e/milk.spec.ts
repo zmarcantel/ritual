@@ -186,3 +186,23 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
   await expect(page.getByText(/You stopped early 3 of the last 3 times/)).toBeVisible();
   await look("7 the offer");
 });
+
+test("after 15 minutes, there's a new drink with the usual milk", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Latte");
+  await page.getByRole("button", { name: /^Milk: Whole/ }).tap();
+  await page.getByRole("dialog").getByRole("button", { name: /^Oat/ }).tap();
+  await brew(tablet, decaid);
+  await tablet.reachText("Empty pitcher on the scale");
+  await expect(page.getByRole("button", { name: /Milk Oat, \d+s/ })).toBeVisible();
+  await page.clock.fastForward("14:00");
+  await tablet.pass(1);
+  await expect(page.getByText("Empty pitcher on the scale")).toBeVisible();
+  await page.clock.fastForward("02:00");
+  await tablet.pass(1);
+  await tablet.reachText("Next: Brew");
+  await expect(page.getByRole("button", { name: "Latte", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Milk: Whole/ })).toBeVisible();
+  await attach(page, info, "after a break");
+});

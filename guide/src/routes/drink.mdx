@@ -118,6 +118,14 @@ for each, so what's in the mug is added up here. From 90% it's full, because no 
 
 The timers go by the time of day and not by counting, because a tablet that sleeps doesn't count. They aren't kept, so closing Ritual ends them.
 
+## After a break
+
+`noticeBreaks` in `break.ts` says when nobody has touched the screen, the machine or the scale for 15 minutes. `App.tsx` then starts a new drink with
+the usual milk. The dose, grind and so on stay.
+
+It goes by the time of day, because timers stand still while a tablet sleeps. So it also looks when the screen comes on, and before a touch counts. The last
+use is kept on the tablet, so closing Ritual overnight is a break too.
+
 ## Cleaning
 
 `createCleaning` in `cleaning.ts` goes from detergent to a last run with only water. The profiles are Decaid's own, and `station.profiles.forCleaning` has

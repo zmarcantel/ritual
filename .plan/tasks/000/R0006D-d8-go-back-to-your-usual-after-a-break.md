@@ -2,8 +2,10 @@
 id: R0006D
 title: Go back to your usual after a break
 kind: task
-status: todo
+status: done
 parent: R00004
+started: 2026-12-27
+finished: 2026-12-27
 ---
 
 # R0006D: Go back to your usual after a break

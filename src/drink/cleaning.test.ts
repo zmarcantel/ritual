@@ -177,3 +177,12 @@ test("it tries again when the machine doesn't take the profile", async () => {
   await vi.advanceTimersByTimeAsync(3_100);
   expect(station.commands.useProfile).toHaveBeenCalledTimes(3);
 });
+
+test("coffee's profile keeps its name during a cleaning, if anybody knows it", async () => {
+  // It stays loaded for as long as this isn't answered.
+  station.commands.load.mockReturnValue(new Promise(() => {}));
+  await load(CLEANS);
+  expect(cleaning.coffeeProfile).toBe(CLEANS.title);
+  await act(() => kitchen.cleanings.change((now) => ({ ...now, recipe: RECIPE })));
+  expect(cleaning.coffeeProfile).toBe("A profile");
+});

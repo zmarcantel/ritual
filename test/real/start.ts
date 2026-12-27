@@ -5,7 +5,7 @@ import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { installApp, startApp } from "../../scripts/decaid/app.ts";
 import type { DecaidLock } from "../../scripts/decaid/sync.ts";
-import { ask, installSkin, request, shotIds } from "./decaid.ts";
+import { ask, forgetKept, kept, installSkin, request, shotIds } from "./decaid.ts";
 
 const root = join(import.meta.dirname, "../..");
 const log = join(root, "build/decaid.log");
@@ -17,6 +17,7 @@ interface Settings {
   readonly simulatedDevices: readonly string[];
   readonly preferredMachineId: string | null;
   readonly preferredScaleId: string | null;
+  readonly blockOnNoScale: boolean;
 }
 
 export default async function start(): Promise<() => Promise<void>> {
@@ -28,11 +29,17 @@ export default async function start(): Promise<() => Promise<void>> {
   let decaid = await startApp(executable, log);
   try {
     // On a Mac this can be the Decaid that you use yourself, so what's there is kept, and put back.
-    const { gatewayMode, defaultSkinId, simulatedDevices, preferredMachineId, preferredScaleId } = await ask<Settings>(
-      "GET",
-      "/settings",
-    );
-    const before: Settings = { gatewayMode, defaultSkinId, simulatedDevices, preferredMachineId, preferredScaleId };
+    const { gatewayMode, defaultSkinId, simulatedDevices, preferredMachineId, preferredScaleId, blockOnNoScale } =
+      await ask<Settings>("GET", "/settings");
+    const before: Settings = {
+      gatewayMode,
+      defaultSkinId,
+      simulatedDevices,
+      preferredMachineId,
+      preferredScaleId,
+      blockOnNoScale,
+    };
+    const keptBefore = await kept();
     const workflowBefore = await ask<object>("GET", "/workflow");
     const shotsBefore = new Set(await shotIds());
     await removeSkin();
@@ -54,6 +61,8 @@ export default async function start(): Promise<() => Promise<void>> {
         for (const id of await shotIds()) if (!shotsBefore.has(id)) await ask("DELETE", `/shots/${id}`);
         await ask("PUT", "/workflow", workflowBefore);
         await ask("POST", "/settings", before);
+        await forgetKept();
+        for (const [name, value] of Object.entries(keptBefore)) await ask("POST", `/store/ritual/${name}`, value);
         await removeSkin();
       } finally {
         await decaid.stop();

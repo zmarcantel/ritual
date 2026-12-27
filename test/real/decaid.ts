@@ -86,3 +86,14 @@ export async function installSkin(zip: string, makeReachable?: (port: number) =>
   }
   await ask("PUT", "/webui/skins/default", { skinId: "ritual" });
 }
+
+/** What Ritual itself has kept in Decaid. */
+export async function kept(): Promise<Record<string, unknown>> {
+  const { status, body } = await request("GET", "/store/ritual?full=1");
+  return status === 200 ? (body as Record<string, unknown>) : {};
+}
+
+/** Decaid keeps it between runs, and then one test, or one that was interrupted, would change how the next begins. */
+export async function forgetKept(): Promise<void> {
+  for (const name of Object.keys(await kept())) await ask("DELETE", `/store/ritual/${name}`);
+}

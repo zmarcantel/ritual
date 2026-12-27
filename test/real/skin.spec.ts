@@ -1,7 +1,7 @@
 // Ritual, installed in a real Decaid. The readings are Decaid's own, so this is what tells us that our mock is right.
 
 import { expect, test, type Page } from "@playwright/test";
-import { ask, connectSimulatedDevices, hear, shotIds } from "./decaid.ts";
+import { ask, forgetKept, connectSimulatedDevices, hear, shotIds } from "./decaid.ts";
 import { weightOn } from "./weight-on.ts";
 import type { Profile } from "../../.decaid/rest.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
@@ -32,6 +32,7 @@ test.beforeEach(async ({ page }) => {
   await isSettled();
   await ask("POST", "/settings", { gatewayMode: "tracking", blockOnNoScale: true });
   await ask("PUT", "/workflow", { context: { targetYield: TARGET } });
+  await forgetKept();
 });
 test.afterEach(() => expect(errors).toEqual([]));
 

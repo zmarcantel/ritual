@@ -10,6 +10,7 @@ import { SteamTab } from "./screens/SteamTab.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
 import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
+import { noticeBreaks } from "./drink/break.ts";
 import { CalibratingContext, createCalibrating } from "./drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "./drink/cleaning.ts";
 import { createChime } from "./drink/chime.ts";
@@ -43,6 +44,10 @@ function Screen() {
   const cleaning = createCleaning(station, kitchen);
   const calibrating = createCalibrating(station, kitchen);
   const drink = createDrink(station, kitchen, () => calibrating.milk !== undefined);
+  noticeBreaks(station, () => {
+    kitchen.milks.change((now) => ({ ...now, chosen: now.usual }));
+    drink.startNew();
+  });
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   tellMachine(station, () => {

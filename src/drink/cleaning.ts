@@ -198,7 +198,9 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
     },
     get coffeeProfile() {
       const now = station.machine?.profile;
-      return now?.isForDrinking === false ? cleanings.now.recipe?.profile.title : now?.title;
+      // Another skin can have loaded one, and then nobody knows what was there before.
+      const before = now?.isForDrinking === false ? cleanings.now.recipe : undefined;
+      return before?.profile.title ?? now?.title;
     },
     show() {
       setShowing((count) => count + 1);
