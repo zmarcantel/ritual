@@ -30,7 +30,6 @@ export default defineConfig({
               title: "Start here",
               items: [
                 { title: "Getting started", link: "/" },
-                { title: "Why Ritual", link: "/why" },
                 { title: "How the project is laid out", link: "/layout" },
               ],
             },
