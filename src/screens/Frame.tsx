@@ -26,8 +26,7 @@ export function Frame(props: Props) {
         {props.children}
       </div>
       {props.notices}
-      {/* Reading `props.skip` here would make it once more. */}
-      <div class={styles.bottom} data-skip={"skip" in props}>
+      <div class={styles.bottom}>
         <div class={styles.next}>{props.next}</div>
         <Show when={props.skip}>
           <div class={styles.skip}>{props.skip}</div>

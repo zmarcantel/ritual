@@ -3,6 +3,7 @@ import { createCommand } from "../components/command.ts";
 import { Figure } from "../components/Figure.tsx";
 import { liveNumber, written } from "../components/quantity.ts";
 import { Ring } from "../components/Ring.tsx";
+import type { DoseFit } from "../drink/dose.ts";
 import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
 import { isTakenOff, RingZero } from "./RingZero.tsx";
@@ -15,6 +16,8 @@ interface Props {
   readonly target: number;
   /** When something above it needs room. */
   readonly isSmall?: boolean;
+  /** Colors the ring by how close it is to the target. Without it, it always has the color of the step. */
+  readonly fit?: (weight: number, target: number) => DoseFit;
 }
 
 /** What's on the scale now, on its way to a target, and Zero. */
@@ -25,7 +28,7 @@ export function WeighingRing(props: Props) {
   showsWeight(() => !isTakenOff(weight()));
   const zero = createCommand(async () => (await station.scale?.tare()) ?? { type: "unreachable" });
   return (
-    <div class={styles.weighing} data-small={props.isSmall}>
+    <div class={styles.weighing} data-small={props.isSmall} data-fit={props.fit?.(weight() ?? 0, props.target)}>
       <div class={styles.label}>{props.label}</div>
       <Ring
         size={size()}

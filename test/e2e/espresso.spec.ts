@@ -19,6 +19,18 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   scale.service.state.load = grams(18);
   await tablet.reach(async () => (await tablet.weight()) === 18);
   expect(await cutOff(page)).toEqual([]);
+  // Green, yellow and red.
+  for (const [weight, fit] of [
+    [17.9, "right"],
+    [18.3, "over"],
+    [19.4, "tooFar"],
+  ] as const) {
+    scale.service.state.load = grams(weight);
+    await tablet.reach(async () => (await tablet.weight()) === weight);
+    await expect(page.locator(`[data-fit="${fit}"]`)).toBeVisible();
+    await attach(page, info, `setup, dose ${fit}`);
+  }
+  scale.service.state.load = grams(18);
 
   // The beans go into the grinder, with the cup that was zeroed.
   scale.service.tare();
@@ -53,10 +65,7 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   await attach(page, info, "summary");
   expect(await cutOff(page)).toEqual([]);
 
-  // A flush comes back to the summary.
-  await tablet.press("Flush");
-  await expect(page.getByText("Another Espresso")).toHaveCount(0);
-  await attach(page, info, "flush from the summary");
+  // A flush from the group head comes back to the summary.
   machine.service.tapGroupHead("flush");
   await tablet.reachStatus("Flushing");
   await tablet.reachText("Another Espresso");

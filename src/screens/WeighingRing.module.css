@@ -4,6 +4,18 @@
   justify-items: center;
 }
 
+.weighing[data-fit="right"] {
+  --tone: var(--good);
+}
+
+.weighing[data-fit="over"] {
+  --tone: var(--near);
+}
+
+.weighing[data-fit="tooFar"] {
+  --tone: var(--stop);
+}
+
 .label {
   padding-bottom: 14px;
   color: var(--dim);

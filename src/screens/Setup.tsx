@@ -25,6 +25,7 @@ import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import styles from "./Setup.module.css";
 import { SettleGrinder } from "./SettleGrinder.tsx";
+import { doseFit } from "../drink/dose.ts";
 import { WeighingRing } from "./WeighingRing.tsx";
 import { grinderName, tastesInWords, whatMayHelp } from "./words.ts";
 
@@ -121,7 +122,7 @@ function CoffeeSetup() {
       >
         <div class={styles.columns}>
           <div class={styles.column}>
-            <WeighingRing label="Dose" target={recipe.dose} isSmall={hasStrip()} />
+            <WeighingRing label="Dose" target={recipe.dose} fit={doseFit} isSmall={hasStrip()} />
             <Stepper
               label="Dose"
               value={recipe.dose}

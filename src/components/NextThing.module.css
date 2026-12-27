@@ -15,7 +15,7 @@
 }
 
 .main {
-  max-width: var(--next-width, 100%);
+  max-width: 100%;
 }
 
 /* A coffee can have a long name. */

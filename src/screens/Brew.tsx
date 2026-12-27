@@ -14,6 +14,7 @@ import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
 import { BackToAddition } from "./Setup.tsx";
+import { doseFit } from "../drink/dose.ts";
 import { WeighingRing } from "./WeighingRing.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { doseAtGrind, ratioOf, resultOf } from "./words.ts";
@@ -31,7 +32,7 @@ export function Brew() {
       next={<WhatsNext what="espresso" />}
     >
       <div class={styles.columns}>
-        <Show when={drink.isWeighed} fallback={<WeighingRing label="Dose" target={recipe.dose} />}>
+        <Show when={drink.isWeighed} fallback={<WeighingRing label="Dose" target={recipe.dose} fit={doseFit} />}>
           <WeighingRing label="In the cup" target={recipe.targetYield} />
         </Show>
         <div class={styles.loaded}>
