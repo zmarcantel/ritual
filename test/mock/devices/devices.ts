@@ -49,6 +49,11 @@ export class MockDevices implements Service<R, C> {
       if (!id) return { status: 400, body: undefined };
       const before = this.#list().find((device) => device.id === id);
       if (!before?.available) return { status: 404, body: undefined };
+      // Decaid lets go of the scale while the machine sleeps, and doesn't take it back until that wakes.
+      if (id === this.#scale.id && before.state !== "connected" && this.#machine.status.state === "sleeping") {
+        const refusal = { outcome: "conflict", state: "disconnected", connectionError: null } as const;
+        return { status: 409, body: { deviceId: id, operation: "connect", ...refusal } };
+      }
       const outcome = before.state === "connected" ? "alreadyConnected" : "connected";
       this.#connect(id);
       return {

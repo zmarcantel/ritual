@@ -13,7 +13,7 @@ import { useStation } from "../station/context.ts";
 import { grinderName } from "../screens/words.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
 import styles from "./DevicePanel.module.css";
-import { concernsOf, isBatteryLow, troubleOf } from "./status.ts";
+import { ASLEEP, concernsOf, isAsleep, isBatteryLow, troubleOf } from "./status.ts";
 
 const ICONS: Readonly<Record<DeviceType, IconName>> = {
   machine: "brew",
@@ -129,20 +129,25 @@ function GoneDevice(props: { readonly device: Device; readonly onReconnect: () =
         ? "Turn the scale on and"
         : "Turn it on and";
   const advice = () =>
-    command.isBusy()
-      ? undefined
-      : (command.problem() ?? (isBatteryLow(battery()) ? "Charge it, then reconnect." : undefined));
+    isAsleep(station)
+      ? `${ASLEEP}.${isBatteryLow(battery()) ? " Charge it meanwhile." : ""}`
+      : command.isBusy()
+        ? undefined
+        : (command.problem() ?? (isBatteryLow(battery()) ? "Charge it, then reconnect." : undefined));
   return (
     <div class={[styles.device, styles.gone]}>
-      <About device={props.device} state={command.isBusy() ? "looking" : isMissed() ? "missed" : "notConnected"}>
+      <About
+        device={props.device}
+        state={command.isBusy() ? "looking" : isMissed() && !isAsleep(station) ? "missed" : "notConnected"}
+      >
         <Show when={battery() !== undefined}>
           <small>Battery was {battery()}% when it was last here</small>
         </Show>
         <strong role="status">{advice()}</strong>
       </About>
       <Pill
-        isUrgent={props.device.type === "scale"}
-        isDisabled={command.isBusy()}
+        isUrgent={props.device.type === "scale" && !isAsleep(station)}
+        isDisabled={command.isBusy() || isAsleep(station)}
         onPress={() => {
           props.onReconnect();
           command.run();

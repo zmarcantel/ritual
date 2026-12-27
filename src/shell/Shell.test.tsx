@@ -239,6 +239,22 @@ test("Reconnect says that it's looking, and then what to do", async () => {
   expect(panel()).not.toHaveTextContent("No answer");
 });
 
+test("nothing can be reconnected while the machine sleeps, and it says why", async () => {
+  const sensor = device("sensor", "Thermometer", "disconnected");
+  const station = show({ devices: [LUNAR, sensor], scale: undefined });
+  openPanel();
+  station.change({ machine: { readings: { state: { type: "sleeping" } } }, lastBattery: { [LUNAR.id]: 85 } });
+  const buttons = () => screen.getAllByRole("button", { name: "Reconnect" });
+  expect(buttons()).toHaveLength(2);
+  for (const button of buttons()) expect(button).toBeDisabled();
+  expect(screen.getAllByText("The machine is sleeping.")).toHaveLength(2);
+  expect(panel()).not.toHaveTextContent("Unavailable");
+  station.change({ lastBattery: { [LUNAR.id]: 3 } });
+  expect(panel()).toHaveTextContent("The machine is sleeping. Charge it meanwhile.");
+  station.change({ machine: { readings: { state: { type: "ready" } } } });
+  for (const button of buttons()) expect(button).toBeEnabled();
+});
+
 test("a scale that's gone still says how full its battery was, and when that was low, to charge it", async () => {
   const station = show({ ...isGone, lastBattery: { [LUNAR.id]: 64 } });
   station.commands.reconnect.mockResolvedValue({ type: "notFound" });

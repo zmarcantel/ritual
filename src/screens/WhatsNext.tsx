@@ -9,7 +9,7 @@ import { inTheWayOf, type Obstacle } from "../drink/in-the-way.ts";
 import type { CommandResult } from "../station/command.ts";
 import { useStation } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
-import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
+import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 
 /** What to do to start: what's in the way, or where to tap, or a button on a machine that can be started from here. */
@@ -94,11 +94,8 @@ function Wake() {
 
 function ReconnectScale(props: { readonly scale: Device }) {
   const command = createReconnect(() => props.scale);
-  return (
-    <InTheWay action={<ReconnectPill isUrgent command={command} />}>
-      {command.problem() ?? "Scale unavailable"}
-    </InTheWay>
-  );
+  const why = useWhyGone(command);
+  return <InTheWay action={<ReconnectPill isUrgent command={command} />}>{why() ?? "Scale unavailable"}</InTheWay>;
 }
 
 function describe(obstacle: Obstacle): string {

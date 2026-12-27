@@ -20,7 +20,7 @@ import { toStop } from "../shell/StopNow.tsx";
 import { useStation } from "../station/context.ts";
 import { toned } from "../theme/tone.ts";
 import styles from "./CalibrationSheet.module.css";
-import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
+import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 
 const ABOUT = 120;
@@ -202,10 +202,11 @@ function NoScale() {
     <Show when={lostScale()} fallback={<p>Turn your scale on.</p>}>
       {(scale) => {
         const command = createReconnect(scale);
+        const why = useWhyGone(command);
         return (
           <>
             <ReconnectPill isUrgent command={command} />
-            <p role="alert">{command.problem()}</p>
+            <p role="alert">{why()}</p>
           </>
         );
       }}

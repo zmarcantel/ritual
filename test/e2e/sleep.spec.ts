@@ -46,6 +46,11 @@ test("the machine sleeps and wakes, with a double tap or a choice", async ({ pag
   await tablet.press("Just open Ritual");
   await expect(saver(page)).toHaveCount(0);
   await tablet.reachStatus("Asleep");
+  await page.locator("header button[aria-expanded]").tap();
+  await expect(page.getByText("The machine is sleeping.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reconnect" })).toBeDisabled();
+  await attach(page, info, "2a the scale, meanwhile");
+  await page.keyboard.press("Escape");
   await tablet.pass(61);
   await expect(saver(page)).toBeVisible();
 

@@ -104,6 +104,10 @@
   color: var(--fault);
 }
 
+.notFound[data-asleep] {
+  color: var(--dim);
+}
+
 .fitted {
   padding: 8px 16px;
   border-radius: var(--round-row);

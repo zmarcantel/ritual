@@ -26,9 +26,10 @@ import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import styles from "./MilkPage.module.css";
-import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
+import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { BesideTimer, PITCHER, Steaming, TIMER } from "./Steaming.tsx";
 import { isTakenOff, RingZero } from "./RingZero.tsx";
+import { ASLEEP } from "../shell/status.ts";
 import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { secondsOf } from "./words.ts";
@@ -249,12 +250,13 @@ function TooLittle() {
 
 function Reconnect(props: { readonly scale: Device }) {
   const command = createReconnect(() => props.scale);
+  const why = useWhyGone(command);
   return (
     <>
       <ReconnectPill command={command} />
-      <Show when={command.problem()}>
-        <small role="alert" class={styles.notFound}>
-          Not found
+      <Show when={why()}>
+        <small role="status" class={styles.notFound} data-asleep={why() === ASLEEP}>
+          {why() === ASLEEP ? ASLEEP : "Not found"}
         </small>
       </Show>
     </>

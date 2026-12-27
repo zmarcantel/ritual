@@ -24,6 +24,10 @@ export function troubleOf(station: Station): Trouble | undefined {
   return undefined;
 }
 
+/** Decaid lets go of the scale then, and doesn't take it back until the machine wakes. */
+export const isAsleep = (station: Station): boolean => station.machine?.readings?.state.type === "sleeping";
+export const ASLEEP = "The machine is sleeping";
+
 export function concernsOf(station: Station): ReadonlySet<Concern> {
   const concerns = new Set<Concern>();
   if (isBatteryLow(station.scale?.readings?.battery)) concerns.add("battery");
