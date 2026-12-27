@@ -109,6 +109,48 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await look("12 summary");
 });
 
+test("the cup is put back before the milk, and the scale is still right", async ({ page, tablet }, info) => {
+  const { machine, scale } = await tablet.open("normalShot");
+  const CUP = 261;
+  const LIGHT_PITCHER = 201;
+  const place = async (weight: number) => {
+    scale.service.state.load = grams(weight);
+    await tablet.pass(2);
+  };
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await tablet.reachText("Next: Brew");
+  await choose(page, "Flat White");
+  await tablet.press("Next: Brew");
+  await tablet.reach(async () => !Number.isNaN(await tablet.weight()));
+  scale.service.state.load = grams(CUP);
+  await tablet.press("Zero");
+  await tablet.reach(async () => (await tablet.weight()) === 0);
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachText("Swap the cup for the empty pitcher");
+  await tablet.pass(1);
+  const full = scale.service.state.load;
+
+  // Off for a moment, such as to fill the tank, and back again.
+  await place(0);
+  await look("1 cup off");
+  await place(full);
+  await expect(page.getByText("Swap the cup for the empty pitcher")).toBeVisible();
+  await place(0);
+  await place(LIGHT_PITCHER);
+  await expect(page.getByText("Is this the empty pitcher?")).toBeVisible();
+  // The scale is below 0, so the ring has no number that it doesn't have.
+  await look("2 pitcher on");
+  await page.getByRole("button", { name: "Zero", exact: true }).tap();
+  await tablet.pass(1);
+  await expect(page.getByText("150g to go")).toBeVisible();
+  await place(LIGHT_PITCHER + 150);
+  await expect(page.getByText("On target")).toBeVisible();
+  await look("3 on target");
+});
+
 test("an americano", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");

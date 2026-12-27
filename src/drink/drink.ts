@@ -139,7 +139,13 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     if (addition() === "stopped") return "steamStopped";
     return waitsFor() ?? "done";
   }
-  const milk = createMilk(station, kitchen, kind, () => waitsFor() === "milk" && !isElsewhere());
+  const milk = createMilk(
+    station,
+    kitchen,
+    kind,
+    () => waitsFor() === "milk" && !isElsewhere(),
+    () => shot()?.weight,
+  );
   const waterFor = () => kitchen.drinks.now.of[kind()].water;
 
   const stage = createMemo((): Stage => {

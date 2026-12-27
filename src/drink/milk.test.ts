@@ -22,7 +22,13 @@ beforeEach(() => {
       setKind(next);
       flush();
     };
-    milk = createMilk(station, kitchen, kind, () => true);
+    milk = createMilk(
+      station,
+      kitchen,
+      kind,
+      () => true,
+      () => undefined,
+    );
   });
   flush();
   // Most of these are about time, and the tests of the pitcher's own amount turn it on.

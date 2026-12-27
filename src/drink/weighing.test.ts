@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createSteady, isShotThere, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
+import { begin, createSteady, isShotThere, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
 
 /** Readings ten times a second: each weight, and for how many seconds. */
 function play(from: Weighing, ...weights: readonly (readonly [weight: number, seconds: number])[]): Weighing {
@@ -45,7 +45,7 @@ test("a pitcher that's zeroed first ends the same", () => {
 
 test("zeroed on the scale itself, what comes next is milk", () => {
   const state = play(WAITING, [0, 1], [PITCHER, 2], [0, 2]);
-  expect(state).toMatchObject({ type: "waiting", seen: expect.closeTo(PITCHER, 0) });
+  expect(state).toMatchObject({ type: "waiting", seen: { pitcher: expect.closeTo(PITCHER, 0) } });
   expect(play(state, ...pouring(0, 130), [130, 1.5])).toEqual(weighed(130));
   // It was only lifted, and here it is again.
   expect(play(state, [PITCHER, 1])).toMatchObject({ type: "pouring", zero: expect.closeTo(PITCHER, 0) });
@@ -82,7 +82,7 @@ test("the scale may be zeroed while the pitcher is off", () => {
 });
 
 test("the finished shot isn't a pitcher, and taking the cup off isn't either", () => {
-  const start = weighAgain(WAITING, 36);
+  const start = begin(36, 36.4);
   expect(play(start, [36, 5])).toBe(start);
   // The scale was zeroed with the cup on it.
   const gone = play(start, [36, 1], [-210, 1]);
@@ -90,13 +90,55 @@ test("the finished shot isn't a pitcher, and taking the cup off isn't either", (
   expect(play(gone, [-210 + PITCHER, 1])).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(PITCHER, 0) });
   expect(play(gone, [0, 1])).toMatchObject({ type: "waiting", empty: 0 });
   // The cup isn't there any more, and milk that's weighed again isn't the shot.
-  const isIt = [start, gone, weighAgain(POURED, 130)].map((weighing) => isShotThere(weighing, 36.4));
-  expect(isIt).toEqual([true, false, false]);
-  expect(isShotThere(start, undefined)).toBe(false);
+  expect([start, gone, weighAgain(POURED, 130), begin(130, 36.4)].map(isShotThere)).toEqual([
+    true,
+    false,
+    false,
+    false,
+  ]);
 });
 
 test("weighing again waits for something else", () => {
   const again = weighAgain(POURED, 130);
   expect(play(again, [130, 5])).toBe(again);
   expect(play(again, [130, 1], [0, 1])).toMatchObject({ type: "pouring", zero: expect.closeTo(0, 0) });
+});
+
+test("the cup that comes back isn't the pitcher, and then the pitcher is", () => {
+  // Seen on a real scale. The cup and its coffee weigh 305g, and the pitcher 201g.
+  const back = play(begin(44, 44.2), [44, 1], [-261, 2], [44, 3]);
+  expect(isShotThere(back)).toBe(true);
+  const pitcher = play(back, [-261, 2], [-60, 2]);
+  expect(pitcher).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(201, 0) });
+  // Zeroed with the button on the scale. That's 60g more, and no milk.
+  const zeroed = play(pitcher, [0, 1]);
+  expect(zeroed).toMatchObject({ type: "pouring", zero: 0, pitcher: expect.closeTo(201, 0) });
+  expect(play(zeroed, ...pouring(0, 175), [175, 1.5])).toMatchObject({
+    type: "weighed",
+    grams: expect.closeTo(175, 0),
+  });
+});
+
+test("something else that was zeroed first doesn't count twice", () => {
+  // Whatever weighs 305g was taken for the pitcher, and zeroed.
+  const wrong = play({ type: "zeroing", pitcher: 305, from: 44 }, [0, 1], [-305, 2], [-104, 2]);
+  expect(wrong).toMatchObject({ type: "pitcher", empty: expect.closeTo(-305, 0), pitcher: expect.closeTo(201, 0) });
+  expect(weighAgain(wrong, -104)).toMatchObject({ empty: expect.closeTo(-305, 0) });
+});
+
+test("a pitcher that weighs something else than it was taken for is still noticed when it's lifted", () => {
+  const wrong = { type: "weighed", zero: 0, pitcher: 507, grams: 130 } as const;
+  expect(play(wrong, [-201, 1.5])).toMatchObject({ type: "lifted", pitcher: expect.closeTo(201, 0), grams: 130 });
+});
+
+test("the pitcher that was filled somewhere else is weighed at once", () => {
+  const lifted = play({ type: "zeroing", pitcher: PITCHER, from: PITCHER }, [0, 1], [-PITCHER, 1.5]);
+  expect(play(lifted, [150, 1])).toEqual(weighed(150));
+});
+
+test("an empty scale can be zeroed, and then it still waits for the pitcher", () => {
+  const zeroed = play({ type: "zeroing", pitcher: 0, from: -261, cup: 305 }, [0, 1]);
+  expect(zeroed).toMatchObject({ type: "waiting", empty: 0 });
+  expect(isShotThere(play(zeroed, [305, 1]))).toBe(true);
+  expect(play(zeroed, [PITCHER, 1])).toMatchObject({ type: "pitcher" });
 });

@@ -21,21 +21,35 @@ const BRIEFLY_MS = 300;
 const CHANGED_MS = 600;
 const LIFTED_MS = 1_000;
 
+/** What was on the scale before, and doesn't count until it changes. `at` is what the scale said. */
+interface Ignored {
+  readonly what: "cup" | "other";
+  readonly at: number;
+}
+
+/** A pitcher that was here. */
+interface Seen {
+  readonly pitcher: number;
+  /** Otherwise it could also have been zeroed on the scale itself, and still be there. */
+  readonly isLifted: boolean;
+}
+
 /** Every weight is as the scale says it, except for `pitcher` and `grams`, which are what those really weigh. */
 export type Weighing =
-  /** Nothing yet. `ignores` is what was on the scale before, such as the finished shot. */
+  /** Nothing yet, or nothing that counts. */
   | {
       readonly type: "waiting";
       /** What the scale says when it's empty. */
       readonly empty: number;
-      readonly ignores?: number | undefined;
-      /** A pitcher that was here, and either was lifted or was zeroed on the scale itself. Nobody can tell which yet. */
-      readonly seen?: number | undefined;
+      readonly ignores?: Ignored | undefined;
+      readonly seen?: Seen | undefined;
+      /** What the cup with the finished shot weighs, once it was lifted. So it isn't taken for a pitcher when it comes back. */
+      readonly cup?: number | undefined;
     }
   /** Something heavy, and most likely the empty pitcher. `at` is what the scale said. */
   | { readonly type: "pitcher"; readonly empty: number; readonly at: number; readonly pitcher: number }
   /** The scale was asked to zero. */
-  | { readonly type: "zeroing"; readonly pitcher: number; readonly from: number }
+  | { readonly type: "zeroing"; readonly pitcher: number; readonly from: number; readonly cup?: number | undefined }
   /** `zero` is what the scale says with only the pitcher on it. */
   | {
       readonly type: "pouring";
@@ -63,7 +77,7 @@ export function createSteady(): (weight: number, at: number) => Steady {
   };
 }
 
-export const WAITING: Weighing = { type: "waiting", empty: 0 };
+export const WAITING: Weighing & { type: "waiting" } = { type: "waiting", empty: 0 };
 
 /** What it is now, given what it was. The same object if nothing changed. */
 export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
@@ -71,20 +85,29 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
     case "waiting":
       return waiting(before, weight, forMs);
     case "pitcher": {
+      // Zeroed on the scale itself, where the empty scale wasn't at 0. Going up to that isn't milk.
+      if (isZeroed(before.empty, weight) && Math.abs(before.at) > RISES) {
+        return forMs < LANDED_MS ? before : { type: "pouring", zero: 0, pitcher: before.pitcher };
+      }
       if (weight - before.at > RISES) return { type: "pouring", zero: before.at, pitcher: before.pitcher };
       if (weight - before.at > -RISES || forMs < LANDED_MS) return before;
-      return { type: "waiting", empty: before.empty, seen: before.pitcher };
+      return { type: "waiting", empty: before.empty, seen: { pitcher: before.pitcher, isLifted: false } };
     }
-    case "zeroing":
-      return Math.abs(weight) <= RISES ? { type: "pouring", zero: 0, pitcher: before.pitcher } : before;
+    case "zeroing": {
+      if (Math.abs(weight) > RISES) return before;
+      // There was nothing on it.
+      if (before.pitcher < PITCHER) return { type: "waiting", empty: 0, cup: before.cup };
+      return { type: "pouring", zero: 0, pitcher: before.pitcher };
+    }
     case "pouring": {
       const milk = weight - before.zero;
-      if (milk < -before.pitcher / 2) {
+      if (isGone(milk)) {
         if (forMs < LIFTED_MS) return before;
-        const { pitcher, briefly } = before;
+        const { briefly } = before;
+        const pitcher = -milk;
         // Somebody in a hurry poured, and lifted it at once.
         if (briefly !== undefined) return { type: "lifted", empty: weight, pitcher, grams: briefly };
-        return { type: "waiting", empty: weight, seen: pitcher };
+        return { type: "waiting", empty: weight, seen: { pitcher, isLifted: true } };
       }
       if (forMs < BRIEFLY_MS) return before;
       const { zero, pitcher } = before;
@@ -95,7 +118,7 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
     case "weighed": {
       const milk = weight - before.zero;
       const { pitcher, grams, zero } = before;
-      if (milk < -pitcher / 2) return forMs < LIFTED_MS ? before : { type: "lifted", empty: weight, pitcher, grams };
+      if (isGone(milk)) return forMs < LIFTED_MS ? before : { type: "lifted", empty: weight, pitcher: -milk, grams };
       if (forMs < CHANGED_MS || Math.abs(milk - grams) < ANOTHER) return before;
       // Poured out, so it starts over with the same pitcher.
       return milk > MILK ? { ...before, grams: milk } : { type: "pouring", zero, pitcher };
@@ -104,7 +127,7 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
       if (isZeroed(before.empty, weight)) return { ...before, empty: 0 };
       const zero = before.empty + before.pitcher;
       const milk = weight - zero;
-      if (milk < -before.pitcher / 2 || forMs < CHANGED_MS) return before;
+      if (isGone(milk) || forMs < CHANGED_MS) return before;
       const { pitcher } = before;
       return milk > MILK ? { type: "weighed", zero, pitcher, grams: milk } : { type: "pouring", zero, pitcher };
     }
@@ -113,21 +136,32 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
 
 function waiting(before: Weighing & { type: "waiting" }, weight: number, forMs: number): Weighing {
   const { empty, ignores, seen } = before;
-  if (ignores !== undefined && Math.abs(weight - ignores) < RISES) return before;
+  if (ignores !== undefined && Math.abs(weight - ignores.at) < RISES) return before;
   const on = weight - empty;
   // The same pitcher again, so there's nothing to ask.
-  const isSeen = seen !== undefined && Math.abs(on - seen) <= SAME;
-  if (isZeroed(empty, weight) && !isSeen) return { type: "waiting", empty: 0, seen };
+  const isSeen = seen !== undefined && Math.abs(on - seen.pitcher) <= SAME;
+  const lifted = seen && { ...seen, isLifted: true };
+  if (isZeroed(empty, weight) && !isSeen) return { type: "waiting", empty: 0, seen: lifted, cup: before.cup };
   if (forMs < LANDED_MS) return before;
-  if (isSeen) return { type: "pouring", zero: weight, pitcher: seen };
-  if (on < -ANOTHER) return { type: "waiting", empty: weight, seen };
-  if (on < PITCHER) return ignores === undefined ? before : { type: "waiting", empty, seen };
+  if (isSeen) return { type: "pouring", zero: weight, pitcher: seen.pitcher };
+  const cup = ignores?.what === "cup" && weight < ignores.at ? ignores.at - weight : before.cup;
+  if (cup !== undefined && Math.abs(on - cup) < ANOTHER) {
+    return { type: "waiting", empty, seen, cup, ignores: { what: "cup", at: weight } };
+  }
+  if (on < -ANOTHER) return { type: "waiting", empty: weight, seen: lifted, cup };
+  if (on < PITCHER) return ignores === undefined ? before : { type: "waiting", empty, seen, cup };
+  if (seen?.isLifted && on - seen.pitcher > MILK) {
+    return { type: "weighed", zero: empty + seen.pitcher, pitcher: seen.pitcher, grams: on - seen.pitcher };
+  }
   // It was zeroed on the scale itself with the pitcher on it, because this isn't the pitcher.
-  if (seen !== undefined && on > MILK) {
-    return { type: "weighed", zero: empty, pitcher: seen, grams: on };
+  if (seen?.isLifted === false && on > MILK) {
+    return { type: "weighed", zero: empty, pitcher: seen.pitcher, grams: on };
   }
   return { type: "pitcher", empty, at: weight, pitcher: on };
 }
+
+/** Nobody can pour out more milk than there was, so the pitcher itself was lifted. */
+const isGone = (milk: number) => milk < -PITCHER / 2;
 
 /** Somebody zeroed the scale with nothing on it. A scale is never exactly at 0 otherwise. */
 const isZeroed = (empty: number, weight: number) => empty < -PITCHER / 2 && Math.abs(weight) < 0.5;
@@ -138,19 +172,23 @@ export function emptyScale(weighing: Weighing): number {
   return weighing.type === "zeroing" ? 0 : weighing.empty;
 }
 
-/** Starts over. What's on the scale now doesn't count until it changes. */
-export function weighAgain(before: Weighing, weight: number | undefined): Weighing {
-  const empty = emptyScale(before);
-  const seen = before.type === "waiting" ? before.seen : before.pitcher;
-  return { type: "waiting", empty, seen, ignores: weight };
+/** The milk's turn. What's on the scale then is the finished shot, if it weighs as much as that did. */
+export function begin(weight: number | undefined, shot: number | undefined): Weighing {
+  if (weight === undefined) return WAITING;
+  const isCup = shot !== undefined && Math.abs(weight - shot) <= SAME;
+  return { ...WAITING, ignores: { what: isCup ? "cup" : "other", at: weight } };
 }
 
-/** Whether what's on the scale is still the finished shot, which weighed this much. It could also be milk, after a calibration. */
-export const isShotThere = (weighing: Weighing, shot: number | undefined): boolean =>
-  weighing.type === "waiting" &&
-  weighing.ignores !== undefined &&
-  shot !== undefined &&
-  Math.abs(weighing.ignores - shot) <= SAME;
+/** Starts over with the pitcher. What's on the scale now doesn't count until it changes. */
+export function weighAgain(before: Weighing, weight: number | undefined): Weighing {
+  const seen = before.type === "waiting" ? before.seen : { pitcher: before.pitcher, isLifted: true };
+  const ignores = weight === undefined ? undefined : ({ what: "other", at: weight } as const);
+  return { type: "waiting", empty: emptyScale(before), seen, ignores };
+}
+
+/** Whether the finished shot is still on the scale, or back on it. */
+export const isShotThere = (weighing: Weighing): boolean =>
+  weighing.type === "waiting" && weighing.ignores?.what === "cup";
 
 /** What's in the pitcher, as far as it's known. */
 export function milkIn(weighing: Weighing, weight: number | undefined): number | undefined {

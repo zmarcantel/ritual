@@ -7,7 +7,7 @@ import { extraTime, STEAM_TIMES, stopsAt, type SteamSettings } from "../kitchen/
 import type { CommandResult } from "../station/command.ts";
 import type { SettingsChange } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
-import { createSteady, emptyScale, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
+import { begin, createSteady, emptyScale, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
 
 const LOOK_EVERY_MS = 100;
 /** Closer to the target than this, the usual time is as good. */
@@ -45,7 +45,7 @@ export interface MilkStep {
   readonly weighing: Weighing;
   /** What's in the pitcher, in g, as far as anybody knows. */
   readonly grams: number | undefined;
-  /** Zeroes the scale with the empty pitcher on it. */
+  /** Zeroes the scale, with the empty pitcher on it or with nothing. */
   zero(): Promise<CommandResult>;
   weighAgain(): void;
   /** In seconds. */
@@ -72,7 +72,13 @@ export interface MilkStep {
 }
 
 /** `isWaiting` is while the drink is at its milk, and only then does the scale mean milk. */
-export function createMilk(station: Station, kitchen: Kitchen, kind: () => DrinkKind, isWaiting: () => boolean) {
+export function createMilk(
+  station: Station,
+  kitchen: Kitchen,
+  kind: () => DrinkKind,
+  isWaiting: () => boolean,
+  shotWeight: () => number | undefined,
+) {
   const { milks, drinks, steamOptions } = kitchen;
   const [weighing, setWeighing] = createSignal<Weighing>(WAITING);
   // The same, but up to date at once.
@@ -116,7 +122,7 @@ export function createMilk(station: Station, kitchen: Kitchen, kind: () => Drink
 
   createEffect(isWaiting, (waits) => {
     if (!waits) return;
-    show(weighAgain(WAITING, untrack(weight)));
+    show(untrack(() => begin(weight(), shotWeight())));
     const steady = createSteady();
     const timer = setInterval(() => {
       const now = untrack(() => (steamOptions.now.weighsMilk && !isRunning() ? weight() : undefined));
@@ -207,7 +213,12 @@ export function createMilk(station: Station, kitchen: Kitchen, kind: () => Drink
       const held = latest;
       const from = untrack(weight) ?? 0;
       // Whatever is in the pitcher by now counts as the pitcher too.
-      show({ type: "zeroing", pitcher: from - emptyScale(held), from });
+      show({
+        type: "zeroing",
+        pitcher: from - emptyScale(held),
+        from,
+        cup: held.type === "waiting" ? held.cup : undefined,
+      });
       const result = (await station.scale?.tare()) ?? { type: "unreachable" };
       // The scale has said 0 since, so it worked, even if milk was already on it before that was noticed.
       if (latest.type !== "zeroing") return { type: "done" };

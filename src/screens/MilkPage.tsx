@@ -28,6 +28,7 @@ import { MilkButton } from "./MilkSheet.tsx";
 import styles from "./MilkPage.module.css";
 import { createReconnect, ReconnectPill, useLostScale } from "./reconnect.tsx";
 import { Steaming, TIMER } from "./Steaming.tsx";
+import { isTakenOff, RingZero } from "./RingZero.tsx";
 import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { secondsOf } from "./words.ts";
@@ -99,6 +100,9 @@ function Rows(props: { readonly onSettings: () => void }) {
 /** The ring is what's in the pitcher, so it starts with nothing. */
 const IN_PITCHER: Range = { ...MILK_AMOUNTS, min: 0 };
 
+/** How large the two rings are. */
+const RING = 172;
+
 /** How the amount compares with the target, once milk goes in. */
 type Amount = "tooLittle" | "right" | "tooMuch";
 
@@ -109,21 +113,17 @@ function HowMuch() {
   const step = drink.milk;
   const readings = () => station.scale?.readings;
   /** Its weight isn't milk, so only the top bar has it. */
-  const hasCup = () => isShotThere(step.weighing, drink.shot?.weight);
-  showsWeight(() => !hasCup());
+  const hasCup = () => isShotThere(step.weighing);
+  /** Before there's milk to weigh, it only shows what the scale says, so that the two always agree. */
+  const needsZero = () => step.grams === undefined && !hasCup() && isTakenOff(readings()?.weight);
+  showsWeight(() => !hasCup() && !needsZero());
   const amount = (): Amount | undefined => {
     if (step.grams === undefined) return undefined;
     const by = step.grams - step.target;
     if (Math.abs(by) <= step.target * NEAR) return "right";
     return by > 0 ? "tooMuch" : "tooLittle";
   };
-  /** Until milk goes in, that's whatever is on the scale. */
-  const shown = () => {
-    const { weighing, grams } = step;
-    if (grams !== undefined) return grams;
-    if (hasCup()) return 0;
-    return Math.max(0, (readings()?.weight ?? 0) - ("empty" in weighing ? weighing.empty : 0));
-  };
+  const shown = () => step.grams ?? (hasCup() ? 0 : Math.max(0, readings()?.weight ?? 0));
   const heading = () => {
     const now = amount();
     if (!readings()) return "No scale";
@@ -140,7 +140,7 @@ function HowMuch() {
     <section class={styles.row} aria-label="How much milk" data-amount={readings() && amount()}>
       <DialFace
         label="Milk to steam"
-        size={172}
+        size={RING}
         value={step.target}
         unit="g"
         range={IN_PITCHER}
@@ -148,8 +148,17 @@ function HowMuch() {
         onChange={(grams) => step.changeTarget(within(MILK_AMOUNTS, grams))}
       >
         <Show when={readings()} fallback={<b class={styles.unavailable}>Unavailable</b>}>
-          <Figure number={liveNumber(shown(), 0)} unit="g" size={52} />
-          <small class={styles.below}>{isSomethingElse() ? "on the scale" : `of ${step.target}g`}</small>
+          <Show
+            when={needsZero()}
+            fallback={
+              <>
+                <Figure number={liveNumber(shown(), 0)} unit="g" size={52} />
+                <small class={styles.below}>{isSomethingElse() ? "on the scale" : `of ${step.target}g`}</small>
+              </>
+            }
+          >
+            <RingZero ring={RING} isBusy={zero.isBusy()} onPress={zero.run} />
+          </Show>
         </Show>
       </DialFace>
       <div class={styles.about}>
@@ -226,7 +235,7 @@ function HowLong(props: { readonly onSettings: () => void }) {
     <section class={styles.row} aria-label="How long to steam">
       <DialFace
         label="Time"
-        size={weighs() ? 172 : 236}
+        size={weighs() ? RING : 236}
         value={step.time}
         unit="s"
         range={STEAM_TIMES}

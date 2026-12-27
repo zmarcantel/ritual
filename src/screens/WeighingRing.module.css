@@ -37,25 +37,6 @@
   visibility: hidden;
 }
 
-/* All that's inside the ring. */
-.wholeZero {
-  width: 138px;
-  height: 138px;
-  border-radius: 50%;
-  font-size: var(--text-title);
-  font-weight: 600;
-  pointer-events: auto;
-}
-
-.weighing[data-small] .wholeZero {
-  width: 98px;
-  height: 98px;
-}
-
-.wholeZero:disabled {
-  color: var(--dim);
-}
-
 .unavailable {
   color: var(--fault);
   font-size: var(--text-choice);
