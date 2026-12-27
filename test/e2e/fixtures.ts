@@ -62,8 +62,9 @@ export class Tablet {
   async reach(isTrue: () => Promise<boolean>): Promise<void> {
     while (!(await isTrue())) {
       this.#mock.advance(millis(100));
-      // Without this, a condition that never asks the page leaves no time for the network, and what it waits for never comes.
-      await new Promise((resolve) => setImmediate(resolve));
+      // A condition that never asks the page would let the simulation run seconds ahead of it. The machine's and the scale's
+      // messages come over connections of their own, so one could be far behind, and Ritual would take the scale for gone.
+      await this.#page.evaluate(() => undefined);
     }
   }
 
