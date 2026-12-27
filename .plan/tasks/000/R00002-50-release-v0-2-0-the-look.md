@@ -2,9 +2,10 @@
 id: R00002
 title: "Release: v0.2.0 (The look)"
 kind: milestone
-status: todo
+status: done
 requires:
   - R00001
+finished: 2026-12-27
 ---
 
 # R00002: Release: v0.2.0 (The look)
