@@ -45,6 +45,8 @@ Open: whether "from Unsplash" means chosen photos that come with Ritual, or new 
 
 **Made by an AI** (idea of @zach): with the login that scanning a bag of beans would use. That login isn't designed yet.
 
+**Tried 2026-12-27:** the museum's picture files can be read by a browser. Four originals were 2.4 to 8.3MB and about 4000px wide, which is what a tablet's camera makes, so what makes photos smaller can do it. One each minute would be some GB in a night, though. So a few are kept and shown in turn, and new ones come seldom. The same goes for a link, if its site lets a page read the picture. If not, it can only be shown while there's a network.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines
