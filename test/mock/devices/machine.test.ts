@@ -219,12 +219,16 @@ test("with a group head controller, it starts at the group head, and can still b
   expect(machine().status.state).toBe("idle");
   machine().tapGroupHead("steam");
   machine().tapGroupHead("steam");
+  expect(machine().status).toEqual({ state: "steam", substate: "pouringDone" });
+  mock.advance(seconds(6));
   expect(machine().status.state).toBe("idle");
 });
 
-test("steam gets ready, steams, and puffs", async () => {
+test("steam gets ready, steams, puffs until it's stopped, and purges", async () => {
   await request(mock, "PUT", "/api/v1/workflow", { steamSettings: { duration: 5 } });
   const { received } = await listen(mock, SNAPSHOT);
+  machine().tapGroupHead("steam");
+  mock.advance(seconds(60));
   machine().tapGroupHead("steam");
   mock.advance(seconds(8));
   const steaming = ((await received()) as MachineSnapshot[]).map(statusOf);
@@ -233,6 +237,7 @@ test("steam gets ready, steams, and puffs", async () => {
     "steam/preparingForShot",
     "steam/pouring",
     "steam/puffing",
+    "steam/pouringDone",
     "idle/idle",
   ]);
   expect(steaming.filter((status) => status === "steam/pouring")).toHaveLength(50);

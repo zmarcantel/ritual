@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { reach, stopRitualsClock } from "../../test/simulation.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
-import { grams } from "../../test/mock/server/units.ts";
+import { grams, seconds } from "../../test/mock/server/units.ts";
 import { simulate, type Simulation } from "../../test/mock/simulate.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
 import { createStation, type Station } from "./station.ts";
@@ -37,6 +37,10 @@ test("steam is timed from when it really comes out, and not while it purges", as
   await reach(mock, () => latest()?.phase === "preparing");
   await reach(mock, () => latest()?.phase === "running");
   await reach(mock, () => latest()?.phase === "ending");
+  // Its time ran out, so it waits.
+  mock.advance(seconds(20));
+  expect(station.machine!.readings!.state).toEqual({ type: "steam", phase: "waitsForStop" });
+  decaid.machine.service.tapGroupHead("steam");
   await over();
   expect(latest()).toMatchObject({ number: 1, what: "steam", weight: undefined });
   expect(latest()!.seconds).toBeCloseTo(5, 0);

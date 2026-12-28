@@ -49,7 +49,9 @@ type Activity =
   | { readonly type: "sleeping" }
   | { readonly type: "needsWater" }
   | { readonly type: "espresso"; readonly shot: Espresso }
-  | { readonly type: "steam" | "hotWater" | "flush"; elapsed: Millis }
+  /** `purging` is how long the wand has been purged. It isn't until somebody stops the steam, not even when the time is up. */
+  | { readonly type: "steam"; elapsed: Millis; purging?: Millis }
+  | { readonly type: "hotWater" | "flush"; elapsed: Millis }
   /** Anything that isn't simulated, such as an error. It stays like this until a test changes it. */
   | { readonly type: "other"; readonly status: MachineStatus };
 
@@ -78,7 +80,8 @@ const DRIP_RESPONSE = 0.12;
 /** So a Bengle stops this many seconds of flow before its target. */
 const DRIPS_FOR = 0.8;
 const STEAM_PREPARES = millis(500);
-const STEAM_PUFFS = millis(1_500);
+/** On a real DE1XL, it was 4.6s after the time had run out, and about 6s after somebody stopped it. */
+const STEAM_PURGES = millis(5_000);
 
 /** A DE1 or a Bengle, that's switched on, warm and full of water. */
 export class MockMachine implements Service<R, C> {
@@ -141,7 +144,8 @@ export class MockMachine implements Service<R, C> {
       case "espresso":
         return { state: "espresso", substate: activity.shot.substate };
       case "steam": {
-        const { elapsed } = activity;
+        const { elapsed, purging } = activity;
+        if (purging !== undefined) return { state: "steam", substate: "pouringDone" };
         if (elapsed < STEAM_PREPARES) return { state: "steam", substate: "preparingForShot" };
         return { state: "steam", substate: elapsed < this.#steamEnds ? "pouring" : "puffing" };
       }
@@ -215,6 +219,7 @@ export class MockMachine implements Service<R, C> {
   stop(): void {
     const { activity } = this.state;
     if (activity.type === "espresso") activity.shot.stop();
+    else if (activity.type === "steam") activity.purging ??= millis(0);
     else if (activity.type !== "needsWater" && activity.type !== "other") this.state.activity = { type: "idle" };
   }
 
@@ -248,9 +253,10 @@ export class MockMachine implements Service<R, C> {
         output = activity.shot.output;
         break;
       case "steam":
-        activity.elapsed = millis(activity.elapsed + TICK);
+        if (activity.purging === undefined) activity.elapsed = millis(activity.elapsed + TICK);
+        else activity.purging = millis(activity.purging + TICK);
         if (this.status.substate === "pouring") this.#flow = this.state.steamFlow;
-        isDone = activity.elapsed >= this.#steamEnds + STEAM_PUFFS;
+        isDone = (activity.purging ?? 0) >= STEAM_PURGES;
         break;
       case "hotWater": {
         activity.elapsed = millis(activity.elapsed + TICK);

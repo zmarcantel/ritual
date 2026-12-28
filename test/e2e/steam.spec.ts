@@ -37,6 +37,14 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   await attach(page, info, "on time");
   await tablet.reachText("2s over");
   await attach(page, info, "over");
+  // Its time ran out, so the machine waits.
+  await tablet.reachStatus("Tap Stop to purge");
+  await attach(page, info, "tap to purge");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.look("light");
+  await attach(page, info, "tap to purge, light");
+  await tablet.look("dark");
+  machine.service.tapGroupHead("steam");
   await tablet.reachText("Purging the wand");
   await attach(page, info, "purging");
   await tablet.reachStatus("Ready");

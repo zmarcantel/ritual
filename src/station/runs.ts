@@ -77,7 +77,7 @@ export function createRuns(weight: () => number | undefined, isForDrinking: () =
       const onScale = state.type === "hotWater" ? weight() : undefined;
       if (onScale !== undefined && onScale <= ZEROED) isZeroed = true;
       const isRunning = state.phase === "pouring" || state.phase === "preinfusion";
-      const isEnding = state.phase === "ending";
+      const isEnding = state.phase === "ending" || state.phase === "waitsForStop";
       const lasted = isRunning && now.phase !== "preparing" ? since : 0;
       // At first, it can still say the last step of the time before.
       const step = what === "cleaning" && now.seconds >= 1 ? Math.max(now.furthestStep, profileStep) : 0;

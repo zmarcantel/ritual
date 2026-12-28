@@ -32,4 +32,6 @@ the wand needs some depth in the pitcher. @zach noticed it on a real machine.
 
 A pitcher at the far right of the Milk step and of the timer shows foam, milk and what's left over, as parts and with one word each. Its words are between it and the controls. "Fill the cup" replaced "Pour about 145g into the cup", the summary says that the rest is leftover, and Steam settings say how much that is. How much each drink's milk grows is an estimate, until somebody measures it.
 
-**Only milk is weighed, and not the water from the steam** (2026-12-28). A pitcher that was put back after some steaming was weighed again, so @zach's 180g became 213g and the time grew. Now the weighing ends with the first steam. The summary shows the milk as it was poured, and nothing if it wasn't weighed.
+**Only milk is weighed, and not the water from the steam** (2026-12-28). A pitcher that's put back after an early stop would count as more milk, so the weighing ends with the first steam. The summary shows the milk as it was poured, and nothing if it wasn't weighed.
+
+It isn't why @zach's summary said 213g for what should have been about 180g. Decaid's record of that steam asked for 47s from the start, so 213g was already known before any steam. The scale was zeroed at 248.9g, the pitcher's weight the day before too. That morning, it was zeroed at 280.4g once. Not explained yet.

@@ -101,6 +101,7 @@ function ConnectedDevice(props: { readonly device: Device }) {
   function advice(): string | undefined {
     if (machine()) {
       if (troubleOf(station) === "tankEmpty") return "Fill the water tank.";
+      if (concernsOf(station).has("purge")) return "Tap Stop to purge the wand.";
       const target = station.machine?.readings?.targetGroupTemperature;
       if (concernsOf(station).has("heating") && target) return `Heating to ${liveNumber(target, 0)}°.`;
     }

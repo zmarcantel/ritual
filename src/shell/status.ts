@@ -1,6 +1,7 @@
 // What the top bar says, worked out from the Station. It has no layout in it, so it can be tested by itself.
 
-import type { MachineState, Operation, Phase } from "../station/machine-state.ts";
+import { isMaking, type MachineState, type Operation, type Phase } from "../station/machine-state.ts";
+import type { Machine } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
 
 /** In percent. From here down, a scale's battery stands out. */
@@ -10,7 +11,7 @@ export const LOW_BATTERY = 20;
 export type Trouble = "noMachine" | "machineError" | "tankEmpty" | "noScale";
 
 /** What needs attention, but can wait. */
-export type Concern = "battery" | "heating";
+export type Concern = "battery" | "heating" | "purge";
 
 export function troubleOf(station: Station): Trouble | undefined {
   const state = station.machine?.readings?.state;
@@ -32,7 +33,23 @@ export function concernsOf(station: Station): ReadonlySet<Concern> {
   const concerns = new Set<Concern>();
   if (isBatteryLow(station.scale?.readings?.battery)) concerns.add("battery");
   if (station.machine?.readings?.state.type === "heating") concerns.add("heating");
+  if (waitsForStop(station.machine)) concerns.add("purge");
   return concerns;
+}
+
+/** The steam ran out of time, and the wand is only purged after a tap on Stop. */
+export function waitsForStop(machine: Machine | undefined): boolean {
+  const state = machine?.readings?.state;
+  return state !== undefined && "phase" in state && state.phase === "waitsForStop";
+}
+export const TAP_TO_PURGE = "Tap Stop to purge";
+
+/** What has the screen. Where only the screen has a Stop, that's also what still waits for it. */
+export function runningOn(machine: Machine | undefined): Operation | undefined {
+  const state = machine?.readings?.state;
+  if (!state || !("phase" in state)) return undefined;
+  const needsButton = waitsForStop(machine) && machine?.starting.type === "fromScreen";
+  return isMaking(state) || needsButton ? state.type : undefined;
 }
 
 /** Never for a scale that doesn't say. */
@@ -76,6 +93,7 @@ export function doing(state: MachineState, isCleaning = false): string {
 }
 
 function making(what: Operation, phase: Phase): string {
+  if (phase === "waitsForStop") return TAP_TO_PURGE;
   if (phase === "ending") return what === "steam" ? "Purging" : what === "espresso" ? "Settling" : MAKING[what];
   return MAKING[what];
 }

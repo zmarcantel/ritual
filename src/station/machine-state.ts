@@ -4,7 +4,14 @@ import { isOneOf } from "./one-of.ts";
 /** What a machine can make. */
 export type Operation = "espresso" | "steam" | "hotWater" | "flush";
 /** How far along it is. */
-export type Phase = "preparing" | "preinfusion" | "pouring" | "paused" | "ending";
+export type Phase =
+  | "preparing"
+  | "preinfusion"
+  | "pouring"
+  | "paused"
+  /** Steam that ran out of time. It's off, and the wand is only purged once somebody stops it. */
+  | "waitsForStop"
+  | "ending";
 
 /** What the machine is doing. */
 export type MachineState =
@@ -26,7 +33,7 @@ const PHASES = {
   pouring: "pouring",
   pausedSteam: "paused",
   pouringDone: "ending",
-  puffing: "ending",
+  puffing: "waitsForStop",
 } as const satisfies Readonly<Record<string, Phase>>;
 
 /** Decaid's state and substate, as one. They're text, because Decaid has some that aren't in its API files. */
@@ -55,7 +62,7 @@ export function toState({ state, substate }: MachineSnapshotState): MachineState
   }
 }
 
-/** Whether it's making something, and hasn't been stopped. */
+/** Whether it's making something, and hasn't stopped. */
 export function isMaking(state: MachineState): state is Extract<MachineState, { phase: Phase }> {
-  return "phase" in state && state.phase !== "ending";
+  return "phase" in state && state.phase !== "ending" && state.phase !== "waitsForStop";
 }

@@ -29,3 +29,11 @@
   font-size: var(--text-action);
   font-weight: 600;
 }
+
+/* As in the top bar: dark on yellow, because somebody has to do something. */
+.purging[data-waits] {
+  padding: 8px 22px;
+  border-radius: var(--round-full);
+  background: var(--warn);
+  color: var(--on-warn);
+}

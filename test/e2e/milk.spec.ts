@@ -140,7 +140,8 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.reachText("On time");
   await look("11 on time");
   await tablet.reachText("Fill the cup");
-  await look("11a purging");
+  await look("11a tap to purge");
+  machine.service.tapGroupHead("steam");
   await tablet.reachText("Another Flat White");
   await expect(page.getByText("Fill the cup. The rest is leftover")).toBeVisible();
   await look("12 summary");

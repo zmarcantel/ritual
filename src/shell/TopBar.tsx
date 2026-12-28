@@ -7,7 +7,7 @@ import { liveNumber } from "../components/quantity.ts";
 import { useStation } from "../station/context.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import { WeightOnPageContext } from "./weight-on-page.ts";
-import { concernsOf, doing, troubleOf, TROUBLES, type Concern, type Trouble } from "./status.ts";
+import { concernsOf, doing, TAP_TO_PURGE, troubleOf, TROUBLES, type Concern, type Trouble } from "./status.ts";
 import styles from "./TopBar.module.css";
 
 interface Props {
@@ -69,6 +69,9 @@ function InTrouble(props: { readonly trouble: Trouble; readonly time: string }) 
     <>
       <Icon name="warning" size={22} />
       <b>{TROUBLES[props.trouble]}</b>
+      <Show when={has("purge")}>
+        <span class={styles.concern}>{TAP_TO_PURGE}</span>
+      </Show>
       <Show when={has("battery") || isScaleGone()}>
         <span class={styles.concern}>Scale</span>
       </Show>
@@ -92,6 +95,9 @@ function TeaReady(props: { readonly time: string }) {
   return (
     <>
       <b>{readyText(steeping.ready.length)}</b>
+      <Show when={concernsOf(station).has("purge")}>
+        <span class={styles.concern}>{TAP_TO_PURGE}</span>
+      </Show>
       <Show when={!needsAttention()}>
         <TeaTimer />
       </Show>
@@ -137,9 +143,11 @@ function Readings(props: { readonly time: string }) {
     <>
       <Show when={state()}>
         {(now) => (
-          <span class={styles.doing} data-heating={has("heating")}>
-            {doing(now(), station.machine?.profile?.isForDrinking === false)}
-          </span>
+          <Show when={!has("purge")} fallback={<span class={styles.concern}>{TAP_TO_PURGE}</span>}>
+            <span class={styles.doing} data-heating={has("heating")}>
+              {doing(now(), station.machine?.profile?.isForDrinking === false)}
+            </span>
+          </Show>
         )}
       </Show>
       <TeaTimer />

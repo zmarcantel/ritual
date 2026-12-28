@@ -2,7 +2,9 @@ import { onSettled, Show, untrack, type ParentProps } from "solid-js";
 import { LABELS_WIDTH } from "../components/Pitcher.tsx";
 import { TimerRing, type Going } from "../components/TimerRing.tsx";
 import { timingOf, type Timing } from "../kitchen/steaming.ts";
+import { runningOn, TAP_TO_PURGE, waitsForStop } from "../shell/status.ts";
 import { usePageWidth } from "../shell/page-width.ts";
+import { useStation } from "../station/context.ts";
 import type { Run } from "../station/runs.ts";
 import { moveFrom } from "../theme/motion.ts";
 import styles from "./Steaming.module.css";
@@ -32,6 +34,8 @@ export const TIMER = 316;
 
 /** The timer while it steams. It counts up, because that's what a recipe says. */
 export function Steaming(props: Props) {
+  const station = useStation();
+  const isWaiting = () => waitsForStop(station.machine);
   const seconds = () => (props.before ?? 0) + props.run.seconds;
   const timing = () => timingOf(seconds(), props.target, props.end);
   const isPurging = () => props.run.phase === "ending";
@@ -40,9 +44,10 @@ export function Steaming(props: Props) {
       tone="steam"
       top={props.top}
       next={
-        <Show when={isPurging()}>
-          <p class={styles.purging} role="status">
-            Purging the wand
+        // Where only the screen has a Stop, that's here instead.
+        <Show when={isPurging() && !runningOn(station.machine)}>
+          <p class={styles.purging} data-waits={isWaiting()} role="status">
+            {isWaiting() ? TAP_TO_PURGE : "Purging the wand"}
           </p>
         </Show>
       }

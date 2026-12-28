@@ -176,6 +176,7 @@ test.for<[MachineState, string]>([
   [{ type: "sleeping" }, "Asleep"],
   [{ type: "heating" }, "Heating"],
   [{ type: "steam", phase: "pouring" }, "Steaming"],
+  [{ type: "steam", phase: "waitsForStop" }, "Tap Stop to purge"],
   [{ type: "steam", phase: "ending" }, "Purging"],
   [{ type: "espresso", phase: "ending" }, "Settling"],
   [{ type: "needsWater" }, "Water tank empty"],
@@ -183,6 +184,18 @@ test.for<[MachineState, string]>([
 ])("the top bar says what the machine is doing: %o", ([state, text]) => {
   show({ machine: { readings: { state } } });
   expect(within(bar()).getByText(text)).toBeVisible();
+});
+
+test("steam that ran out of time says so beside another warning", () => {
+  show({ scale: undefined, machine: { readings: { state: { type: "steam", phase: "waitsForStop" } } } });
+  expect(bar()).toHaveTextContent("Scale unavailableTap Stop to purge");
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+});
+
+test("where the machine has no Stop of its own, Ritual keeps one until the wand is purged", () => {
+  const state = { type: "steam", phase: "waitsForStop" } as const;
+  show({ machine: { readings: { state }, starting: { type: "fromScreen" } } });
+  expect(screen.getByRole("button", { name: "Stop" })).toBeEnabled();
 });
 
 test("the top bar has what's measured, with units", () => {

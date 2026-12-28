@@ -87,6 +87,16 @@ Decaid v0.9.5's `rest_v1.yml` has six small mistakes that make it invalid, and o
 `scripts/decaid/corrections.ts` makes the same changes in memory. The downloaded file isn't touched. When a correction
 is no longer needed, the sync fails and tells you to delete it.
 
+## How steam ends
+
+| Substate      | What a DE1 does                                                     |
+| ------------- | ------------------------------------------------------------------- |
+| `puffing`     | The time ran out. The steam is off, and it waits until it's stopped |
+| `pouringDone` | It was stopped, and purges the wand for about 5 seconds             |
+
+Decaid's notes call `puffing` the purge, but recordings of a DE1XL show that it isn't. Its "Steam Purge Mode" was "Normal" for all of them. "Two Tap
+Stop" hasn't been tried.
+
 ## What a capability is
 
 `GET /api/v1/machine/capabilities` lists the extras that **the machine itself has**. What Decaid does for the machine isn't

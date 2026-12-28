@@ -5,7 +5,7 @@ import { useTea } from "../drink/hot-water.ts";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
 import { useStation } from "../station/context.ts";
-import { isMaking, type Operation } from "../station/machine-state.ts";
+import type { Operation } from "../station/machine-state.ts";
 import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
 import { GrinderSheet } from "../screens/GrinderSheet.tsx";
 import { Settings, type SettingsPage } from "../screens/Settings.tsx";
@@ -19,6 +19,7 @@ import styles from "./Shell.module.css";
 import { OpenTabContext } from "./open-tab.ts";
 import { createWeightOnPage, WeightOnPageContext } from "./weight-on-page.ts";
 import { SideTabs } from "./SideTabs.tsx";
+import { runningOn } from "./status.ts";
 import { StopNow } from "./StopNow.tsx";
 import { TABS, type Tab, type TabName } from "./tabs.ts";
 import { TopBar } from "./TopBar.tsx";
@@ -88,10 +89,7 @@ export function Shell(props: Props) {
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
   const [areGrindersOpen, setAreGrindersOpen] = createSignal(false);
   const tab = createMemo(() => tabCalled(open()));
-  const running = createMemo((): Operation | undefined => {
-    const state = station.machine?.readings?.state;
-    return state && isMaking(state) ? state.type : undefined;
-  });
+  const running = createMemo(() => runningOn(station.machine));
   const isRunning = () => running() !== undefined;
   /** Whoever closes the panel has seen which teas are ready. */
   function closePanel(): void {
