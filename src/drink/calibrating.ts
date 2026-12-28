@@ -13,7 +13,6 @@ import type { Station } from "../station/station.ts";
 import { PURGE } from "./milk.ts";
 import { leastFor } from "../kitchen/steaming.ts";
 
-export const START_TEMPERATURES: Range = { min: 0, max: 25, step: 1 };
 export const HIGHEST_TEMPERATURES: Range = { min: 40, max: 85, step: 1 };
 /** The thermometer decides when it stops. This is only for safety, in seconds. */
 export const LONGEST = 120;
@@ -49,6 +48,9 @@ export interface Calibrating {
   /** Of the milk before steaming, and the highest that it got to, in °C. */
   readonly start: number;
   changeStart(temperature: number): void;
+  /** Whether this milk usually starts like that. Then its drinks go by it too. */
+  readonly isUsualStart: boolean;
+  changeIsUsualStart(isUsual: boolean): void;
   readonly highest: number;
   changeHighest(temperature: number): void;
   readonly outcome: Outcome | undefined;
@@ -62,6 +64,7 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
   const [id, setId] = createSignal<string>();
   const [step, setStep] = createSignal<CalibrationStep>({ type: "pitcher" });
   const [start, setStart] = createSignal(FROM_THE_FRIDGE);
+  const [isUsualStart, setIsUsualStart] = createSignal(true);
   const [highest, setHighest] = createSignal(60);
   const milk = createMemo(() => milks.now.all.find((each) => each.id === id()));
   /** Steam up to this run was before the milk was ready. */
@@ -90,7 +93,7 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
     const { chosen, of } = drinks.now;
     const example: DrinkKind = DRINKS[chosen].adds === "milk" ? chosen : "flatWhite";
     const seconds = (rate: number, grams: number) => within(STEAM_TIMES, rate * grams);
-    const after = secondsPerGram({ ...now, pace: next });
+    const after = secondsPerGram({ ...now, pace: next, start: isUsualStart() ? start() : now.start });
     const amount = (kind: DrinkKind) => steamedFor(of[kind], leastFor(steamOptions.now, now.density));
     const own = (kind: DrinkKind) => of[kind].ownTimes[now.id];
     return {
@@ -124,8 +127,10 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
     begin(next) {
       setId(next);
       setStep({ type: "pitcher" });
-      setStart(FROM_THE_FRIDGE);
-      setHighest(untrack(() => milks.now.all.find((each) => each.id === next))?.target ?? 60);
+      const chosen = untrack(() => milks.now.all.find((each) => each.id === next));
+      setStart(chosen?.start ?? FROM_THE_FRIDGE);
+      setIsUsualStart(true);
+      setHighest(chosen?.target ?? 60);
     },
     close,
     startAgain,
@@ -142,6 +147,10 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
       return start();
     },
     changeStart: (temperature) => setStart(temperature),
+    get isUsualStart() {
+      return isUsualStart();
+    },
+    changeIsUsualStart: (isUsual) => setIsUsualStart(isUsual),
     get highest() {
       return highest();
     },
@@ -154,10 +163,12 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
       const next = untrack(pace);
       if (!measured || next === undefined) return;
       const { flow, temperature } = measured;
+      const usual = untrack(isUsualStart) ? untrack(start) : measured.start;
       milks.change((now) => ({
         ...now,
         all: now.all.map((each) => {
-          if (each.id === measured.id) return { ...each, pace: next, calibratedAt: { flow, temperature }, stops: [] };
+          if (each.id === measured.id)
+            return { ...each, pace: next, start: usual, calibratedAt: { flow, temperature }, stops: [] };
           return alsoOthers && !each.calibratedAt ? { ...each, pace: next } : each;
         }),
       }));

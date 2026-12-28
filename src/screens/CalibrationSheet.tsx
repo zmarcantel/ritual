@@ -5,6 +5,7 @@ import { StopButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { Ring } from "../components/Ring.tsx";
+import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -12,17 +13,21 @@ import {
   HIGHEST_TEMPERATURES,
   LEAST_MILK,
   LONGEST,
-  START_TEMPERATURES,
   useCalibrating,
   type CalibrationStep,
 } from "../drink/calibrating.ts";
 import { toStop } from "../shell/StopNow.tsx";
+import { START_TEMPERATURES } from "../kitchen/milks.ts";
 import { useStation } from "../station/context.ts";
 import { toned } from "../theme/tone.ts";
 import styles from "./CalibrationSheet.module.css";
 import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 
+const YES_OR_NO = [
+  { value: "yes", name: "Yes" },
+  { value: "no", name: "No" },
+] as const;
 const ABOUT = 120;
 /** Heavier than most pitchers, in g. */
 const HEAVY = 500;
@@ -131,6 +136,15 @@ export function CalibrationSheet() {
                   range={START_TEMPERATURES}
                   showsValue
                   onChange={(value) => calibrating.changeStart(value)}
+                />
+              </div>
+              <div class={styles.temperature}>
+                Is this its usual temperature?
+                <Segments
+                  label="Is this its usual temperature?"
+                  choices={YES_OR_NO}
+                  chosen={calibrating.isUsualStart ? "yes" : "no"}
+                  onChoose={(answer) => calibrating.changeIsUsualStart(answer === "yes")}
                 />
               </div>
             </div>

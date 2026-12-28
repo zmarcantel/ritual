@@ -17,6 +17,7 @@ It's one of the features that the README highlights (R00057).
 ## Scope
 
 - Four steps in one sheet, with one thing to do on each: zero a cold pitcher, add about 120g of milk, say what the thermometer shows (4° to begin with), steam to about 60° by it, and say the highest temperature it got to.
+- It asks whether that's the milk's usual temperature. With Yes, which is chosen to begin with, that milk's drinks start from it too, and not from 4° (@zach).
 - The result says what it means for a drink, before and after, and names every drink whose own steam time it replaces. Nothing changes until Save.
 - It's for one milk, and can be used for the others that aren't calibrated too. That starts off, because it isn't measured yet (R00052).
 - The steam's flow and temperature are kept with it. With others, Ritual says that the time may be off.
@@ -40,7 +41,6 @@ Built, and tested against the mock. Not recorded as tried on a real machine yet.
 **Suggested, not decided:**
 
 - Ask again when the result is very different from before, and start without a temperature filled in, so that a guess doesn't pass for a reading.
-- Keep the starting temperature with the milk. The calibration asks for it (@zach), but every drink after that assumes 4°.
 - A way back to the estimate.
 - The warning about another flow on the Steam tab too, because it can be changed there.
 

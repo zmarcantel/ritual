@@ -9,6 +9,8 @@ export interface Milk {
   readonly name: string;
   /** How hot it should get, in °C. */
   readonly target: number;
+  /** How warm it usually is before steaming, in °C. */
+  readonly start: number;
   /** Seconds for each gram and each degree. */
   readonly pace: number;
   /** Of the steam, in ml/s and °C. */
@@ -23,6 +25,7 @@ export interface Milk {
 
 export const MILK_TARGETS: Range = { min: 40, max: 70, step: 1 };
 export const FROM_THE_FRIDGE = 4;
+export const START_TEMPERATURES: Range = { min: 0, max: 25, step: 1 };
 /** So many of the last times count when somebody keeps stopping early or late. */
 export const STOPS_KEPT = 5;
 /** An estimate, until it's measured: 0.19s for each gram, from the fridge to 60°. */
@@ -32,6 +35,7 @@ const milk = (id: string, name: string, target: number): Milk => ({
   id,
   name,
   target,
+  start: FROM_THE_FRIDGE,
   pace: USUAL_PACE,
   flow: 0.8,
   temperature: 150,
@@ -66,8 +70,8 @@ export const withMilk = (milks: Milks, id: string, part: Partial<Milk>): Milks =
 export const isEstimate = ({ calibratedAt, pace }: Milk): boolean =>
   calibratedAt === undefined && Math.abs(pace - USUAL_PACE) < USUAL_PACE / 1000;
 
-export const secondsPerGram = ({ pace, target }: Milk): number => pace * (target - FROM_THE_FRIDGE);
-export const paceOf = (perGram: number, { target }: Milk): number => perGram / (target - FROM_THE_FRIDGE);
+export const secondsPerGram = ({ pace, target, start }: Milk): number => pace * (target - start);
+export const paceOf = (perGram: number, { target, start }: Milk): number => perGram / (target - start);
 
 export function readMilks(kept: Parts): Milks {
   const all = readList(kept.all, readMilk) ?? FIRST_MILKS.all;
@@ -85,6 +89,7 @@ function readMilk(kept: Parts): Milk | undefined {
     id,
     name,
     target: number(kept.target, WHOLE.target),
+    start: within(START_TEMPERATURES, typeof kept.start === "number" ? kept.start : FROM_THE_FRIDGE),
     pace: number(kept.pace, WHOLE.pace),
     flow: number(kept.flow, WHOLE.flow),
     temperature: number(kept.temperature, WHOLE.temperature),

@@ -34,6 +34,9 @@ The amount doesn't have to be exact, because it's weighed. The temperature is as
 **With the thermometer in the pitcher, this step asks what it says**, right before steaming. It begins at 4°, which is usual for a fridge, but it's a reading and not a
 guess: 3° more to begin with makes the result about 5% different. The question is right below "Put the thermometer in the pitcher", because they're one thing to do. The milk's weight isn't there anymore: it has nothing to do with the thermometer.
 
+Right below, it asks **"Is this its usual temperature?"** With Yes, that milk's drinks start from it too, instead of from 4°. Without that, milk that's always 7° would be steamed
+about 5% too long, although it's calibrated. No is for milk that stood on the counter this time: then the reading only counts for the calibration.
+
 <Screen name="calibrate-steaming" alt="15 seconds. Stop at about 60°. Watch your thermometer, not this clock">
   <Mark at="stop">
 
@@ -69,7 +72,7 @@ What it means for a drink you know, and what it was. Then decide. If a drink has
 
 ```txt
 seconds for each gram and degree  =  seconds / (grams × (highest − start))
-time for a drink                  =  that × grams of milk × (target − start)
+time for a drink                  =  that × grams of milk × (target − usual start)
 ```
 
 21s for 122g from 4° to 60° is 0.0031. A flat white with 130g takes 0.0031 × 130 × 56, about 22s.

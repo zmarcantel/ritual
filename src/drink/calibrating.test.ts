@@ -77,9 +77,22 @@ test("milk that starts warmer takes longer for each degree that's left", async (
   steam(1, 21);
   act(() => calibrating.save(false));
   expect(whole()?.pace).toBeCloseTo(21 / (122 * 51));
-  // The next milk is out of the fridge again.
+  // It usually is, so its drinks take that into account, and so does the next time.
+  expect(whole()?.start).toBe(9);
+  expect(drink.milk.time).toBe(Math.round((21 / 122) * drink.milk.inPitcher));
   act(() => calibrating.begin("whole"));
-  expect(calibrating.start).toBe(4);
+  expect(calibrating.start).toBe(9);
+});
+
+test("milk that was only warmer this time leaves the drinks as cold as before", async () => {
+  await weigh(122);
+  act(() => calibrating.changeStart(9));
+  act(() => calibrating.changeIsUsualStart(false));
+  steam(1, 21);
+  const said = calibrating.outcome?.after;
+  act(() => calibrating.save(false));
+  expect(whole()).toMatchObject({ start: 4, pace: 21 / (122 * 51) });
+  expect(said).toBe(Math.round((21 / (122 * 51)) * 56 * 160));
 });
 
 test("a purge doesn't count", async () => {
