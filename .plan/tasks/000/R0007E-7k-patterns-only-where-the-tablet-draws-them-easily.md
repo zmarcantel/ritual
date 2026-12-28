@@ -1,0 +1,33 @@
+---
+id: R0007E
+title: Patterns only where the tablet draws them easily
+kind: task
+status: todo
+parent: R0007B
+---
+
+# R0007E: Patterns only where the tablet draws them easily
+
+A pattern moves all night. Where the browser draws it without the graphics chip, that would keep the processor busy, warm the tablet and use its battery. So Ritual refuses there. Decided by @zach.
+
+## Scope
+
+- A short benchmark on the tablet itself. A browser doesn't say whether its canvas is accelerated, so what's measured decides.
+- A strict limit, so that heat and battery are no concern wherever a pattern is offered.
+- Where it fails, patterns can't be chosen, and the settings say why.
+
+## Out of scope
+
+- Drawing fewer frames, or a still pattern, on slow tablets.
+- A list of tablets.
+
+## Done when
+
+- Against a slow and a fast benchmark that tests can set, patterns are refused and offered.
+- It was tried on the iPad mini and on at least one inexpensive Android tablet.
+
+## Notes
+
+Measured 2026-12-27, for one frame: about 2ms on @zach's iPhone, and 1ms on a Mac. Without a graphics chip, 7 to 10ms on that fast Mac, and 44 to 59ms when it's slowed six times.
+
+Open: the limit itself, when it's measured, and whether it's ever measured again.

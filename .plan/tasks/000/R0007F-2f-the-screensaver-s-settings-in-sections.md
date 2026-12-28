@@ -1,0 +1,28 @@
+---
+id: R0007F
+title: The screensaver's settings in sections
+kind: task
+status: todo
+parent: R00006
+labels: [design]
+---
+
+# R0007F: The screensaver's settings in sections
+
+The screensaver's settings have a part for where the picture comes from, one for what changes any picture, and one for widgets. Proposed by @zach.
+
+## Scope
+
+- Source: patterns, paintings, photos, a link, or black, each with its own options.
+- What changes any of them, such as black and white (R00077).
+- Widgets, which begins with the clock (R00079).
+- An option that doesn't go with the chosen source.
+
+## Done when
+
+- Each source shows its own options, and it's clear why another option can't be used with it.
+- The guide says how to add a source and an option.
+
+## Notes
+
+A mockup exists and isn't settled. Open: whether options that don't fit are gray with a reason, or hidden.

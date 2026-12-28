@@ -1,0 +1,35 @@
+---
+id: R0007B
+title: Screensaver patterns drawn from your own shots
+kind: task
+status: todo
+parent: R00006
+labels: [design]
+---
+
+# R0007B: Screensaver patterns drawn from your own shots
+
+The screensaver can show a slow, moving pattern that Ritual draws from somebody's own shots. It needs no network, no license and nearly no space, and nobody else's looks the same. Proposed by @zach, who wants to ship two of them: Silk and Breath.
+
+## Scope
+
+- Two patterns, each a task of its own below, and a check that the tablet is fast enough.
+- Patterns are one of the sources of the screensaver's picture, beside photos, paintings and a link.
+- What's shown before there are enough shots.
+
+## Out of scope
+
+- Steam and Swell, the two other ones that were tried.
+- WebGL. On @zach's iPhone it was no faster than a plain canvas.
+
+## Done when
+
+- Somebody can choose either pattern, and it's drawn from the shots that Decaid keeps.
+- It ran for a night on a real tablet, which didn't get warm and lost no charge while plugged in.
+- The guide says how a pattern is made and how to add one.
+
+## Notes
+
+How the patterns came about, and what was measured, is in the notes of R00078.
+
+Open: what's shown with no shots or only a few, and whether both can take turns.
