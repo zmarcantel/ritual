@@ -1,17 +1,25 @@
 import { createSignal, For, Match, Switch, type ParentProps } from "solid-js";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
+import { AboutSettings } from "./AboutSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
+import { BrewingSettings } from "./BrewingSettings.tsx";
+import { MilkSettings } from "./MilkSettings.tsx";
 import { ScreensaverSettings } from "./ScreensaverSettings.tsx";
 import styles from "./Settings.module.css";
 import { SleepSettings } from "./SleepSettings.tsx";
+import { WaterSettings } from "./WaterSettings.tsx";
 
-type Group = "appearance" | "sleep" | "screensaver";
+type Group = "appearance" | "sleep" | "screensaver" | "brewing" | "milk" | "water" | "about";
 /** What's about Ritual itself comes first. Sleep and the screensaver belong together, so they stay next to each other. */
 const GROUPS: readonly { readonly value: Group; readonly name: string; readonly icon: IconName }[] = [
   { value: "appearance", name: "Appearance", icon: "sun" },
   { value: "sleep", name: "Sleep and Wake", icon: "moon" },
   { value: "screensaver", name: "Screensaver", icon: "screen" },
+  { value: "brewing", name: "Brewing", icon: "brew" },
+  { value: "milk", name: "Milk and Steam", icon: "steam" },
+  { value: "water", name: "Water", icon: "water" },
+  { value: "about", name: "About", icon: "about" },
 ];
 
 /**
@@ -46,6 +54,18 @@ export function Settings(props: { readonly onDone: () => void }) {
           </Match>
           <Match when={open() === "screensaver"}>
             <ScreensaverSettings />
+          </Match>
+          <Match when={open() === "brewing"}>
+            <BrewingSettings />
+          </Match>
+          <Match when={open() === "milk"}>
+            <MilkSettings />
+          </Match>
+          <Match when={open() === "water"}>
+            <WaterSettings />
+          </Match>
+          <Match when={open() === "about"}>
+            <AboutSettings />
           </Match>
         </Switch>
       </section>

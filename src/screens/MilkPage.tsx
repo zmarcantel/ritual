@@ -453,7 +453,6 @@ function Stopped() {
 }
 
 function Settings(props: { readonly onDone: () => void }) {
-  const { steamOptions } = useKitchen();
   const step = useDrink().milk;
   return (
     <SteamSettings
@@ -465,11 +464,6 @@ function Settings(props: { readonly onDone: () => void }) {
       onDone={() => props.onDone()}
     >
       <SettingsRow name="Pitcher">
-        <Switch
-          label="Weigh the milk"
-          isOn={steamOptions.now.weighsMilk}
-          onChange={(weighsMilk) => steamOptions.change((now) => ({ ...now, weighsMilk }))}
-        />
         <Setting name="Minimum to steam">
           <Stepper
             label="Minimum to steam"

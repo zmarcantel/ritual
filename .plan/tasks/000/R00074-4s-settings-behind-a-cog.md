@@ -28,6 +28,8 @@ How somebody likes Ritual, on a page of its own behind the cog in the top bar. T
 
 Built: the cog, the page, and its first two groups. Every change counts at once. It can't be opened while the machine runs.
 
+**Built** (2026-12-28): Brewing, Milk and Steam, Water, and About. Taken from where they were: stopping automatically, the extra time and weighing the milk from Steam settings, oz or ml from the list of mugs, and the versions from the panel below the top bar. Left where they are: the grinders in that panel, and counting bags on Coffee.
+
 ## Links
 
 - guide/src/routes/design/sleep.mdx, "The settings"

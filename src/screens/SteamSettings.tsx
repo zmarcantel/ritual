@@ -1,16 +1,7 @@
 import { Show, type ParentProps } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
 import { Stepper } from "../components/Stepper.tsx";
-import { Switch } from "../components/Switch.tsx";
-import { useKitchen } from "../kitchen/kitchen.ts";
-import {
-  EXTRA_TIMES,
-  extraTime,
-  STEAM_FLOWS,
-  STEAM_TEMPERATURES,
-  type SteamOptions,
-  type SteamSettings as Steam,
-} from "../kitchen/steaming.ts";
+import { STEAM_FLOWS, STEAM_TEMPERATURES, type SteamSettings as Steam } from "../kitchen/steaming.ts";
 import { Frame } from "./Frame.tsx";
 import styles from "./SteamSettings.module.css";
 
@@ -25,10 +16,11 @@ interface Props extends ParentProps {
   readonly onDone: () => void;
 }
 
-/** What's set once and then left alone. What changes from day to day is on the page before this. More rows go below these. */
+/**
+ * What's set once for this steam and then left alone. What changes from day to day is on the page before this, and what's the same for
+ * every milk is behind the cog. More rows go below these.
+ */
 export function SteamSettings(props: Props) {
-  const { steamOptions } = useKitchen();
-  const change = (part: Partial<SteamOptions>) => steamOptions.change((now) => ({ ...now, ...part }));
   return (
     <Frame
       tone="steam"
@@ -60,25 +52,6 @@ export function SteamSettings(props: Props) {
                 range={STEAM_TEMPERATURES}
                 showsValue
                 onChange={(temperature) => props.onChange({ temperature })}
-              />
-            </Setting>
-          </Show>
-        </SettingsRow>
-        <SettingsRow name="Stopping">
-          <Switch
-            label="Stop automatically"
-            isOn={steamOptions.now.stopsItself}
-            onChange={(stopsItself) => change({ stopsItself })}
-          />
-          <Show when={steamOptions.now.stopsItself}>
-            <Setting name="Extra time">
-              <Stepper
-                label="Extra time"
-                value={extraTime(props.steam.seconds, steamOptions.now)}
-                unit="s"
-                range={EXTRA_TIMES}
-                showsValue
-                onChange={(seconds) => change({ extraPart: seconds / props.steam.seconds })}
               />
             </Setting>
           </Show>

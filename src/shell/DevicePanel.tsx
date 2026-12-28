@@ -8,7 +8,6 @@ import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { useTea } from "../drink/hot-water.ts";
 import { clockTime } from "../kitchen/teas.ts";
-import { version } from "../public/skin-manifest.json";
 import { useStation } from "../station/context.ts";
 import { grinderName } from "../screens/words.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
@@ -63,7 +62,6 @@ export function DevicePanel(props: Props) {
           )}
         </For>
         <Grinders onOpen={() => props.onGrinders()} />
-        <Versions />
         <Teas />
       </div>
     </div>
@@ -237,18 +235,6 @@ function Teas() {
         </For>
       </ul>
     </Show>
-  );
-}
-
-/** What somebody is asked for when they ask for help. */
-function Versions() {
-  const station = useStation();
-  return (
-    <p class={styles.versions}>
-      <span>Ritual {version}</span>
-      <Show when={station.decaid?.version}>{(decaid) => <span>Decaid {decaid()}</span>}</Show>
-      <Show when={station.decaid?.address}>{(address) => <span>This tablet: {address()}</span>}</Show>
-    </p>
   );
 }
 

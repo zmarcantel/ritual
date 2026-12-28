@@ -9,7 +9,7 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   await attach(page, info, "steam");
   expect(await cutOff(page)).toEqual([]);
   await tablet.press("Steam settings");
-  await expect(page.getByText("Extra time")).toBeVisible();
+  await expect(page.getByText("Flow")).toBeVisible();
   await expect(page.getByText("Pitcher")).toHaveCount(0);
   await attach(page, info, "steam settings");
   expect(await cutOff(page)).toEqual([]);

@@ -10,7 +10,6 @@ import { createSteeping, type Steeping } from "../drink/steeping.ts";
 import { createKitchen } from "../kitchen/kitchen.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
-import { version } from "../public/skin-manifest.json";
 import type { MachineState } from "../station/machine-state.ts";
 import type { ReconnectResult } from "../station/reconnect.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
@@ -185,7 +184,7 @@ test("the panel lists devices in an order of its own, and says which are missed"
   expect(panel()).toBeNull();
 });
 
-test("the panel has what somebody is asked for when they ask for help", () => {
+test("the panel says which machine and scale these are", () => {
   const station = show({
     devices: [device("machine", "DE1"), device("scale", "Lunar")],
     machine: { info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" } },
@@ -194,19 +193,13 @@ test("the panel has what somebody is asked for when they ask for help", () => {
   openPanel();
   expect(panel()).toHaveTextContent("DE1ProConnectedFirmware 1352. Serial number 4127");
   expect(panel()).toHaveTextContent("LunarConnectedFirmware 1.0.16");
-  expect(panel()).toHaveTextContent(`Ritual ${version}`);
-  expect(panel()).toHaveTextContent("Decaid 0.9.5");
-  expect(panel()).toHaveTextContent("This tablet: 192.168.1.24");
 
   station.change({
     machine: { info: { model: undefined, firmware: undefined, serialNumber: "4127" } },
     scale: { firmware: undefined },
-    decaid: { version: undefined, address: undefined },
   });
   expect(panel()).toHaveTextContent("DE1ConnectedSerial number 4127");
   expect(panel()).not.toHaveTextContent("Firmware");
-  expect(panel()).not.toHaveTextContent("Decaid");
-  expect(panel()).not.toHaveTextContent("This tablet");
 });
 
 const LUNAR = device("scale", "Lunar", "disconnected");

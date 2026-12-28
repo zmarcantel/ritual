@@ -98,20 +98,6 @@
   font-weight: 600;
 }
 
-.versions {
-  display: flex;
-  gap: 22px;
-  align-items: center;
-  min-height: 56px;
-  border-top: 1px solid var(--line);
-  color: var(--dim);
-  font-size: var(--text-small);
-}
-
-.versions span:last-child:not(:first-child) {
-  margin-left: auto;
-}
-
 .readings {
   display: flex;
   gap: 18px;

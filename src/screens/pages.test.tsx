@@ -242,13 +242,9 @@ test("without a scale, milk is still steamed by time", () => {
 });
 
 test("milk that isn't weighed has only its time", () => {
-  show(DrinksTab);
+  show(DrinksTab, { store: { all: { steamOptions: { weighsMilk: false } } } });
   chooseDrink("Hot Chocolate");
   press("Next: Milk");
-  press("Steam settings");
-  fireEvent.click(screen.getByRole("switch", { name: "Weigh the milk" }));
-  flush();
-  press("Done");
   expect(screen.queryByRole("region", { name: "How much milk" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Plus 6s extra" })).toBeVisible();
 });

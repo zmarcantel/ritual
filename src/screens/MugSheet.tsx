@@ -4,7 +4,6 @@ import { MugPicture } from "../components/MugPicture.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { within } from "../components/range.ts";
-import { Segments } from "../components/Segments.tsx";
 import { Sheet, SheetLine, SheetRow } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { TextField } from "../components/TextField.tsx";
@@ -59,23 +58,7 @@ export function MugSheet(props: { readonly onClose: () => void }) {
         <Sheet
           title="Mug"
           onClose={() => props.onClose()}
-          actions={
-            <div class={styles.actions}>
-              <Pill onPress={() => setForm({ mug: undefined })}>Add a mug</Pill>
-              <span class={styles.unit}>
-                Sizes in
-                <Segments
-                  label="Sizes in"
-                  choices={[
-                    { value: "oz", name: "oz" },
-                    { value: "ml", name: "ml" },
-                  ]}
-                  chosen={unit()}
-                  onChoose={(volumeUnit) => preferences.change((now) => ({ ...now, volumeUnit }))}
-                />
-              </span>
-            </div>
-          }
+          actions={<Pill onPress={() => setForm({ mug: undefined })}>Add a mug</Pill>}
         >
           <For each={allMugs(mugs.now)} keyed={({ id }) => id}>
             {(mug) => (

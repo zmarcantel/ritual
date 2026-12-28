@@ -6,6 +6,7 @@ import { SEND_AFTER_MS } from "../drink/draft.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
 import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts";
+import { version } from "../public/skin-manifest.json";
 import { createWakeUps, WakeUpsContext } from "../shell/wake-ups.ts";
 import { StationContext } from "../station/context.ts";
 import type { WakeUpId } from "../station/rest.ts";
@@ -132,7 +133,15 @@ test("how long until it sleeps goes down to never", async () => {
 test("the first group is open, and sleep and the screensaver are next to each other", async () => {
   await show();
   const groups = within(screen.getByRole("navigation", { name: "Settings" })).getAllByRole("button");
-  expect(groups.map(({ textContent }) => textContent)).toEqual(["Appearance", "Sleep and Wake", "Screensaver"]);
+  expect(groups.map(({ textContent }) => textContent)).toEqual([
+    "Appearance",
+    "Sleep and Wake",
+    "Screensaver",
+    "Brewing",
+    "Milk and Steam",
+    "Water",
+    "About",
+  ]);
   expect(groups[0]).toHaveAttribute("aria-current", "true");
   await press("Light");
   expect(document.documentElement.dataset.theme).toBe("light");
@@ -195,4 +204,69 @@ test("a tablet that's too slow has no patterns, and says why", async () => {
   await press("Screensaver");
   expect(screen.getByText(/^A pattern, but this tablet is too slow for it/)).toBeVisible();
   expect(screen.queryByRole("slider")).toBeNull();
+});
+
+test("a shot that nothing weighs can run on, once Decaid has agreed", async () => {
+  const station = await show();
+  await press("Brewing");
+  const isStopped = () => screen.getByRole("switch", { name: "Stop a shot that nothing is weighing" });
+  expect(isStopped()).toHaveAttribute("aria-checked", "true");
+  station.commands.turnSafety.mockResolvedValueOnce({ type: "unreachable" });
+  fireEvent.click(isStopped());
+  await pass();
+  expect(station.commands.turnSafety).toHaveBeenLastCalledWith(false);
+  expect(isStopped()).toHaveAttribute("aria-checked", "true");
+  expect(screen.queryByText(/^If the scale is lost/)).toBeNull();
+
+  station.change({ safety: { isOn: false } });
+  await pass();
+  expect(isStopped()).toHaveAttribute("aria-checked", "false");
+  fireEvent.click(isStopped());
+  await pass();
+  expect(station.commands.turnSafety).toHaveBeenLastCalledWith(true);
+});
+
+test("before Decaid has answered, nothing says that a shot would stop", async () => {
+  await show({ safety: { isOn: undefined } });
+  await press("Brewing");
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getByText("Waiting for Decaid")).toBeVisible();
+});
+
+test("the extra time is only there when something stops by itself", async () => {
+  const station = await show({ store: { all: { steam: { seconds: 30, flow: 0.8, temperature: 150 } } } });
+  await press("Milk and Steam");
+  expect(screen.getByText("After 30s of steam, and more after a longer one")).toBeVisible();
+  await press("More extra time");
+  await pass(KEEP_AFTER_MS);
+  expect(station.commands.keep).toHaveBeenLastCalledWith(
+    "steamOptions",
+    expect.objectContaining({ extraPart: 6 / 30 }),
+  );
+  fireEvent.click(screen.getByRole("switch", { name: "Stop automatically" }));
+  await pass();
+  expect(screen.queryByText("Extra time")).toBeNull();
+  expect(screen.getByText("You stop it, at the machine or here")).toBeVisible();
+});
+
+test("sizes are in ounces or milliliters everywhere", async () => {
+  const station = await show();
+  await press("Water");
+  await press("ml");
+  await pass(KEEP_AFTER_MS);
+  expect(station.commands.keep).toHaveBeenLastCalledWith("preferences", expect.objectContaining({ volumeUnit: "ml" }));
+});
+
+test("About has what somebody is asked for when they ask for help, and leaves out what isn't known", async () => {
+  const station = await show({
+    machine: { info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" } },
+  });
+  await press("About");
+  for (const fact of [version, "0.9.5", "DE1Pro", "1352", "4127", "192.168.1.24"]) {
+    expect(screen.getByText(fact)).toBeVisible();
+  }
+  station.change({ decaid: { version: undefined, address: undefined } });
+  await pass();
+  expect(screen.queryByText("Decaid")).toBeNull();
+  expect(screen.queryByText("This tablet")).toBeNull();
 });

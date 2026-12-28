@@ -1,0 +1,5 @@
+/* Somebody may have to type it into a message. */
+.fact {
+  color: var(--dim);
+  user-select: text;
+}
