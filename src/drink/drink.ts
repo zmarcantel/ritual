@@ -78,7 +78,7 @@ export interface Drink {
   readonly hasOldPuck: boolean;
   /** Opens a step. After the shot, that's only to look. The milk or water before there's a shot takes the spare one. */
   open(step: StepName): void;
-  /** Takes a shot that was stopped early as it is. */
+  /** Takes a shot that was stopped early as it is. Or says that one is over, when Decaid lost the machine. */
   accept(): void;
   /** Begins the next one. */
   startNew(): void;
@@ -130,7 +130,9 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   /** How the shot went, once it's over. That it's making the next one already doesn't matter. */
   const outcome = createMemo(() => {
     const mine = shot();
-    if (mine?.phase !== "over") return undefined;
+    if (!mine) return undefined;
+    // While nobody can see the machine, only whoever stands beside it knows that the shot is over.
+    if (mine.phase !== "over") return mine.phase === "unseen" && accepted() === mine.number ? "done" : undefined;
     return isEnough(mine) || accepted() === mine.number ? "done" : "stoppedEarly";
   });
   const isReadyForMore = () => (about().hasCoffee ? outcome() === "done" : step() === "milk");
@@ -162,6 +164,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const stage = createMemo((): Stage => {
     const mine = shot();
     if (isBrewing() || mine?.phase === "pouring") return "pouring";
+    if (mine?.phase === "unseen" && !outcome()) return "pouring";
     if (!mine)
       return about().hasCoffee ? step() : step() === "milk" ? (waitsFor() ? additionStage() : "done") : "setup";
     if (mine.phase === "settling") return "settling";
@@ -254,7 +257,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       if (!brews) return;
       setUndo(undefined);
       // Somebody went on without a word to the tablet, so this is the next drink.
-      if (untrack(() => shot()?.phase === "over" || waitsFor() !== undefined)) startNew();
+      if (untrack(() => outcome() !== undefined || waitsFor() !== undefined)) startNew();
       // The machine makes coffee, whatever was chosen here.
       if (!untrack(about).hasCoffee) kitchen.drinks.change((now) => ({ ...now, chosen: "espresso" }));
       setSpareShot(undefined);

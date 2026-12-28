@@ -119,6 +119,39 @@ test("a shot that Ritual stopped says why", () => {
   expect(screen.getByText(/^The scale stopped responding/)).toBeVisible();
 });
 
+test("a shot whose coffee didn't land on the scale says so, while it pours and afterward", () => {
+  const station = show(DrinksTab);
+  const pouring = { type: "espresso", phase: "pouring" } as const;
+  station.change({
+    machine: { readings: { state: pouring } },
+    guard: { cup: "missing" },
+    shots: { latest: { ...SHOT, phase: "pouring", weight: 0.2 } },
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("The weight isn't going up. Stopping at about 36g.");
+  station.change({ safety: { isOn: false }, guard: { cup: "lifted" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("Cup off the scale. Stop it at 36g.");
+  station.change({
+    machine: { readings: { state: { type: "ready" } } },
+    guard: { stopped: "byWater" },
+    shots: { latest: { ...SHOT, weight: 20.4 } },
+  });
+  expect(screen.getByRole("heading", { name: "The cup left the scale at 20.4g" })).toBeVisible();
+  expect(screen.getByText(/^Stopped at about 36g, by the water/)).toBeVisible();
+  station.change({ guard: { cup: "missing" } });
+  expect(screen.getByRole("heading", { name: "The weight didn't go up" })).toBeVisible();
+});
+
+test("when the machine is lost while it pours, whoever stands beside it says when it's finished", () => {
+  const station = show(DrinksTab);
+  station.change({ machine: undefined, shots: { latest: { ...SHOT, phase: "unseen", weight: 14.3 } } });
+  expect(screen.getByRole("alert")).toHaveTextContent("Lost the machine. Stop it there at 36g.");
+  expect(screen.queryByText(/^Stopped at/)).toBeNull();
+  station.change({ shots: { latest: { ...SHOT, phase: "unseen", weight: 37.1 } } });
+  press("It's finished");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("37.1")).toBeVisible();
+});
+
 test("a good shot with a silent moment says that the scale may need a charge", () => {
   const station = show(DrinksTab);
   station.change({ guard: { isScaleFlaky: true }, shots: { latest: { ...SHOT, weight: 36.3 } } });

@@ -49,10 +49,7 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   await tablet.reach(async () => (await tablet.weight()) === 0);
   await tablet.reach(async () => (await tablet.weight()) === 0);
   await page.getByRole("button", { name: "More yield" }).tap();
-  const answer = page.waitForResponse(/workflow$/);
-  await page.clock.runFor(1_000);
-  await answer;
-  expect(workflow.service.state.current.context.targetYield).toBe(37);
+  await tablet.reachMock(() => workflow.service.state.current.context.targetYield === 37);
   await attach(page, info, "brew");
   expect(await cutOff(page)).toEqual([]);
 
@@ -179,4 +176,83 @@ test("the first time, Ritual says what it needs", async ({ page, tablet }, info)
   expect(settings.service.state).toMatchObject({ gatewayMode: "tracking", blockOnNoScale: true });
   await tablet.reload();
   await tablet.reachText("Next: Brew");
+});
+
+test("the cup that's taken away as soon as the shot stops leaves a good shot", async ({ page, tablet }) => {
+  const { machine, scale } = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  scale.service.tare();
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachStatus("Pouring");
+  await tablet.reach(async () => machine.service.status.state !== "espresso");
+  await tablet.pass(0.3);
+  scale.service.state.load = grams(-182);
+  await tablet.reach(() => page.getByText(/^1:\d/).first().isVisible());
+  await expect(page.getByText(/Stopped at/)).toHaveCount(0);
+});
+
+for (const [name, cup, during, after, why, most] of [
+  ["without a cup stops at once", "missing", undefined, "The weight didn't go up", "There should have been coffee", 50],
+  // The mock's coffee holds back 32ml less than a real one does.
+  [
+    "beside the scale stops at its yield",
+    "beside",
+    "The weight isn't going up.",
+    "The weight didn't",
+    "Stopped at about",
+    70,
+  ],
+  ["whose cup is lifted stops at its yield", "lifted", "Cup off the scale.", "The cup left", "Stopped at about", 42],
+] as const) {
+  test(`a shot ${name}, and says why`, async ({ page, tablet }, info) => {
+    const { machine, scale } = await tablet.open("normalShot");
+    if (cup === "beside") {
+      await tablet.press("Settings");
+      await tablet.press("Brewing");
+      await page.getByRole("switch", { name: "Stop if the weight doesn't go up" }).tap();
+      await attach(page, info, "the switch");
+      await tablet.press("Drinks");
+    }
+    await tablet.reachStatus("Ready");
+    machine.service.tapGroupHead("espresso");
+    await tablet.reachStatus("Pouring");
+    let intoCup = 0;
+    let isLifted = cup !== "lifted";
+    const { state } = scale.service;
+    let load = state.load;
+    /** What falls lands beside the scale. */
+    const pour = async () => {
+      intoCup += Math.max(0, state.load - load);
+      if (!isLifted && intoCup > 18) {
+        isLifted = true;
+        state.load = grams(state.load - 200);
+      } else if (isLifted) state.load = load;
+      load = state.load;
+      return false;
+    };
+    if (during) {
+      await tablet.reach(async () => (await pour()) || page.getByText(during).isVisible());
+      await attach(page, info, `pouring, cup ${cup}`);
+      expect(await cutOff(page)).toEqual([]);
+    }
+    await tablet.reach(async () => (await pour()) || page.getByRole("heading", { name: after }).isVisible());
+    await attach(page, info, `stopped, cup ${cup}`);
+    expect(intoCup).toBeGreaterThan(25);
+    expect(intoCup).toBeLessThan(most);
+    await expect(page.getByText(why)).toBeVisible();
+    expect(await cutOff(page)).toEqual([]);
+  });
+}
+
+test("a machine that's lost while it pours may go on, and what's in the cup is still weighed", async ({
+  page,
+  tablet,
+}, info) => {
+  const { machine } = await tablet.open("machineDisconnects");
+  await tablet.reachStatus("Ready");
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachText("It's finished");
+  await expect(page.getByText(/Stopped at/)).toHaveCount(0);
+  await attach(page, info, "machine lost");
+  expect(await cutOff(page)).toEqual([]);
 });

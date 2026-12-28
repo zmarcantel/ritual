@@ -8,23 +8,30 @@ const PREPARING = { type: "espresso", phase: "preparing" } as const;
 const POURING = { type: "espresso", phase: "pouring" } as const;
 const READY = { type: "ready" } as const;
 
-const now = { isOn: true, isForDrinking: true, hasScale: true, targetYield: 36 as number | undefined };
+const now = {
+  isOn: true,
+  isForDrinking: true,
+  hasScale: true,
+  dose: 20 as number | undefined,
+  targetYield: 36 as number | undefined,
+};
 const stop = vi.fn<() => void>();
 let guard: GuardWatch;
 beforeEach(() => {
-  Object.assign(now, { isOn: true, isForDrinking: true, hasScale: true, targetYield: 36 });
+  Object.assign(now, { isOn: true, isForDrinking: true, hasScale: true, dose: 20, targetYield: 36 });
   stop.mockClear();
   guard = createGuard({
     isOn: () => now.isOn,
     isForDrinking: () => now.isForDrinking,
+    dose: () => now.dose,
     targetYield: () => now.targetYield,
     hasScale: () => now.hasScale,
     stop,
   });
   read(READY, 0);
 });
-function read(state: MachineState, at: number) {
-  guard.onReadings({ state } as Readings, at);
+function read(state: MachineState, at: number, flow = 2) {
+  guard.onReadings({ state, flow } as Readings, at);
   flush();
 }
 /** A shot that pours, with 2 g/s from 1 s on, and a reading and a weight each tenth of a second. */
@@ -170,4 +177,103 @@ test("without a target there's nothing to stop at, but the scale is still needed
   expect(stop).not.toHaveBeenCalled();
   pour(30_100, 32_000, { hasWeight: false });
   expect(guard.stopped).toBe("scaleLost");
+});
+
+/** Water at 2ml/s, while the scale says the same all the time. */
+function pourPast(weight: number, from: number, to: number) {
+  for (let at = from; at <= to; at += 100) {
+    guard.onWeight(weight, at);
+    read(POURING, at);
+  }
+}
+
+test("when nothing lands on the scale, it's stopped at once", () => {
+  begin();
+  pourPast(0.2, 1_000, 33_000);
+  expect(stop).not.toHaveBeenCalled();
+  pourPast(0.2, 33_100, 34_500);
+  expect(stop).toHaveBeenCalled();
+  expect(guard.cup).toBe("missing");
+  expect(guard.stopped).toBe("nothingLanded");
+});
+
+test("or it goes by the water, for a cup beside the scale, and stops at about the yield", () => {
+  guard.whenNothingLands("goByWater");
+  begin();
+  // 64ml. In a real shot with 20g, there can be nothing until 62.
+  pourPast(0.2, 1_000, 33_000);
+  expect(guard.cup).toBe("onScale");
+  pourPast(0.2, 33_100, 39_500);
+  expect(guard.cup).toBe("missing");
+  expect(stop).not.toHaveBeenCalled();
+  // 44ml stays behind, and 2 more are on their way.
+  pourPast(0.2, 39_600, 40_100);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(guard.stopped).toBe("byWater");
+  // It's still true after the shot, and not in the next one.
+  read(READY, 41_000);
+  expect(guard.cup).toBe("missing");
+  read(PREPARING, 60_000);
+  expect(guard.cup).toBe("onScale");
+});
+
+test.each([
+  { dose: 14, targetYield: 28, landsWithin: 46, stopsAt: 57 },
+  { dose: 26, targetYield: 52, landsWithin: 86, stopsAt: 107 },
+])("$dose g of coffee takes in its own amount of water first", ({ dose, targetYield, landsWithin, stopsAt }) => {
+  guard.whenNothingLands("goByWater");
+  Object.assign(now, { dose, targetYield });
+  const timeOf = (water: number) => 1_000 + water * 500;
+  begin();
+  pourPast(0.2, 1_000, timeOf(landsWithin - 1));
+  expect(guard.cup).toBe("onScale");
+  pourPast(0.2, timeOf(landsWithin - 1) + 100, timeOf(landsWithin + 1));
+  expect(guard.cup).toBe("missing");
+  pourPast(0.2, timeOf(landsWithin + 1) + 100, timeOf(stopsAt - 1));
+  expect(stop).not.toHaveBeenCalled();
+  pourPast(0.2, timeOf(stopsAt - 1) + 100, timeOf(stopsAt + 1));
+  expect(stop).toHaveBeenCalled();
+});
+
+test("when the cup is lifted, it goes on from its last weight by the water", () => {
+  begin();
+  pour(1_000, 11_000);
+  pourPast(-162, 11_100, 13_000);
+  expect(guard.cup).toBe("lifted");
+  expect(guard.isScaleFlaky).toBe(false);
+  expect(stop).not.toHaveBeenCalled();
+  pourPast(-162, 13_100, 18_100);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(guard.stopped).toBe("byWater");
+});
+
+test("a cup that's put back is weighed again", () => {
+  begin();
+  pour(1_000, 11_000);
+  pourPast(-162, 11_100, 13_000);
+  pour(13_100, 18_900);
+  expect(guard.cup).toBe("onScale");
+  expect(stop).not.toHaveBeenCalled();
+  pour(19_000, 19_000);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(guard.stopped).toBeUndefined();
+});
+
+test("switched off, it only says so", () => {
+  now.isOn = false;
+  begin();
+  pourPast(0, 1_000, 60_000);
+  expect(guard.cup).toBe("missing");
+  expect(stop).not.toHaveBeenCalled();
+});
+
+test("when Decaid loses the machine and finds it again, Ritual stops the shot at its target", () => {
+  begin();
+  pour(1_000, 5_000);
+  guard.onGone();
+  for (let at = 5_100; at < 9_000; at += 100) guard.onWeight(((at - 1_000) / 1_000) * 2, at);
+  pour(9_000, 17_900);
+  expect(stop).not.toHaveBeenCalled();
+  pour(18_000, 18_000);
+  expect(stop).toHaveBeenCalledOnce();
 });

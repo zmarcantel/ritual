@@ -33,6 +33,27 @@
   font-weight: 600;
 }
 
+.chart {
+  position: relative;
+  display: grid;
+}
+
+/* Over the chart, so that nothing moves when it comes. */
+.warning {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 20px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+  color: var(--fault);
+  font-size: var(--text-control);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
 .settling {
   color: var(--dim);
   font-size: var(--text-action);

@@ -10,9 +10,25 @@ import styles from "./StoppedEarly.module.css";
 export function StoppedEarly(props: { readonly top?: ParentProps["children"] }) {
   const station = useStation();
   const drink = useDrink();
+  const targetYield = () => written({ value: drink.shot?.targetYield ?? 0, unit: "g" });
   const title = () => {
-    const { weight = 0, targetYield = 0 } = drink.shot ?? {};
-    return `Stopped at ${settledNumber(weight)}g of ${written({ value: targetYield, unit: "g" })}`;
+    const { weight = 0 } = drink.shot ?? {};
+    const { cup } = station.guard;
+    if (cup === "missing") return "The weight didn't go up";
+    if (cup === "lifted") return `The cup left the scale at ${settledNumber(weight)}g`;
+    return `Stopped at ${settledNumber(weight)}g of ${targetYield()}`;
+  };
+  const why = () => {
+    switch (station.guard.stopped) {
+      case "scaleLost":
+        return "The scale stopped responding. ";
+      case "nothingLanded":
+        return "There should have been coffee on the scale by then, so Ritual stopped. You can change that in the settings, under Brewing. ";
+      case "byWater":
+        return `Stopped at about ${targetYield()}, by the water. `;
+      default:
+        return "";
+    }
   };
   return (
     <Frame
@@ -29,7 +45,7 @@ export function StoppedEarly(props: { readonly top?: ParentProps["children"] }) 
       <div class={styles.about}>
         <h1>{title()}</h1>
         <p>
-          {station.guard.stopped === "scaleLost" ? "The scale stopped responding. " : ""}
+          {why()}
           The puck is spent. A new shot needs a fresh one.
         </p>
       </div>

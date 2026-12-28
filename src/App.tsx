@@ -1,4 +1,4 @@
-import { Errored, Match, Show, Switch } from "solid-js";
+import { createEffect, Errored, Match, Show, Switch } from "solid-js";
 import { BrewTab } from "./screens/BrewTab.tsx";
 import { CleanTab } from "./screens/CleanTab.tsx";
 import { CoffeeTab } from "./screens/CoffeeTab.tsx";
@@ -78,6 +78,10 @@ function Screen() {
   // Here too, because new pictures come while the machine sleeps.
   const gatherings = createGatherings(station, kitchen);
   keepScreenOn(station, sleeping, wakeUps);
+  createEffect(
+    () => kitchen.brewing.now.whenNothingLands,
+    (way) => station.guard.whenNothingLands(way),
+  );
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
   const wrongMode = () => (station.connection.type === "wrongMode" ? station.connection : undefined);

@@ -331,7 +331,10 @@ them together from the machine's readings and the scale's weight:
 - **It starts with the first water**, not when the machine starts to get ready. That's also when Decaid starts to count.
 - **The time comes from the messages**, which say when the machine measured something. When they arrive depends on the network and on
   how busy the tablet is.
-- **It has three phases.** While it's `pouring`, each reading adds a sample. After the water stops, the last drops still fall:
+- **The weight is what's in the cup when the pour ends**, and up to 2 seconds of drips after it. A cup that's taken away sooner ends that, so
+  lifting it doesn't spoil the result: what falls later is in the drip tray.
+- **When the machine is lost**, the shot is `unseen`: it may still run. The weight goes on, and somebody says when it's finished.
+- **Otherwise it has three phases.** While it's `pouring`, each reading adds a sample. After the water stops, the last drops still fall:
   that's `settling`, in which only the weight goes on. It's `over` once Decaid says on `ws/v1/machine/shotState` that it's done with
   the shot, or at once if Decaid wasn't following it.
 - **It remembers its own target yield**, because the next drink can have another.
@@ -399,13 +402,15 @@ coffee itself, so Ritual adds its id in `extras`. Otherwise the shots of a coffe
 A DE1 doesn't know what's in the cup. Decaid stops it at the right weight, and sometimes Decaid can't. Then a shot runs on until its
 profile ends, which can be over 100g. `guard.ts` watches each shot by itself, and stops one when:
 
-| What happened                                      | When it stops                                | `guard.stopped`    |
-| -------------------------------------------------- | -------------------------------------------- | ------------------ |
-| Decaid was still busy with the last shot           | Before the water, or after a second          | `lastShotSettling` |
-| Decaid had no scale when it started                | At once, before the water                    | `noScale`          |
-| The scale said nothing for 2 seconds during a shot | Then                                         | `scaleLost`        |
-| Decaid had lost the scale, and it's back           | At its weight, because Decaid won't any more | `undefined`        |
-| Decaid had the weight, and didn't stop it          | At its weight                                | `undefined`        |
+| What happened                                      | When it stops                                | `guard.stopped`            |
+| -------------------------------------------------- | -------------------------------------------- | -------------------------- |
+| Decaid was still busy with the last shot           | Before the water, or after a second          | `lastShotSettling`         |
+| Decaid had no scale when it started                | At once, before the water                    | `noScale`                  |
+| The scale said nothing for 2 seconds during a shot | Then                                         | `scaleLost`                |
+| Nothing has landed on the scale                    | As soon as it's sure, or at about its yield  | `nothingLanded`, `byWater` |
+| The cup was lifted, and isn't back                 | At about its yield, by the water             | `byWater`                  |
+| Decaid had lost the scale, and it's back           | At its weight, because Decaid won't any more | `undefined`                |
+| Decaid had the weight, and didn't stop it          | At its weight                                | `undefined`                |
 
 - **Times are Decaid's**, from its messages, and not when they arrive. The guard has no timer: the machine's readings come several times
   a second during a shot, and each one is a moment to look.
@@ -416,6 +421,13 @@ profile ends, which can be over 100g. `guard.ts` watches each shot by itself, an
 - **It decides on the second reading of a shot**, not the first. Each kind of message has a connection of its own, so what Decaid says
   about a new shot can come a moment after the machine's first reading of it.
 - **A scale that's connected but hasn't said anything is good enough to start**, because one can be slow at rest.
+- **When nothing lands on the scale, only the water says how far the shot is.** With 3.3ml in for each gram of ground coffee, there's
+  always coffee on the scale: in 197 real shots the first 2g were there after 2.4ml per gram as a rule, and 3.1 at the latest. It goes by
+  the dose, because the coffee takes in its water first. Those shots all had 20 to 22g, so other doses are worked out, not measured.
+- **Then it stops at once**, because there's most likely no cup, and the rest would only fill the drip tray. For a cup beside the scale,
+  somebody can switch that off (`brewing` in [the kitchen](/kitchen)). Then it stops at about the yield: 2.2ml per gram stays in the
+  machine and the puck, and the rest is coffee. Nobody can tell the two apart from the scale alone.
+- **A cup that's lifted doesn't stop it at once.** It may be back in a moment, and then it's weighed again.
 - **The weight only counts once it has been near 0.** Before that it may be the cup.
 - **It never acts on a cleaning**, which runs as an espresso with nothing to weigh.
 - **`isScaleFlaky`** says that the scale was silent for a second. The shot may still have gone well, but its battery may be weak.

@@ -20,7 +20,8 @@ test("every page of the settings fits, and Decaid hears of what's its own", asyn
     await attach(page, info, name);
   }
   await tablet.press("Brewing");
-  await page.getByRole("switch").tap();
+  const stops = page.getByRole("switch", { name: "Stop a shot that nothing is weighing" });
+  await stops.tap();
   await tablet.reachMock(() => !settings.service.state.blockOnNoScale);
-  await expect(page.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(stops).toHaveAttribute("aria-checked", "false");
 });

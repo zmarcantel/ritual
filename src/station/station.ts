@@ -122,6 +122,7 @@ export function createStation(transport: Transport): Station {
   const guard = createGuard({
     isOn: () => needsScale() !== false,
     isForDrinking,
+    dose: () => machine.device?.recipe?.dose,
     targetYield: () => machine.device?.recipe?.targetYield,
     // Not whether it has said anything yet: one that's connected can be slow at rest, and then a good shot would be stopped.
     hasScale: () => scale.current !== undefined,
@@ -151,6 +152,7 @@ export function createStation(transport: Transport): Station {
   const scaleChannel = listenToScale(transport, {
     onReadings(readings, at) {
       guard.onWeight(readings.weight, at);
+      shots.onWeight(readings.weight, at);
       const { current } = scale;
       if (!current) return;
       current.receive(readings);

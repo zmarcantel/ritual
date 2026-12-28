@@ -226,6 +226,21 @@ test("a shot that nothing weighs can run on, once Decaid has agreed", async () =
   expect(station.commands.turnSafety).toHaveBeenLastCalledWith(true);
 });
 
+test("a shot can go on when nothing lands on the scale, but only if Ritual stops shots at all", async () => {
+  const station = await show();
+  await press("Brewing");
+  const name = "Stop if the weight doesn't go up";
+  const isStopped = () => screen.getByRole("switch", { name });
+  expect(isStopped()).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(isStopped());
+  await pass(KEEP_AFTER_MS);
+  expect(station.commands.keep).toHaveBeenLastCalledWith("brewing", { whenNothingLands: "goByWater" });
+  expect(isStopped()).toHaveAttribute("aria-checked", "false");
+  station.change({ safety: { isOn: false } });
+  await pass();
+  expect(screen.queryByText(name)).toBeNull();
+});
+
 test("before Decaid has answered, nothing says that a shot would stop", async () => {
   await show({ safety: { isOn: undefined } });
   await press("Brewing");

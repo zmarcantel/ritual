@@ -10,6 +10,7 @@ import {
   type GatheredLink,
   type GatheredPaintings,
 } from "./gathered.ts";
+import { BREWING_OPTIONS, readBrewing, type BrewingOptions } from "./brewing.ts";
 import { NO_CLEANINGS, readCleanings, type Cleanings } from "./cleanings.ts";
 import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
@@ -34,6 +35,7 @@ export interface Brightness {
 export interface Kitchen {
   readonly steam: Kept<SteamSettings>;
   readonly steamOptions: Kept<SteamOptions>;
+  readonly brewing: Kept<BrewingOptions>;
   readonly milks: Kept<Milks>;
   readonly drinks: Kept<Drinks>;
   readonly teas: Kept<Teas>;
@@ -55,6 +57,7 @@ export function createKitchen(station: Station): Kitchen {
   return {
     steam: createKept(station, "steam", { seconds: 25, ...FIRST_STEAM }, readFlat),
     steamOptions: createKept(station, "steamOptions", STEAM_OPTIONS, readFlat),
+    brewing: createKept(station, "brewing", BREWING_OPTIONS, readBrewing),
     milks: createKept(station, "milks", FIRST_MILKS, readMilks),
     drinks: createKept(station, "drinks", FIRST_DRINKS, readDrinks),
     teas: createKept(station, "teas", NO_TEAS, readTeas),

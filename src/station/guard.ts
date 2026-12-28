@@ -1,6 +1,8 @@
 import { createSignal } from "solid-js";
 import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
+import { isCupOff } from "./cup.ts";
 import type { Readings } from "./machine-messages.ts";
+import { SAME_SHOT_WITHIN } from "./shots.ts";
 import { isMaking } from "./machine-state.ts";
 
 /** Why Ritual stopped a shot. */
@@ -10,7 +12,26 @@ export type StopReason =
   /** There was no scale when it started. */
   | "noScale"
   /** The scale was lost while it poured. */
-  | "scaleLost";
+  | "scaleLost"
+  /** Nothing landed on the scale, so the rest would have ended up in the drip tray. */
+  | "nothingLanded"
+  /** The coffee didn't reach the scale, so it went by the water, and stopped at about its yield. */
+  | "byWater";
+
+/** Where the cup is, as far as the scale can tell. */
+export type Cup =
+  | "onScale"
+  /** All that water has gone in, and nothing has landed on the scale. */
+  | "missing"
+  /** It was there, and somebody took it off. */
+  | "lifted";
+
+/**
+ * What to do with a shot when nothing lands on the scale. Most often there's no cup, and then every second makes more of a mess. But the
+ * cup may stand beside the scale, and then it's a good shot until about its yield, which only the water can tell.
+ */
+export const NOTHING_LANDS = ["stop", "goByWater"] as const;
+export type NothingLands = (typeof NOTHING_LANDS)[number];
 
 /** What Ritual itself watches during a shot, so that none runs that nothing will stop. */
 export interface Guard {
@@ -18,8 +39,12 @@ export interface Guard {
   readonly stopped: StopReason | undefined;
   /** The scale was silent for a moment during the latest shot. Its battery may be weak, or its connection bad. */
   readonly isScaleFlaky: boolean;
+  /** During the latest shot. After it, it's how that ended. */
+  readonly cup: Cup;
   /** Decaid is still waiting for the last drops, and would miss a shot that starts now. */
   readonly isLastShotSettling: boolean;
+  /** Until somebody says so, a shot is stopped. */
+  whenNothingLands(way: NothingLands): void;
 }
 
 /** From here on, a scale that's silent during a shot is worth a warning. */
@@ -37,12 +62,25 @@ const LOOKS_AHEAD_SECONDS = 1;
 
 /** In grams. */
 const NEARLY_NOTHING = 2;
+/**
+ * With this much water in, in ml for each gram of ground coffee, there's coffee on the scale, or it lands somewhere else. It goes by the
+ * dose, because the coffee has to take in its water first. In 197 shots on a DE1, the first 2g were there after 2.4 as a rule, and
+ * 3.1 at the latest.
+ */
+const LANDS_WITHIN = 3.3;
+/** What stays in the machine and the puck, in ml for each gram of ground coffee. That's the median of the same shots. */
+const STAYS_BEHIND = 2.2;
+/** In grams, for when nobody said what the dose is. */
+const USUAL_DOSE = 18;
+/** In ms. Readings come several times a second. If there were none for longer, nobody knows how the water flowed. */
+const LONGEST_GAP = 1_000;
 
 interface Around {
   /** Whether it may stop a shot. It always watches. */
   readonly isOn: () => boolean;
   /** Cleaning runs as an espresso, and has nothing to weigh. */
   readonly isForDrinking: () => boolean;
+  readonly dose: () => number | undefined;
   readonly targetYield: () => number | undefined;
   readonly hasScale: () => boolean;
   readonly stop: () => void;
@@ -65,6 +103,14 @@ interface Watched {
   /** From when on a silent scale counts: the first water, or when it last said something. */
   heardAt: number | undefined;
   weighings: Weighing[];
+  /** When the scale last said something, also if that was about a cup that's off. */
+  weighedAt: number;
+  /** When the machine last said something, while there was water. */
+  readAt: number | undefined;
+  /** How much water has gone in, in ml. */
+  water: number;
+  /** How much that was when the cup was taken off. `undefined` while it's there. */
+  waterAtLift: number | undefined;
   /** The scale has been near 0. Until then, it may still show the weight of the cup, which isn't coffee. */
   isTared: boolean;
   /** Decaid stopped looking at the weight. That's for the rest of the shot, also when the scale is back. */
@@ -77,10 +123,12 @@ export type GuardWatch = ReturnType<typeof createGuard>;
 export function createGuard(around: Around) {
   const [stopped, setStopped] = createSignal<StopReason>();
   const [isScaleFlaky, setIsScaleFlaky] = createSignal(false);
+  const [cup, setCup] = createSignal<Cup>("onScale");
   const [isLastShotSettling, setIsLastShotSettling] = createSignal(false);
   let following: ShotStateEventState = "idle";
   let shot: Watched | undefined;
   let hasSeenRest = false;
+  let nothingLands: NothingLands = "stop";
 
   function stop(at: number, reason?: StopReason): void {
     if (!shot || !around.isOn()) return;
@@ -101,13 +149,36 @@ export function createGuard(around: Around) {
     return following === "stopping" || isLate ? "lastShotSettling" : undefined;
   }
 
-  function watchWeight(now: Watched, at: number): void {
+  function countWater(now: Watched, at: number, flow: number): void {
+    const since = Math.min(at - (now.readAt ?? at), LONGEST_GAP);
+    now.water += (flow * since) / 1_000;
+    now.readAt = at;
+  }
+
+  /** What must be in the cup, or beside it, when the scale can't tell. `undefined` when it can. */
+  function byWater(now: Watched): number | undefined {
+    const weight = now.weighings[now.weighings.length - 1]?.weight ?? 0;
+    if (now.waterAtLift !== undefined) return weight + now.water - now.waterAtLift;
+    const dose = around.dose() ?? USUAL_DOSE;
+    const isMissing = now.isTared && weight < NEARLY_NOTHING && now.water >= dose * LANDS_WITHIN;
+    setCup(isMissing ? "missing" : "onScale");
+    return isMissing ? now.water - dose * STAYS_BEHIND : undefined;
+  }
+
+  function watchWeight(now: Watched, at: number, flow: number): void {
     const last = now.weighings[now.weighings.length - 1];
     now.heardAt ??= at;
-    const silence = at - Math.max(now.heardAt, last?.at ?? 0);
+    const silence = at - Math.max(now.heardAt, now.weighedAt);
     if (silence > FLAKY_AFTER_MS) setIsScaleFlaky(true);
     if (silence >= LOST_AFTER_MS) return stop(at, "scaleLost");
     const target = around.targetYield();
+    const guess = byWater(now);
+    if (guess !== undefined) {
+      // A cup that was lifted may be back in a moment, and what's in it is worth finishing.
+      if (now.waterAtLift === undefined && nothingLands === "stop") return stop(at, "nothingLanded");
+      if (target !== undefined && guess + flow * LOOKS_AHEAD_SECONDS >= target) stop(at, "byWater");
+      return;
+    }
     if (!last || !now.isTared || target === undefined) return;
     // While Decaid watches too, it's the one to stop at the weight, and this is only for when it doesn't.
     const isAlone = now.isAlone || silence > FLAKY_AFTER_MS / 2;
@@ -122,18 +193,25 @@ export function createGuard(around: Around) {
     get isScaleFlaky() {
       return isScaleFlaky();
     },
+    get cup() {
+      return cup();
+    },
     get isLastShotSettling() {
       return isLastShotSettling();
     },
-    onReadings({ state }: Readings, at: number): void {
+    whenNothingLands(way: NothingLands): void {
+      nothingLands = way;
+    },
+    onReadings({ state, flow }: Readings, at: number): void {
       if (state.type !== "espresso" || !isMaking(state) || !around.isForDrinking()) {
         shot = undefined;
         hasSeenRest = true;
         return;
       }
-      if (!shot) {
+      if (!shot || at - (shot.readAt ?? at) > SAME_SHOT_WITHIN) {
         setStopped(undefined);
         setIsScaleFlaky(false);
+        setCup("onScale");
         shot = {
           readings: 0,
           startedAt: at,
@@ -141,18 +219,23 @@ export function createGuard(around: Around) {
           wasRunning: !hasSeenRest,
           heardAt: undefined,
           weighings: [],
+          weighedAt: 0,
+          readAt: undefined,
+          water: 0,
+          waterAtLift: undefined,
           isTared: false,
           isAlone: false,
           stoppedAt: undefined,
         };
       }
       shot.readings++;
-      if (shot.stoppedAt !== undefined) return stop(at);
       const hasWater = state.phase !== "preparing";
+      if (hasWater) countWater(shot, at, flow);
+      if (shot.stoppedAt !== undefined) return stop(at);
       shot.isFollowed ||= following === "preheating" || following === "pouring";
       const reason = badStart(shot, at, hasWater);
       if (reason) return stop(at, reason);
-      if (hasWater) watchWeight(shot, at);
+      if (hasWater) watchWeight(shot, at, flow);
     },
     onFollowing(state: ShotStateEventState): void {
       following = state;
@@ -160,6 +243,13 @@ export function createGuard(around: Around) {
     },
     onWeight(weight: number, at: number): void {
       if (!shot) return;
+      shot.weighedAt = at;
+      if (shot.isTared && shot.readAt !== undefined && isCupOff(weight)) {
+        shot.waterAtLift ??= shot.water;
+        setCup("lifted");
+        return;
+      }
+      shot.waterAtLift = undefined;
       if (Math.abs(weight) < NEARLY_NOTHING) shot.isTared = true;
       shot.weighings = [...shot.weighings.filter((each) => at - each.at <= FLOW_OVER_MS), { weight, at }];
     },
@@ -168,7 +258,8 @@ export function createGuard(around: Around) {
       if (shot) shot.isAlone = true;
     },
     onGone(): void {
-      shot = undefined;
+      // The machine doesn't need Decaid to go on. If it's back in time, Decaid doesn't follow this shot any more, so it's up to Ritual.
+      if (shot) shot.isAlone = true;
       hasSeenRest = false;
       following = "idle";
       setIsLastShotSettling(false);

@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
+import { isCupOff } from "./cup.ts";
 import type { ShotId } from "./history.ts";
 import type { Readings, Recipe } from "./machine-messages.ts";
 
@@ -19,11 +20,14 @@ export interface Shot {
   readonly number: number;
   /** What Decaid saves it as. `undefined` if it isn't following this shot. */
   readonly id: ShotId | undefined;
-  /** After the water stops, the last drops still fall. That's `settling`, for as long as Decaid waits for them. */
-  readonly phase: "pouring" | "settling" | "over";
+  /**
+   * After the water stops, the last drops still fall. That's `settling`, for as long as Decaid waits for them. It's `unseen` when Decaid
+   * lost the machine while it poured: the machine goes on by itself, so nobody knows whether it still does.
+   */
+  readonly phase: "pouring" | "settling" | "unseen" | "over";
   /** How long the water ran. */
   readonly seconds: number;
-  /** What's in the cup, also while it settles. `undefined` when the scale hasn't said. */
+  /** What's in the cup, also once that's taken off the scale. `undefined` when the scale hasn't said. */
   readonly weight: number | undefined;
   /** What it was made with. Changing the recipe after the shot doesn't change it. */
   readonly recipe: Recipe | undefined;
@@ -41,6 +45,15 @@ export interface Shots {
   readonly previous: Shot | undefined;
 }
 
+/** The last drops have fallen after this long, in ms. What comes later isn't this shot's. */
+const DRIPS_FOR = 2_000;
+/** In grams. While it settles, a weight that falls by more than this from one message to the next is a cup that's taken away. */
+const TAKEN = 2;
+/** One that rises by more is a hand on the cup. The last drops never fall that fast. */
+const PRESSED = 3;
+/** In ms. When the machine is back after longer than this, what it makes is another shot. */
+export const SAME_SHOT_WITHIN = 90_000;
+
 /** What a shot is made of, besides what the machine measures. */
 interface Around {
   readonly weight: () => number | undefined;
@@ -56,6 +69,10 @@ export function createShots(around: Around) {
   // The same as `latest`, but up to date at once.
   let shot: Shot | undefined;
   let startedAt = 0;
+  /** When the machine last said that it pours. */
+  let pouredAt = 0;
+  /** What's in the cup won't change any more. */
+  let isWeighed = false;
   let isFollowed = false;
   let followedId: ShotId | undefined;
 
@@ -65,7 +82,7 @@ export function createShots(around: Around) {
     setLatest(shot);
   }
   function finish(): void {
-    if (shot && shot.phase !== "over") show({ ...shot, phase: "over", weight: around.weight() ?? shot.weight });
+    if (shot && shot.phase !== "over") show({ ...shot, phase: "over" });
   }
   /**
    * Decaid hears of a change a moment after it's made, which can be after the first water. The beans were ground and weighed
@@ -91,12 +108,16 @@ export function createShots(around: Around) {
         around.isForDrinking() &&
         state.type === "espresso" &&
         (state.phase === "preinfusion" || state.phase === "pouring");
-      const weight = around.weight();
       if (isPouring) {
-        if (shot?.phase !== "pouring") {
+        const onScale = around.weight();
+        const isOff = onScale !== undefined && isCupOff(onScale);
+        const isBack = shot?.phase === "unseen" && at - pouredAt < SAME_SHOT_WITHIN;
+        pouredAt = at;
+        if (!shot || (shot.phase !== "pouring" && !isBack)) {
           finish();
           if (shot) setPrevious(shot);
           startedAt = at;
+          isWeighed = false;
           // A copy, because the Station changes its own in place.
           const now = around.recipe();
           const recipe = now && { ...now };
@@ -105,21 +126,32 @@ export function createShots(around: Around) {
             id: followedId,
             phase: "pouring",
             seconds: 0,
-            weight,
+            weight: onScale,
             recipe,
             targetYield: recipe?.targetYield,
             samples: [],
           };
         }
         const seconds = (at - startedAt) / 1_000;
-        show({ ...shot, seconds, weight, samples: [...shot.samples, { seconds, pressure, flow, weight }] });
+        const sample = { seconds, pressure, flow, weight: isOff ? undefined : onScale };
+        const weight = isOff ? shot.weight : onScale;
+        show({ ...shot, phase: "pouring", seconds, weight, samples: [...shot.samples, sample] });
       } else if (shot?.phase === "pouring") {
         // Nobody is waiting for the last drops if Decaid isn't following this shot.
-        if (isFollowed) show({ ...shot, phase: "settling", weight: weight ?? shot.weight });
+        if (isFollowed) show({ ...shot, phase: "settling" });
         else finish();
-      } else if (shot?.phase === "settling") {
-        show({ ...shot, weight: weight ?? shot.weight });
+      } else if (shot?.phase === "unseen") {
+        finish();
       }
+    },
+    /** `at` is when Decaid heard it from the scale. */
+    onWeight(weight: number, at: number): void {
+      if (shot?.phase === "unseen" && !isCupOff(weight)) return show({ ...shot, weight });
+      if (shot?.phase !== "settling" || isWeighed) return;
+      const change = weight - (shot.weight ?? weight);
+      // Coffee that falls once the cup is gone ends up in the drip tray, so what was in the cup by then is what counts.
+      isWeighed = at - pouredAt > DRIPS_FOR || change < -TAKEN || change > PRESSED;
+      if (!isWeighed) show({ ...shot, weight });
     },
     onFollowing(state: ShotStateEventState, shotId?: ShotId): void {
       isFollowed = state !== "idle" && state !== "finished";
@@ -128,11 +160,12 @@ export function createShots(around: Around) {
       if (followedId && shot?.phase === "pouring" && !shot.id) show({ ...shot, id: followedId });
       if (!isFollowed && shot?.phase === "settling") finish();
     },
-    /** It won't tell how the shot ended. */
+    /** Decaid lost it, so it won't tell how the shot ended. */
     onGone(): void {
       isFollowed = false;
       followedId = undefined;
-      finish();
+      if (shot?.phase === "pouring") show({ ...shot, phase: "unseen" });
+      else if (shot?.phase === "settling") finish();
     },
   };
 }

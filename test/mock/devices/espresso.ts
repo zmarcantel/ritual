@@ -12,8 +12,11 @@ export const TICK_SECONDS = TICK / 1_000;
 const PREPARING = millis(500);
 const ENDING = millis(300);
 
-/** How much water the coffee holds before any comes out, in ml. */
-const SOAKS_UP = 12;
+/**
+ * How much water goes in before any coffee comes out, in ml. A real DE1 with 20g needs about 45, but then a shot takes longer than most
+ * tests have use for.
+ */
+export const SOAKS_UP = 12;
 /** In bar for each ml/s: with a soaked puck, 9 bar gives 2 ml/s. */
 const SOAKED = 4.5;
 const DRY = 0.3;
@@ -26,6 +29,7 @@ type Phase = "preparing" | "running" | "ending";
 
 export class Espresso {
   readonly #profile: Profile;
+  readonly #soaksUp: number;
   #phase: Phase = "preparing";
   /** How long this phase has lasted, or while it's running, this step. */
   #elapsed = millis(0);
@@ -40,8 +44,9 @@ export class Espresso {
   targetFlow: MlPerSecond = mlPerSecond(0);
   targetPressure: Bar = bar(0);
 
-  constructor(profile: Profile) {
+  constructor(profile: Profile, soaksUp = SOAKS_UP) {
     this.#profile = profile;
+    this.#soaksUp = soaksUp;
   }
 
   get step(): ProfileStep {
@@ -58,7 +63,7 @@ export class Espresso {
 
   /** What comes out of the puck. */
   get output(): MlPerSecond {
-    return this.#inPuck < SOAKS_UP ? mlPerSecond(0) : this.flow;
+    return this.#inPuck < this.#soaksUp ? mlPerSecond(0) : this.flow;
   }
 
   /** Lets the pressure off. The shot is over once `tick` says so. */
@@ -106,7 +111,7 @@ export class Espresso {
     const { step } = this;
     // A smooth step gets to its target only at its end.
     const progress = step.transition === "smooth" ? Math.min(this.#elapsed / seconds(step.seconds), 1) : 1;
-    const soaked = Math.min(this.#inPuck / SOAKS_UP, 1);
+    const soaked = Math.min(this.#inPuck / this.#soaksUp, 1);
     const barPerFlow = DRY + SOAKED * resistance * soaked ** 2;
     const limit = step.limiter && step.limiter.value > 0 ? step.limiter.value : Infinity;
 

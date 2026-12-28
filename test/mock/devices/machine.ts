@@ -7,7 +7,7 @@ import type {
 import { TICK, type VirtualClock } from "../server/clock.ts";
 import { unspecified } from "../faults/deviation.ts";
 import { noMachine, unlistedStateInRest, unlistedStateOnChannel } from "../faults/deviations.ts";
-import { Espresso, TICK_SECONDS } from "./espresso.ts";
+import { Espresso, SOAKS_UP, TICK_SECONDS } from "./espresso.ts";
 import { isInChannelSpec, isInRestSpec, type MachineState, type MachineStatus } from "./machine-state.ts";
 import type { Service } from "../server/service.ts";
 import {
@@ -98,6 +98,8 @@ export class MockMachine implements Service<R, C> {
     refillLevel: millimeters(5),
     /** How hard it is to get water through the coffee. 1 is normal, more is a finer grind, and less is a coarser one. */
     puckResistance: 1,
+    /** How much water goes in before any coffee comes out, in ml. */
+    puckSoaksUp: SOAKS_UP,
     /** What's falling into the cup. */
     intoCup: gramsPerSecond(0),
     profile: DEFAULT_PROFILE,
@@ -228,7 +230,7 @@ export class MockMachine implements Service<R, C> {
     this.#inCup = grams(0);
     this.state.activity =
       task === "espresso"
-        ? { type: "espresso", shot: new Espresso(this.state.profile) }
+        ? { type: "espresso", shot: new Espresso(this.state.profile, this.state.puckSoaksUp) }
         : { type: task, elapsed: millis(0) };
   }
 

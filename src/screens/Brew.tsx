@@ -111,6 +111,8 @@ function whyItStopped(reason: StopReason | undefined): string | undefined {
     case "noScale":
       return "Stopped, because there was no scale.";
     case "scaleLost":
+    case "nothingLanded":
+    case "byWater":
     case undefined:
       return undefined;
   }

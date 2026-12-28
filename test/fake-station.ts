@@ -74,7 +74,7 @@ const DEFAULTS = {
   shots: { latest: undefined, previous: undefined },
   runs: { latest: undefined },
   store: { all: {} },
-  guard: { stopped: undefined, isScaleFlaky: false, isLastShotSettling: false },
+  guard: { stopped: undefined, isScaleFlaky: false, cup: "onScale", isLastShotSettling: false },
   safety: { isOn: true },
   rest: { wakeUps: [], sleepsAfter: 30 },
   display: {},
@@ -119,6 +119,7 @@ function createCommands() {
     changeGrinder: command<Parameters<Station["grinder"]["change"]>>(),
     removeGrinder: command<[id: GrinderRecordId]>(),
     restoreGrinder: command<[id: GrinderRecordId]>(),
+    whenNothingLands: vi.fn<Station["guard"]["whenNothingLands"]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
     askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
     note: vi.fn<Station["history"]["note"]>(async () => {}),
@@ -251,7 +252,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       keep,
     },
     get guard() {
-      return data.now.guard;
+      return { ...data.now.guard, whenNothingLands: commands.whenNothingLands };
     },
     profiles: {
       get all() {

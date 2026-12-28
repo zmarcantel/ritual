@@ -130,6 +130,10 @@ settling.
 
 - Against the mock, a cleaning profile runs without a scale, and isn't held back or stopped.
 
+## Notes
+
+**When nothing lands on the scale, the shot is stopped at once.** Decided with @zach on 2026-12-28: a warning alone doesn't prevent a mess when nobody is there. A switch in the settings, under Brewing, is on by default. Off is for a cup beside the scale, and then the shot stops at about its yield, going by the water. The threshold is 3.3ml of water for each gram of ground coffee, from 197 of @zach's shots of 20 to 22g. A cup that's lifted halfway only gives a warning, and the shot stops at about its yield.
+
 ## Links
 
 - Requires: [R0003E: The next thing to do](R0003E-2t-the-next-thing-to-do.md)

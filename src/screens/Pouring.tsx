@@ -1,5 +1,6 @@
 import { Show, type ParentProps } from "solid-js";
 import { Figure } from "../components/Figure.tsx";
+import { MainButton } from "../components/NextThing.tsx";
 import { liveNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { useDrink } from "../drink/drink.ts";
@@ -27,7 +28,20 @@ export function Pouring(props: Props) {
   const target = () => drink.shot?.targetYield ?? drink.recipe.targetYield;
   /** Before the first water, what's on the scale is still the cup. */
   const weight = () => (drink.shot ? drink.shot.weight : 0);
+  const yields = () => written({ value: target(), unit: "g" });
+  const isUnseen = () => drink.shot?.phase === "unseen";
+  /** What nobody would expect of a shot, and what happens now. */
+  const warning = () => {
+    if (isUnseen()) return `Lost the machine. Stop it there at ${yields()}.`;
+    const { cup } = station.guard;
+    if (cup === "onScale" || drink.stage === "settling") return undefined;
+    const what = cup === "lifted" ? "Cup off the scale." : "The weight isn't going up.";
+    if (station.guard.stopped === "nothingLanded") return `${what} Stopping.`;
+    // Only when it may.
+    return `${what} ${station.safety.isOn === false ? `Stop it at ${yields()}.` : `Stopping at about ${yields()}.`}`;
+  };
   const caption = () => {
+    if (warning()) return undefined;
     const { behind } = tasting;
     if (!behind) return undefined;
     const grind = behind.recipe?.grind;
@@ -37,10 +51,17 @@ export function Pouring(props: Props) {
     <Frame
       top={props.top}
       next={
-        <Show when={drink.stage === "settling"}>
-          <p class={styles.settling} role="status">
-            Settling
-          </p>
+        <Show
+          when={isUnseen()}
+          fallback={
+            <Show when={drink.stage === "settling"}>
+              <p class={styles.settling} role="status">
+                Settling
+              </p>
+            </Show>
+          }
+        >
+          <MainButton onPress={() => drink.accept()}>It's finished</MainButton>
         </Show>
       }
     >
@@ -49,7 +70,7 @@ export function Pouring(props: Props) {
           <Show when={weight() !== undefined} fallback={<b class={styles.unavailable}>Unavailable</b>}>
             <Figure number={liveNumber(weight() ?? 0)} unit="g" size={80} />
           </Show>
-          <small>of {written({ value: target(), unit: "g" })}</small>
+          <small>of {yields()}</small>
         </div>
         <div class={styles.main}>
           <Figure number={liveNumber(drink.shot?.seconds ?? 0, 0)} unit="s" size={80} />
@@ -60,13 +81,22 @@ export function Pouring(props: Props) {
         <Measured label="Pressure" class={styles.pressure} value={readings()?.pressure} unit="bar" />
         <Measured label="Flow" class={styles.flow} value={readings()?.flow} unit="ml/s" />
       </div>
-      <ShotChart
-        width={width()}
-        height={props.chartHeight}
-        shot={drink.shot}
-        behind={tasting.behind}
-        caption={caption()}
-      />
+      <div class={styles.chart}>
+        <Show when={warning()}>
+          {(text) => (
+            <p role="alert" class={styles.warning}>
+              {text()}
+            </p>
+          )}
+        </Show>
+        <ShotChart
+          width={width()}
+          height={props.chartHeight}
+          shot={drink.shot}
+          behind={tasting.behind}
+          caption={caption()}
+        />
+      </div>
     </Frame>
   );
 }
@@ -79,7 +109,8 @@ function Measured(props: {
 }) {
   return (
     <div class={styles.measured}>
-      <Show when={props.value !== undefined} fallback={<b class={styles.unavailable}>Unavailable</b>}>
+      {/* There's no room for a word, and the top bar says what's wrong. */}
+      <Show when={props.value !== undefined} fallback={<Figure number="–" unit="none" size={40} />}>
         <Figure number={liveNumber(props.value ?? 0)} unit={props.unit} size={40} />
       </Show>
       <small class={props.class}>{props.label}</small>
