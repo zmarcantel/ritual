@@ -52,10 +52,6 @@ export function CalibrationSheet() {
     const now = step();
     return now.type === "result" ? now : undefined;
   };
-  const poured = () => {
-    const now = step();
-    return now.type === "ready" ? now.grams : undefined;
-  };
   const start = () => calibrating.milk?.target ?? 60;
   return (
     <Sheet
@@ -123,25 +119,23 @@ export function CalibrationSheet() {
             </Ring>
             <p>You need the thermometer next.</p>
           </Match>
-          <Match when={poured()}>
-            {(grams) => (
-              <>
-                <h3>{grams()}g. Thermometer in the pitcher</h3>
-                <div class={styles.temperature}>
-                  What does it say now?
-                  <Stepper
-                    label="Temperature before steaming"
-                    value={calibrating.start}
-                    unit="°"
-                    range={START_TEMPERATURES}
-                    showsValue
-                    onChange={(value) => calibrating.changeStart(value)}
-                  />
-                </div>
-                <WhatsNext what="steam" />
-                <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
-              </>
-            )}
+          <Match when={step().type === "ready"}>
+            <div class={styles.reading}>
+              <h3>Put the thermometer in the pitcher</h3>
+              <div class={styles.temperature}>
+                What does it say now?
+                <Stepper
+                  label="Temperature before steaming"
+                  value={calibrating.start}
+                  unit="°"
+                  range={START_TEMPERATURES}
+                  showsValue
+                  onChange={(value) => calibrating.changeStart(value)}
+                />
+              </div>
+            </div>
+            <WhatsNext what="steam" />
+            <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
           </Match>
           <Match when={steaming()}>
             {(now) => (

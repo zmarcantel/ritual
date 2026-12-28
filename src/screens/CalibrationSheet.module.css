@@ -35,6 +35,13 @@
   margin: 0 auto;
 }
 
+/* What to do and what to answer belong together. */
+.reading {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
 .temperature {
   display: flex;
   align-items: center;
