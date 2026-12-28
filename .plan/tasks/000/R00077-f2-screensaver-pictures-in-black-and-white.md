@@ -1,0 +1,27 @@
+---
+id: R00077
+title: Screensaver pictures in black and white
+kind: task
+status: todo
+parent: R00006
+labels: [design]
+---
+
+# R00077: Screensaver pictures in black and white
+
+Pictures on the screensaver can be shown in black and white, so that they're more subtle. Proposed by @zach.
+
+## Scope
+
+- A setting beside the other ones of the screensaver: always, at night, or never. The night is the one that the brightness has, from 21:00 to 7:00.
+- Only how a picture is shown changes. What Decaid keeps stays in color, so it can be switched back.
+- It's for every picture, wherever it comes from (R00078).
+
+## Done when
+
+- Each of the three does what it says, also when the night begins while a picture is there.
+- The guide says so.
+
+## Notes
+
+Open: which one it begins with.

@@ -1,0 +1,43 @@
+---
+id: R00078
+title: Screensaver pictures from a link, and some that come with Ritual
+kind: task
+status: todo
+parent: R00006
+labels: [design]
+---
+
+# R00078: Screensaver pictures from a link, and some that come with Ritual
+
+Besides somebody's own photos, the screensaver can show what's at a link, and has pictures before anybody has added one. Proposed by @zach, with pictures from Unsplash.
+
+## Scope
+
+- A link that gives a picture, perhaps another one each time.
+- Pictures that come with Ritual.
+- What's shown when the link doesn't answer.
+
+## Out of scope
+
+- Pages with albums, such as those of Google Photos or iCloud. They're pages and not pictures.
+
+## Done when
+
+- Against the mock, a link's pictures are shown, and without an answer something else is.
+- The pictures that come with Ritual are there without a network.
+
+## Notes
+
+**What Unsplash allows** (read 2026-12-27):
+
+- Its API needs a key that has to stay confidential, and people may not be asked to get their own. Ritual's files are public, so that would take a server of ours in between. Every picture also has to name the photographer, and wallpaper apps are ruled out.
+- Its plain license lets photos be downloaded and passed on for free, without naming anybody. Selling them unchanged isn't allowed, nor collecting them to compete with Unsplash.
+- picsum.photos gives another Unsplash photo each time, without a key. It states no terms or limits.
+
+Open: whether "from Unsplash" means chosen photos that come with Ritual, or new ones over the network.
+
+## Links
+
+- https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines
+- https://unsplash.com/license
+- https://picsum.photos
