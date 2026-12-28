@@ -51,6 +51,10 @@ Open: whether "from Unsplash" means chosen photos that come with Ritual, or new 
 
 The museum's search also gives altarpieces and portraits, which don't fit the screen. Suggested, not decided: a list of chosen paintings that comes with Ritual.
 
+**The design panel on the mockup** (not decided yet). All three: a tap on a painting shows its title and artist, with "Don't show again"; the small clock is hard to read on a bright picture; and a link needs "Try it" with a clear answer. Also: crop the scans' edges, put "Next picture every" beside the pictures, "Get new ones now", what's shown while it loads or has no network, and nothing is downloaded before somebody asks for it.
+
+**Patterns can move** (@zach): slowly enough that it's calm, and over enough of the screen that nothing stays in one place. A trial of Ribbon and Ridges exists. How much of a tablet's power it takes isn't measured.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines

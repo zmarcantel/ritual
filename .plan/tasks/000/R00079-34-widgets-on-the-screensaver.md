@@ -32,3 +32,5 @@ It's designed, and somebody can choose what's shown and where.
 - **Where the tablet is:** Decaid asks for the location only up to Android 11, for Bluetooth, and nothing in it passes the question on from a skin. On an iPad it isn't tried. Going by the network's address is imprecise and tells one more service. So a city that somebody types is the most reliable.
 
 - To begin with, only the clock (@zach).
+
+- **Weather sources behind one interface** (@zach): Open-Meteo everywhere, and a better one where there is one, first the US National Weather Service. That answers a browser without a key too, and says "Data Unavailable" outside of its area, so Open-Meteo can take over. It says that a key will be needed in the future.
