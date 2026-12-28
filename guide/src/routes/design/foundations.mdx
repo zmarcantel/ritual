@@ -32,17 +32,21 @@ All sizes in this guide are in those pixels.
 
 ### Sections on a page
 
-| Between                                 | Room |
-| --------------------------------------- | ---- |
-| Two sections                            | 34   |
-| A section's title and what's in it      | 10   |
-| Two things in one section, such as rows | 8    |
+| Between                                             | Room |
+| --------------------------------------------------- | ---- |
+| Two sections                                        | 34   |
+| A section's title and what's in it                  | 10   |
+| Two things in one section. The rows of a list touch | 8    |
 
 - **The room shows what belongs together**, on every page and every sheet that has more than one section. It's about four times the room within a
-  section, so it reads at a glance and needs no line or box.
+  section, so it reads at a glance and needs no box.
 - **It's one size everywhere**, `--between-sections` in `src/theme/tokens.css`. If a page gets too long with it, it scrolls, or has too much on it. The
   room doesn't shrink.
-- **A section's title is small and quiet**, 16 in `dim`. What's in the section matters more than its name.
+- **A section's title is small and quiet**, 16 in `dim`, with a faint line in `line` under it. The line ties the title to what's below. What's in the section
+  matters more than its name.
+- **There's no line between rows.** With the same line in both places, nobody could tell where a section begins.
+
+Every section is a [`Part`](/design/components#section), so none of this has to be repeated.
 
 ## Color
 

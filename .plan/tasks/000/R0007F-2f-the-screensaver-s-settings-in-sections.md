@@ -28,3 +28,5 @@ The screensaver's settings have a part for where the picture comes from, one for
 A mockup exists and isn't settled. Open: whether options that don't fit are gray with a reason, or hidden.
 
 **@zach likes the three sections**, and wanted more room between them, everywhere. That's 34 now, on every page with sections, and the design guide has it. The page with the light and dark choice would be called Appearance, because Look is a section here.
+
+**A faint line under each section's title** (2026-12-27, @zach), and none between rows. The settings and the list of profiles have it, and the design guide says so.

@@ -10,18 +10,6 @@
   overflow-y: auto;
 }
 
-/* Used lately and all of them are clearly two lists. */
-.group + .group {
-  margin-top: var(--between-sections);
-}
-
-.group h3 {
-  padding: 0 16px 10px;
-  color: var(--dim);
-  font-size: var(--text-small);
-  font-weight: 400;
-}
-
 .row,
 .folder {
   display: flex;

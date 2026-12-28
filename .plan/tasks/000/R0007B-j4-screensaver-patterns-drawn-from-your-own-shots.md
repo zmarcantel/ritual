@@ -35,3 +35,5 @@ How the patterns came about, and what was measured, is in the notes of R00078.
 Open: what's shown with no shots or only a few, and whether both can take turns.
 
 **With few shots** (from a made-up new owner on the panel; not decided): Silk needs only one or two and looks finished from the first day. Breath has as many threads as there are shots, and never copies to look fuller. With none, there's something calm that doesn't claim to be somebody's shots. Where a pattern is chosen, a line says that it's drawn from them.
+
+**A slider for the speed of the patterns** (2026-12-27, asked for by @zach). It's on the trial page. Open: whether it's also a setting in Ritual.

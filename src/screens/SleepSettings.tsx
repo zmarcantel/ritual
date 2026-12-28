@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { describeResult } from "../components/command.ts";
+import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -9,7 +10,7 @@ import { createMinutes, timeOnClock } from "../shell/clock.ts";
 import { useWakeUps, type ListedWakeUp } from "../shell/wake-ups.ts";
 import { useStation } from "../station/context.ts";
 import type { CommandResult } from "../station/command.ts";
-import { Option, Part } from "./Settings.tsx";
+import { Option } from "./Settings.tsx";
 import styles from "./SleepSettings.module.css";
 import { WakeUpSheet } from "./WakeUpSheet.tsx";
 
@@ -34,7 +35,7 @@ export function SleepSettings() {
     wakeUp.onceAt ? `Once${wakeUp.isOn ? `, ${dayInWords(wakeUp.onceAt, now())}` : ""}` : daysInWords(wakeUp.days);
   return (
     <>
-      <Part>
+      <Part title="Wake">
         <For
           each={wakeUps.all ?? []}
           keyed={({ id }) => id}
@@ -63,7 +64,7 @@ export function SleepSettings() {
           <Show when={problem() ?? draft.problem}>{(text) => <span role="alert">{text()}</span>}</Show>
         </div>
       </Part>
-      <Part>
+      <Part title="Sleep">
         <Show when={rest.sleepsAfter !== undefined}>
           <Option name="Sleep after" about="When nobody has touched it or made anything">
             <Stepper

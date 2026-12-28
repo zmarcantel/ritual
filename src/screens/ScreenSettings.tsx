@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { createCommand } from "../components/command.ts";
+import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
@@ -12,7 +13,7 @@ import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import { MOST_PHOTOS, type PhotoId, type PhotoSize } from "../station/photos.ts";
 import { useTheme } from "../theme/theme.ts";
 import styles from "./ScreenSettings.module.css";
-import { Option, Part } from "./Settings.tsx";
+import { Option } from "./Settings.tsx";
 import { shrink } from "./shrink.ts";
 
 const PHOTO_TIMES = [
@@ -32,7 +33,7 @@ export function ScreenSettings() {
   const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
   return (
     <>
-      <Part>
+      <Part title="Appearance">
         <Option name="Look">
           <Segments
             label="Look"
@@ -45,7 +46,7 @@ export function ScreenSettings() {
           />
         </Option>
       </Part>
-      <Part>
+      <Part title="Screensaver">
         <Option name="While the machine sleeps">
           <Segments
             label="While the machine sleeps"

@@ -15,6 +15,7 @@ import { DRINK_KINDS } from "../src/kitchen/drinks.ts";
 import { MugPicture } from "../src/components/MugPicture.tsx";
 import { Notices } from "../src/components/Notices.tsx";
 import { Pitcher } from "../src/components/Pitcher.tsx";
+import { Part } from "../src/components/Part.tsx";
 import { Pill } from "../src/components/Pill.tsx";
 import { Ring } from "../src/components/Ring.tsx";
 import { Segments } from "../src/components/Segments.tsx";
@@ -53,6 +54,7 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       <Small />
       <Fields />
       <Words />
+      <Parts />
       <Sheets />
       <Shown name="Icons">
         <Beside>
@@ -382,6 +384,22 @@ function Words() {
 }
 
 type Milk = "whole" | "oat";
+
+function Parts() {
+  return (
+    <Shown name="Sections">
+      <div>
+        <Part title="Picture">
+          <p>What's shown</p>
+          <p>And how often it changes</p>
+        </Part>
+        <Part title="Widgets">
+          <p>A clock</p>
+        </Part>
+      </div>
+    </Shown>
+  );
+}
 
 function Sheets() {
   const [isOpen, setIsOpen] = createSignal(false);

@@ -2,6 +2,7 @@ import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
 import { MainButton } from "../components/NextThing.tsx";
+import { Part } from "../components/Part.tsx";
 import { curveOf } from "../components/profile-curve.ts";
 import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
@@ -88,23 +89,25 @@ export function ProfileSheet(props: { readonly onClose: () => void }) {
               fallback={
                 <>
                   <Show when={lately().length > 0}>
-                    <section class={styles.group} aria-label="Used lately">
-                      <h3>Used lately</h3>
-                      <For each={lately()}>{(profile) => row(profile)}</For>
-                    </section>
+                    <Part title="Used lately">
+                      <div>
+                        <For each={lately()}>{(profile) => row(profile)}</For>
+                      </div>
+                    </Part>
                   </Show>
-                  <section class={styles.group} aria-label="All">
-                    <h3>All {all().length}</h3>
-                    <For each={folders()}>
-                      {(folder) => <FolderRow folder={folder}>{(profile) => row(profile, profile.name)}</FolderRow>}
-                    </For>
-                    <For each={all().filter(({ folder }) => folder === undefined)}>{(profile) => row(profile)}</For>
-                  </section>
+                  <Part title={`All ${all().length}`} label="All">
+                    <div>
+                      <For each={folders()}>
+                        {(folder) => <FolderRow folder={folder}>{(profile) => row(profile, profile.name)}</FolderRow>}
+                      </For>
+                      <For each={all().filter(({ folder }) => folder === undefined)}>{(profile) => row(profile)}</For>
+                    </div>
+                  </Part>
                 </>
               }
             >
               {(matches) => (
-                <section class={styles.group} aria-label="Found">
+                <section aria-label="Found">
                   <For each={matches()} fallback={<p class={styles.none}>Nothing found.</p>}>
                     {(profile) => row(profile)}
                   </For>

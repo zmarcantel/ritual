@@ -27,3 +27,5 @@ The trial is `final-breath.js` in `build/patterns/lab`, which isn't in git. Its 
 **The trial can leave out the newest shot:** it draws two of every three threads, whichever they are. The newest one always has to be there.
 
 **The panel's suggestions** (2026-12-27, the same nine; not decided): fade the filled areas as they widen, since their hard edges look like cut paper (8 of 9); open and close more slowly (6); make the newest shot a little brighter (5); and keep it fuller while closed (5). To keep: that every thread is a real shot, and that they part where the shots differ.
+
+**Still too fast** for @zach (2026-12-27), even in the trial `breath-3.js`, where a breath takes 32s and which has the panel's four changes and always shows the newest shot. To find the pace, the trial page has a slider for the speed, and begins at 40% for Breath.

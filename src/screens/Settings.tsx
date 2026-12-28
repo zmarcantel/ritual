@@ -52,11 +52,6 @@ export function Settings(props: { readonly onDone: () => void }) {
   );
 }
 
-/** Settings that belong together. There's more room between two of these than within one. */
-export function Part(props: ParentProps) {
-  return <div class={styles.part}>{props.children}</div>;
-}
-
 /** One thing that can be set, with what sets it at the other end. */
 export function Option(props: ParentProps<{ readonly name: string; readonly about?: string }>) {
   return (
