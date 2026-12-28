@@ -55,6 +55,8 @@ The museum's search also gives altarpieces and portraits, which don't fit the sc
 
 **Patterns can move** (@zach): slowly enough that it's calm, and over enough of the screen that nothing stays in one place. A trial of Ribbon and Ridges exists. How much of a tablet's power it takes isn't measured.
 
+**Four moving patterns to choose from** (2026-12-27, @zach asked for them; none is chosen yet): Silk, one twisting sheet between a shot's pressure and an older one's flow; Breath, all of the last 40 shots in a ribbon that opens and closes; Steam, a ribbon with vapor above it; and Swell, several ribbons in depth. They're drawn on a plain canvas, 16 times a second, and stay dark and moving enough not to burn in. Nearly all of the time goes into drawing the lines, so Rust wouldn't make it faster. WebGL would. The trials are in `build/patterns/lab`, which isn't in git.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines
