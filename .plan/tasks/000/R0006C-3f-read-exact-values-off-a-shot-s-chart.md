@@ -3,7 +3,7 @@ id: R0006C
 title: Read exact values off a shot's chart
 kind: task
 status: todo
-parent: R00005
+parent: R00006
 requires:
   - R0002F
 ---

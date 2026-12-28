@@ -2,9 +2,10 @@
 id: R00031
 title: Milk drinks
 kind: task
-status: in-progress
+status: done
 parent: R00004
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R00031: Milk drinks

@@ -2,9 +2,10 @@
 id: R00035
 title: Coffees and grinder records
 kind: task
-status: in-progress
+status: done
 parent: R00005
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R00035: Coffees and grinder records
@@ -40,3 +41,5 @@ Ritual's recipe for each coffee is in its own storage for now, not in DYE2 as th
 **"Open in DYE2" is dropped.** Only one question is left: whether a coffee's recipe goes to DYE2.
 
 The list has what was brewed the most in the last 30 days first, three at most, and then every coffee by roaster. It goes by time and not by a number of shots, so that a big bag that's finished doesn't stay on top. "Add a coffee" has its own place below the list. The Coffee tab and the chooser in a drink share one list, `CoffeeList`.
+
+The last question is answered: recipes are shared through DYE2. That is a task of its own in 0.5.

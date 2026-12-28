@@ -2,12 +2,13 @@
 id: R0004E
 title: First-time setup
 kind: task
-status: in-progress
+status: done
 parent: R00003
 labels: [design]
 requires:
   - R0004B
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R0004E: First-time setup

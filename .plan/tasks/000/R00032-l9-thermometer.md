@@ -3,7 +3,7 @@ id: R00032
 title: Thermometer
 kind: task
 status: todo
-parent: R00004
+parent: R00087
 labels: [station]
 ---
 

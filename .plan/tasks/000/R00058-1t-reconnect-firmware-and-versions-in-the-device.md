@@ -2,10 +2,11 @@
 id: R00058
 title: Reconnect, firmware and versions in the device panel
 kind: task
-status: in-progress
+status: done
 parent: R00003
 labels: [station, design]
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R00058: Reconnect, firmware and versions in the device panel

@@ -2,12 +2,13 @@
 id: R0004B
 title: Never let a shot run that nothing will stop
 kind: task
-status: in-progress
+status: done
 parent: R00003
 labels: [station, design]
 requires:
   - R0003E
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R0004B: Never let a shot run that nothing will stop

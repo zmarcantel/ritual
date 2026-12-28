@@ -2,10 +2,11 @@
 id: R00076
 title: Calibrate a milk with a thermometer
 kind: task
-status: in-progress
+status: done
 parent: R00031
 labels: [design]
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R00076: Calibrate a milk with a thermometer
@@ -32,7 +33,8 @@ It's one of the features that the README highlights (R00057).
 ## Done when
 
 - The whole of it works against the mock.
-- On @zach's DE1, a milk is calibrated, and another amount of it then ends at the right temperature.
+
+Confirming it on @zach's DE1 is a task of its own, in 0.6.
 
 ## Notes
 

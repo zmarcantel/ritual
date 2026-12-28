@@ -3,7 +3,7 @@ id: R00053
 title: Measure how fast Ritual can stop a shot
 kind: task
 status: todo
-parent: R00003
+parent: R00006
 labels: [station]
 ---
 

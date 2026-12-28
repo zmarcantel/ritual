@@ -2,10 +2,11 @@
 id: R00084
 title: Say to tap Stop when the steam ran out of time
 kind: task
-status: in-progress
+status: done
 parent: R00031
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-28
 ---
 
 # R00084: Say to tap Stop when the steam ran out of time

@@ -3,7 +3,7 @@ id: R00056
 title: Learn what water each step takes, and warn when there isn't enough for this drink
 kind: task
 status: todo
-parent: R00004
+parent: R00006
 labels: [station]
 requires:
   - R00054

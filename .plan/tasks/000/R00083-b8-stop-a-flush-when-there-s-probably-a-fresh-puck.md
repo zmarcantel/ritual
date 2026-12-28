@@ -3,7 +3,7 @@ id: R00083
 title: Stop a flush when there's probably a fresh puck in
 kind: task
 status: todo
-parent: R00005
+parent: R00006
 labels: [design]
 ---
 

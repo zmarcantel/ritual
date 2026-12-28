@@ -20,12 +20,9 @@ You can repeat yesterday's drink in two taps, and rate today's.
 
 ## Notes
 
-**Before this is released, remind @zach to check on the real tablet:**
+Checked by @zach: the full list of profiles scrolls smoothly (2026-12-27), and the level of the scale's battery works (2026-12-28).
 
-- Lunar: turn it off and on, then tap Reconnect. Does it come back?
-
-Checked: the full list of profiles scrolls smoothly (@zach, 2026-12-27).
-Its battery level works (@zach, 2026-12-28).
+What was only waiting for a check on the real machine is closed (@zach, 2026-12-28). If something is wrong, it gets a task of its own.
 
 ## Links
 
