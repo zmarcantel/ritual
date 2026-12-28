@@ -1,4 +1,7 @@
 .stop {
+  /* Above the layer that catches every other tap. */
+  position: relative;
+  z-index: 8;
   flex: none;
   padding-top: 16px;
 }

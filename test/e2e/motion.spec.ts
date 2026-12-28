@@ -87,6 +87,8 @@ test.describe("when motion is welcome", () => {
     expect(await moved(page)).toEqual([
       { from: expect.stringMatching(/^translateX\([\d.]+px\) matrix/), fades: false, milliseconds: 300 },
     ]);
+    await tablet.reachStatus("Tap Stop to purge");
+    machine.service.tapGroupHead("steam");
     await tablet.reachText("Fill the cup");
     expect(await moved(page)).toEqual([]);
   });

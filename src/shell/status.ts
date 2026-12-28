@@ -44,12 +44,11 @@ export function waitsForStop(machine: Machine | undefined): boolean {
 }
 export const TAP_TO_PURGE = "Tap Stop to purge";
 
-/** What has the screen. Where only the screen has a Stop, that's also what still waits for it. */
+/** What has the screen. Steam keeps it until the wand is purged, so that nobody goes on without that. */
 export function runningOn(machine: Machine | undefined): Operation | undefined {
   const state = machine?.readings?.state;
-  if (!state || !("phase" in state)) return undefined;
-  const needsButton = waitsForStop(machine) && machine?.starting.type === "fromScreen";
-  return isMaking(state) || needsButton ? state.type : undefined;
+  if (!state) return undefined;
+  return state.type === "steam" || isMaking(state) ? state.type : undefined;
 }
 
 /** Never for a scale that doesn't say. */

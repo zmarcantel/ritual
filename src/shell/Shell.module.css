@@ -110,3 +110,10 @@
   background: var(--ink);
   color: var(--on);
 }
+
+/* Over everything but Stop, while the machine waits for that. */
+.held {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+}

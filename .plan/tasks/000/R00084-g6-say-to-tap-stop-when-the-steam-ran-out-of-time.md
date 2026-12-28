@@ -15,7 +15,7 @@ Steam that runs out of time isn't over. A DE1 turns it off and waits, for as lon
 ## Scope
 
 - The top bar and the timer say "Tap Stop to purge", on yellow.
-- A machine without a group head controller keeps Ritual's own Stop until then.
+- Steam keeps the screen until the wand is purged. Only Stop can be tapped, and any other tap flashes the message.
 - The mock machine ends steam as a real one does.
 
 ## Done when
@@ -25,4 +25,5 @@ Steam that runs out of time isn't over. A DE1 turns it off and waits, for as lon
 ## Notes
 
 - From 70 recordings of a DE1XL: all 68 that somebody stopped went to `pouringDone` and purged at once. Both that ran out of time stayed in `puffing`, for 27s and 7s. So the machine's Steam Purge Mode doesn't have to be read or asked for. It was "Normal".
-- Not decided: @zach lets the steam run out while cleaning the wand, and suggests that this should wait, and that milk shouldn't have to.
+- @zach decided: the same for all steam, because telling milk from cleaning by the page isn't safe. Nobody can go on to the next drink without purging.
+- To check on the real machine: that Ritual's own Stop starts the purge too, and not only the one on the group head.

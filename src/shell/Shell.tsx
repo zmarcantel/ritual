@@ -19,9 +19,10 @@ import styles from "./Shell.module.css";
 import { OpenTabContext } from "./open-tab.ts";
 import { createWeightOnPage, WeightOnPageContext } from "./weight-on-page.ts";
 import { SideTabs } from "./SideTabs.tsx";
-import { runningOn } from "./status.ts";
+import { runningOn, waitsForStop } from "./status.ts";
 import { StopNow } from "./StopNow.tsx";
 import { TABS, type Tab, type TabName } from "./tabs.ts";
+import { flashTapToPurge } from "./TapToPurge.tsx";
 import { TopBar } from "./TopBar.tsx";
 
 interface Props {
@@ -214,6 +215,10 @@ export function Shell(props: Props) {
           </Show>
           <Show when={calibrating.milk}>
             <CalibrationSheet />
+          </Show>
+          {/* The sheet is locked by itself, and has its own Stop. */}
+          <Show when={waitsForStop(station.machine) && !calibrating.milk}>
+            <div class={styles.held} data-held onPointerDown={flashTapToPurge} />
           </Show>
         </div>
       </WeightOnPageContext>

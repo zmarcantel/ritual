@@ -39,6 +39,11 @@ export function comeIn(element: Element, side: Side): void {
   move(element, [{ opacity: 0, ...away(element, side) }, {}]);
 }
 
+/** Goes out and comes back, twice, for something that somebody should have seen. */
+export function flash(element: Element): void {
+  move(element, [{}, { opacity: 0.2 }, {}, { opacity: 0.2 }, {}], "slow");
+}
+
 /** Something that was `x` px further to the right on the page before, and moves to where it is now. */
 export function moveFrom(element: Element, x: number): void {
   const { transform } = getComputedStyle(element);

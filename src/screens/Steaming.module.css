@@ -30,10 +30,14 @@
   font-weight: 600;
 }
 
-/* As in the top bar: dark on yellow, because somebody has to do something. */
-.purging[data-waits] {
-  padding: 8px 22px;
+/* As in the top bar: dark on yellow, because somebody has to do something. It takes no more room than the words before it. */
+.waits {
+  display: block;
+  margin: -6px 0;
+  padding: 6px 22px;
   border-radius: var(--round-full);
   background: var(--warn);
   color: var(--on-warn);
+  font-size: var(--text-action);
+  font-weight: 600;
 }

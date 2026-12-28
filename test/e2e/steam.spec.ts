@@ -44,7 +44,15 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   await tablet.look("light");
   await attach(page, info, "tap to purge, light");
   await tablet.look("dark");
-  machine.service.tapGroupHead("steam");
+  // Any other tap points at what to do.
+  const flashing = () => page.evaluate(() => document.getAnimations().length);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const tab = (await page.getByRole("button", { name: "Coffee" }).boundingBox())!;
+  await page.touchscreen.tap(tab.x + tab.width / 2, tab.y + tab.height / 2);
+  expect(await flashing()).toBe(2);
+  await expect(page.getByText("of 26s")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tablet.stop();
   await tablet.reachText("Purging the wand");
   await attach(page, info, "purging");
   await tablet.reachStatus("Ready");

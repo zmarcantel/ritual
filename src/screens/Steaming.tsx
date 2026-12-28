@@ -2,7 +2,8 @@ import { onSettled, Show, untrack, type ParentProps } from "solid-js";
 import { LABELS_WIDTH } from "../components/Pitcher.tsx";
 import { TimerRing, type Going } from "../components/TimerRing.tsx";
 import { timingOf, type Timing } from "../kitchen/steaming.ts";
-import { runningOn, TAP_TO_PURGE, waitsForStop } from "../shell/status.ts";
+import { waitsForStop } from "../shell/status.ts";
+import { TapToPurge } from "../shell/TapToPurge.tsx";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
 import type { Run } from "../station/runs.ts";
@@ -44,10 +45,10 @@ export function Steaming(props: Props) {
       tone="steam"
       top={props.top}
       next={
-        // Where only the screen has a Stop, that's here instead.
-        <Show when={isPurging() && !runningOn(station.machine)}>
-          <p class={styles.purging} data-waits={isWaiting()} role="status">
-            {isWaiting() ? TAP_TO_PURGE : "Purging the wand"}
+        // Until then, Stop is here.
+        <Show when={isPurging() && !isWaiting()}>
+          <p class={styles.purging} role="status">
+            Purging the wand
           </p>
         </Show>
       }
@@ -62,12 +63,14 @@ export function Steaming(props: Props) {
           targetAt={props.target / props.end}
           going={isPurging() ? "onItsWay" : GOING[timing().type](timing())}
         />
-        <p class={styles.words}>
-          <Show
-            when={!isPurging() && said(timing())}
-            fallback={isPurging() && props.then ? <b>{props.then}</b> : stopsWhen(props)}
-          >
-            {(words) => <b>{words()}</b>}
+        <p class={styles.words} role={isWaiting() ? "status" : undefined}>
+          <Show when={!isWaiting()} fallback={<TapToPurge class={styles.waits} />}>
+            <Show
+              when={!isPurging() && said(timing())}
+              fallback={isPurging() && props.then ? <b>{props.then}</b> : stopsWhen(props)}
+            >
+              {(words) => <b>{words()}</b>}
+            </Show>
           </Show>
         </p>
       </BesideTimer>

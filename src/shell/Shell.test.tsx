@@ -186,16 +186,29 @@ test.for<[MachineState, string]>([
   expect(within(bar()).getByText(text)).toBeVisible();
 });
 
-test("steam that ran out of time says so beside another warning", () => {
-  show({ scale: undefined, machine: { readings: { state: { type: "steam", phase: "waitsForStop" } } } });
+test("after steam that ran out of time, only Stop can be tapped until the wand is purged", () => {
+  const steam = (phase: "waitsForStop" | "ending") =>
+    ({ machine: { readings: { state: { type: "steam", phase } } } }) as const;
+  const station = show({ scale: undefined, ...steam("waitsForStop") });
   expect(bar()).toHaveTextContent("Scale unavailableTap Stop to purge");
+  const [coffee, settings] = ["Coffee", "Settings"].map((name) => screen.getByRole("button", { name }));
+  expect(coffee).toBeDisabled();
+  expect(settings).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Stop" })).toBeEnabled();
+
+  station.change(steam("ending"));
+  expect(coffee).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  station.change({ machine: { readings: { state: { type: "ready" } } } });
+  expect(coffee).toBeEnabled();
+  expect(settings).toBeEnabled();
 });
 
-test("where the machine has no Stop of its own, Ritual keeps one until the wand is purged", () => {
-  const state = { type: "steam", phase: "waitsForStop" } as const;
-  show({ machine: { readings: { state }, starting: { type: "fromScreen" } } });
-  expect(screen.getByRole("button", { name: "Stop" })).toBeEnabled();
+test("a machine that's gone doesn't keep the screen locked", () => {
+  const station = show({ machine: { readings: { state: { type: "steam", phase: "waitsForStop" } } } });
+  station.change({ machine: { readings: undefined } });
+  expect(screen.getByRole("button", { name: "Coffee" })).toBeEnabled();
+  expect(document.querySelector("[data-held]")).toBeNull();
 });
 
 test("the top bar has what's measured, with units", () => {
