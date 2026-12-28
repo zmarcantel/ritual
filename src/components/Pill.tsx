@@ -11,6 +11,8 @@ interface Props extends ParentProps {
   /** When it goes to something of another kind, such as Milk. If it isn't the main one, only its edge has the color. */
   readonly tone?: Tone;
   readonly isDisabled?: boolean;
+  /** For a screen reader, when what's on it doesn't say what it does. It has to have those words in it too. */
+  readonly label?: string;
 }
 
 /** A small round button, for everything that isn't the next thing to do. */
@@ -21,6 +23,7 @@ export function Pill(props: Props) {
       class={styles.pill}
       style={props.tone && toned(props.tone)}
       data-look={props.isUrgent ? "urgent" : props.isMain ? "main" : props.tone ? "edged" : undefined}
+      aria-label={props.label}
       disabled={props.isDisabled}
       onClick={() => props.onPress()}
     >

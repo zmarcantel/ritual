@@ -100,12 +100,18 @@ const WhichMilk = () => (
 );
 
 function Rows(props: { readonly onSettings: () => void }) {
+  const drink = useDrink();
+  const steam = () => `${drink.milk.steam.flow}ml/s at ${drink.milk.steam.temperature}°`;
   const { steamOptions } = useKitchen();
   return (
     <Frame
       tone="steam"
       top={<DrinkSteps />}
-      before={<Pill onPress={() => props.onSettings()}>Steam settings</Pill>}
+      before={
+        <Pill label={`Steam settings, ${steam()}`} onPress={() => props.onSettings()}>
+          {steam()}
+        </Pill>
+      }
       next={<WhatsNext what="steam" />}
       skip={<SkipMilk />}
     >

@@ -46,6 +46,8 @@ Built, and tested against the mock. Not recorded as tried on a real machine yet.
 
 @zach decided (2026-12-28): steam starts at 0.8ml/s and 160°, and not at Decaid's 150°. Decent recommends 160° to 165°. What's already kept stays as it is.
 
+@zach chose from two pictures: the button to Steam settings, on the Milk step, says the flow and the temperature.
+
 ## Links
 
 - guide/src/routes/design/calibration.mdx
