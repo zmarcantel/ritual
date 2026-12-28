@@ -23,10 +23,7 @@ interface Picture {
 const DRIFT = 12;
 const DRIFT_STEPS = 8;
 
-/**
- * What's on the tablet while the machine sleeps. The screen itself stays on, because if the tablet slept, Decaid would too, and
- * then nothing would wake the machine.
- */
+/** What's on the tablet while the machine sleeps, unless the screensaver is off. */
 export function SleepScreen(props: { readonly sleeping: Sleeping }) {
   const station = useStation();
   const wakeUps = useWakeUps();
@@ -54,16 +51,10 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
 
   onSettled(() => page.focus());
 
-  createEffect(
-    () => wakeUps.next !== undefined,
-    (is) => station.display.keepOn(is),
-  );
-  onSettled(() => () => station.display.keepOn(false));
-
   /** It follows from the time, so that it's the same one after a restart. */
   const photo = createMemo((): PhotoId | undefined => {
     const all = station.photos.all ?? [];
-    if (screensaver.now.shows === "black" || all.length === 0) return undefined;
+    if (screensaver.now.shows !== "photos" || all.length === 0) return undefined;
     const turn = Math.floor(now().getTime() / (screensaver.now.photoTime * 60_000));
     return all[turn % all.length];
   });

@@ -21,6 +21,12 @@ afterEach(() => {
 const ONE = "one" as WakeUpId;
 const EARLY = { id: ONE, at: 390, days: [1, 2, 3, 4, 5], isOn: true, staysOnFor: 60 } as const;
 
+/** With the wake-up times open. */
+async function showSleep(change?: Parameters<typeof createFakeStation>[0]) {
+  const station = await show(change);
+  await press("Sleep and Wake");
+  return station;
+}
 async function show(change: Parameters<typeof createFakeStation>[0] = {}) {
   const station = createFakeStation(change);
   render(() => {
@@ -51,7 +57,7 @@ async function press(name: string | RegExp): Promise<void> {
 const sheet = () => screen.queryByRole("dialog");
 
 test("a new wake-up time is for workdays, unless somebody says otherwise", async () => {
-  const station = await show();
+  const station = await showSleep();
   await press("Add a wake-up time");
   expect(sheet()).toHaveTextContent("Monday to Friday");
   await press("Saturday");
@@ -67,7 +73,7 @@ test("a new wake-up time is for workdays, unless somebody says otherwise", async
 });
 
 test("without any days it's for once, which only Ritual knows", async () => {
-  const station = await show({ rest: { wakeUps: [EARLY] } });
+  const station = await showSleep({ rest: { wakeUps: [EARLY] } });
   await press(/6:30/);
   for (const day of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) await press(day);
   expect(sheet()).toHaveTextContent("Once, tomorrow");
@@ -92,7 +98,7 @@ test("without any days it's for once, which only Ritual knows", async () => {
 
 test("one for once that's turned on again is for the next such day", async () => {
   const at = new Date(2026, 11, 28, 6, 30).getTime();
-  const station = await show({
+  const station = await showSleep({
     rest: { wakeUps: [{ ...EARLY, days: [1], isOn: false }] },
     store: { all: { once: { all: [{ id: ONE, at }] } } },
   });
@@ -103,7 +109,7 @@ test("one for once that's turned on again is for the next such day", async () =>
 });
 
 test("what Decaid refuses is said, and the sheet stays", async () => {
-  const station = await show({ rest: { wakeUps: [EARLY] } });
+  const station = await showSleep({ rest: { wakeUps: [EARLY] } });
   station.commands.removeWakeUp.mockResolvedValue({ type: "unreachable" });
   await press(/6:30/);
   await press("Remove");
@@ -111,7 +117,7 @@ test("what Decaid refuses is said, and the sheet stays", async () => {
 });
 
 test("how long until it sleeps goes down to never", async () => {
-  const station = await show({ rest: { sleepsAfter: 5 } });
+  const station = await showSleep({ rest: { sleepsAfter: 5 } });
   fireEvent.pointerDown(screen.getByRole("button", { name: "Less sleep after" }), { button: 0 });
   fireEvent.pointerUp(screen.getByRole("button", { name: "Less sleep after" }));
   flush();
@@ -120,23 +126,34 @@ test("how long until it sleeps goes down to never", async () => {
   expect(station.commands.sleepAfter).toHaveBeenCalledExactlyOnceWith(0);
 });
 
-test("light and dark are here, and so is what's on screen while the machine sleeps", async () => {
-  const station = await show();
-  await press("Screen");
+test("the first group is open, and sleep and the screensaver are next to each other", async () => {
+  await show();
+  const groups = within(screen.getByRole("navigation", { name: "Settings" })).getAllByRole("button");
+  expect(groups.map(({ textContent }) => textContent)).toEqual(["Appearance", "Sleep and Wake", "Screensaver"]);
+  expect(groups[0]).toHaveAttribute("aria-current", "true");
   await press("Light");
   expect(document.documentElement.dataset.theme).toBe("light");
-  await press("Off");
+});
+
+test("the screensaver has only the options that go with what it shows", async () => {
+  const station = await show();
+  await press("Screensaver");
+  expect(screen.getByText("Next photo every")).toBeVisible();
   await press("Black");
+  expect(screen.queryByText("Next photo every")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add photos" })).toBeNull();
+  fireEvent.click(within(screen.getByRole("group", { name: "Clock" })).getByRole("button", { name: "Small" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Show" })).getByRole("button", { name: "Off" }));
+  await pass();
+  expect(screen.queryByRole("group", { name: "Clock" })).toBeNull();
+  // It still dims, so how much can still be set.
   expect(screen.getByRole("group", { name: "Brightness at night" })).toHaveTextContent("Lowest");
   fireEvent.pointerDown(screen.getByRole("button", { name: "More brightness by day" }), { button: 0 });
   fireEvent.pointerUp(screen.getByRole("button", { name: "More brightness by day" }));
-  flush();
-  // There are no photos to say anything about.
-  expect(screen.queryByText("Next photo every")).toBeNull();
   await pass(KEEP_AFTER_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("screensaver", {
-    shows: "black",
-    clock: "off",
+    shows: "off",
+    clock: "small",
     photoTime: 10,
     brightnessByDay: 45,
     brightnessAtNight: 0,

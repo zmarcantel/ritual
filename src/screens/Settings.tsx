@@ -1,14 +1,17 @@
 import { createSignal, For, Match, Switch, type ParentProps } from "solid-js";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { ScreenSettings } from "./ScreenSettings.tsx";
+import { AppearanceSettings } from "./AppearanceSettings.tsx";
+import { ScreensaverSettings } from "./ScreensaverSettings.tsx";
 import styles from "./Settings.module.css";
 import { SleepSettings } from "./SleepSettings.tsx";
 
-type Group = "sleep" | "screen";
+type Group = "appearance" | "sleep" | "screensaver";
+/** What's about Ritual itself comes first. Sleep and the screensaver belong together, so they stay next to each other. */
 const GROUPS: readonly { readonly value: Group; readonly name: string; readonly icon: IconName }[] = [
+  { value: "appearance", name: "Appearance", icon: "sun" },
   { value: "sleep", name: "Sleep and Wake", icon: "moon" },
-  { value: "screen", name: "Screen", icon: "screen" },
+  { value: "screensaver", name: "Screensaver", icon: "screen" },
 ];
 
 /**
@@ -16,7 +19,7 @@ const GROUPS: readonly { readonly value: Group; readonly name: string; readonly 
  * something is on the tab for that.
  */
 export function Settings(props: { readonly onDone: () => void }) {
-  const [open, setOpen] = createSignal<Group>("sleep");
+  const [open, setOpen] = createSignal<Group>("appearance");
   return (
     <div class={styles.settings}>
       <nav aria-label="Settings">
@@ -35,11 +38,14 @@ export function Settings(props: { readonly onDone: () => void }) {
       </nav>
       <section class={styles.group}>
         <Switch>
+          <Match when={open() === "appearance"}>
+            <AppearanceSettings />
+          </Match>
           <Match when={open() === "sleep"}>
             <SleepSettings />
           </Match>
-          <Match when={open() === "screen"}>
-            <ScreenSettings />
+          <Match when={open() === "screensaver"}>
+            <ScreensaverSettings />
           </Match>
         </Switch>
       </section>

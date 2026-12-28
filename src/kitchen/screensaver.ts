@@ -1,6 +1,7 @@
 import type { Parts } from "./kept.ts";
 
-export const SHOWN = ["photos", "black"] as const;
+/** With `off`, Ritual stays on screen. */
+export const SHOWN = ["photos", "black", "off"] as const;
 export const CLOCKS = ["large", "small", "off"] as const;
 /** In minutes. */
 export const PHOTO_TIMES = [1, 10, 60] as const;

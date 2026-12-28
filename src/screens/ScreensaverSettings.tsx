@@ -11,8 +11,7 @@ import { timeOnClock } from "../shell/clock.ts";
 import { useStation } from "../station/context.ts";
 import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import { MOST_PHOTOS, type PhotoId, type PhotoSize } from "../station/photos.ts";
-import { useTheme } from "../theme/theme.ts";
-import styles from "./ScreenSettings.module.css";
+import styles from "./ScreensaverSettings.module.css";
 import { Option } from "./Settings.tsx";
 import { shrink } from "./shrink.ts";
 
@@ -27,53 +26,30 @@ const BRIGHTNESS = { min: 0, max: AS_THE_TABLET_WANTS, step: 5 };
 const inWords = (brightness: number) =>
   brightness === 0 ? "Lowest" : brightness === AS_THE_TABLET_WANTS ? "Not dimmed" : `${brightness}%`;
 
-export function ScreenSettings() {
-  const theme = useTheme();
+const SHOWS = [
+  { value: "photos", name: "Photos" },
+  { value: "black", name: "Black" },
+  { value: "off", name: "Off" },
+] as const;
+
+/** An option that doesn't go with what's chosen isn't there. */
+export function ScreensaverSettings() {
   const { screensaver } = useKitchen();
   const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
+  const isOff = () => screensaver.now.shows === "off";
   return (
     <>
-      <Part title="Appearance">
-        <Option name="Look">
+      <Part title="While the machine sleeps">
+        <Option name="Show" about={isOff() ? "Ritual stays open, and dims when nobody touches it" : ""}>
           <Segments
-            label="Look"
-            choices={[
-              { value: "dark", name: "Dark" },
-              { value: "light", name: "Light" },
-            ]}
-            chosen={theme.theme}
-            onChoose={(look) => theme.choose(look)}
-          />
-        </Option>
-      </Part>
-      <Part title="Screensaver">
-        <Option name="While the machine sleeps">
-          <Segments
-            label="While the machine sleeps"
-            choices={[
-              { value: "photos", name: "Photos" },
-              { value: "black", name: "Black" },
-            ]}
+            label="Show"
+            choices={SHOWS}
             chosen={screensaver.now.shows}
             onChoose={(shows) => change({ shows })}
           />
         </Option>
         <Show when={screensaver.now.shows === "photos"}>
           <PhotoList />
-        </Show>
-        <Option name="Clock">
-          <Segments
-            label="Clock"
-            choices={[
-              { value: "large", name: "Large" },
-              { value: "small", name: "Small" },
-              { value: "off", name: "Off" },
-            ]}
-            chosen={screensaver.now.clock}
-            onChoose={(clock) => change({ clock })}
-          />
-        </Option>
-        <Show when={screensaver.now.shows === "photos"}>
           <Option name="Next photo every">
             <Segments
               label="Next photo every"
@@ -85,7 +61,9 @@ export function ScreenSettings() {
             />
           </Option>
         </Show>
-        <Option name="Brightness by day" about="While the machine sleeps">
+      </Part>
+      <Part title="Look">
+        <Option name="Brightness by day">
           <Stepper
             label="Brightness by day"
             value={screensaver.now.brightnessByDay}
@@ -111,6 +89,22 @@ export function ScreenSettings() {
           />
         </Option>
       </Part>
+      <Show when={!isOff()}>
+        <Part title="Widgets">
+          <Option name="Clock">
+            <Segments
+              label="Clock"
+              choices={[
+                { value: "large", name: "Large" },
+                { value: "small", name: "Small" },
+                { value: "off", name: "Off" },
+              ]}
+              chosen={screensaver.now.clock}
+              onChoose={(clock) => change({ clock })}
+            />
+          </Option>
+        </Part>
+      </Show>
     </>
   );
 }

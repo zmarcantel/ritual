@@ -19,12 +19,14 @@ import { createSteeping } from "./drink/steeping.ts";
 import { createShelf, ShelfContext } from "./drink/shelf.ts";
 import { createTasting, TastingContext } from "./drink/tasting.ts";
 import { tellMachine } from "./drink/tell-machine.ts";
-import { createKitchen, KitchenContext } from "./kitchen/kitchen.ts";
+import { createKitchen, KitchenContext, useKitchen } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
 import { createDrink, DrinkContext } from "./drink/drink.ts";
 import { createFit } from "./shell/fit.ts";
 import { createBrightness } from "./shell/brightness.ts";
 import { createSleeping, type Sleeping } from "./shell/asleep.ts";
+import { DimScreen } from "./shell/DimScreen.tsx";
+import { keepScreenOn } from "./shell/keep-on.ts";
 import { SleepScreen } from "./shell/SleepScreen.tsx";
 import { createWakeUps, WakeUpsContext } from "./shell/wake-ups.ts";
 import { Shell } from "./shell/Shell.tsx";
@@ -72,6 +74,7 @@ function Screen() {
   const sleeping = createSleeping(station);
   createBrightness(station, kitchen, sleeping);
   const wakeUps = createWakeUps(station, kitchen);
+  keepScreenOn(station, sleeping, wakeUps);
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
   const wrongMode = () => (station.connection.type === "wrongMode" ? station.connection : undefined);
@@ -118,6 +121,9 @@ function Screen() {
 
 function Ready(props: { readonly sleeping: Sleeping }) {
   const fit = createFit();
+  const { screensaver } = useKitchen();
+  const isAsleep = () => props.sleeping.screen !== "awake";
+  const hasScreensaver = () => screensaver.now.shows !== "off";
   /** Narrowed to the kind that the shell is for. */
   const tablet = () => {
     const now = fit();
@@ -127,7 +133,7 @@ function Ready(props: { readonly sleeping: Sleeping }) {
     <Show when={tablet()} fallback={<Companion />}>
       {(now) => (
         <>
-          <Shell fit={now()} isCovered={props.sleeping.screen !== "awake"}>
+          <Shell fit={now()} isCovered={isAsleep() && hasScreensaver()}>
             {(tab) => (
               <Switch>
                 <Match when={tab.value === "drinks"}>
@@ -151,8 +157,11 @@ function Ready(props: { readonly sleeping: Sleeping }) {
               </Switch>
             )}
           </Shell>
-          <Show when={props.sleeping.screen !== "awake"}>
+          <Show when={isAsleep() && hasScreensaver()}>
             <SleepScreen sleeping={props.sleeping} />
+          </Show>
+          <Show when={isAsleep() && !hasScreensaver()}>
+            <DimScreen sleeping={props.sleeping} />
           </Show>
         </>
       )}

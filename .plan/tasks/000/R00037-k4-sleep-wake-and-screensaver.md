@@ -20,7 +20,7 @@ waits before it sleeps, are R00049.
 
 **Built**
 
-- A screensaver that comes and goes with the machine's sleep: somebody's own photos, or black.
+- A screensaver that comes and goes with the machine's sleep: somebody's own photos, black, or off, when Ritual stays open and only dims.
 - Photos are added from the tablet and removed in the settings, up to 40. Decaid keeps them, so they stay through restarts and updates. The same picture isn't added twice, whatever its file is called.
 - A clock that's large, small or off, with the next wake-up below it. The words move a little every minute.
 - Dimmed by day and darker from 21:00 to 7:00, and both can be set. The usual brightness is kept, and set again each time that Ritual opens.

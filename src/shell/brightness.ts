@@ -6,7 +6,7 @@ import type { Sleeping } from "./asleep.ts";
 import { createMinutes } from "./clock.ts";
 
 /**
- * Dims the tablet while the screensaver is on, and sets it back afterward. What it was is kept, and set each time that Ritual
+ * Dims the tablet while the machine sleeps and nobody touches it, with or without a screensaver, and sets it back afterward. What it was is kept, and set each time that Ritual
  * opens, because it may have been closed while the screen was dim. Decaid only undoes that by itself from 0.
  */
 export function createBrightness(

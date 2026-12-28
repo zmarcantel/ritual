@@ -78,7 +78,8 @@ A component never asks which it is: it uses [the tokens](/styles#colors-and-size
 `createSleeping` in `src/shell/asleep.ts` says whether the page or the screensaver is there. It's made in `App.tsx` above everything that goes when the connection does, so a tablet that loses Decaid at night stays dark.
 `SleepScreen.tsx` shows it over the page, which is hidden and not removed: whatever was open is still open in the morning.
 
-- **The tablet's screen is really on.** If the tablet slept, Decaid would too, and nothing would wake the machine. So with a wake-up time, Ritual asks Decaid to keep the screen on.
+- **The tablet's screen is really on.** If the tablet slept, Decaid would too, and nothing would wake the machine. So with a wake-up time, `keep-on.ts` asks Decaid to keep the screen on for as long as the machine sleeps, whatever is on it.
+- **With the screensaver off, `DimScreen.tsx` is over the page instead.** It's clear, and takes the first tap. It goes on the click and not when the finger lifts, because the click would then land on a button of the page.
 - **`brightness.ts` dims it**, and keeps what it was before. It sets that again on waking, and each time that Ritual opens, because Ritual may have been closed while the screen was dim. Decaid only undoes a brightness of 0 by itself.
   Decaid's 100 means that it's up to the tablet, so setting that never changes what somebody chose on the tablet itself.
 - **Taps are our own**, in `taps.ts`, because the browser's double click doesn't come when the second tap lands on another element. Decaid's app is between the finger and the page, and what it passes on of quick taps isn't always whole, so `taps.ts` takes a canceled tap for a tap, and listens for a double click as well.

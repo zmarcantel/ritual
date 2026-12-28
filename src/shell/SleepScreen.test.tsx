@@ -71,7 +71,6 @@ test("it says what time it is, and when the machine wakes", async () => {
 test("without a wake-up time or a machine, it doesn't promise one", async () => {
   const station = await show({}, { rest: { wakeUps: [] } });
   expect(page()).toHaveTextContent(/^9:41$/);
-  expect(station.commands.keepOn).toHaveBeenLastCalledWith(false);
   station.change({ machine: undefined, rest: { wakeUps: [EARLY] } });
   expect(page()).toHaveTextContent("The machine isn't connected");
   await tap();
@@ -113,11 +112,6 @@ test("without a clock there's nothing until somebody taps", async () => {
   expect(page()).toHaveTextContent(/^$/);
   await tap();
   expect(page()).toHaveTextContent("9:41Wakes at 6:30 AM tomorrow");
-});
-
-test("the tablet doesn't turn its screen off if there's a wake-up time", async () => {
-  const station = await show();
-  expect(station.commands.keepOn).toHaveBeenLastCalledWith(true);
 });
 
 test("photos take turns, and black has none", async () => {

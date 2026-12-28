@@ -22,7 +22,7 @@ export interface Sleeping {
 }
 
 /**
- * When the screensaver is on. It comes at once when the machine goes to sleep, and goes when it wakes. While nothing is known
+ * When the screensaver is on, or the screen only dim if there's none. It comes at once when the machine goes to sleep, and goes when it wakes. While nothing is known
  * about the machine, such as when it's gone for a moment, nothing changes: it would light up a dark kitchen.
  *
  * It also tells Decaid when somebody touches the screen, or the machine would go to sleep in front of them.

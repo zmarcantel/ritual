@@ -1,0 +1,15 @@
+/* It's clear, because the tablet itself is dim. */
+.cover {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  cursor: default;
+  touch-action: none;
+}
+
+.cover:focus {
+  outline: none;
+}

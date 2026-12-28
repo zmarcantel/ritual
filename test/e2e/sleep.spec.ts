@@ -66,6 +66,7 @@ test("a wake-up time wakes the machine, and Ritual with it", async ({ page, tabl
   const decaid = await tablet.open("normalShot");
   await tablet.reachStatus("Ready");
   await tablet.press("Settings");
+  await tablet.press("Sleep and Wake");
   await attach(page, info, "3 nothing set");
   await tablet.press("Add a wake-up time");
   await attach(page, info, "4 a new one");
@@ -90,7 +91,7 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   const decaid = await tablet.open("normalShot");
   await tablet.reachStatus("Ready");
   await tablet.press("Settings");
-  await tablet.press("Screen");
+  await tablet.press("Screensaver");
   const files = [await photo(page, "a.jpg", "#c9728a"), await photo(page, "b.jpg", "#7fb0d8")];
   await page
     .getByLabel("Photos to add")
@@ -127,7 +128,7 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   await tablet.reachMock(() => screen.brightness === 100);
 
   await tablet.press("Settings");
-  await tablet.press("Screen");
+  await tablet.press("Screensaver");
   await tablet.press("Large");
   await tablet.press("Photo 1");
   await expect(page.getByRole("dialog", { name: "Photo" }).locator("img")).toBeVisible();
@@ -137,4 +138,34 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   await tablet.pass(61);
   await expect(saver(page).locator("img")).toBeVisible();
   await attach(page, info, "10 with a large clock");
+});
+
+test("without a screensaver Ritual stays open, dims, and the first tap presses nothing", async ({
+  page,
+  tablet,
+}, info) => {
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screensaver");
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Off" }).tap();
+  await attach(page, info, "11 no screensaver");
+  await tablet.press("Done");
+  const display = decaid.display.service.state;
+  await tablet.press("Put the machine to sleep");
+  await tablet.reachStatus("Asleep");
+  await tablet.reachMock(() => display.brightness === 40);
+  await expect(saver(page)).toHaveCount(0);
+  await attach(page, info, "12 dim");
+  // Right where a tab is.
+  const box = (await page.getByRole("button", { name: "Coffee", exact: true }).boundingBox())!;
+  const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await tap();
+  await tablet.reachMock(() => display.brightness === 100);
+  await expect(page.getByRole("button", { name: "Drinks", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Brighten the screen" })).toHaveCount(0);
+  await tap();
+  await expect(page.getByRole("button", { name: "Coffee", exact: true })).toHaveAttribute("aria-current", "page");
+  await tablet.pass(61);
+  await tablet.reachMock(() => display.brightness === 40);
 });

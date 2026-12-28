@@ -15,7 +15,7 @@ How somebody likes Ritual, on a page of its own behind the cog in the top bar. T
 ## Scope
 
 - The cog, and the page with its groups.
-- Sleep and Wake, and Screen. What's in them is R00049 and R00037.
+- Appearance, Sleep and Wake, and Screensaver, in this order, with the last two always together. What's in them is R00049, R00037 and R0007F.
 - The options that are still in other places: Brewing, Milk and Steam, Water, and About.
 - What's changed while making something stays with it: milks on Steam, teas on Hot Water, and coffees on Coffee.
 
