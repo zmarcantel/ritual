@@ -7,6 +7,7 @@ import { createCommand } from "../components/command.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { TEMPERATURES, YIELDS } from "../drink/recipe.ts";
+import { useShelf } from "../drink/shelf.ts";
 import { useStation } from "../station/context.ts";
 import type { StopReason } from "../station/guard.ts";
 import styles from "./Brew.module.css";
@@ -18,7 +19,7 @@ import { BackToAddition } from "./Setup.tsx";
 import { doseFit } from "../drink/dose.ts";
 import { WeighingRing } from "./WeighingRing.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
-import { doseAtGrind, ratioOf, resultOf } from "./words.ts";
+import { doseAtGrind, ratioOf, resultOf, turnGrinder } from "./words.ts";
 
 /** Everything is ground. What's left to set is what the machine does. */
 export function Brew() {
@@ -26,10 +27,16 @@ export function Brew() {
   const station = useStation();
   const drink = useDrink();
   const { recipe } = drink;
+  const shelf = useShelf();
   return (
     <Frame
       top={<DrinkSteps />}
-      notices={<Changed fields={["temperature", "targetYield"]} first={whyItStopped(station.guard.stopped)} />}
+      notices={
+        <Changed
+          fields={["temperature", "targetYield"]}
+          first={whyItStopped(station.guard.stopped) ?? turnGrinder(recipe.grind, shelf.grinderWasAt)}
+        />
+      }
       next={<WhatsNext what="espresso" />}
     >
       <div class={styles.columns}>

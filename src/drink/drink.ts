@@ -1,4 +1,5 @@
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
+import { hasOverlay } from "../components/overlay.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { aboutDrink, madeLately, settingsOf, type About, type Addition, type DrinkKind } from "../kitchen/drinks.ts";
 import type { SettingsChange } from "../station/machine.ts";
@@ -6,10 +7,12 @@ import { isMaking } from "../station/machine-state.ts";
 import type { Run } from "../station/runs.ts";
 import type { Shot } from "../station/shots.ts";
 import type { Station } from "../station/station.ts";
+import { isAboutDose, watchBeans, type Beans } from "./beans.ts";
 import { limitFor } from "./hot-water.ts";
 import { waterIn } from "./hot-water.ts";
 import { createMilk, PURGE, type MilkStep } from "./milk.ts";
 import { createRecipe, FIELDS, type RecipeEditor } from "./recipe.ts";
+import { createSteady } from "./weighing.ts";
 
 /** What somebody does by hand before the machine does its part. */
 export type StepName = "setup" | "brew" | Addition;
@@ -36,8 +39,6 @@ export const ENOUGH = 0.85;
 const MEANT_TO_STOP = 0.6;
 /** This little water is only a drip, in ml. */
 const DRIP = 5;
-/** As near to the dose as this, what's on the scale is taken for the beans. */
-const NEARLY = 0.2;
 
 /** The drink that's being made. It goes on while another tab is open. */
 export interface Drink {
@@ -87,10 +88,12 @@ export interface Drink {
   readonly undo: (() => void) | undefined;
 }
 
-/** `isElsewhere` is while steam and water are for something else than a drink, such as calibrating a milk. */
 /** How long after a shot it's offered for another drink. */
 export const FRESH_MS = 2 * 60_000;
 
+const LOOK_EVERY_MS = 100;
+
+/** `isElsewhere` is while steam and water are for something else than a drink, such as calibrating a milk. */
 export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () => boolean = () => false): Drink {
   const recipe = createRecipe(station);
   const [step, setStep] = createSignal<StepName>("setup");
@@ -262,10 +265,30 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   createEffect(
     () => {
       const weight = station.scale?.readings?.weight;
-      return stage() === "setup" && weight !== undefined && Math.abs(weight / recipe.dose - 1) <= NEARLY;
+      return stage() === "setup" && weight !== undefined && isAboutDose(weight, recipe.dose);
     },
     (isThere) => {
       if (isThere) setIsWeighed(true);
+    },
+  );
+
+  // They're at the grinder with the beans, so the next thing on the tablet is Brew. Back on Setup, it begins again.
+  createEffect(
+    createMemo(() => stage() === "setup" && about().hasCoffee),
+    (weighs) => {
+      if (!weighs) return;
+      let beans: Beans = "waiting";
+      const steady = createSteady();
+      const timer = setInterval(() => {
+        const { weight, dose } = untrack(() => ({ weight: station.scale?.readings?.weight, dose: recipe.dose }));
+        if (weight === undefined) return;
+        beans = watchBeans(beans, steady(weight, Date.now()), dose);
+        if (beans !== "taken") return;
+        // Not under the hands of somebody who's choosing a coffee.
+        if (hasOverlay()) beans = "waiting";
+        else setStep("brew");
+      }, LOOK_EVERY_MS);
+      return () => clearInterval(timer);
     },
   );
 

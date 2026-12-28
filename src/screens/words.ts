@@ -26,6 +26,10 @@ export const secondsOf = (seconds: number): string => `${Math.round(seconds)}s`;
 /** "1:2", or "1:2.4". */
 export const ratioOf = (dose: number, amount: number): string => `1:${settledNumber(amount / dose)}`;
 
+/** Another coffee needs another grind, and the grinder doesn't know that. */
+export const turnGrinder = (to: string | undefined, from: string | undefined): string | undefined =>
+  from && `Set the grinder to ${to}. It was at ${from}.`;
+
 const DAY_MS = 86_400_000;
 
 /** "today", "6 days ago", or "5 weeks ago". Days begin at midnight. */

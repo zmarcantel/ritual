@@ -29,7 +29,7 @@ import styles from "./Setup.module.css";
 import { SettleGrinder } from "./SettleGrinder.tsx";
 import { doseFit } from "../drink/dose.ts";
 import { WeighingRing } from "./WeighingRing.tsx";
-import { grinderName, tastesInWords, whatMayHelp } from "./words.ts";
+import { grinderName, tastesInWords, turnGrinder, whatMayHelp } from "./words.ts";
 import { grams } from "../kitchen/units.ts";
 
 /** The whole order on one screen, and weighing and grinding, which people do as one. */
@@ -65,7 +65,7 @@ function CoffeeSetup() {
       const name = grinderName(grinder.grinder);
       return `First time on the ${name}.${guess !== undefined && guess === recipe.grind ? ` ${guess} is only a guess.` : ""}`;
     }
-    return grinderWasAt && `Set the grinder to ${recipe.grind}. It was at ${grinderWasAt}.`;
+    return turnGrinder(recipe.grind, grinderWasAt);
   };
   const hasStrip = () => shelf.unsettled !== undefined || tasting.asksNow;
   const lastTaste = () => {

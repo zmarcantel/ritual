@@ -63,6 +63,8 @@ one reading to what it is now. So its tests play readings, without a scale, a sc
 **It never relies on the zero.** Somebody can zero the scale in Ritual, on the scale itself, while the pitcher is off, or never. So it always knows what the scale says when it's empty,
 and what the pitcher weighs, and everything else comes from those two.
 
+`beans.ts` does the same for the beans on Setup, and is much simpler: they were weighed, and then the cup was gone. `hasOverlay` in `overlay.ts` keeps the page where it is while a menu is open.
+
 `milk.ts` puts the time on top of that. A time is kept as **seconds for each gram**, by milk, or by milk and drink if somebody wants that. So a changed time is right for more
 milk, and for less, too.
 

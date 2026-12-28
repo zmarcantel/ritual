@@ -115,6 +115,21 @@ test("the beans count as weighed when about the dose was on the scale, on Setup"
   expect(drink.isWeighed).toBe(false);
 });
 
+test("lifting the cup with the beans goes on to Brew, once", () => {
+  const holds = (weight: number, ms: number) => {
+    station.change({ scale: { readings: { weight } } });
+    act(() => vi.advanceTimersByTime(ms));
+  };
+  holds(18.1, 2_000);
+  expect(drink.stage).toBe("setup");
+  holds(-84, 2_000);
+  expect([drink.stage, drink.isWeighed]).toEqual(["brew", true]);
+  // Somebody wants to change something after all.
+  act(() => drink.open("setup"));
+  act(() => vi.advanceTimersByTime(5_000));
+  expect(drink.stage).toBe("setup");
+});
+
 test("starting over puts back what was changed, and can be undone", () => {
   act(() => drink.recipe.change({ grind: "2.2" }));
   act(() => drink.open("brew"));

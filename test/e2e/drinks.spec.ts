@@ -1,5 +1,6 @@
 // The menu of drinks, and one that somebody adds.
 
+import { grams } from "../mock/server/units.ts";
 import { attach, chooseDrink, cutOff, expect, test } from "./fixtures.ts";
 
 test("a drink of one's own is made with its own shot, and the next one with its own", async ({
@@ -67,4 +68,28 @@ test("a drink of one's own is made with its own shot, and the next one with its 
   await expect(page.getByText("Rate the last Morning Cortado?")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Drink: Cortado/ })).toBeVisible();
   await brews("Brew 36g");
+});
+
+test("lifting the cup with the beans opens Brew, but not under somebody who's choosing", async ({ page, tablet }) => {
+  const { scale } = await tablet.open("normalShot");
+  const holds = async (weight: number) => {
+    scale.service.state.load = grams(weight);
+    await tablet.pass(2);
+    await page.clock.runFor(2_000);
+  };
+  await tablet.reachText("Next: Brew");
+  await tablet.reachText("Ready");
+  const drink = page.getByRole("button", { name: /^Drink: / });
+  await holds(18);
+  await drink.tap();
+  await holds(-84);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
+  await holds(-84);
+  await expect(page.getByRole("button", { name: "Next: Brew" })).toBeVisible();
+  await holds(18);
+  await holds(-84);
+  await expect(page.getByRole("group", { name: "Yield" }).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Setup/ }).tap();
+  await holds(-84);
+  await expect(page.getByRole("button", { name: "Next: Brew" })).toBeVisible();
 });
