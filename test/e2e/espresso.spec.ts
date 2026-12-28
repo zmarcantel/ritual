@@ -23,7 +23,7 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   // Green, yellow and red.
   for (const [weight, fit] of [
     [17.9, "right"],
-    [18.3, "over"],
+    [18.1, "over"],
     [19.4, "tooFar"],
   ] as const) {
     scale.service.state.load = grams(weight);

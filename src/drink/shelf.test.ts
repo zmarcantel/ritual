@@ -7,6 +7,7 @@ import { WITHOUT_GRINDER } from "../kitchen/shelf-notes.ts";
 import type { Bag, BagId, Coffee, CoffeeId } from "../station/coffees.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { ShotId } from "../station/history.ts";
+import type { ProfileId, SavedProfile } from "../station/profiles.ts";
 import type { Shot } from "../station/shots.ts";
 import { SEND_AFTER_MS } from "./draft.ts";
 import { createDrink, type Drink } from "./drink.ts";
@@ -97,6 +98,31 @@ test("a coffee brings its recipe, and says so to Decaid", async () => {
     dose: 17,
     grind: "2.2",
   });
+});
+
+test("a profile doesn't bring its own yield to a coffee that has one, nor its temperature if it's that coffee's", async () => {
+  const saved = (title: string) =>
+    ({ id: title as ProfileId, title, temperature: 93, targetYield: 36 }) as unknown as SavedProfile;
+  // Without a coffee, there's nothing better than the profile's own.
+  await act(() => shelf.useProfile(saved("A profile")));
+  expect(station.commands.changeRecipe).not.toHaveBeenCalled();
+  await act(() =>
+    kitchen.shelf.change((now) => ({
+      ...now,
+      chosen: HUILA.id,
+      recipes: { [HUILA.id]: { dose: 18, targetYield: 40, temperature: 90, profile: LOADED.profile } },
+    })),
+  );
+  await act(() => shelf.useProfile(saved("A profile")));
+  expect(station.commands.useProfile).toHaveBeenLastCalledWith("A profile");
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith({ targetYield: 40, temperature: 90 });
+  await act(() => shelf.useProfile(saved("Another")));
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith({ targetYield: 40 });
+
+  station.commands.useProfile.mockResolvedValueOnce({ type: "unreachable" });
+  station.commands.changeRecipe.mockClear();
+  expect(await act(() => shelf.useProfile(saved("Another")))).toEqual({ type: "unreachable" });
+  expect(station.commands.changeRecipe).not.toHaveBeenCalled();
 });
 
 test("once the shot is pulled, another coffee is for the next drink", async () => {

@@ -22,3 +22,5 @@ Questions before this can be designed. Each coffee already keeps a recipe, and e
 **Answered: a saved drink has its own recipe.** It's usually the same as the coffee's, but it may not be. For example, somebody else in the house prefers a longer shot, for more bitterness, and warmer milk in the same Latte. So it needs its own yield, milk temperature and so on, not only a name. DYE2's recipes are close to this: see Open questions in the design guide.
 
 **@zach: a style, and not a person** (2026-12-28). What the design guide calls a person becomes a preset that anybody can use, such as "Extra Hot" or "Light Milk". On Setup its button is below the drink and above the coffee, and doesn't say who it's for. Somebody's own way of having a Latte is then a style too, with any name. The guide still has people, and changes when this is designed.
+
+**The order of the layers is settled** (2026-12-28): the profile at the bottom, then the coffee, then the style over both. A drink's own shot is between the coffee and the style. It's in the guide, on the page about drinks.

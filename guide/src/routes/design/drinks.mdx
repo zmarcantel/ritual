@@ -54,16 +54,22 @@ Shops and blogs don't agree on any of these. They're only a place to start, and 
 A lungo isn't an espresso with something added: the shot itself is different. But nearly everything about a shot belongs to the coffee. So a drink **uses the coffee's settings**, unless somebody
 turns that off. Then ratio, dose, temperature and profile can each be set, and what isn't set still comes from the coffee.
 
-What's used is the first of these that says anything:
+What a shot is made with is laid down in layers. Each one goes over those before it, and only replaces what it says something about:
 
-1. What was changed for the drink that's being made
-2. What was saved for **this coffee in this drink**
-3. What the drink itself says
-4. The coffee's recipe
+| Layer                        | What it can say                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| 1. The profile               | How it's brewed, with a yield and a temperature that its author liked         |
+| 2. The coffee                | Its recipe: dose, yield, temperature, and the grind for each grinder          |
+| 3. The drink                 | Ratio, dose, temperature and profile, if it doesn't use the coffee's settings |
+| 4. This coffee in this drink | What was saved after making one, such as this coffee as a lungo               |
+| 5. The style                 | What's different about "Extra Hot" or "Light Milk". **This isn't built yet**  |
+| 6. Changes for this drink    | What somebody has just set. It's only kept when they save it                  |
+
+- **The profile is always at the bottom**, also when it's chosen last. Choosing one only swaps that layer, so the coffee's yield stays. It once put its own yield over the coffee's, and nothing said so.
+- **One exception: a temperature belongs to its profile.** A coffee's 90° was found with the profile of its recipe. With another one, that profile's own temperature counts, unless a later layer has one.
 
 - **It's a ratio, and not a yield.** Then it fits every coffee, whatever its dose.
 - **There's no grind.** Every coffee needs its own, so a number for all of them would be wrong for most. It starts at the coffee's.
-- **Another profile brings its own temperature**, unless the drink has one as well.
 - **"Save as my recipe"** after a lungo is for that coffee as a lungo, with its grind. The coffee's own recipe stays. After a drink that uses the coffee's settings, it's the coffee's recipe that's
   saved, as before.
 

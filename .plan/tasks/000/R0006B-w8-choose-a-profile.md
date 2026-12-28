@@ -36,3 +36,5 @@ Choosing which profile to brew with, from the profile's name in Setup. Basic on 
 **Changed after trying it on a real iPad:** Use this profile is below the panel, so that long notes can't push it off the page, and only the panel scrolls. The chart is a little lower, and Pressure and Flow are at the right of the author's line, which leaves room for more than six lines of notes. A long author ends in "…".
 
 The full list scrolls smoothly on @zach's iPad mini (@zach, 2026-12-27).
+
+**A profile no longer replaces the coffee's yield** (2026-12-28). Adaptive v3's own 36g and 93° took the place of a coffee's 40g and 90°, and nothing said so. Now the yield stays the coffee's, and so does the temperature when it's the profile of its recipe.

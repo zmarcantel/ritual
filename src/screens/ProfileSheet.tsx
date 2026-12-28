@@ -7,7 +7,7 @@ import { curveOf } from "../components/profile-curve.ts";
 import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
-import { useDrink } from "../drink/drink.ts";
+import { useShelf } from "../drink/shelf.ts";
 import { useStation } from "../station/context.ts";
 import type { ProfileId, SavedProfile } from "../station/profiles.ts";
 import styles from "./ProfileSheet.module.css";
@@ -28,7 +28,6 @@ interface Props {
 export function ProfileSheet(props: Props) {
   const cleaning = useCleaning();
   const station = useStation();
-  const drink = useDrink();
   const recent = recentProfiles();
   const [search, setSearch] = createSignal("");
   const [chosenId, setChosenId] = createSignal<ProfileId>();
@@ -129,8 +128,6 @@ export function ProfileSheet(props: Props) {
                 onPick={props.pick?.onPick}
                 onUsed={() => {
                   rememberProfile(profile().id);
-                  // It came with these, so they aren't something that somebody changed.
-                  drink.recipe.settle(["temperature", "targetYield"]);
                   props.onClose();
                 }}
               />
@@ -177,10 +174,10 @@ function Preview(props: {
   readonly onPick?: ((profile: SavedProfile) => void) | undefined;
   readonly onUsed: () => void;
 }) {
-  const station = useStation();
+  const shelf = useShelf();
   const curve = createMemo(() => curveOf(props.profile.steps, CURVE.width, CURVE.height));
   const command = createCommand(async () => {
-    const result = await station.profiles.use(props.profile.id);
+    const result = await shelf.useProfile(props.profile);
     if (result.type === "done") props.onUsed();
     return result;
   });

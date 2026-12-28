@@ -1,6 +1,7 @@
 // The coffees that somebody has, and which one is in the drink.
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
+import { within } from "../components/range.ts";
 import { hasOwnShot, settingsOf, type DrinkKind } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey, type ShelfNotes } from "../kitchen/shelf-notes.ts";
@@ -16,10 +17,12 @@ import {
   type GrinderRecordId,
 } from "../station/grinder.ts";
 import type { BrewsWith } from "../station/machine.ts";
+import type { SavedProfile } from "../station/profiles.ts";
 import type { Station } from "../station/station.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
+import { YIELDS } from "./recipe.ts";
 import { createTelling } from "./tell-machine.ts";
 
 export interface Undo {
@@ -84,6 +87,8 @@ export interface Shelf {
   readonly current: CoffeeRecipe;
   /** From now on, the coffee in the drink is made like this. In a drink with its own shot, that's only for that drink. */
   saveRecipe(recipe: CoffeeRecipe, kind: DrinkKind): void;
+  /** Brews with another profile. The yield stays the coffee's, and so does the temperature if it's the profile of its recipe. */
+  useProfile(profile: SavedProfile): Promise<CommandResult>;
   /** After a break. */
   backToUsual(): void;
 }
@@ -480,6 +485,25 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
         const grinds = { ...now.inDrinks[id]?.[kind]?.grinds, ...(recipe.grind ? { [key]: recipe.grind } : {}) };
         return { ...now, inDrinks: { ...now.inDrinks, [id]: { ...now.inDrinks[id], [kind]: { shot, grinds } } } };
       });
+    },
+    async useProfile({ id, title }) {
+      const result = await station.profiles.use(id);
+      if (result.type !== "done") return result;
+      const { recipe, dose } = untrack(() => {
+        const { chosen: coffee } = notes.now;
+        return { recipe: coffee && recipeFor(coffee, drink.kind), dose: drink.recipe.dose };
+      });
+      // Every profile comes with a yield and a temperature, which are only somebody's guess at any coffee.
+      if (recipe) {
+        const isItsOwn = recipe.profile?.title === title && recipe.temperature !== undefined;
+        const itsYield = (await untrack(() => station.machine)?.changeRecipe({
+          targetYield: within(YIELDS, dose * (recipe.targetYield / recipe.dose)),
+          ...(isItsOwn ? { temperature: recipe.temperature } : {}),
+        })) ?? { type: "unreachable" };
+        if (itsYield.type !== "done") return itsYield;
+      }
+      drink.recipe.settle(["temperature", "targetYield"]);
+      return result;
     },
     backToUsual() {
       const { usual, now } = untrack(() => ({ usual: find(notes.now.usual), now: notes.now.chosen }));
