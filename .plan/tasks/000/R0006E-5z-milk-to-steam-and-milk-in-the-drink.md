@@ -31,3 +31,5 @@ the wand needs some depth in the pitcher. @zach noticed it on a real machine.
 @zach agreed to what a design review found: the ring counts for this drink only, "Pour 130g into the cup" while steaming, and a page of its own for what's rarely changed, without dials.
 
 A pitcher at the far right of the Milk step and of the timer shows foam, milk and what's left over, as parts and with one word each. Its words are between it and the controls. "Fill the cup" replaced "Pour about 145g into the cup", the summary says that the rest is leftover, and Steam settings say how much that is. How much each drink's milk grows is an estimate, until somebody measures it.
+
+**Only milk is weighed, and not the water from the steam** (2026-12-28). A pitcher that was put back after some steaming was weighed again, so @zach's 180g became 213g and the time grew. Now the weighing ends with the first steam. The summary shows the milk as it was poured, and nothing if it wasn't weighed.

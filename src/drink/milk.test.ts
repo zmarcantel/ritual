@@ -172,6 +172,20 @@ test("another milk after some steaming is a new pitcher", () => {
   expect([milk.steamed(), step().weighing.type]).toEqual([0, "waiting"]);
 });
 
+test("a pitcher that's put back after some steaming still has the milk that was poured, without the water from the steam", () => {
+  pour(180);
+  on(0);
+  act(() => milk.setSteamed(30));
+  const { time } = step();
+  on(PITCHER + 213);
+  expect([step().grams, step().time]).toEqual([180, time]);
+  // Another milk is weighed again.
+  act(() => kitchen.milks.change((now) => ({ ...now, chosen: "oat" })));
+  on(0);
+  pour(150);
+  expect(step().grams).toBe(150);
+});
+
 test("a zero that nobody confirmed, but that the scale shows, has worked", async () => {
   station.commands.tare.mockImplementationOnce(() => {
     on(0);

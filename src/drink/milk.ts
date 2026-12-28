@@ -134,7 +134,9 @@ export function createMilk(
     show(untrack(() => begin(weight(), shotWeight())));
     const steady = createSteady();
     const timer = setInterval(() => {
-      const now = untrack(() => (steamOptions.now.weighsMilk && !isRunning() ? weight() : undefined));
+      // Steam leaves water in the milk, so after some of it the pitcher no longer says how much milk was poured.
+      const isMilkOnly = untrack(() => steamed() === 0 && !isRunning());
+      const now = untrack(() => (steamOptions.now.weighsMilk && isMilkOnly ? weight() : undefined));
       if (now !== undefined) show(weigh(latest, steady(now, Date.now())));
     }, LOOK_EVERY_MS);
     return () => clearInterval(timer);

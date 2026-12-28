@@ -114,7 +114,7 @@ function About(props: Props) {
             <Stat label="Time" number={number(seconds(props.shot))} unit="s" note={compared(seconds, "s")} />
             <AddedStats />
             <Stat label="Grind" number={props.shot.recipe?.grind ?? "–"} unit="none" note={lastGrind()} />
-            <Show when={drink.added === 0 || drink.about.adds !== "milk"}>
+            <Show when={drink.added === 0 || drink.about.adds !== "milk" || !drink.milk.grams}>
               <Stat
                 label="Temperature"
                 number={number(props.shot.recipe?.temperature)}
@@ -168,13 +168,16 @@ function AddedStats() {
           />
         }
       >
+        {/* As it was poured. What was only planned isn't what somebody steamed. */}
+        <Show when={drink.milk.grams}>
+          {(grams) => <Stat label="Milk" number={settledNumber(grams())} unit="g" note={drink.milk.milk.name} />}
+        </Show>
         <Stat
-          label="Milk steamed"
-          number={settledNumber(drink.milk.grams ?? drink.milk.target)}
-          unit="g"
-          note={drink.milk.milk.name}
+          label="Steam time"
+          number={String(Math.round(drink.added))}
+          unit="s"
+          note={drink.milk.grams ? "" : drink.milk.milk.name}
         />
-        <Stat label="Steam time" number={String(Math.round(drink.added))} unit="s" note="" />
       </Show>
     </Show>
   );
