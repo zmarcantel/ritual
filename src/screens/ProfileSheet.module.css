@@ -12,7 +12,7 @@
 
 /* Used lately and all of them are clearly two lists. */
 .group + .group {
-  margin-top: 34px;
+  margin-top: var(--between-sections);
 }
 
 .group h3 {

@@ -40,11 +40,17 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--between-sections);
   margin: -5px;
   padding: 5px;
   font-size: var(--text);
   overflow-y: auto;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .done {

@@ -74,6 +74,9 @@
   --round-field: 12px;
   --round-full: 999px;
 
+  /* Between two sections of one page or sheet. What belongs together is much closer, so nobody needs a line or a box to see it. */
+  --between-sections: 34px;
+
   /* The least that a finger can hit */
   --touch: 44px;
 

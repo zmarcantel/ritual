@@ -12,7 +12,7 @@ import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import { MOST_PHOTOS, type PhotoId, type PhotoSize } from "../station/photos.ts";
 import { useTheme } from "../theme/theme.ts";
 import styles from "./ScreenSettings.module.css";
-import { Option } from "./Settings.tsx";
+import { Option, Part } from "./Settings.tsx";
 import { shrink } from "./shrink.ts";
 
 const PHOTO_TIMES = [
@@ -32,78 +32,84 @@ export function ScreenSettings() {
   const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
   return (
     <>
-      <Option name="Look">
-        <Segments
-          label="Look"
-          choices={[
-            { value: "dark", name: "Dark" },
-            { value: "light", name: "Light" },
-          ]}
-          chosen={theme.theme}
-          onChoose={(look) => theme.choose(look)}
-        />
-      </Option>
-      <Option name="While the machine sleeps">
-        <Segments
-          label="While the machine sleeps"
-          choices={[
-            { value: "photos", name: "Photos" },
-            { value: "black", name: "Black" },
-          ]}
-          chosen={screensaver.now.shows}
-          onChoose={(shows) => change({ shows })}
-        />
-      </Option>
-      <Show when={screensaver.now.shows === "photos"}>
-        <PhotoList />
-      </Show>
-      <Option name="Clock">
-        <Segments
-          label="Clock"
-          choices={[
-            { value: "large", name: "Large" },
-            { value: "small", name: "Small" },
-            { value: "off", name: "Off" },
-          ]}
-          chosen={screensaver.now.clock}
-          onChoose={(clock) => change({ clock })}
-        />
-      </Option>
-      <Show when={screensaver.now.shows === "photos"}>
-        <Option name="Next photo every">
+      <Part>
+        <Option name="Look">
           <Segments
-            label="Next photo every"
-            choices={PHOTO_TIMES}
-            chosen={PHOTO_TIMES.find(({ minutes }) => minutes === screensaver.now.photoTime)?.value}
-            onChoose={(value) => change({ photoTime: PHOTO_TIMES.find((each) => each.value === value)?.minutes ?? 10 })}
+            label="Look"
+            choices={[
+              { value: "dark", name: "Dark" },
+              { value: "light", name: "Light" },
+            ]}
+            chosen={theme.theme}
+            onChoose={(look) => theme.choose(look)}
           />
         </Option>
-      </Show>
-      <Option name="Brightness by day" about="While the machine sleeps">
-        <Stepper
-          label="Brightness by day"
-          value={screensaver.now.brightnessByDay}
-          unit="none"
-          write={inWords}
-          range={BRIGHTNESS}
-          showsValue
-          onChange={(brightnessByDay) => change({ brightnessByDay })}
-        />
-      </Option>
-      <Option
-        name="Brightness at night"
-        about={`From ${timeOnClock(NIGHT.from * 60)} to ${timeOnClock(NIGHT.to * 60)}`}
-      >
-        <Stepper
-          label="Brightness at night"
-          value={screensaver.now.brightnessAtNight}
-          unit="none"
-          write={inWords}
-          range={BRIGHTNESS}
-          showsValue
-          onChange={(brightnessAtNight) => change({ brightnessAtNight })}
-        />
-      </Option>
+      </Part>
+      <Part>
+        <Option name="While the machine sleeps">
+          <Segments
+            label="While the machine sleeps"
+            choices={[
+              { value: "photos", name: "Photos" },
+              { value: "black", name: "Black" },
+            ]}
+            chosen={screensaver.now.shows}
+            onChoose={(shows) => change({ shows })}
+          />
+        </Option>
+        <Show when={screensaver.now.shows === "photos"}>
+          <PhotoList />
+        </Show>
+        <Option name="Clock">
+          <Segments
+            label="Clock"
+            choices={[
+              { value: "large", name: "Large" },
+              { value: "small", name: "Small" },
+              { value: "off", name: "Off" },
+            ]}
+            chosen={screensaver.now.clock}
+            onChoose={(clock) => change({ clock })}
+          />
+        </Option>
+        <Show when={screensaver.now.shows === "photos"}>
+          <Option name="Next photo every">
+            <Segments
+              label="Next photo every"
+              choices={PHOTO_TIMES}
+              chosen={PHOTO_TIMES.find(({ minutes }) => minutes === screensaver.now.photoTime)?.value}
+              onChoose={(value) =>
+                change({ photoTime: PHOTO_TIMES.find((each) => each.value === value)?.minutes ?? 10 })
+              }
+            />
+          </Option>
+        </Show>
+        <Option name="Brightness by day" about="While the machine sleeps">
+          <Stepper
+            label="Brightness by day"
+            value={screensaver.now.brightnessByDay}
+            unit="none"
+            write={inWords}
+            range={BRIGHTNESS}
+            showsValue
+            onChange={(brightnessByDay) => change({ brightnessByDay })}
+          />
+        </Option>
+        <Option
+          name="Brightness at night"
+          about={`From ${timeOnClock(NIGHT.from * 60)} to ${timeOnClock(NIGHT.to * 60)}`}
+        >
+          <Stepper
+            label="Brightness at night"
+            value={screensaver.now.brightnessAtNight}
+            unit="none"
+            write={inWords}
+            range={BRIGHTNESS}
+            showsValue
+            onChange={(brightnessAtNight) => change({ brightnessAtNight })}
+          />
+        </Option>
+      </Part>
     </>
   );
 }
