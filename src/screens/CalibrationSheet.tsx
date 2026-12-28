@@ -97,7 +97,7 @@ export function CalibrationSheet() {
         </div>
       }
     >
-      <div class={styles.step} data-even={step().type === "ready"} style={toned("steam")}>
+      <div class={styles.step} data-bare={step().type === "ready"} style={toned("steam")}>
         <Either>
           <Match when={needsScale()}>
             <h3>No scale</h3>
@@ -134,8 +134,10 @@ export function CalibrationSheet() {
                 />
               </div>
             </div>
-            <WhatsNext what="steam" />
-            <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
+            <div class={styles.steam}>
+              <WhatsNext what="steam" />
+              <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
+            </div>
           </Match>
           <Match when={steaming()}>
             {(now) => (

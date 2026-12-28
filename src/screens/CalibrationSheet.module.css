@@ -7,9 +7,9 @@
   text-align: center;
 }
 
-/* Without a ring in the middle, the space goes around everything alike. */
-.step[data-even] {
-  align-content: space-evenly;
+/* Without a ring in the middle, it would be too close to the title and the buttons. */
+.step[data-bare] {
+  padding: 41px 0;
 }
 
 .step h3 {
@@ -45,6 +45,11 @@
   display: grid;
   gap: 12px;
   justify-items: center;
+}
+
+/* The line above has room of its own around it. With that, they're as close as the thermometer and its question. */
+.steam p + p {
+  margin-top: -5px;
 }
 
 .temperature {
