@@ -1,4 +1,4 @@
-import { createSignal, For, Match, Switch, type ParentProps } from "solid-js";
+import { createSignal, For, Match, Switch, untrack, type ParentProps } from "solid-js";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { AboutSettings } from "./AboutSettings.tsx";
@@ -10,37 +10,58 @@ import styles from "./Settings.module.css";
 import { SleepSettings } from "./SleepSettings.tsx";
 import { WaterSettings } from "./WaterSettings.tsx";
 
-type Group = "appearance" | "sleep" | "screensaver" | "brewing" | "milk" | "water" | "about";
-/** What's about Ritual itself comes first. Sleep and the screensaver belong together, so they stay next to each other. */
-const GROUPS: readonly { readonly value: Group; readonly name: string; readonly icon: IconName }[] = [
-  { value: "appearance", name: "Appearance", icon: "sun" },
-  { value: "sleep", name: "Sleep and Wake", icon: "moon" },
-  { value: "screensaver", name: "Screensaver", icon: "screen" },
-  { value: "brewing", name: "Brewing", icon: "brew" },
-  { value: "milk", name: "Milk and Steam", icon: "steam" },
-  { value: "water", name: "Water", icon: "water" },
-  { value: "about", name: "About", icon: "about" },
+export type SettingsPage = "brewing" | "milk" | "water" | "appearance" | "sleep" | "screensaver" | "about";
+interface Section {
+  readonly name: string;
+  readonly pages: readonly { readonly value: SettingsPage; readonly name: string; readonly icon: IconName }[];
+}
+/** Making a drink comes first, in the order of its steps. Sleep and the screensaver belong together, so they stay next to each other. */
+const SECTIONS: readonly Section[] = [
+  {
+    name: "Making drinks",
+    pages: [
+      { value: "brewing", name: "Brewing", icon: "brew" },
+      { value: "milk", name: "Milk and Steam", icon: "steam" },
+      { value: "water", name: "Water", icon: "water" },
+    ],
+  },
+  {
+    name: "Ritual",
+    pages: [
+      { value: "appearance", name: "Appearance", icon: "sun" },
+      { value: "sleep", name: "Sleep and Wake", icon: "moon" },
+      { value: "screensaver", name: "Screensaver", icon: "screen" },
+      { value: "about", name: "About", icon: "about" },
+    ],
+  },
 ];
 
 /**
  * How somebody likes it, behind the cog. What's happening now is in the panel below the top bar, and what's changed while making
  * something is on the tab for that.
  */
-export function Settings(props: { readonly onDone: () => void }) {
-  const [open, setOpen] = createSignal<Group>("appearance");
+export function Settings(props: { readonly startsAt: SettingsPage; readonly onDone: () => void }) {
+  const [open, setOpen] = createSignal(untrack(() => props.startsAt));
   return (
     <div class={styles.settings}>
       <nav aria-label="Settings">
-        <For each={GROUPS}>
-          {(group) => (
-            <button
-              type="button"
-              aria-current={open() === group.value ? "true" : undefined}
-              onClick={() => setOpen(group.value)}
-            >
-              <Icon name={group.icon} size={24} />
-              {group.name}
-            </button>
+        <For each={SECTIONS}>
+          {(section) => (
+            <div role="group" aria-label={section.name}>
+              <h2>{section.name}</h2>
+              <For each={section.pages}>
+                {(page) => (
+                  <button
+                    type="button"
+                    aria-current={open() === page.value ? "true" : undefined}
+                    onClick={() => setOpen(page.value)}
+                  >
+                    <Icon name={page.icon} size={24} />
+                    {page.name}
+                  </button>
+                )}
+              </For>
+            </div>
           )}
         </For>
       </nav>

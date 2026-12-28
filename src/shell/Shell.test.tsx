@@ -7,11 +7,12 @@ import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
-import { createKitchen } from "../kitchen/kitchen.ts";
+import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import type { ReconnectResult } from "../station/reconnect.ts";
+import type { Shot } from "../station/shots.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
 import { Shell } from "./Shell.tsx";
 
@@ -27,15 +28,17 @@ function show(...change: Parameters<typeof createFakeStation>) {
     return (
       <ThemeContext value={createTheme()}>
         <StationContext value={station}>
-          <DrinkContext value={(drink = createDrink(station, kitchen))}>
-            <TeaContext value={{ hotWater, steeping }}>
-              <CleaningContext value={createCleaning(station, kitchen)}>
-                <CalibratingContext value={createCalibrating(station, kitchen)}>
-                  <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
-                </CalibratingContext>
-              </CleaningContext>
-            </TeaContext>
-          </DrinkContext>
+          <KitchenContext value={kitchen}>
+            <DrinkContext value={(drink = createDrink(station, kitchen))}>
+              <TeaContext value={{ hotWater, steeping }}>
+                <CleaningContext value={createCleaning(station, kitchen)}>
+                  <CalibratingContext value={createCalibrating(station, kitchen)}>
+                    <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+                  </CalibratingContext>
+                </CleaningContext>
+              </TeaContext>
+            </DrinkContext>
+          </KitchenContext>
         </StationContext>
       </ThemeContext>
     );
@@ -64,6 +67,64 @@ test("tabs open, and the open one says so", () => {
   expect(title()).toBe("Hot Water");
   expect(screen.getByRole("button", { name: "Hot Water" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("button", { name: "Drinks" })).not.toHaveAttribute("aria-current");
+});
+
+/** Which page of the settings the cog opens. It closes them again. */
+function cogOpens(): string | null | undefined {
+  press("Settings");
+  const pages = within(screen.getByRole("navigation", { name: "Settings" })).getAllByRole("button");
+  const open = pages.find((page) => page.getAttribute("aria-current") === "true")?.textContent;
+  press("Settings");
+  return open;
+}
+
+test.for([
+  ["Brew", "Brewing"],
+  ["Steam", "Milk and Steam"],
+  ["Hot Water", "Water"],
+  ["Clean", "Appearance"],
+  ["Coffee", "Appearance"],
+] as const)("the cog on %s opens %s", ([tab, page]) => {
+  show();
+  press(tab);
+  expect(cogOpens()).toBe(page);
+});
+
+const SHOT: Shot = {
+  number: 1,
+  id: undefined,
+  phase: "over",
+  seconds: 28,
+  weight: 36,
+  recipe: undefined,
+  targetYield: 36,
+  samples: [],
+};
+test.for([
+  ["americano", "Water"],
+  ["flatWhite", "Milk and Steam"],
+] as const)("in %s, the cog goes by the step, and by what somebody looks back at", ([kind, page]) => {
+  const station = show();
+  drink.become(kind);
+  flush();
+  expect(cogOpens()).toBe("Brewing");
+  station.change(POURING);
+  station.change({
+    machine: { readings: { state: { type: "ready" } } },
+    shots: { latest: SHOT },
+  });
+  expect(cogOpens()).toBe(page);
+  drink.open("setup");
+  flush();
+  expect(cogOpens()).toBe("Brewing");
+});
+
+test("a drink without coffee has nothing to brew, so the cog opens its milk", () => {
+  show();
+  drink.become("hotChocolate");
+  flush();
+  expect(drink.stage).toBe("setup");
+  expect(cogOpens()).toBe("Milk and Steam");
 });
 
 test("while the machine runs, there's only Stop", () => {

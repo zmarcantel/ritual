@@ -13,21 +13,32 @@ The cog at the top right opens them, on a page of their own.
 - **Every change counts at once.** Done only goes back to the tab that was open.
 - They can't be opened while the machine runs, and close when it starts.
 
-The groups are in this order, and the first one is open:
+**The cog opens the page for what's on screen**, because the options that are the same for every drink are only behind it. Somebody who's steaming would otherwise have to know where to look:
 
-| Group          | What's in it                                                                          |
-| -------------- | ------------------------------------------------------------------------------------- |
-| Appearance     | Dark or light                                                                         |
-| Sleep and Wake | When the machine wakes and sleeps                                                     |
-| Screensaver    | What's shown while it sleeps                                                          |
-| Brewing        | Stop a shot that nothing is weighing. It's Decaid's, so it counts for every skin      |
-| Milk and Steam | Weigh the milk, stop automatically, and the extra time                                |
-| Water          | Sizes in oz or ml. [Two more](/design/water#the-two-settings) come with the low water |
-| About          | What to read out when asking for help: versions, serial number, this tablet's address |
+| On                                                  | It opens       |
+| --------------------------------------------------- | -------------- |
+| Brew, and a drink's Setup, Brew and summary         | Brewing        |
+| Steam, a drink's milk, and Setup without any coffee | Milk and Steam |
+| Hot Water, and a drink's water                      | Water          |
+| Clean and Coffee, which have nothing behind the cog | Appearance     |
 
-- **What's about Ritual itself comes first**, and then what the machine and the tablet do.
+`SETTINGS_FOR` and `SETTINGS_FOR_STAGE` in `src/shell/Shell.tsx` say so. A new tab or step doesn't compile until it has a page too.
+
+The pages are in two sections:
+
+| Section       | Page           | What's in it                                                                          |
+| ------------- | -------------- | ------------------------------------------------------------------------------------- |
+| Making drinks | Brewing        | Stop a shot that nothing is weighing. It's Decaid's, so it counts for every skin      |
+|               | Milk and Steam | Weigh the milk, stop automatically, and the extra time                                |
+|               | Water          | Sizes in oz or ml. [Two more](/design/water#the-two-settings) come with the low water |
+| Ritual        | Appearance     | Dark or light                                                                         |
+|               | Sleep and Wake | When the machine wakes and sleeps                                                     |
+|               | Screensaver    | What's shown while it sleeps                                                          |
+|               | About          | What to read out when asking for help: versions, serial number, this tablet's address |
+
+- **Making drinks is first, in the order of a drink's steps**, because that's where the cog leads most often.
 - **An option is in one place.** Oz or ml was in the list of mugs, though it also counts for milk, so nobody would have looked for it there.
-- **Groups that belong together stay next to each other.** Sleep and Wake and Screensaver are two sides of the same thing, so if one moves, the other moves with it.
+- **Pages that belong together stay next to each other.** Sleep and Wake and Screensaver are two sides of the same thing, so if one moves, the other moves with it.
 - **An option that doesn't go with what's chosen is hidden**, not gray: without photos there's no "Next photo every". The page stays short, and nobody wonders about something they can't use.
 
 ## Wake-up times

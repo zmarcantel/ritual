@@ -8,10 +8,25 @@
   padding-top: 26px;
 }
 
-.settings nav {
+.settings nav,
+.settings nav > div {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+}
+
+.settings nav {
+  gap: 22px;
+}
+
+.settings nav > div {
+  gap: 4px;
+}
+
+.settings nav h2 {
+  padding: 0 18px 4px;
+  color: var(--dim);
+  font-weight: 600;
+  font-size: var(--text-caption);
 }
 
 .group > * {

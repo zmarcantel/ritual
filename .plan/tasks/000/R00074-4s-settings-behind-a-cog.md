@@ -30,6 +30,8 @@ Built: the cog, the page, and its first two groups. Every change counts at once.
 
 **Built** (2026-12-28): Brewing, Milk and Steam, Water, and About. Taken from where they were: stopping automatically, the extra time and weighing the milk from Steam settings, oz or ml from the list of mugs, and the versions from the panel below the top bar. Left where they are: the grinders in that panel, and counting bags on Coffee.
 
+**The cog opens the page for what's on screen** (2026-12-28). The user prefers the cleaner pages, with these options only behind the cog, as long as the cog always leads to the page for the tab and step at hand. Pages may overlap later if that needs it: the size of a pitcher's lines, in oz or ml, is on Water and not on Milk and Steam. The sidebar has sections, with the pages for making drinks first, in the order of the steps.
+
 ## Links
 
 - guide/src/routes/design/sleep.mdx, "The settings"

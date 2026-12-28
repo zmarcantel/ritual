@@ -41,7 +41,7 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
               <FastEnoughContext value={createFastEnough(() => frameMs)}>
                 <GatheringsContext value={gatherings(station, kitchen)}>
-                  <Settings onDone={() => {}} />
+                  <Settings startsAt="appearance" onDone={() => {}} />
                 </GatheringsContext>
               </FastEnoughContext>
             </WakeUpsContext>
@@ -133,19 +133,15 @@ test("how long until it sleeps goes down to never", async () => {
   expect(station.commands.sleepAfter).toHaveBeenCalledExactlyOnceWith(0);
 });
 
-test("the first group is open, and sleep and the screensaver are next to each other", async () => {
+test("the drink's pages come first, in the order of its steps, and sleep and the screensaver are next to each other", async () => {
   await show();
-  const groups = within(screen.getByRole("navigation", { name: "Settings" })).getAllByRole("button");
-  expect(groups.map(({ textContent }) => textContent)).toEqual([
-    "Appearance",
-    "Sleep and Wake",
-    "Screensaver",
-    "Brewing",
-    "Milk and Steam",
-    "Water",
-    "About",
-  ]);
-  expect(groups[0]).toHaveAttribute("aria-current", "true");
+  const pagesOf = (section: string) =>
+    within(screen.getByRole("group", { name: section }))
+      .getAllByRole("button")
+      .map(({ textContent }) => textContent);
+  expect(pagesOf("Making drinks")).toEqual(["Brewing", "Milk and Steam", "Water"]);
+  expect(pagesOf("Ritual")).toEqual(["Appearance", "Sleep and Wake", "Screensaver", "About"]);
+  expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "true");
   await press("Light");
   expect(document.documentElement.dataset.theme).toBe("light");
 });

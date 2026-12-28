@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, Show, untrack, type Element as Content } from "solid-js";
 import { useCalibrating } from "../drink/calibrating.ts";
-import { useDrink } from "../drink/drink.ts";
+import { useDrink, type Drink, type Stage } from "../drink/drink.ts";
 import { useTea } from "../drink/hot-water.ts";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
@@ -8,7 +8,7 @@ import { useStation } from "../station/context.ts";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
 import { GrinderSheet } from "../screens/GrinderSheet.tsx";
-import { Settings } from "../screens/Settings.tsx";
+import { Settings, type SettingsPage } from "../screens/Settings.tsx";
 import { comeIn } from "../theme/motion.ts";
 import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
@@ -38,6 +38,34 @@ const SHOWN_ON: Readonly<Record<Operation, readonly [TabName, ...TabName[]]>> = 
   hotWater: ["hotWater"],
   flush: ["clean"],
 };
+
+/** Where the cog leads from each tab. A drink goes by its step. Clean and Coffee have nothing behind the cog, so theirs is about Ritual. */
+const SETTINGS_FOR: Readonly<Record<Exclude<TabName, "drinks">, SettingsPage>> = {
+  brew: "brewing",
+  steam: "milk",
+  hotWater: "water",
+  clean: "appearance",
+  coffee: "appearance",
+};
+const SETTINGS_FOR_STAGE: Readonly<Record<Stage, SettingsPage>> = {
+  setup: "brewing",
+  brew: "brewing",
+  pouring: "brewing",
+  settling: "brewing",
+  stoppedEarly: "brewing",
+  milk: "milk",
+  steaming: "milk",
+  steamStopped: "milk",
+  water: "water",
+  pouringWater: "water",
+  done: "brewing",
+};
+function settingsFor(tab: TabName, drink: Drink): SettingsPage {
+  if (tab !== "drinks") return SETTINGS_FOR[tab];
+  // Without coffee nothing is brewed, and milk is what comes next.
+  const page = SETTINGS_FOR_STAGE[drink.looksAt ?? drink.stage];
+  return page === "brewing" && !drink.about.hasCoffee ? "milk" : page;
+}
 
 const ALL: readonly Tab[] = [...TABS.left, ...TABS.right];
 const tabCalled = (name: TabName): Tab => ALL.find(({ value }) => value === name) ?? ALL[0]!;
@@ -153,7 +181,7 @@ export function Shell(props: Props) {
                 when={!areSettingsOpen()}
                 fallback={
                   <div class={styles.content} ref={(element) => (content = element)}>
-                    <Settings onDone={() => setAreSettingsOpen(false)} />
+                    <Settings startsAt={settingsFor(open(), drink)} onDone={() => setAreSettingsOpen(false)} />
                   </div>
                 }
               >
