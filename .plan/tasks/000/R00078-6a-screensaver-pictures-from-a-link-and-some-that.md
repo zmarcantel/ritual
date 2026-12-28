@@ -47,6 +47,10 @@ Open: whether "from Unsplash" means chosen photos that come with Ritual, or new 
 
 **Tried 2026-12-27:** the museum's picture files can be read by a browser. Four originals were 2.4 to 8.3MB and about 4000px wide, which is what a tablet's camera makes, so what makes photos smaller can do it. One each minute would be some GB in a night, though. So a few are kept and shown in turn, and new ones come seldom. The same goes for a link, if its site lets a page read the picture. If not, it can only be shown while there's a network.
 
+**Decided by @zach:** 10 pictures at a time from the museum, kept on the tablet and used for a while. That's 7 days, and can be set to less for those who don't mind the download. A link's pictures are made smaller and kept in the same way.
+
+The museum's search also gives altarpieces and portraits, which don't fit the screen. Suggested, not decided: a list of chosen paintings that comes with Ritual.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines

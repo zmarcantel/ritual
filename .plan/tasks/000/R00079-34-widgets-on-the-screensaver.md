@@ -30,3 +30,5 @@ It's designed, and somebody can choose what's shown and where.
 - Places: the four corners and the middle (@zach). On a tap, the buttons need the lower part.
 - **Weather:** Open-Meteo needs no key, covers the world, and answers a browser. It's for non-commercial use and wants a link to it beside the data. It finds places by name. Postal codes worked for New York and London, but not for Berlin, Tokyo or Toronto.
 - **Where the tablet is:** Decaid asks for the location only up to Android 11, for Bluetooth, and nothing in it passes the question on from a skin. On an iPad it isn't tried. Going by the network's address is imprecise and tells one more service. So a city that somebody types is the most reliable.
+
+- To begin with, only the clock (@zach).
