@@ -48,6 +48,7 @@ export default defineConfig({
                 { title: "Making a drink", link: "/drink" },
                 { title: "The kitchen", link: "/kitchen" },
                 { title: "Patterns", link: "/patterns" },
+                { title: "Pictures from elsewhere", link: "/pictures" },
               ],
             },
             {

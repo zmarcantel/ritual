@@ -1,6 +1,6 @@
 // Asleep and awake again: the screensaver, wake-up times, and somebody's own photos.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { attach, cutOff, expect, test } from "./fixtures.ts";
 
 const saver = (page: Page) => page.getByRole("main", { name: "Asleep" });
@@ -222,4 +222,48 @@ test("a pattern from somebody's own shots moves, and stays dark", async ({ page,
   await tablet.reach(isDrawn);
   expect((await lightOf(page)).light).toBeLessThan(6);
   await attach(page, info, "13 Breath");
+});
+
+test("paintings and a link, which are still there without the internet", async ({ page, tablet }, info) => {
+  test.slow();
+  const pictures: Buffer[] = [];
+  for (const color of ["#5b7a99", "#99755b", "#6b8f5e"]) pictures.push((await photo(page, "a.jpg", color)).buffer);
+  let asked = 0;
+  const answer = (route: Route) =>
+    route.fulfill({
+      contentType: "image/jpeg",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: pictures[asked++ % pictures.length]!,
+    });
+  await page.route("https://images2.metmuseum.org/**", answer);
+  await page.route("https://pictures.example/**", answer);
+  const decaid = await tablet.open("normalShot");
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screensaver");
+  await tablet.press("Paintings");
+  await attach(page, info, "14 no paintings yet");
+  expect(asked).toBe(0);
+  await tablet.press("Get paintings");
+  await expect(page.getByRole("button", { name: "Heart of the Andes" }).locator("img")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get new ones now" })).toBeEnabled();
+  await attach(page, info, "15 paintings");
+  expect(await cutOff(page)).toEqual([]);
+
+  await tablet.press("Link");
+  await page.getByLabel("Link", { exact: true }).and(page.locator("input")).fill("pictures.example/random");
+  await tablet.press("Try it");
+  await expect(page.getByText("It works, with 3 pictures")).toBeVisible();
+  await attach(page, info, "16 a link");
+  expect(await cutOff(page)).toEqual([]);
+
+  await page.unroute("https://images2.metmuseum.org/**");
+  await tablet.press("Paintings");
+  await tablet.reachMock(() => "paintings" in (decaid.store.service.state.kept.ritual ?? {}));
+  await tablet.pass(1);
+  await tablet.press("Done");
+  await tablet.press("Put the machine to sleep");
+  await tablet.reach(() => saver(page).locator("img").first().isVisible());
+  await saver(page).tap({ position: { x: 300, y: 400 } });
+  await attach(page, info, "17 a painting, tapped");
 });

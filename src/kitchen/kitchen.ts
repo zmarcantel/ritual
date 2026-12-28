@@ -2,6 +2,14 @@ import { createContext, useContext } from "solid-js";
 import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import type { Station } from "../station/station.ts";
 import { createKept, readFlat, type Kept, type Parts } from "./kept.ts";
+import {
+  NO_LINK,
+  NO_PAINTINGS,
+  readLink,
+  readPaintings,
+  type GatheredLink,
+  type GatheredPaintings,
+} from "./gathered.ts";
 import { NO_CLEANINGS, readCleanings, type Cleanings } from "./cleanings.ts";
 import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
@@ -35,6 +43,8 @@ export interface Kitchen {
   readonly mugs: Kept<Mugs>;
   readonly preferences: Kept<Preferences>;
   readonly screensaver: Kept<Screensaver>;
+  readonly paintings: Kept<GatheredPaintings>;
+  readonly link: Kept<GatheredLink>;
   /** What the tablet goes back to after the screensaver. */
   readonly brightness: Kept<Brightness>;
   /** Which wake-up times are only for once. */
@@ -53,6 +63,8 @@ export function createKitchen(station: Station): Kitchen {
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
     preferences: createKept(station, "preferences", { volumeUnit: "oz" }, readPreferences),
     screensaver: createKept(station, "screensaver", FIRST_SCREENSAVER, readScreensaver),
+    paintings: createKept(station, "paintings", NO_PAINTINGS, readPaintings),
+    link: createKept(station, "link", NO_LINK, readLink),
     brightness: createKept(station, "brightness", { usual: AS_THE_TABLET_WANTS }, readUsual),
     once: createKept(station, "once", NO_ONCE, readOnce),
   };

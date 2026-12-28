@@ -7,6 +7,7 @@ import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
 import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts";
 import { version } from "../public/skin-manifest.json";
+import { createGatherings, GatheringsContext } from "../pictures/gathering.ts";
 import { createWakeUps, WakeUpsContext } from "../shell/wake-ups.ts";
 import { StationContext } from "../station/context.ts";
 import type { WakeUpId } from "../station/rest.ts";
@@ -29,7 +30,7 @@ async function showSleep(change?: Parameters<typeof createFakeStation>[0]) {
   await press("Sleep and Wake");
   return station;
 }
-async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameMs = 1) {
+async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameMs = 1, gatherings = createGatherings) {
   const station = createFakeStation(change);
   render(() => {
     const kitchen = createKitchen(station);
@@ -39,7 +40,9 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
           <KitchenContext value={kitchen}>
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
               <FastEnoughContext value={createFastEnough(() => frameMs)}>
-                <Settings onDone={() => {}} />
+                <GatheringsContext value={gatherings(station, kitchen)}>
+                  <Settings onDone={() => {}} />
+                </GatheringsContext>
               </FastEnoughContext>
             </WakeUpsContext>
           </KitchenContext>
@@ -150,9 +153,9 @@ test("the first group is open, and sleep and the screensaver are next to each ot
 test("the screensaver has only the options that go with what it shows", async () => {
   const station = await show();
   await press("Screensaver");
-  expect(screen.getByText("Next photo every")).toBeVisible();
+  expect(screen.getByText("Next picture every")).toBeVisible();
   await press("Black");
-  expect(screen.queryByText("Next photo every")).toBeNull();
+  expect(screen.queryByText("Next picture every")).toBeNull();
   expect(screen.queryByRole("button", { name: "Add photos" })).toBeNull();
   fireEvent.click(within(screen.getByRole("group", { name: "Clock" })).getByRole("button", { name: "Small" }));
   fireEvent.click(within(screen.getByRole("group", { name: "Show" })).getByRole("button", { name: "Off" }));
@@ -170,6 +173,7 @@ test("the screensaver has only the options that go with what it shows", async ()
     pattern: "silk",
     patternSpeed: 100,
     photoTime: 10,
+    newEvery: 7,
     brightnessByDay: 45,
     brightnessAtNight: 0,
   });
@@ -180,7 +184,7 @@ test("a pattern has its own speed, and says what it's drawn from", async () => {
   await press("Screensaver");
   await press("Pattern");
   expect(screen.getByText("Drawn from made-up shots, until there are some of yours")).toBeVisible();
-  expect(screen.queryByText("Next photo every")).toBeNull();
+  expect(screen.queryByText("Next picture every")).toBeNull();
   expect(screen.getByRole("group", { name: "Black and white" })).toBeVisible();
   const speed = screen.getByRole("slider", { name: "Speed" });
   expect(speed).toHaveValue("0.5");
@@ -269,4 +273,51 @@ test("About has what somebody is asked for when they ask for help, and leaves ou
   await pass();
   expect(screen.queryByText("Decaid")).toBeNull();
   expect(screen.queryByText("This tablet")).toBeNull();
+});
+
+test("paintings only come once somebody asks for them, and one can go", async () => {
+  const renew = vi.fn<() => Promise<void>>(async () => {});
+  const hide = vi.fn<() => Promise<void>>(async () => {});
+  const gatherings: typeof createGatherings = (...all) => {
+    const real = createGatherings(...all);
+    Object.assign(real.paintings, { renew, hide });
+    return real;
+  };
+  await show({}, 1, gatherings);
+  await press("Screensaver");
+  await press("Paintings");
+  expect(screen.getByText("10 at a time, about 25MB. Then they need no internet")).toBeVisible();
+  expect(renew).not.toHaveBeenCalled();
+  await press("Get paintings");
+  expect(renew).toHaveBeenCalledOnce();
+  cleanup();
+
+  const shown = [{ painting: 10481, photo: "a" }];
+  await show(
+    { store: { all: { paintings: { since: 1, shown }, screensaver: { shows: "paintings" } } } },
+    1,
+    gatherings,
+  );
+  await press("Screensaver");
+  expect(screen.getByRole("group", { name: "New ones every" })).toBeVisible();
+  await press("Heart of the Andes");
+  expect(sheet()).toHaveTextContent("Frederic Edwin Church, 1859");
+  await press("Don't show again");
+  expect(hide).toHaveBeenCalledExactlyOnceWith(10481);
+  expect(sheet()).toBeNull();
+});
+
+test("a link says whether it works", async () => {
+  const station = await show({}, 1, (from, kitchen) =>
+    createGatherings(from, kitchen, async () => ({ type: "notAPicture" })),
+  );
+  await press("Screensaver");
+  await press("Link");
+  expect(screen.getByRole("button", { name: "Try it" })).toBeDisabled();
+  fireEvent.input(screen.getByLabelText("Link", { selector: "input" }), { target: { value: "example.com/album" } });
+  await pass();
+  await press("Try it");
+  await pass();
+  expect(screen.getByRole("status")).toHaveTextContent(/^That's not a picture/);
+  expect(station.commands.addPhoto).not.toHaveBeenCalled();
 });

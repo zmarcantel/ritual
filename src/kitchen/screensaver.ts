@@ -3,12 +3,15 @@ import { within, type Range } from "../components/range.ts";
 import type { Parts } from "./kept.ts";
 
 /** With `off`, Ritual stays on screen. */
-export const SHOWN = ["pattern", "photos", "black", "off"] as const;
+export const SHOWN = ["pattern", "paintings", "photos", "link", "black", "off"] as const;
 export const CLOCKS = ["large", "small", "off"] as const;
 /** When pictures are in black and white. The night is `NIGHT`. */
 export const GRAY = ["always", "night", "never"] as const;
 /** In minutes. */
 export const PHOTO_TIMES = [1, 10, 60] as const;
+
+/** In days. */
+export const NEW_EVERY = [1, 3, 7] as const;
 
 export const PATTERN_SPEEDS: Range = { min: 25, max: 200, step: 5 };
 
@@ -23,6 +26,8 @@ export interface Screensaver {
   /** In percent of the pattern's own pace. */
   readonly patternSpeed: number;
   readonly photoTime: (typeof PHOTO_TIMES)[number];
+  /** How long paintings and pictures from a link are kept. */
+  readonly newEvery: (typeof NEW_EVERY)[number];
   /** In percent. `AS_THE_TABLET_WANTS` is not dimmed, and 0 is as dark as the tablet goes, which on some is still easy to read. */
   readonly brightnessByDay: number;
   readonly brightnessAtNight: number;
@@ -35,6 +40,7 @@ export const FIRST_SCREENSAVER: Screensaver = {
   pattern: "silk",
   patternSpeed: 100,
   photoTime: 10,
+  newEvery: 7,
   brightnessByDay: 40,
   brightnessAtNight: 0,
 };
@@ -49,6 +55,7 @@ export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver 
     patternSpeed:
       typeof kept.patternSpeed === "number" ? within(PATTERN_SPEEDS, kept.patternSpeed) : initial.patternSpeed,
     photoTime: oneOf(PHOTO_TIMES, kept.photoTime, initial.photoTime),
+    newEvery: oneOf(NEW_EVERY, kept.newEvery, initial.newEvery),
     brightnessByDay: readBrightness(kept.brightnessByDay, initial.brightnessByDay),
     brightnessAtNight: readBrightness(kept.brightnessAtNight, initial.brightnessAtNight),
   };

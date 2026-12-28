@@ -80,6 +80,10 @@ export interface Station {
   readonly rest: Rest;
   readonly display: Display;
   readonly photos: Photos;
+  /** From a museum. */
+  readonly paintings: Photos;
+  /** From somebody's link. */
+  readonly linked: Photos;
   readonly curves: Curves;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
   readonly safety: Safety;
@@ -178,7 +182,9 @@ export function createStation(transport: Transport): Station {
   const store = createKeptStore(transport);
   const rest = createRest(transport);
   const display = createDisplay(transport);
-  const photos = createPhotos(transport);
+  const photos = createPhotos(transport, "ritual-photos");
+  const paintings = createPhotos(transport, "ritual-paintings");
+  const linked = createPhotos(transport, "ritual-linked");
   const curves = createCurves(transport);
   const isReady = () => connection().type === "ready";
 
@@ -204,7 +210,7 @@ export function createStation(transport: Transport): Station {
       void coffees.ask();
       void decaidQuestion.ask();
       void rest.ask();
-      void photos.ask();
+      for (const pictures of [photos, paintings, linked]) void pictures.ask();
       store.ask();
     } else if (mode) setConnection({ type: "wrongMode", mode, switchToTracking });
     timer = setTimeout(() => void askAgain(), mode ? ASK_MODE_EVERY_MS : ASK_AGAIN_MS);
@@ -269,7 +275,7 @@ export function createStation(transport: Transport): Station {
     history.forget();
     store.forget();
     rest.forget();
-    photos.forget();
+    for (const pictures of [photos, paintings, linked]) pictures.forget();
   }
 
   const grinder: Grinder = {
@@ -346,6 +352,8 @@ export function createStation(transport: Transport): Station {
     rest,
     display,
     photos,
+    paintings,
+    linked,
     curves,
     reconnect: reconnectTo,
     close() {

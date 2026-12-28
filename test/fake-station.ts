@@ -79,6 +79,8 @@ const DEFAULTS = {
   rest: { wakeUps: [], sleepsAfter: 30 },
   display: {},
   photos: { all: [] },
+  paintings: { all: [] },
+  linked: { all: [] },
   curves: { all: undefined },
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
@@ -311,6 +313,22 @@ export function createFakeStation(change: Change = {}): FakeStation {
     photos: {
       get all() {
         return data.now.photos.all;
+      },
+      add: commands.addPhoto,
+      remove: commands.removePhoto,
+      read: commands.readPhoto,
+    },
+    paintings: {
+      get all() {
+        return data.now.paintings.all;
+      },
+      add: commands.addPhoto,
+      remove: commands.removePhoto,
+      read: commands.readPhoto,
+    },
+    linked: {
+      get all() {
+        return data.now.linked.all;
       },
       add: commands.addPhoto,
       remove: commands.removePhoto,

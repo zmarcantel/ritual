@@ -28,6 +28,7 @@ import { createSleeping, type Sleeping } from "./shell/asleep.ts";
 import { DimScreen } from "./shell/DimScreen.tsx";
 import { keepScreenOn } from "./shell/keep-on.ts";
 import { SleepScreen } from "./shell/SleepScreen.tsx";
+import { createGatherings, GatheringsContext } from "./pictures/gathering.ts";
 import { createWakeUps, WakeUpsContext } from "./shell/wake-ups.ts";
 import { Shell } from "./shell/Shell.tsx";
 import { useStation } from "./station/context.ts";
@@ -74,6 +75,8 @@ function Screen() {
   const sleeping = createSleeping(station);
   createBrightness(station, kitchen, sleeping);
   const wakeUps = createWakeUps(station, kitchen);
+  // Here too, because new pictures come while the machine sleeps.
+  const gatherings = createGatherings(station, kitchen);
   keepScreenOn(station, sleeping, wakeUps);
   const isNew = () => !welcomed.isWelcomed && (station.connection.type === "ready" || wrongMode() !== undefined);
   /** Narrowed to the kind that has a way out. */
@@ -105,7 +108,9 @@ function Screen() {
                   <CleaningContext value={cleaning}>
                     <CalibratingContext value={calibrating}>
                       <WakeUpsContext value={wakeUps}>
-                        <Ready sleeping={sleeping} />
+                        <GatheringsContext value={gatherings}>
+                          <Ready sleeping={sleeping} />
+                        </GatheringsContext>
                       </WakeUpsContext>
                     </CalibratingContext>
                   </CleaningContext>

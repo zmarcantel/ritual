@@ -9,13 +9,14 @@ interface Props {
   readonly value: string;
   readonly placeholder?: string;
   /** What's typed, so that the right keyboard comes. A date is "2026-12-14". */
-  readonly kind?: "text" | "number" | "date";
+  readonly kind?: "text" | "number" | "date" | "link";
   /** Why it can't be this. */
   readonly problem?: string | undefined;
   readonly onInput: (value: string) => void;
 }
 
 const LONGEST = 80;
+const LONGEST_LINK = 2000;
 
 /** A name that somebody types. */
 export function TextField(props: Props) {
@@ -27,9 +28,10 @@ export function TextField(props: Props) {
       </span>
       <input
         type={props.kind === "date" ? "date" : "text"}
-        inputmode={props.kind === "number" ? "decimal" : undefined}
+        inputmode={props.kind === "number" ? "decimal" : props.kind === "link" ? "url" : undefined}
+        autocapitalize={props.kind === "link" ? "off" : undefined}
         autocomplete="off"
-        maxlength={LONGEST}
+        maxlength={props.kind === "link" ? LONGEST_LINK : LONGEST}
         aria-label={props.isLabelHidden ? props.label : undefined}
         placeholder={props.isLabelHidden ? props.label : props.placeholder}
         value={props.value}

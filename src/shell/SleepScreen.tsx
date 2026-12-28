@@ -7,8 +7,9 @@ import { dayInWords } from "../kitchen/wake-ups.ts";
 import { isGray } from "../kitchen/screensaver.ts";
 import { useFastEnough } from "../patterns/fast-enough.ts";
 import { PatternCanvas } from "../patterns/PatternCanvas.tsx";
+import { paintingWith } from "../pictures/paintings.ts";
 import { useStation } from "../station/context.ts";
-import type { PhotoId } from "../station/photos.ts";
+import type { PhotoId, Photos } from "../station/photos.ts";
 import { createStay } from "../theme/motion.ts";
 import { toned } from "../theme/tone.ts";
 import type { Sleeping } from "./asleep.ts";
@@ -30,7 +31,7 @@ const DRIFT_STEPS = 8;
 export function SleepScreen(props: { readonly sleeping: Sleeping }) {
   const station = useStation();
   const wakeUps = useWakeUps();
-  const { screensaver } = useKitchen();
+  const { screensaver, paintings } = useKitchen();
   const now = createMinutes();
   let page!: HTMLElement;
   const isAsking = () => props.sleeping.screen === "asking";
@@ -63,21 +64,36 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
     },
   );
 
+  const source = createMemo((): Photos | undefined => {
+    const { shows } = screensaver.now;
+    return shows === "photos"
+      ? station.photos
+      : shows === "paintings"
+        ? station.paintings
+        : shows === "link"
+          ? station.linked
+          : undefined;
+  });
   /** It follows from the time, so that it's the same one after a restart. */
   const photo = createMemo((): PhotoId | undefined => {
-    const all = station.photos.all ?? [];
-    if (screensaver.now.shows !== "photos" || all.length === 0) return undefined;
+    const kept = source()?.all ?? [];
+    // Those that aren't in the list are on their way in or out.
+    const all =
+      screensaver.now.shows === "paintings"
+        ? paintings.now.shown.map((each) => each.photo).filter((id) => kept.includes(id))
+        : kept;
+    if (all.length === 0) return undefined;
     const turn = Math.floor(now().getTime() / (screensaver.now.photoTime * 60_000));
     return all[turn % all.length];
   });
   /** The one that's there, and below it the one that it covers. */
   const [pictures, setPictures] = createSignal<readonly Picture[]>([]);
   createEffect(
-    () => photo(),
-    (id) => {
-      if (!id) return void setPictures([]);
+    () => ({ id: photo(), photos: source() }),
+    ({ id, photos }) => {
+      if (!id || !photos) return void setPictures([]);
       let isOld = false;
-      void station.photos.read(id, "large").then((source) => {
+      void photos.read(id, "large").then((source) => {
         if (!isOld && source) setPictures((before) => [...before.slice(-1), { id, source }]);
       });
       return () => {
@@ -86,6 +102,12 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
     },
   );
 
+  /** What the painting is that's there now. */
+  const painting = () => {
+    const id = screensaver.now.shows === "paintings" ? photo() : undefined;
+    const shown = paintings.now.shown.find((each) => each.photo === id);
+    return shown && paintingWith(shown.painting);
+  };
   const words = () => {
     if (!station.machine) return "The machine isn't connected";
     const { next } = wakeUps;
@@ -129,6 +151,14 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
           <time>{timeOfDay(now())}</time>
           <Show when={words()}>{(text) => <p>{text()}</p>}</Show>
         </div>
+      </Show>
+      <Show when={choices() !== "gone" && painting()}>
+        {(now) => (
+          <p class={styles.painting} data-leaving={choices() === "leaving"}>
+            <b>{now().title}</b>
+            {now().artist}, {now().year}
+          </p>
+        )}
       </Show>
       <Show when={choices() !== "gone"}>
         <div class={styles.choices} data-leaving={choices() === "leaving"}>

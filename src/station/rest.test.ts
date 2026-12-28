@@ -148,10 +148,10 @@ test("the same picture isn't kept twice, also after a restart, until it's remove
   });
   const first = await station.photos.add(photo("one"));
   if (first.type !== "added") throw new Error(first.type);
-  expect(await station.photos.add(photo("one"))).toEqual({ type: "alreadyHere" });
+  expect(await station.photos.add(photo("one"))).toEqual({ type: "alreadyHere", id: first.id });
   close();
   await open();
-  expect(await station.photos.add(photo("one"))).toEqual({ type: "alreadyHere" });
+  expect(await station.photos.add(photo("one"))).toEqual({ type: "alreadyHere", id: first.id });
   expect(await station.photos.add(photo("two"))).toMatchObject({ type: "added" });
   expect(station.photos.all).toHaveLength(2);
   await station.photos.remove(first.id);

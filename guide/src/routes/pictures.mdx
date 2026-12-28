@@ -1,0 +1,21 @@
+---
+title: Pictures from elsewhere
+---
+
+# Pictures from elsewhere
+
+Paintings and a link's pictures are the only things that Ritual gets from the internet. [The design](/design/sleep#paintings-and-links) says why they're there. The code is in `src/pictures/`.
+
+```txt
+download(address) → shrink(…) → station.paintings or station.linked → SleepScreen
+```
+
+- **`gathering.ts`** gets ten, and only then removes the old ones. So without the internet, or when it stops halfway, something is still there. It gives up after three that don't come, and tries again an hour later.
+- **New ones only come while the machine sleeps**, because making a picture smaller keeps the tablet busy for a moment. A shot has to be smooth.
+- **`download.ts`** asks without cookies, and without saying where it's asked from. A browser doesn't tell a page why it couldn't read something. So if it fails, the picture is tried in an `<img>`: if that works, the site is
+  there, and doesn't share.
+- **`paintings.ts`** has the list, with the addresses of the pictures. Ritual doesn't use the museum's API, whose search was replaced in October 2026. A list can't break in that way, and needs fewer requests.
+- The pictures have moved before, too. The old address, `images.metmuseum.org`, leads to `images2`, but that step doesn't allow other pages, so a browser stops there. If they move again, `addressOf` is the only place to change.
+- **They're cut by 3.5% at each side**, because the museum's pictures show a bit of the frame.
+
+**To add a painting**, open its page at the museum, check that it's in the public domain, and add it to the list. It has to be wide, and not have what matters in the middle, where the clock is.

@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
@@ -11,13 +11,15 @@ import { NIGHT, PATTERN_SPEEDS, type Screensaver } from "../kitchen/screensaver.
 import { useFastEnough } from "../patterns/fast-enough.ts";
 import { PatternCanvas } from "../patterns/PatternCanvas.tsx";
 import { PATTERN_NAMES, PATTERNS } from "../patterns/patterns.ts";
+import { shrink } from "../pictures/shrink.ts";
 import { timeOnClock } from "../shell/clock.ts";
 import { useStation } from "../station/context.ts";
 import { AS_THE_TABLET_WANTS } from "../station/display.ts";
-import { MOST_PHOTOS, type PhotoId, type PhotoSize } from "../station/photos.ts";
+import { MOST_PHOTOS, type PhotoId } from "../station/photos.ts";
+import { LinkedPictures, Paintings } from "./GatheredPictures.tsx";
+import { KeptPicture } from "./KeptPicture.tsx";
 import styles from "./ScreensaverSettings.module.css";
 import { Option } from "./Settings.tsx";
-import { shrink } from "./shrink.ts";
 
 const PHOTO_TIMES = [
   { value: "1", name: "1min", minutes: 1 },
@@ -32,12 +34,20 @@ const inWords = (brightness: number) =>
 
 const PATTERN = { value: "pattern", name: "Pattern" } as const;
 const SHOWS = [
+  { value: "paintings", name: "Paintings" },
   { value: "photos", name: "Photos" },
+  { value: "link", name: "Link" },
   { value: "black", name: "Black" },
   { value: "off", name: "Off" },
 ] as const;
 
 const PATTERN_CHOICES = PATTERN_NAMES.map((value) => ({ value, name: PATTERNS[value].name }));
+
+const NEW_TIMES = [
+  { value: "1", name: "Day", days: 1 },
+  { value: "3", name: "3 days", days: 3 },
+  { value: "7", name: "Week", days: 7 },
+] as const;
 
 const GRAYS = [
   { value: "always", name: "Always" },
@@ -49,6 +59,8 @@ const GRAYS = [
 export function ScreensaverSettings() {
   const { screensaver } = useKitchen();
   const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
+  const isFromElsewhere = () => screensaver.now.shows === "paintings" || screensaver.now.shows === "link";
+  const hasPictures = () => screensaver.now.shows === "photos" || isFromElsewhere();
   const isOff = () => screensaver.now.shows === "off";
   const fastEnough = useFastEnough();
   // Only somebody who's here can choose a pattern, so nobody else has to wait for it.
@@ -77,9 +89,17 @@ export function ScreensaverSettings() {
         </Show>
         <Show when={screensaver.now.shows === "photos"}>
           <PhotoList />
-          <Option name="Next photo every">
+        </Show>
+        <Show when={screensaver.now.shows === "paintings"}>
+          <Paintings />
+        </Show>
+        <Show when={screensaver.now.shows === "link"}>
+          <LinkedPictures />
+        </Show>
+        <Show when={hasPictures()}>
+          <Option name="Next picture every">
             <Segments
-              label="Next photo every"
+              label="Next picture every"
               choices={PHOTO_TIMES}
               chosen={PHOTO_TIMES.find(({ minutes }) => minutes === screensaver.now.photoTime)?.value}
               onChoose={(value) =>
@@ -88,9 +108,19 @@ export function ScreensaverSettings() {
             />
           </Option>
         </Show>
+        <Show when={isFromElsewhere()}>
+          <Option name="New ones every" about="They come while the machine sleeps">
+            <Segments
+              label="New ones every"
+              choices={NEW_TIMES}
+              chosen={NEW_TIMES.find(({ days }) => days === screensaver.now.newEvery)?.value}
+              onChoose={(value) => change({ newEvery: NEW_TIMES.find((each) => each.value === value)?.days ?? 7 })}
+            />
+          </Option>
+        </Show>
       </Part>
       <Part title="Look">
-        <Show when={screensaver.now.shows === "photos" || screensaver.now.shows === "pattern"}>
+        <Show when={hasPictures() || screensaver.now.shows === "pattern"}>
           <Option name="Black and white">
             <Segments
               label="Black and white"
@@ -241,7 +271,7 @@ function PhotoList() {
       <For each={photos.all ?? []}>
         {(id, index) => (
           <button type="button" class={styles.photo} aria-label={`Photo ${index() + 1}`} onClick={() => setOpen(id)}>
-            <Picture id={id} size="small" />
+            <KeptPicture of={photos} id={id} size="small" />
           </button>
         )}
       </For>
@@ -280,27 +310,8 @@ function PhotoSheet(props: { readonly id: PhotoId; readonly onClose: () => void 
       }
     >
       <div class={styles.whole}>
-        <Picture id={props.id} size="large" />
+        <KeptPicture of={photos} id={props.id} size="large" />
       </div>
     </Sheet>
   );
-}
-
-/** Empty until Decaid has sent it. */
-function Picture(props: { readonly id: PhotoId; readonly size: PhotoSize }) {
-  const { photos } = useStation();
-  const [source, setSource] = createSignal<string>();
-  createEffect(
-    () => ({ id: props.id, size: props.size }),
-    ({ id, size }) => {
-      let isOld = false;
-      void photos.read(id, size).then((picture) => {
-        if (!isOld) setSource(picture);
-      });
-      return () => {
-        isOld = true;
-      };
-    },
-  );
-  return <Show when={source()}>{(address) => <img src={address()} alt="" />}</Show>;
 }

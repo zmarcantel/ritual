@@ -64,6 +64,10 @@ The museum's search also gives altarpieces and portraits, which don't fit the sc
 
 **Drawn on a plain canvas, not with WebGL** (2026-12-27, @zach agreed). On @zach's iPhone both take about 2ms a frame, of the 62ms there is. Decaid's web view on Android has graphics acceleration on, but the browser may still turn it off for a tablet's graphics chip. Without it, a frame took 44–59ms on a Mac slowed six times, which only just fits. Still to measure on real tablets: the iPad mini, and at least one inexpensive Android tablet.
 
+**Built** (2026-12-28): Paintings and Link on the Screensaver page. The museum's old search was retired in October 2026, so Ritual has its own list of 20 chosen landscapes with the addresses of their pictures, and uses no API. All are by American painters of the 19th century, because the museum's site stopped answering before others could be looked up. Ten are shown at a time, for 1, 3 or 7 days. A tap shows the title and artist, and one can be hidden in the settings. A link is only kept once it works, and the settings say why if it does not.
+
+Not built: pictures that are there without ever having had a network, and showing a link's pictures live when its site does not let them be kept.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines

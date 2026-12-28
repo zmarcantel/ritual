@@ -147,3 +147,17 @@ test("photos turn black and white when the night begins, or as somebody likes", 
   await show({ gray: "always" }, photos);
   expect(page()).toHaveAttribute("data-gray");
 });
+
+test("a tap says what the painting is", async () => {
+  const photo = "a" as PhotoId;
+  const paintings = { since: 1, shown: [{ painting: 10481, photo }] };
+  await show(
+    {},
+    // One that isn't in the list is on its way out.
+    { store: { all: { screensaver: { shows: "paintings" }, paintings } }, paintings: { all: ["b" as PhotoId, photo] } },
+  );
+  expect(page().querySelector("img")).toHaveAttribute("src", expect.stringMatching(/,a$/));
+  expect(screen.queryByText("Heart of the Andes")).toBeNull();
+  await tap();
+  expect(screen.getByText("Heart of the Andes")).toBeVisible();
+});

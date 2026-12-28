@@ -44,3 +44,5 @@ The screensaver's settings have a part for where the picture comes from, one for
 - The tablet's screen is kept on for a wake-up time for as long as the machine sleeps, also with Off, and also while somebody uses Ritual.
 
 **Still to come here:** patterns, paintings and links as sources, each with its own task, and black and white under Look.
+
+**Built** (2026-12-28): the sections, with every source: Pattern, Paintings, Photos, Link, Black and Off.

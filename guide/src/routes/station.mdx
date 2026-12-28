@@ -243,6 +243,7 @@ happened. The limit is a first guess, to be tuned on a real machine.
 
 - **`rest`** has the wake-up times and how long until the machine sleeps. Decaid doesn't say when they change, so Ritual asks again after each change. `touched()` tells Decaid that somebody is there, at most every 30 seconds.
 - **`display`** has the tablet's brightness, and keeps its screen on. Its commands go one after another, because two that cross could leave the screen dark.
+- **`paintings` and `linked`** are kept just as `photos` are, each under a name of its own. [How they get there](/pictures).
 - **`photos`** are in [Decaid's storage](#what-ritual-itself-remembers), under a name of their own, `ritual-photos`. A browser may throw away what it keeps, and does when the skin's address changes. Decaid's storage survives restarts and updates, and is in its backups.
   Only removing the app removes them. Decaid takes up to 1MB at a time and holds all of them in memory, so Ritual makes them smaller first, and keeps 40 at most. Each is kept twice, large and small, so that the settings don't have to load them all in full. The small ones also tell whether a new photo is there already. A file's name wouldn't, because on a tablet different photos can have the same one.
 
