@@ -2,9 +2,10 @@
 id: R0007C
 title: The Silk pattern
 kind: task
-status: todo
+status: in-progress
 parent: R0007B
 labels: [design]
+started: 2026-12-28
 ---
 
 # R0007C: The Silk pattern

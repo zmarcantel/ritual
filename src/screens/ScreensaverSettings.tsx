@@ -32,6 +32,12 @@ const SHOWS = [
   { value: "off", name: "Off" },
 ] as const;
 
+const GRAYS = [
+  { value: "always", name: "Always" },
+  { value: "night", name: "At night" },
+  { value: "never", name: "Never" },
+] as const;
+
 /** An option that doesn't go with what's chosen isn't there. */
 export function ScreensaverSettings() {
   const { screensaver } = useKitchen();
@@ -63,6 +69,16 @@ export function ScreensaverSettings() {
         </Show>
       </Part>
       <Part title="Look">
+        <Show when={screensaver.now.shows === "photos"}>
+          <Option name="Black and white">
+            <Segments
+              label="Black and white"
+              choices={GRAYS}
+              chosen={screensaver.now.gray}
+              onChoose={(gray) => change({ gray })}
+            />
+          </Option>
+        </Show>
         <Option name="Brightness by day">
           <Stepper
             label="Brightness by day"

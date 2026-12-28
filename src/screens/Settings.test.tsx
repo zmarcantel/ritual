@@ -154,6 +154,7 @@ test("the screensaver has only the options that go with what it shows", async ()
   expect(station.commands.keep).toHaveBeenLastCalledWith("screensaver", {
     shows: "off",
     clock: "small",
+    gray: "night",
     photoTime: 10,
     brightnessByDay: 45,
     brightnessAtNight: 0,

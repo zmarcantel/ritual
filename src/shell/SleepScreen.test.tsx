@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
@@ -129,4 +129,21 @@ test("photos take turns, and black has none", async () => {
 test("black is black, whatever photos there are", async () => {
   await show({ shows: "black" }, { photos: { all: ["a"] as PhotoId[] } });
   expect(page().querySelector("img")).toBeNull();
+});
+
+test("photos turn black and white when the night begins, or as somebody likes", async () => {
+  vi.setSystemTime(new Date(2026, 11, 30, 20, 58));
+  const photos = { photos: { all: ["a"] as PhotoId[] } };
+  await show({}, photos);
+  expect(page()).not.toHaveAttribute("data-gray");
+  await vi.advanceTimersByTimeAsync(3 * 60_000);
+  flush();
+  expect(page()).toHaveAttribute("data-gray");
+  cleanup();
+  await show({ gray: "never" }, photos);
+  expect(page()).not.toHaveAttribute("data-gray");
+  cleanup();
+  vi.setSystemTime(new Date(2026, 11, 30, 12));
+  await show({ gray: "always" }, photos);
+  expect(page()).toHaveAttribute("data-gray");
 });

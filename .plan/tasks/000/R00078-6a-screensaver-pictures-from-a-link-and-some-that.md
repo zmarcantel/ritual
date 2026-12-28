@@ -2,9 +2,10 @@
 id: R00078
 title: Screensaver pictures from a link, and some that come with Ritual
 kind: task
-status: todo
+status: in-progress
 parent: R00006
 labels: [design]
+started: 2026-12-28
 ---
 
 # R00078: Screensaver pictures from a link, and some that come with Ritual

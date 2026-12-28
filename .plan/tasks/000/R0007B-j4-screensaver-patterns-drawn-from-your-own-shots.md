@@ -2,9 +2,10 @@
 id: R0007B
 title: Screensaver patterns drawn from your own shots
 kind: task
-status: todo
+status: in-progress
 parent: R00006
 labels: [design]
+started: 2026-12-28
 ---
 
 # R0007B: Screensaver patterns drawn from your own shots

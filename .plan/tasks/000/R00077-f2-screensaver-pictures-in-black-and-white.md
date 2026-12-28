@@ -2,9 +2,10 @@
 id: R00077
 title: Screensaver pictures in black and white
 kind: task
-status: todo
+status: in-progress
 parent: R00006
 labels: [design]
+started: 2026-12-28
 ---
 
 # R00077: Screensaver pictures in black and white
@@ -25,3 +26,5 @@ Pictures on the screensaver can be shown in black and white, so that they're mor
 ## Notes
 
 Open: which one it begins with.
+
+**Built** (2026-12-28), under Look on the Screensaver's page. It begins with At night, as suggested. It's hidden when nothing with a picture is chosen.

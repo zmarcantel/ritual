@@ -37,6 +37,11 @@
   animation: appear var(--slow) var(--ease);
 }
 
+/* What Decaid keeps stays in color. */
+.screen[data-gray] .photo {
+  filter: grayscale(1);
+}
+
 @keyframes appear {
   from {
     opacity: 0;

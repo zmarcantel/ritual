@@ -2,8 +2,9 @@
 id: R0007E
 title: Patterns only where the tablet draws them easily
 kind: task
-status: todo
+status: in-progress
 parent: R0007B
+started: 2026-12-28
 ---
 
 # R0007E: Patterns only where the tablet draws them easily
