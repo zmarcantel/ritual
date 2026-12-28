@@ -1,6 +1,7 @@
 // The milks, and how fast each heats up.
 
 import { within, type Range } from "../components/range.ts";
+import { FIRST_STEAM } from "./steaming.ts";
 import { density, DENSITIES, USUAL_MILK, type Density } from "./units.ts";
 import { type Parts, readList } from "./kept.ts";
 
@@ -37,8 +38,7 @@ const milk = (id: string, name: string, target: number): Milk => ({
   target,
   start: FROM_THE_FRIDGE,
   pace: USUAL_PACE,
-  flow: 0.8,
-  temperature: 150,
+  ...FIRST_STEAM,
   density: USUAL_MILK,
 });
 const WHOLE = milk("whole", "Whole", 60);

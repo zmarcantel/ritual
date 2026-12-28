@@ -16,7 +16,7 @@ import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
 import { EMPTY_SHELF, readShelfNotes, type ShelfNotes } from "./shelf-notes.ts";
 import { FIRST_SCREENSAVER, readBrightness, readScreensaver, type Screensaver } from "./screensaver.ts";
-import { STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
+import { FIRST_STEAM, STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
 import type { VolumeUnit } from "./volume.ts";
 import { NO_ONCE, readOnce, type OnceNotes } from "./wake-ups.ts";
@@ -53,7 +53,7 @@ export interface Kitchen {
 
 export function createKitchen(station: Station): Kitchen {
   return {
-    steam: createKept(station, "steam", { seconds: 25, flow: 0.8, temperature: 150 }, readFlat),
+    steam: createKept(station, "steam", { seconds: 25, ...FIRST_STEAM }, readFlat),
     steamOptions: createKept(station, "steamOptions", STEAM_OPTIONS, readFlat),
     milks: createKept(station, "milks", FIRST_MILKS, readMilks),
     drinks: createKept(station, "drinks", FIRST_DRINKS, readDrinks),

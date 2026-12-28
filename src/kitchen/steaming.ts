@@ -9,6 +9,12 @@ export const STEAM_FLOWS: Range = { min: 0.4, max: 2.5, step: 0.1 };
 /** Below 135°, Decaid turns steam off without saying so. */
 export const STEAM_TEMPERATURES: Range = { min: 135, max: 170, step: 1 };
 
+/**
+ * What steam starts with, until somebody changes it. Decent recommends 0.8ml/s for a DE1PRO and a DE1XL, and 160° to 165°,
+ * because cooler steam is wetter.
+ */
+export const FIRST_STEAM = { flow: 0.8, temperature: 160 } as const;
+
 /** The machine takes no more, because it's one byte. */
 const LONGEST = 255;
 

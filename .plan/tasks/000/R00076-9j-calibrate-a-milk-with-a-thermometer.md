@@ -44,6 +44,8 @@ Built, and tested against the mock. Not recorded as tried on a real machine yet.
 - A way back to the estimate.
 - The warning about another flow on the Steam tab too, because it can be changed there.
 
+@zach decided (2026-12-28): steam starts at 0.8ml/s and 160°, and not at Decaid's 150°. Decent recommends 160° to 165°. What's already kept stays as it is.
+
 ## Links
 
 - guide/src/routes/design/calibration.mdx

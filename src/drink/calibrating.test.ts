@@ -44,7 +44,7 @@ const whole = () => kitchen.milks.now.all.find(({ id }) => id === "whole");
 
 test("from the pitcher to what it means for a drink", async () => {
   await weigh(122);
-  expect(calibrating.settings.steam).toEqual({ flow: 0.8, temperature: 150, seconds: LONGEST });
+  expect(calibrating.settings.steam).toEqual({ flow: 0.8, temperature: 160, seconds: LONGEST });
   steam(1, 21, "running");
   expect(calibrating.step.type).toBe("steaming");
   act(() => calibrating.close());
@@ -57,7 +57,7 @@ test("from the pitcher to what it means for a drink", async () => {
   expect(calibrating.outcome?.after).toBe(25);
   act(() => calibrating.save(false));
   expect(calibrating.milk).toBeUndefined();
-  expect(whole()).toMatchObject({ pace: 21 / (122 * 61), calibratedAt: { flow: 0.8, temperature: 150 } });
+  expect(whole()).toMatchObject({ pace: 21 / (122 * 61), calibratedAt: { flow: 0.8, temperature: 160 } });
   expect(kitchen.milks.now.all[1]?.pace).not.toBe(whole()?.pace);
 });
 

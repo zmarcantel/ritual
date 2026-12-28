@@ -17,7 +17,7 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   expect(workflow.service.state.current.steamSettings).toMatchObject({
     duration: 30,
     flow: 0.7,
-    targetTemperature: 150,
+    targetTemperature: 160,
   });
 
   machine.service.tapGroupHead("steam");
