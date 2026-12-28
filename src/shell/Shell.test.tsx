@@ -186,7 +186,7 @@ test.for<[MachineState, string]>([
   expect(within(bar()).getByText(text)).toBeVisible();
 });
 
-test("after steam that ran out of time, only Stop can be tapped until the wand is purged", () => {
+test("after steam that ran out of time, only Stop can be tapped until the purge begins", () => {
   const steam = (phase: "waitsForStop" | "ending") =>
     ({ machine: { readings: { state: { type: "steam", phase } } } }) as const;
   const station = show({ scale: undefined, ...steam("waitsForStop") });
@@ -197,9 +197,7 @@ test("after steam that ran out of time, only Stop can be tapped until the wand i
   expect(screen.getByRole("button", { name: "Stop" })).toBeEnabled();
 
   station.change(steam("ending"));
-  expect(coffee).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
-  station.change({ machine: { readings: { state: { type: "ready" } } } });
   expect(coffee).toBeEnabled();
   expect(settings).toBeEnabled();
 });

@@ -27,3 +27,5 @@ Steam that runs out of time isn't over. A DE1 turns it off and waits, for as lon
 - From 70 recordings of a DE1XL: all 68 that somebody stopped went to `pouringDone` and purged at once. Both that ran out of time stayed in `puffing`, for 27s and 7s. So the machine's Steam Purge Mode doesn't have to be read or asked for. It was "Normal".
 - @zach decided: the same for all steam, because telling milk from cleaning by the page isn't safe. Nobody can go on to the next drink without purging.
 - To check on the real machine: that Ritual's own Stop starts the purge too, and not only the one on the group head.
+
+- @zach: steam that somebody stops purges by itself, so the screen isn't locked then. The lock is only for steam that ran out of time, and ends when the purge begins.

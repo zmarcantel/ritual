@@ -459,7 +459,6 @@ function Settings(props: { readonly onDone: () => void }) {
       top={<DrinkSteps />}
       name={`${step.milk.name} Milk`}
       steam={step.steam}
-      hasTemperature
       onChange={(part) => step.changeSteam(part)}
       onDone={() => props.onDone()}
     >

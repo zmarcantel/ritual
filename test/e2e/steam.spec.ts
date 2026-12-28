@@ -8,21 +8,15 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   await tablet.reachText("Temperature");
   await attach(page, info, "steam");
   expect(await cutOff(page)).toEqual([]);
-  await tablet.press("Steam settings");
-  await expect(page.getByText("Flow")).toBeVisible();
-  await expect(page.getByText("Pitcher")).toHaveCount(0);
-  await attach(page, info, "steam settings");
-  expect(await cutOff(page)).toEqual([]);
-  await tablet.press("Done");
-
   // A second more, and the machine hears of it, with the extra time.
   const answer = page.waitForResponse(/workflow$/);
   await page.getByRole("button", { name: "More time" }).tap();
+  await page.getByRole("button", { name: "Less flow" }).tap();
   await page.clock.runFor(1_000);
   await answer;
   expect(workflow.service.state.current.steamSettings).toMatchObject({
     duration: 30,
-    flow: 0.8,
+    flow: 0.7,
     targetTemperature: 150,
   });
 

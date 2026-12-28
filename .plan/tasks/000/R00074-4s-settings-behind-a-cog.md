@@ -32,6 +32,8 @@ Built: the cog, the page, and its first two groups. Every change counts at once.
 
 **The cog opens the page for what's on screen** (2026-12-28). The user prefers the cleaner pages, with these options only behind the cog, as long as the cog always leads to the page for the tab and step at hand. Pages may overlap later if that needs it: the size of a pitcher's lines, in oz or ml, is on Water and not on Milk and Steam. The sidebar has sections, with the pages for making drinks first, in the order of the steps.
 
+**The Steam tab has no settings page any more** (2026-12-28). Only the flow was left on it. @zach suggested a third dial for that, beside the time and the temperature.
+
 ## Links
 
 - guide/src/routes/design/sleep.mdx, "The settings"

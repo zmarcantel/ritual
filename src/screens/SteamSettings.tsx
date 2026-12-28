@@ -1,4 +1,4 @@
-import { Show, type ParentProps } from "solid-js";
+import type { ParentProps } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { STEAM_FLOWS, STEAM_TEMPERATURES, type SteamSettings as Steam } from "../kitchen/steaming.ts";
@@ -10,8 +10,6 @@ interface Props extends ParentProps {
   /** Whose steam it is, such as "Whole Milk". */
   readonly name: string;
   readonly steam: Steam;
-  /** Leave it out where the page before this has a dial for it. */
-  readonly hasTemperature?: boolean;
   readonly onChange: (part: Partial<Steam>) => void;
   readonly onDone: () => void;
 }
@@ -43,18 +41,16 @@ export function SteamSettings(props: Props) {
               onChange={(flow) => props.onChange({ flow })}
             />
           </Setting>
-          <Show when={props.hasTemperature}>
-            <Setting name="Temperature">
-              <Stepper
-                label="Temperature"
-                value={props.steam.temperature}
-                unit="°"
-                range={STEAM_TEMPERATURES}
-                showsValue
-                onChange={(temperature) => props.onChange({ temperature })}
-              />
-            </Setting>
-          </Show>
+          <Setting name="Temperature">
+            <Stepper
+              label="Temperature"
+              value={props.steam.temperature}
+              unit="°"
+              range={STEAM_TEMPERATURES}
+              showsValue
+              onChange={(temperature) => props.onChange({ temperature })}
+            />
+          </Setting>
         </SettingsRow>
         {props.children}
       </div>
