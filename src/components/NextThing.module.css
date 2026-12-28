@@ -30,6 +30,11 @@
   color: var(--ink);
 }
 
+.main[data-adding] {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
 .line {
   display: flex;
   align-items: center;

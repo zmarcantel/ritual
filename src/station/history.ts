@@ -4,6 +4,7 @@ import type { Coffee, CoffeeId } from "./coffees.ts";
 import type { BurrsId } from "./grinder.ts";
 import { toRecipe, type Recipe, type Workflow } from "./machine-messages.ts";
 import { numberOf } from "./number-of.ts";
+import { createQuestion } from "./question.ts";
 import { textOf } from "./text-of.ts";
 
 declare const isShotId: unique symbol;
@@ -42,7 +43,18 @@ export interface ShotNote extends Partial<Rating> {
   readonly seconds?: number;
 }
 
+/** Which coffee a shot was made with, as well as that shot says it. */
+export interface BrewedCoffee {
+  /** Only Ritual's own shots have it. */
+  readonly id: CoffeeId | undefined;
+  readonly name: string;
+  readonly roaster: string;
+}
+
 export interface History {
+  /** The coffee of every shot of the last `LATELY_MS`. `undefined` until Decaid has answered. */
+  readonly brewedLately: readonly BrewedCoffee[] | undefined;
+  askBrewedLately(): Promise<void>;
   /** The last shots of each coffee that was asked about, the latest first. */
   readonly of: Readonly<Record<CoffeeId, readonly SavedShot[]>>;
   /** What was said since Ritual was opened, also about shots that aren't in `of`. */
@@ -61,11 +73,26 @@ const MOST_REFUSALS = 5;
 /** More than anybody looks at, because some may have been stopped early. */
 const HOW_MANY = 20;
 
+/**
+ * What counts as lately. It's a time and not a number of shots, so that a big bag that's long finished doesn't count for more than what
+ * somebody drinks now.
+ */
+export const LATELY_MS = 30 * 86_400_000;
+/** The most that Decaid gives at once. */
+const PAGE = 100;
+/** For a café. What's brewed the most is clear by then, and each page is a few hundred KB. */
+const MOST_PAGES = 5;
+
 type Raw = Partial<Record<string, unknown>>;
 
 export function createHistory(transport: Transport): History & { forget(): void } {
   const [saved, setSaved] = createSignal<Readonly<Record<CoffeeId, readonly SavedShot[]>>>({});
   const [ratings, setRatings] = createSignal<Readonly<Record<ShotId, Rating>>>({});
+  const [brewedLately, setBrewedLately] = createSignal<readonly BrewedCoffee[] | undefined>(undefined, {
+    // So that asking again doesn't redraw anything when nothing changed.
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+  const latelyQuestion = createQuestion(() => askLately(transport), setBrewedLately);
   const questions = new Map<CoffeeId, number>();
   const writers = new Map<ShotId, ReturnType<typeof createWriter>>();
   /** The same as `saved`, but up to date at once. */
@@ -88,6 +115,10 @@ export function createHistory(transport: Transport): History & { forget(): void 
     get ratings() {
       return ratings();
     },
+    get brewedLately() {
+      return brewedLately();
+    },
+    askBrewedLately: () => latelyQuestion.ask(),
     async ask(coffee) {
       const question = (questions.get(coffee.id) ?? 0) + 1;
       questions.set(coffee.id, question);
@@ -107,6 +138,7 @@ export function createHistory(transport: Transport): History & { forget(): void 
       return writer.write(note);
     },
     forget() {
+      latelyQuestion.giveUp();
       // An answer that's on its way may be from before.
       for (const [id, question] of questions) questions.set(id, question + 1);
     },
@@ -196,6 +228,32 @@ async function askShots(
     }
   }
   return [...found.values()].sort((a, b) => b.madeAt - a.madeAt).slice(0, HOW_MANY);
+}
+
+async function askLately(transport: Transport): Promise<readonly BrewedCoffee[] | undefined> {
+  const since = Date.now() - LATELY_MS;
+  const found: BrewedCoffee[] = [];
+  for (let page = 0; page < MOST_PAGES; page++) {
+    const query = { limit: PAGE, offset: page * PAGE };
+    const answer = await transport.request("GET /api/v1/shots", { query });
+    const body: unknown = answer.type === "ok" ? answer.body : undefined;
+    if (!isRaw(body) || !Array.isArray(body.items)) return undefined;
+    // The latest come first.
+    const shots = body.items.filter(isRaw);
+    const recent = shots.filter(({ timestamp }) => typeof timestamp === "string" && Date.parse(timestamp) >= since);
+    found.push(...recent.flatMap((raw) => toBrewed(raw) ?? []));
+    if (recent.length < PAGE) break;
+  }
+  return found;
+}
+
+function toBrewed(raw: Raw): BrewedCoffee | undefined {
+  const { coffeeName, coffeeRoaster } = partOf(raw.workflow, "context");
+  const id = coffeeIn(raw) as CoffeeId | undefined;
+  const name = textOf(coffeeName);
+  return id === undefined && name === undefined
+    ? undefined
+    : { id, name: name ?? "", roaster: textOf(coffeeRoaster) ?? "" };
 }
 
 const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);

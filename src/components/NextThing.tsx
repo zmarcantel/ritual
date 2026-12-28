@@ -12,6 +12,8 @@ interface MainButtonProps extends ParentProps {
   readonly onPress: () => void;
   /** For a second choice beside the main one, and for Done. */
   readonly isQuiet?: boolean;
+  /** It adds one more to a list. It's green, so that it's found at once, but isn't taken for the main one beside it. */
+  readonly isAdding?: boolean;
   /** When it goes to something of another kind, such as Milk. */
   readonly tone?: Tone;
   /** It goes to the next step or page, so it has an arrow. */
@@ -26,8 +28,12 @@ export function MainButton(props: MainButtonProps) {
       class={styles.main}
       style={props.tone && toned(props.tone)}
       data-quiet={props.isQuiet}
+      data-adding={props.isAdding}
       onClick={() => props.onPress()}
     >
+      <Show when={props.isAdding}>
+        <Icon name="add" size={22} />
+      </Show>
       <span class={styles.label}>{props.children}</span>
       <Show when={props.goesOn}>
         <Icon name="next" size={22} />

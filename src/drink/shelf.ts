@@ -19,6 +19,7 @@ import {
 import type { BrewsWith } from "../station/machine.ts";
 import type { SavedProfile } from "../station/profiles.ts";
 import type { Station } from "../station/station.ts";
+import { byRoaster, isSame, mostOf } from "./coffee-order.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
@@ -34,6 +35,8 @@ export interface Undo {
 export interface Shelf {
   /** `undefined` until Decaid has said. */
   readonly all: readonly Coffee[] | undefined;
+  /** At most three, the most first. */
+  readonly mostBrewed: readonly Coffee[];
   readonly chosen: Coffee | undefined;
   readonly next: Coffee | undefined;
   readonly usual: Coffee | undefined;
@@ -99,6 +102,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const [undo, setUndo] = createSignal<Undo>();
   const note = (part: Partial<ShelfNotes>) => notes.change((now) => ({ ...now, ...part }));
   const find = (id: CoffeeId | undefined) => coffees.all?.find((coffee) => coffee.id === id);
+  const all = createMemo(() => coffees.all && byRoaster(coffees.all));
+  const mostBrewed = createMemo(() => mostOf(all() ?? [], station.history.brewedLately ?? []));
   const chosen = createMemo(() => find(notes.now.chosen));
 
   function bagsOf({ id, bags }: Coffee): readonly Bag[] {
@@ -287,11 +292,12 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     },
   );
 
-  const isSame = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
   return {
     get all() {
-      return coffees.all;
+      return all();
+    },
+    get mostBrewed() {
+      return mostBrewed();
     },
     get chosen() {
       return chosen();

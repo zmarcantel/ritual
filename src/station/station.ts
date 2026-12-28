@@ -208,6 +208,8 @@ export function createStation(transport: Transport): Station {
       void sensors.ask();
       void grinderRecords.ask();
       void coffees.ask();
+      // It's a few hundred KB, so after this only the Coffee tab asks again.
+      if (!history.brewedLately) void history.askBrewedLately();
       void decaidQuestion.ask();
       void rest.ask();
       for (const pictures of [photos, paintings, linked]) void pictures.ask();

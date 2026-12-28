@@ -40,7 +40,8 @@ test("coffees, from the tab to the drink and back", async ({ page, tablet }, inf
   await tablet.reachText("Choose a coffee");
   await look("01 setup");
   await tab(page, "Coffee");
-  await tablet.reachText("162g left");
+  // Nobody chose one, so it's the first by roaster.
+  await tablet.reachText("48g left");
   await page.getByRole("button", { name: /Kieni/ }).tap();
   await look("02 kieni");
   await tablet.press("Use this bag");
@@ -127,6 +128,61 @@ test("bags are added, corrected and finished, and that can be undone", async ({ 
   await tablet.reachText("Removed huila.");
   await page.getByRole("switch", { name: "Keep track of bags" }).tap();
   await look("08 no bags");
+});
+
+test("a long list has what's brewed the most first, then all by roaster, and adding one is always in view", async ({
+  page,
+  tablet,
+}, info) => {
+  const { coffees, history } = await tablet.open("normalShot");
+  const brew = (times: number, coffeeName: string, coffeeRoaster: string, days: number) => {
+    for (let shot = 0; shot < times; shot++) {
+      const id = `${coffeeName} ${shot}`;
+      history.service.add({ id, timestamp: daysBefore(days), workflow: { context: { coffeeName, coffeeRoaster } } });
+    }
+  };
+  const all = [
+    ["Proud Mary", "Humbler"],
+    ["Onyx", "Tropical Weather"],
+    ["Kona Coffee Purveyors", "Kona Espresso"],
+    ["Creature Coffee", "Flirty Bird"],
+    ["Airship", "Black Apple"],
+    ["Onyx", "Geometry"],
+    ["Rogue Wave", "Rogue Espresso"],
+  ] as const;
+  for (const [roaster, name] of all) coffees.service.add({ roaster, name }, { weight: 340, weightRemaining: 160 });
+  brew(3, "Kona Espresso", "Kona Coffee Purveyors", 20);
+  brew(4, "Flirty Bird", "Creature Coffee", 3);
+  brew(2, "Rogue Espresso", "Rogue Wave", 5);
+  brew(9, "Humbler", "Proud Mary", 40);
+  await tablet.reload();
+  const most = ["Flirty Bird", "Kona Espresso", "Rogue Espresso"];
+  const order = [
+    ...most,
+    "Black Apple",
+    "Flirty Bird",
+    "Kona Espresso",
+    "Geometry",
+    "Tropical Weather",
+    "Humbler",
+    "Rogue Espresso",
+  ];
+  const listed = async () => {
+    const rows = await page.locator("button[aria-pressed] b").allTextContents();
+    return rows.filter((name) => order.includes(name));
+  };
+  await tablet.reachText("Choose a coffee");
+  await page.getByRole("button", { name: /^Coffee:/ }).tap();
+  await tablet.reachText("Most brewed");
+  await attach(page, info, "01 choosing");
+  expect(await listed()).toEqual(order);
+  await tablet.press("Close");
+
+  await tab(page, "Coffee");
+  await tablet.reachText("Most brewed");
+  await attach(page, info, "02 tab");
+  expect(await listed()).toEqual(order);
+  await expect(page.getByRole("button", { name: "Add a coffee" })).toBeInViewport({ ratio: 0.99 });
 });
 
 test("someone without coffees can add one", async ({ page, tablet }, info) => {

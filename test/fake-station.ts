@@ -84,7 +84,7 @@ const DEFAULTS = {
   curves: { all: undefined },
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
-  history: { of: {}, ratings: {} },
+  history: { of: {}, ratings: {}, brewedLately: undefined },
   grinder: {
     connected: undefined,
     records: [],
@@ -120,6 +120,7 @@ function createCommands() {
     removeGrinder: command<[id: GrinderRecordId]>(),
     restoreGrinder: command<[id: GrinderRecordId]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
+    askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
     note: vi.fn<Station["history"]["note"]>(async () => {}),
     load: command<[before: LoadedProfile]>(),
     switchToTracking: command(),
@@ -277,6 +278,10 @@ export function createFakeStation(change: Change = {}): FakeStation {
       takeFrom: commands.takeFrom,
     },
     history: {
+      get brewedLately() {
+        return history().brewedLately;
+      },
+      askBrewedLately: commands.askBrewedLately,
       get of() {
         return history().of;
       },

@@ -10,7 +10,16 @@
 .list {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.coffees {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 12px;
+  min-height: 0;
   /* Room for the outline of the one that's chosen. */
   margin: -3px -3px 0;
   padding: 3px 3px 14px;
@@ -76,10 +85,6 @@
   height: 100%;
   border-radius: var(--round-full);
   background: var(--tone);
-}
-
-.add {
-  flex: none;
 }
 
 .about {

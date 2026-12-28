@@ -66,6 +66,17 @@ Puts it into the drink. After the shot is pulled it says **Use for the next drin
   </Mark>
 </Screen>
 
+## The order
+
+What you brewed the most in the last 30 days comes first, three at most. Below that is every coffee, **by roaster** and then by name. The first three are in both, so that the list by roaster is complete.
+
+- **It's a time, not a number of shots.** Counted over the last 100 shots, a big bag that was finished weeks ago would still come before what you drink now.
+- With six coffees or fewer there's only the list by roaster.
+- **Add a coffee** stays below the list, however long that is. It's green on dark green: in gray it looked like one more coffee, and in gold it would compete with **Brew with it**.
+- Choosing a coffee in a drink shows the same list. Both use `src/screens/CoffeeList.tsx`, which knows the order. Whoever shows it only says what a row looks like.
+
+Decaid can't count shots by coffee, so Ritual reads the last month's when it connects, and again when the Coffee tab opens.
+
 :::warning[Build it differently]
 
 - **Recipe is the saved recipe.** The prototype shows the last values that were used, which aren't always the same.

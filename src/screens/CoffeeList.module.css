@@ -1,0 +1,11 @@
+.group {
+  flex: none;
+  padding: 0 4px;
+  color: var(--dim);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+.group:not(:first-child) {
+  padding-top: 10px;
+}

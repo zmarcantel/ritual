@@ -47,6 +47,8 @@
 
   /* How it's going */
   --good: #93d17f;
+  /* Behind words in that color. */
+  --good-tint: #26322a;
   --near: #ffc53d;
   --warn: #ffc53d;
   /* For words on the page. The other one is too light for that on white. */
@@ -114,6 +116,7 @@
   --weight: #191c1f;
 
   --good: #2f7d1f;
+  --good-tint: #e0eedb;
   --near: #a86400;
   --warn-text: #985a00;
   --fault: #a84300;

@@ -38,3 +38,5 @@ Ritual's recipe for each coffee is in its own storage for now, not in DYE2 as th
 **DYE2 does come with Decaid**, although it isn't in Decaid's source: the release adds it. It's on unless somebody turned it off, and it takes each dose out of the bag, so Ritual only does that when DYE2 doesn't. Left to decide: whether "Open in DYE2" is worth having when it can't open one coffee, and whether recipes go there.
 
 **"Open in DYE2" is dropped.** Only one question is left: whether a coffee's recipe goes to DYE2.
+
+The list has what was brewed the most in the last 30 days first, three at most, and then every coffee by roaster. It goes by time and not by a number of shots, so that a big bag that's finished doesn't stay on top. "Add a coffee" has its own place below the list. The Coffee tab and the chooser in a drink share one list, `CoffeeList`.

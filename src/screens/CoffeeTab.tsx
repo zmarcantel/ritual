@@ -24,6 +24,7 @@ import type { Bag, Coffee, CoffeeId } from "../station/coffees.ts";
 import { useStation } from "../station/context.ts";
 import type { SavedShot } from "../station/history.ts";
 import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
+import { CoffeeList } from "./CoffeeList.tsx";
 import styles from "./CoffeeTab.module.css";
 import { ShotList } from "./ShotList.tsx";
 import { doseAtGrind, exactDaysAgo, resultOf } from "./words.ts";
@@ -39,7 +40,10 @@ export function CoffeeTab() {
   const station = useStation();
   const shelf = useShelf();
   // Another skin may have changed them, and Decaid doesn't say so.
-  onSettled(() => void station.coffees.ask());
+  onSettled(() => {
+    void station.coffees.ask();
+    void station.history.askBrewedLately();
+  });
   const [looking, setLooking] = createSignal<CoffeeId>();
   const [open, setOpen] = createSignal<Open>();
   /** The one that somebody tapped, or else the one in use. */
@@ -65,14 +69,16 @@ export function CoffeeTab() {
           {(now) => (
             <div class={styles.columns}>
               <div class={styles.list}>
-                <For each={shelf.all ?? []} keyed={({ id }) => id}>
-                  {(each) => (
-                    <Card coffee={each()} isChosen={each().id === now().id} onPress={() => setLooking(each().id)} />
-                  )}
-                </For>
-                <div class={styles.add}>
-                  <Pill onPress={() => setOpen({ type: "add" })}>Add a coffee</Pill>
+                <div class={styles.coffees}>
+                  <CoffeeList>
+                    {(each) => (
+                      <Card coffee={each()} isChosen={each().id === now().id} onPress={() => setLooking(each().id)} />
+                    )}
+                  </CoffeeList>
                 </div>
+                <MainButton isAdding onPress={() => setOpen({ type: "add" })}>
+                  Add a coffee
+                </MainButton>
               </div>
               <About coffee={now()} onOpen={setOpen} />
             </div>

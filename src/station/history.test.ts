@@ -6,7 +6,7 @@ import { simulate, type Simulation } from "../../test/mock/simulate.ts";
 import { reach, reachOnPage, stopRitualsClock } from "../../test/simulation.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
 import type { CoffeeId } from "./coffees.ts";
-import { KEEP_NOTE_AFTER_MS, TRY_NOTE_AGAIN_MS, type ShotId } from "./history.ts";
+import { KEEP_NOTE_AFTER_MS, LATELY_MS, TRY_NOTE_AGAIN_MS, type ShotId } from "./history.ts";
 import { createStation, type Station } from "./station.ts";
 
 let mock: MockDecaid;
@@ -123,4 +123,25 @@ test("how long a shot ran is sent at once, apart from what somebody says about i
     { body: { annotations: { extras: { ritual: { seconds: 28 } } } } },
     { body: { annotations: { enjoyment: 8 } } },
   ]);
+});
+
+test("what was brewed lately is asked page by page, and stops at the first shot that's older", async () => {
+  const now = Date.UTC(2026, 0, 31);
+  vi.spyOn(Date, "now").mockReturnValue(now);
+  const save = (id: string, ago: number, about: object) =>
+    decaid.history.service.add({
+      id,
+      timestamp: new Date(now - ago).toISOString(),
+      workflow: { context: about },
+      annotations: {},
+    });
+  for (let shot = 0; shot < 120; shot++) save(`theirs ${shot}`, shot * 1_000, context());
+  save("ours", LATELY_MS - 60_000, context({ extras: { ritual: { coffeeId: "huila" } } }));
+  save("no coffee", LATELY_MS - 50_000, {});
+  save("old", LATELY_MS + 60_000, context());
+  const request = vi.spyOn(transport, "request");
+  await station.history.askBrewedLately();
+  await reach(mock, () => station.history.brewedLately?.length === 121);
+  expect(station.history.brewedLately?.at(-1)).toEqual({ id: "huila", name: "Huila", roaster: "Northside" });
+  expect(request.mock.calls.filter(([route]) => route === "GET /api/v1/shots")).toHaveLength(2);
 });
