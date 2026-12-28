@@ -9,7 +9,7 @@ test("every page of the settings fits, and Decaid hears of what's its own", asyn
   await expect(page.getByText("Weigh the milk").first()).toBeVisible();
   for (const [name, text] of [
     ["Appearance", "Look"],
-    ["Brewing", "Stop a shot that nothing is weighing"],
+    ["Brewing", "Stop if the scale is lost"],
     ["Milk and Steam", "Weigh the milk"],
     ["Water", "Sizes in"],
     ["About", "Serial number"],
@@ -20,7 +20,7 @@ test("every page of the settings fits, and Decaid hears of what's its own", asyn
     await attach(page, info, name);
   }
   await tablet.press("Brewing");
-  const stops = page.getByRole("switch", { name: "Stop a shot that nothing is weighing" });
+  const stops = page.getByRole("switch", { name: "Stop if the scale is lost" });
   await stops.tap();
   await tablet.reachMock(() => !settings.service.state.blockOnNoScale);
   await expect(stops).toHaveAttribute("aria-checked", "false");

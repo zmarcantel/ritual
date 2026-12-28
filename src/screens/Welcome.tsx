@@ -50,18 +50,14 @@ export function Welcome(props: { readonly onDone: () => void }) {
         </Need>
         <Need
           icon="stop"
-          name="Stop a shot that nothing is weighing"
-          why={
-            isWatching()
-              ? "If the scale is lost, the shot stops instead of running on."
-              : "If the scale is lost, the shot runs on until you stop it."
-          }
+          name="Stop if the scale is lost"
+          why={isWatching() ? "Nothing else would stop the shot then." : "The shot runs on until you stop it."}
         >
           <button
             type="button"
             class={styles.toggle}
             role="switch"
-            aria-label="Stop a shot that nothing is weighing"
+            aria-label="Stop if the scale is lost"
             aria-checked={isWatching() ? "true" : "false"}
             onClick={() => setIsWatching((is) => !is)}
           />

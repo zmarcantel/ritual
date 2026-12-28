@@ -5,7 +5,7 @@ import { useKitchen } from "../kitchen/kitchen.ts";
 import { useStation } from "../station/context.ts";
 import { Option } from "./Settings.tsx";
 
-const LABEL = "Stop a shot that nothing is weighing";
+const SCALE_LOST = "Stop if the scale is lost";
 const NOTHING_LANDS = "Stop if the weight doesn't go up";
 
 export function BrewingSettings() {
@@ -16,32 +16,31 @@ export function BrewingSettings() {
   const about = () =>
     command.problem() ??
     (station.safety.isOn
-      ? "If the scale is lost, the shot stops instead of running on. For every skin."
-      : "If the scale is lost, the shot runs on until you stop it. For every skin.");
+      ? "No shot starts without a scale, either. For every skin."
+      : "The shot runs on until you stop it, and one can start without a scale. For every skin.");
   return (
-    // Decaid has this one, so there's nothing to show before it has answered.
-    <Show when={station.safety.isOn !== undefined} fallback={<Option name={LABEL} about="Waiting for Decaid" />}>
-      <Option name={LABEL} about={about()}>
-        <Switch label={LABEL} hidesLabel isOn={station.safety.isOn === true} onChange={() => command.run()} />
-      </Option>
-      {/* Without the first one, Ritual doesn't stop anything. */}
-      <Show when={station.safety.isOn}>
-        <Option
-          name={NOTHING_LANDS}
-          about={
-            stopsAtOnce()
-              ? "When there should be coffee on the scale by now, and there isn't"
-              : "The shot goes on, and stops at about its yield, going by the water"
-          }
-        >
-          <Switch
-            label={NOTHING_LANDS}
-            hidesLabel
-            isOn={stopsAtOnce()}
-            onChange={(isOn) => brewing.change(() => ({ whenNothingLands: isOn ? "stop" : "goByWater" }))}
-          />
+    <>
+      {/* Decaid has this one, so there's nothing to show before it has answered. */}
+      <Show when={station.safety.isOn !== undefined} fallback={<Option name={SCALE_LOST} about="Waiting for Decaid" />}>
+        <Option name={SCALE_LOST} about={about()}>
+          <Switch label={SCALE_LOST} hidesLabel isOn={station.safety.isOn === true} onChange={() => command.run()} />
         </Option>
       </Show>
-    </Show>
+      <Option
+        name={NOTHING_LANDS}
+        about={
+          stopsAtOnce()
+            ? "When there should be coffee on the scale by now, and there isn't"
+            : "The shot goes on, and stops at about its yield, going by the water"
+        }
+      >
+        <Switch
+          label={NOTHING_LANDS}
+          hidesLabel
+          isOn={stopsAtOnce()}
+          onChange={(isOn) => brewing.change(() => ({ whenNothingLands: isOn ? "stop" : "goByWater" }))}
+        />
+      </Option>
+    </>
   );
 }

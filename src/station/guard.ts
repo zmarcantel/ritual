@@ -76,7 +76,7 @@ const USUAL_DOSE = 18;
 const LONGEST_GAP = 1_000;
 
 interface Around {
-  /** Whether it may stop a shot. It always watches. */
+  /** Whether it may stop a shot that has no scale to stop it. While there is one, it always may. */
   readonly isOn: () => boolean;
   /** Cleaning runs as an espresso, and has nothing to weigh. */
   readonly isForDrinking: () => boolean;
@@ -118,6 +118,9 @@ interface Watched {
   stoppedAt: number | undefined;
 }
 
+/** Without a scale, or without Decaid to zero it, there's no weight to go by. Somebody can switch these off, to brew without one. */
+const HAS_NO_WEIGHT: readonly (StopReason | undefined)[] = ["lastShotSettling", "noScale", "scaleLost"];
+
 export type GuardWatch = ReturnType<typeof createGuard>;
 
 export function createGuard(around: Around) {
@@ -131,7 +134,7 @@ export function createGuard(around: Around) {
   let nothingLands: NothingLands = "stop";
 
   function stop(at: number, reason?: StopReason): void {
-    if (!shot || !around.isOn()) return;
+    if (!shot || (HAS_NO_WEIGHT.includes(reason) && !around.isOn())) return;
     if (shot.stoppedAt !== undefined && at - shot.stoppedAt < STOP_AGAIN_AFTER_MS) return;
     if (shot.stoppedAt === undefined && reason) setStopped(reason);
     shot.stoppedAt = at;

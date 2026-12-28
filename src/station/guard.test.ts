@@ -259,11 +259,15 @@ test("a cup that's put back is weighed again", () => {
   expect(guard.stopped).toBeUndefined();
 });
 
-test("switched off, it only says so", () => {
+test("a lost scale can be allowed, and then a scale that's there still stops a shot", () => {
   now.isOn = false;
   begin();
-  pourPast(0, 1_000, 60_000);
-  expect(guard.cup).toBe("missing");
+  pourPast(0, 1_000, 35_000);
+  expect(guard.stopped).toBe("nothingLanded");
+  read(READY, 36_000);
+  stop.mockClear();
+  read(PREPARING, 60_000);
+  for (let at = 60_100; at < 90_000; at += 100) read(POURING, at);
   expect(stop).not.toHaveBeenCalled();
 });
 

@@ -435,6 +435,9 @@ profile ends, which can be over 100g. `guard.ts` watches each shot by itself, an
 `station.safety` is the switch, and it's Decaid's own setting, `blockOnNoScale`. With it, Decaid refuses a shot without a scale too. So
 there's one place for it, and it also counts for other skins.
 
+It only counts for a shot that has no weight to go by: `lastShotSettling`, `noScale` and `scaleLost`. While there's a scale, Ritual stops a
+shot whatever that switch says. So a weight that doesn't go up has a switch of its own, and neither needs the other.
+
 :::warning[Not tried on a real machine yet]
 How long the DE1 prepares before the first water, and whether a real scale is ever silent for 2 seconds while nothing drips yet. If it
 is, a good shot would be stopped during preinfusion.

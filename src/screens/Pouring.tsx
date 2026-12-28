@@ -37,8 +37,7 @@ export function Pouring(props: Props) {
     if (cup === "onScale" || drink.stage === "settling") return undefined;
     const what = cup === "lifted" ? "Cup off the scale." : "The weight isn't going up.";
     if (station.guard.stopped === "nothingLanded") return `${what} Stopping.`;
-    // Only when it may.
-    return `${what} ${station.safety.isOn === false ? `Stop it at ${yields()}.` : `Stopping at about ${yields()}.`}`;
+    return `${what} Stopping at about ${yields()}.`;
   };
   const caption = () => {
     if (warning()) return undefined;

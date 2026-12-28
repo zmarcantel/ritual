@@ -128,8 +128,8 @@ test("a shot whose coffee didn't land on the scale says so, while it pours and a
     shots: { latest: { ...SHOT, phase: "pouring", weight: 0.2 } },
   });
   expect(screen.getByRole("alert")).toHaveTextContent("The weight isn't going up. Stopping at about 36g.");
-  station.change({ safety: { isOn: false }, guard: { cup: "lifted" } });
-  expect(screen.getByRole("alert")).toHaveTextContent("Cup off the scale. Stop it at 36g.");
+  station.change({ guard: { cup: "lifted" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("Cup off the scale. Stopping at about 36g.");
   station.change({
     machine: { readings: { state: { type: "ready" } } },
     guard: { stopped: "byWater" },

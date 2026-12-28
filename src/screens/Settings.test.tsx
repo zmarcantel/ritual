@@ -209,14 +209,14 @@ test("a tablet that's too slow has no patterns, and a note at the end says so", 
 test("a shot that nothing weighs can run on, once Decaid has agreed", async () => {
   const station = await show();
   await press("Brewing");
-  const isStopped = () => screen.getByRole("switch", { name: "Stop a shot that nothing is weighing" });
+  const isStopped = () => screen.getByRole("switch", { name: "Stop if the scale is lost" });
   expect(isStopped()).toHaveAttribute("aria-checked", "true");
   station.commands.turnSafety.mockResolvedValueOnce({ type: "unreachable" });
   fireEvent.click(isStopped());
   await pass();
   expect(station.commands.turnSafety).toHaveBeenLastCalledWith(false);
   expect(isStopped()).toHaveAttribute("aria-checked", "true");
-  expect(screen.queryByText(/^If the scale is lost/)).toBeNull();
+  expect(screen.queryByText(/^No shot starts/)).toBeNull();
 
   station.change({ safety: { isOn: false } });
   await pass();
@@ -226,7 +226,7 @@ test("a shot that nothing weighs can run on, once Decaid has agreed", async () =
   expect(station.commands.turnSafety).toHaveBeenLastCalledWith(true);
 });
 
-test("a shot can go on when nothing lands on the scale, but only if Ritual stops shots at all", async () => {
+test("a shot can go on when nothing lands on the scale, whatever is set for a lost scale", async () => {
   const station = await show();
   await press("Brewing");
   const name = "Stop if the weight doesn't go up";
@@ -238,13 +238,13 @@ test("a shot can go on when nothing lands on the scale, but only if Ritual stops
   expect(isStopped()).toHaveAttribute("aria-checked", "false");
   station.change({ safety: { isOn: false } });
   await pass();
-  expect(screen.queryByText(name)).toBeNull();
+  expect(isStopped()).toBeVisible();
 });
 
 test("before Decaid has answered, nothing says that a shot would stop", async () => {
   await show({ safety: { isOn: undefined } });
   await press("Brewing");
-  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByRole("switch", { name: "Stop if the scale is lost" })).toBeNull();
   expect(screen.getByText("Waiting for Decaid")).toBeVisible();
 });
 
