@@ -20,3 +20,5 @@ Questions before this can be designed. Each coffee already keeps a recipe, and e
 - If its coffee is finished, does a saved drink wait for a new bag, or take the coffee that's in use?
 
 **Answered: a saved drink has its own recipe.** It's usually the same as the coffee's, but it may not be. For example, somebody else in the house prefers a longer shot, for more bitterness, and warmer milk in the same Latte. So it needs its own yield, milk temperature and so on, not only a name. DYE2's recipes are close to this: see Open questions in the design guide.
+
+**@zach: a style, and not a person** (2026-12-28). What the design guide calls a person becomes a preset that anybody can use, such as "Extra Hot" or "Light Milk". On Setup its button is below the drink and above the coffee, and doesn't say who it's for. Somebody's own way of having a Latte is then a style too, with any name. The guide still has people, and changes when this is designed.
