@@ -23,3 +23,7 @@ The last 40 shots as threads of one ribbon, sorted by how they differ. It opens 
 ## Notes
 
 The trial is `final-breath.js` in `build/patterns/lab`, which isn't in git. Its weak spots so far: it's plain while closed, and muddier with many recipes.
+
+**The trial can leave out the newest shot:** it draws two of every three threads, whichever they are. The newest one always has to be there.
+
+**The panel's suggestions** (2026-12-27, the same nine; not decided): fade the filled areas as they widen, since their hard edges look like cut paper (8 of 9); open and close more slowly (6); make the newest shot a little brighter (5); and keep it fuller while closed (5). To keep: that every thread is a real shot, and that they part where the shots differ.
