@@ -61,6 +61,8 @@ The museum's search also gives altarpieces and portraits, which don't fit the sc
 
 **The settings in sections** (2026-12-27, @zach's idea, mocked up and not settled): the source of the picture (patterns, paintings, own photos, a link) with its own options, then what changes any picture (such as black and white), then widgets, which begins with the clock. An option that a source can't use has to say so.
 
+**Drawn on a plain canvas, not with WebGL** (2026-12-27, @zach agreed). On @zach's iPhone both take about 2ms a frame, of the 62ms there is. Decaid's web view on Android has graphics acceleration on, but the browser may still turn it off for a tablet's graphics chip. Without it, a frame took 44–59ms on a Mac slowed six times, which only just fits. Still to measure on real tablets: the iPad mini, and at least one inexpensive Android tablet.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines
