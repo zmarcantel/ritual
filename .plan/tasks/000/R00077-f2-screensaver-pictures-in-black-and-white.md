@@ -13,7 +13,7 @@ Pictures on the screensaver can be shown in black and white, so that they're mor
 
 ## Scope
 
-- A setting beside the other ones of the screensaver: always, at night, or never. The night is the one that the brightness has, from 21:00 to 7:00.
+- A setting beside the other ones of the screensaver: always, at night, or never. The night is whatever Ritual takes for the night, so it follows when somebody can choose those hours (@zach).
 - Only how a picture is shown changes. What Decaid keeps stays in color, so it can be switched back.
 - It's for every picture, wherever it comes from (R00078).
 

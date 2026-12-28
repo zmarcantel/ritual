@@ -36,6 +36,15 @@ Besides somebody's own photos, the screensaver can show what's at a link, and ha
 
 Open: whether "from Unsplash" means chosen photos that come with Ritual, or new ones over the network.
 
+**Other sources** (looked at 2026-12-27):
+
+- The Metropolitan Museum of Art has a collection of paintings and prints in the public domain. Its API needs no key and answers a browser. Whether its picture files can be shown from a tablet too still has to be tried.
+- Pexels rules out wallpaper apps, as Unsplash does. Wikimedia Commons mostly asks for the author and the license to be named, for each picture.
+
+**Drawn by Ritual** (idea of @zach): slow geometric patterns, drawn on the tablet itself, perhaps from the last shot's chart. They need no network, no license and nearly no space.
+
+**Made by an AI** (idea of @zach): with the login that scanning a bag of beans would use. That login isn't designed yet.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines
