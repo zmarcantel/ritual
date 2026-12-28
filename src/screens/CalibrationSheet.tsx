@@ -97,7 +97,7 @@ export function CalibrationSheet() {
         </div>
       }
     >
-      <div class={styles.step} style={toned("steam")}>
+      <div class={styles.step} data-even={step().type === "ready"} style={toned("steam")}>
         <Either>
           <Match when={needsScale()}>
             <h3>No scale</h3>
