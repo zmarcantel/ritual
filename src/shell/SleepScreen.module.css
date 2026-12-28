@@ -37,6 +37,26 @@
   animation: appear var(--slow) var(--ease);
 }
 
+/* Dark enough by itself, so the words need no shade. */
+.pattern {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  animation: appear var(--slow) var(--ease);
+  pointer-events: none;
+}
+
+.pattern canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.pattern ~ .shade {
+  display: none;
+}
+
 /* What Decaid keeps stays in color. */
 .screen[data-gray] .photo {
   filter: grayscale(1);

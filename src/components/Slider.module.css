@@ -1,0 +1,24 @@
+/* The mark is the usual value. */
+.slider {
+  width: 280px;
+  height: var(--touch);
+  margin: 0;
+  background: linear-gradient(var(--track), var(--track)) center / 2px 18px no-repeat;
+  cursor: pointer;
+  -webkit-appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--ink);
+  -webkit-appearance: none;
+}

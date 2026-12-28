@@ -47,6 +47,7 @@ export default defineConfig({
                 { title: "The Station", link: "/station" },
                 { title: "Making a drink", link: "/drink" },
                 { title: "The kitchen", link: "/kitchen" },
+                { title: "Patterns", link: "/patterns" },
               ],
             },
             {

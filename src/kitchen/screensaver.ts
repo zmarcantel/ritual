@@ -1,12 +1,16 @@
+import { PATTERN_NAMES, type PatternName } from "../patterns/patterns.ts";
+import { within, type Range } from "../components/range.ts";
 import type { Parts } from "./kept.ts";
 
 /** With `off`, Ritual stays on screen. */
-export const SHOWN = ["photos", "black", "off"] as const;
+export const SHOWN = ["pattern", "photos", "black", "off"] as const;
 export const CLOCKS = ["large", "small", "off"] as const;
 /** When pictures are in black and white. The night is `NIGHT`. */
 export const GRAY = ["always", "night", "never"] as const;
 /** In minutes. */
 export const PHOTO_TIMES = [1, 10, 60] as const;
+
+export const PATTERN_SPEEDS: Range = { min: 25, max: 200, step: 5 };
 
 /** What's on the tablet while the machine sleeps. */
 export interface Screensaver {
@@ -15,6 +19,9 @@ export interface Screensaver {
   /** With what else there is to say, such as when it wakes. */
   readonly clock: (typeof CLOCKS)[number];
   readonly gray: (typeof GRAY)[number];
+  readonly pattern: PatternName;
+  /** In percent of the pattern's own pace. */
+  readonly patternSpeed: number;
   readonly photoTime: (typeof PHOTO_TIMES)[number];
   /** In percent. `AS_THE_TABLET_WANTS` is not dimmed, and 0 is as dark as the tablet goes, which on some is still easy to read. */
   readonly brightnessByDay: number;
@@ -25,6 +32,8 @@ export const FIRST_SCREENSAVER: Screensaver = {
   shows: "photos",
   clock: "large",
   gray: "night",
+  pattern: "silk",
+  patternSpeed: 100,
   photoTime: 10,
   brightnessByDay: 40,
   brightnessAtNight: 0,
@@ -36,6 +45,9 @@ export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver 
     shows: oneOf(SHOWN, kept.shows, initial.shows),
     clock: oneOf(CLOCKS, kept.clock, initial.clock),
     gray: oneOf(GRAY, kept.gray, initial.gray),
+    pattern: oneOf(PATTERN_NAMES, kept.pattern, initial.pattern),
+    patternSpeed:
+      typeof kept.patternSpeed === "number" ? within(PATTERN_SPEEDS, kept.patternSpeed) : initial.patternSpeed,
     photoTime: oneOf(PHOTO_TIMES, kept.photoTime, initial.photoTime),
     brightnessByDay: readBrightness(kept.brightnessByDay, initial.brightnessByDay),
     brightnessAtNight: readBrightness(kept.brightnessAtNight, initial.brightnessAtNight),

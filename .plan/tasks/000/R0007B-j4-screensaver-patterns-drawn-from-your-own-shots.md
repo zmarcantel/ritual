@@ -40,3 +40,5 @@ Open: what's shown with no shots or only a few, and whether both can take turns.
 **A slider for the speed of the patterns** (2026-12-27, asked for by @zach). It's on the trial page. Open: whether it's also a setting in Ritual.
 
 **The speed is also a setting in Ritual** (2026-12-27, @zach): a slider, and its middle is each pattern's own pace.
+
+**Built** (2026-12-28): Silk and Breath can be chosen on the Screensaver page, with a live picture, and a slider for the speed from 25% to 200% with its own pace in the middle. Without any shots, they are drawn from made-up ones, and the settings say so. Taking turns between the two is not built. Still to do: a night on a real tablet.

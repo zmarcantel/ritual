@@ -29,3 +29,5 @@ The trial is `silk-2.js` in `build/patterns/lab`, which isn't in git.
 **The panel's suggestions** (2026-12-27, two artists, three made-up users and the four designers; not decided): move the twists and both ends along the screen over the hour, since the outline stays too much the same (7 of 9); dim the bright folds again (7, while 2 want them kept); and give the cloth two faces, one cooler and dimmer (4). To keep: the single sheet and its fine, even threads.
 
 **Settled** (2026-12-27, @zach): the trial `silk-3.js` with the panel's three changes. It's wider than the screen and slides and stretches over tens of minutes, its folds are dimmer, and its back is cooler.
+
+**Built** (2026-12-28), from the settled trial. Every line is the same as in the trial, for five moments and two sets of shots.

@@ -5,9 +5,9 @@ import type { Grams } from "../server/units.ts";
 import type { MockCoffees } from "./coffees.ts";
 import { merge, type MockWorkflow } from "./workflow.ts";
 
-type R = "GET /api/v1/shots" | "PUT /api/v1/shots/{id}";
+type R = "GET /api/v1/shots" | "GET /api/v1/shots/{id}" | "PUT /api/v1/shots/{id}";
 
-/** The shots that Decaid has saved. The mock leaves out what was measured. */
+/** The shots that Decaid has saved. What was measured is made up, and a little different for each. */
 export class MockHistory implements Service<R, never> {
   readonly state = { shots: new Map<string, ShotRecordSummary>() };
   readonly channels = {};
@@ -60,6 +60,11 @@ export class MockHistory implements Service<R, never> {
         .sort((a, b) => Date.parse(b.timestamp ?? "") - Date.parse(a.timestamp ?? ""));
       return { status: 200, body: { items: all.slice(offset, offset + limit), total: all.length, limit, offset } };
     },
+    "GET /api/v1/shots/{id}": ({ params }) => {
+      const shot = this.state.shots.get(params.id);
+      if (!shot) return { status: 404, body: { error: "Shot not found" } };
+      return { status: 200, body: { ...shot, measurements: measured(shot) } satisfies ShotRecord };
+    },
     "PUT /api/v1/shots/{id}": ({ params, body }) => {
       const before = this.state.shots.get(params.id);
       if (!before) return { status: 404, body: { error: "Shot not found" } };
@@ -68,4 +73,22 @@ export class MockHistory implements Service<R, never> {
       return { status: 200, body: { ...after, measurements: [] } satisfies ShotRecord };
     },
   };
+}
+
+/** Four times a second, for half a minute: a soak, a rise to about 9 bar, and a slow fall. */
+function measured({ id = "", timestamp = "" }: ShotRecordSummary): NonNullable<ShotRecord["measurements"]> {
+  const differs = Array.from(id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 101, 7) / 101;
+  const begin = Date.parse(timestamp);
+  return Array.from({ length: 120 }, (_, index) => {
+    const seconds = index / 4;
+    const rise = Math.min(1, Math.max(0, (seconds - 6 - 3 * differs) / 4));
+    return {
+      machine: {
+        timestamp: new Date(begin + seconds * 1000).toISOString(),
+        state: { state: "espresso", substate: rise > 0 ? "pouring" : "preinfusion" },
+        pressure: 2 * Math.min(1, seconds / 4) + rise * (6.5 + differs - seconds / 12),
+        flow: rise > 0 ? 1.2 + seconds / 25 : 4,
+      },
+    };
+  });
 }

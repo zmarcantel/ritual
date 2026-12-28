@@ -169,3 +169,57 @@ test("without a screensaver Ritual stays open, dims, and the first tap presses n
   await tablet.pass(61);
   await tablet.reachMock(() => display.brightness === 40);
 });
+
+/** How much of the light that the screen has is on, in percent, and a sum that tells one picture from another. */
+const lightOf = (page: Page) =>
+  saver(page)
+    .locator("canvas")
+    .evaluate((element: HTMLCanvasElement) => {
+      const { data } = element.getContext("2d")!.getImageData(0, 0, element.width, element.height);
+      let light = 0;
+      let sum = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const now = data[index]! + data[index + 1]! + data[index + 2]!;
+        light += now;
+        sum = (sum * 31 + now) % 1_000_003;
+      }
+      return { light: (light / (data.length / 4) / 765) * 100, sum };
+    });
+
+test("a pattern from somebody's own shots moves, and stays dark", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  for (let day = 1; day <= 14; day++) {
+    decaid.history.service.add({ id: `shot ${day}`, timestamp: new Date(2026, 11, day, 8).toISOString() });
+  }
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screensaver");
+  await tablet.press("Pattern");
+  await expect(page.getByText("Drawn from your last shots")).toBeVisible();
+  await tablet.pass(1);
+  await attach(page, info, "11 a pattern in the settings");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Breath");
+  await tablet.press("Silk");
+  await tablet.press("Done");
+  await tablet.press("Put the machine to sleep");
+  const isDrawn = async () => (await saver(page).locator("canvas").count()) === 1 && (await lightOf(page)).light > 0.5;
+  await tablet.reach(isDrawn);
+  const before = await lightOf(page);
+  // It could be on every night, so most of the screen has to be off.
+  expect(before.light).toBeLessThan(6);
+  await page.clock.runFor(2_000);
+  expect((await lightOf(page)).sum).not.toBe(before.sum);
+  await attach(page, info, "12 Silk");
+
+  // The other one, as another tablet would choose it.
+  const kept = decaid.store.service.state.kept.ritual!;
+  kept.screensaver = { ...(kept.screensaver as object), pattern: "breath" };
+  await tablet.reload();
+  await tablet.reachStatus("Asleep");
+  // Ritual was opened while it sleeps, so somebody may want something first.
+  await page.clock.fastForward("01:01");
+  await tablet.reach(isDrawn);
+  expect((await lightOf(page)).light).toBeLessThan(6);
+  await attach(page, info, "13 Breath");
+});

@@ -32,3 +32,5 @@ The trial is `final-breath.js` in `build/patterns/lab`, which isn't in git. Its 
 **Still too fast** for @zach (2026-12-27), even in the trial `breath-3.js`, where a breath takes 32s and which has the panel's four changes and always shows the newest shot. To find the pace, the trial page has a slider for the speed, and begins at 40% for Breath.
 
 **The pace is settled** (2026-12-27, @zach): 15% of what the trial had, which feels like as much movement as Silk. That's `breath-4.js`, where a breath takes about 3.5 minutes. Measured again: 3% bright on average, and 11.6% for the most lit places.
+
+**Built** (2026-12-28), from the settled trial. Every line is the same as in the trial. With fewer than 28 shots, none is left out.

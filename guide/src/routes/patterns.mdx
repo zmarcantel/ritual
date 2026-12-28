@@ -1,0 +1,30 @@
+---
+title: Patterns
+---
+
+# Patterns
+
+Silk and Breath are drawn by Ritual itself, from the shots that Decaid keeps. [The design](/design/sleep#patterns) says why. The code is in `src/patterns/`.
+
+```txt
+Decaid's shots → curves.ts → ShotCurve[] → prepare(…) → a function that draws one frame → PatternCanvas
+```
+
+- **`station.curves`** asks for the last 40 shots with their measurements, one after another, because each is a few hundred KB. What's kept of a shot is two curves of 241 points, so it's asked for only once.
+  `toCurve` in `shot-curve.ts` cuts off what was before the first water and leaves out purges.
+- **A `Pattern`** has `prepare`, which works out once what stays the same, and gives back a function for one frame. A frame follows only from the seconds since it began. So a test can draw any moment of a night, and nothing
+  can add up to something wrong.
+- **`PatternCanvas`** draws 16 frames a second. In `prepare` and in a frame, there's nothing of Solid. It's a plain loop, because a signal for each frame would only cost time.
+- **Black and white** isn't a filter over the canvas, which would cost something for each frame. `tint` turns the colors gray once.
+
+**To add one**, write a `Pattern` in a file of its own and add its name to `patterns.ts`. The settings and the tests go through that list. It has to stay below 6% of the screen's light, and no place may stay lit for long, or it burns in.
+
+## Only where it's drawn easily
+
+Without the graphics chip, a frame takes 7ms on a fast computer and about 50ms on a slow one, the whole night. A browser doesn't say which it is. So `fast-enough.ts` draws a few frames where nobody sees them and measures.
+
+- **More than 5ms, and there are no patterns.** With the chip it's 1 to 2ms, on an iPhone and on a Mac. The limit is meant to be strict, but nobody has measured it on an inexpensive Android tablet yet.
+- Drawing only queues work, so it reads one pixel at the end, which waits for all of it. The first frame doesn't count, because it also gets everything ready.
+- It's measured when somebody opens the screensaver's settings or a pattern should be shown, and then kept on that tablet, until its browser is a newer one. It isn't in Decaid, because the choice of a pattern is for all tablets and
+  this is for one.
+- Tests give `createFastEnough` a measurement of their own. In Playwright, the page's clock stands still while it draws, so there it's always fast.

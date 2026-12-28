@@ -24,6 +24,7 @@ import { ShotChart } from "../src/components/ShotChart.tsx";
 import { Stars } from "../src/components/Stars.tsx";
 import type { StarCount } from "../src/station/history.ts";
 import { Stat } from "../src/components/Stat.tsx";
+import { Slider } from "../src/components/Slider.tsx";
 import { Stepper } from "../src/components/Stepper.tsx";
 import { Steps } from "../src/components/Steps.tsx";
 import { Strip } from "../src/components/Strip.tsx";
@@ -209,6 +210,14 @@ function Steppers() {
           range={{ min: 0, max: 10, step: 0.1 }}
           onChange={setGrind}
           was={2.4}
+        />
+        <Slider
+          label="Speed"
+          value={dose() * 5}
+          range={{ min: 25, max: 200, step: 5 }}
+          middle={100}
+          text={`${dose() * 5}%`}
+          onChange={(value) => setDose(value / 5)}
         />
         <GrindField value={typed()} range={{ min: 0, max: 99, step: 0.1 }} onChange={setTyped} />
       </Beside>

@@ -1,12 +1,16 @@
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { Slider } from "../components/Slider.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { NIGHT, type Screensaver } from "../kitchen/screensaver.ts";
+import { NIGHT, PATTERN_SPEEDS, type Screensaver } from "../kitchen/screensaver.ts";
+import { useFastEnough } from "../patterns/fast-enough.ts";
+import { PatternCanvas } from "../patterns/PatternCanvas.tsx";
+import { PATTERN_NAMES, PATTERNS } from "../patterns/patterns.ts";
 import { timeOnClock } from "../shell/clock.ts";
 import { useStation } from "../station/context.ts";
 import { AS_THE_TABLET_WANTS } from "../station/display.ts";
@@ -26,11 +30,14 @@ const BRIGHTNESS = { min: 0, max: AS_THE_TABLET_WANTS, step: 5 };
 const inWords = (brightness: number) =>
   brightness === 0 ? "Lowest" : brightness === AS_THE_TABLET_WANTS ? "Not dimmed" : `${brightness}%`;
 
+const PATTERN = { value: "pattern", name: "Pattern" } as const;
 const SHOWS = [
   { value: "photos", name: "Photos" },
   { value: "black", name: "Black" },
   { value: "off", name: "Off" },
 ] as const;
+
+const PATTERN_CHOICES = PATTERN_NAMES.map((value) => ({ value, name: PATTERNS[value].name }));
 
 const GRAYS = [
   { value: "always", name: "Always" },
@@ -43,17 +50,31 @@ export function ScreensaverSettings() {
   const { screensaver } = useKitchen();
   const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
   const isOff = () => screensaver.now.shows === "off";
+  const fastEnough = useFastEnough();
+  // Only somebody who's here can choose a pattern, so nobody else has to wait for it.
+  onSettled(() => fastEnough.check());
+  const isTooSlow = () => fastEnough.isFast === false;
+  const about = () => {
+    if (isOff()) return "Ritual stays open, and dims when nobody touches it";
+    if (!isTooSlow()) return "";
+    return screensaver.now.shows === "pattern"
+      ? "A pattern, but this tablet is too slow for it, so it stays black"
+      : "This tablet is too slow for patterns";
+  };
   return (
     <>
       <Part title="While the machine sleeps">
-        <Option name="Show" about={isOff() ? "Ritual stays open, and dims when nobody touches it" : ""}>
+        <Option name="Show" about={about()}>
           <Segments
             label="Show"
-            choices={SHOWS}
+            choices={isTooSlow() ? SHOWS : [PATTERN, ...SHOWS]}
             chosen={screensaver.now.shows}
             onChoose={(shows) => change({ shows })}
           />
         </Option>
+        <Show when={screensaver.now.shows === "pattern" && fastEnough.isFast}>
+          <PatternChoice />
+        </Show>
         <Show when={screensaver.now.shows === "photos"}>
           <PhotoList />
           <Option name="Next photo every">
@@ -69,7 +90,7 @@ export function ScreensaverSettings() {
         </Show>
       </Part>
       <Part title="Look">
-        <Show when={screensaver.now.shows === "photos"}>
+        <Show when={screensaver.now.shows === "photos" || screensaver.now.shows === "pattern"}>
           <Option name="Black and white">
             <Segments
               label="Black and white"
@@ -121,6 +142,46 @@ export function ScreensaverSettings() {
           </Option>
         </Part>
       </Show>
+    </>
+  );
+}
+
+/** Its picture is the real thing, because nobody can choose a speed from a number. */
+function PatternChoice() {
+  const { screensaver } = useKitchen();
+  const { curves } = useStation();
+  const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
+  const hasShots = () => curves.all === undefined || curves.all.length > 0;
+  return (
+    <>
+      <div class={styles.pattern}>
+        <PatternCanvas
+          name={screensaver.now.pattern}
+          speed={screensaver.now.patternSpeed}
+          isGray={screensaver.now.gray === "always"}
+        />
+      </div>
+      <Option
+        name="Pattern"
+        about={hasShots() ? "Drawn from your last shots" : "Drawn from made-up shots, until there are some of yours"}
+      >
+        <Segments
+          label="Pattern"
+          choices={PATTERN_CHOICES}
+          chosen={screensaver.now.pattern}
+          onChoose={(pattern) => change({ pattern })}
+        />
+      </Option>
+      <Option name="Speed" about={`${screensaver.now.patternSpeed}%`}>
+        <Slider
+          label="Speed"
+          value={screensaver.now.patternSpeed}
+          range={PATTERN_SPEEDS}
+          middle={100}
+          text={`${screensaver.now.patternSpeed}%`}
+          onChange={(patternSpeed) => change({ patternSpeed })}
+        />
+      </Option>
     </>
   );
 }

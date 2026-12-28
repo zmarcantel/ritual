@@ -55,3 +55,16 @@
   max-height: 460px;
   border-radius: var(--round-row);
 }
+
+/* The shape of a tablet. */
+.pattern {
+  height: 230px;
+  overflow: hidden;
+  border-radius: var(--round-row);
+  background: #000;
+}
+
+.pattern canvas {
+  width: 100%;
+  height: 100%;
+}

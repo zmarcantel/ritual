@@ -32,3 +32,5 @@ A pattern moves all night. Where the browser draws it without the graphics chip,
 Measured 2026-12-27, for one frame: about 2ms on @zach's iPhone, and 1ms on a Mac. Without a graphics chip, 7 to 10ms on that fast Mac, and 44 to 59ms when it's slowed six times.
 
 Open: the limit itself, when it's measured, and whether it's ever measured again.
+
+**Built** (2026-12-28), with the suggested limit of 5ms for a frame. It is measured when the settings are opened or a pattern should be shown, kept on the tablet, and measured again when the browser is a newer one. Still to do: the iPad mini, and an inexpensive Android tablet.

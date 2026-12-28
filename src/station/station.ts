@@ -13,6 +13,7 @@ import { createGuard, type Guard } from "./guard.ts";
 import { CONFIRM_WITHIN_MS } from "./live.ts";
 import { createScale, listenToScale, type Scale } from "./scale.ts";
 import { createDisplay, type Display } from "./display.ts";
+import { createCurves, type Curves } from "./curves.ts";
 import { createPhotos, type Photos } from "./photos.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
@@ -79,6 +80,7 @@ export interface Station {
   readonly rest: Rest;
   readonly display: Display;
   readonly photos: Photos;
+  readonly curves: Curves;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
   readonly safety: Safety;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
@@ -177,6 +179,7 @@ export function createStation(transport: Transport): Station {
   const rest = createRest(transport);
   const display = createDisplay(transport);
   const photos = createPhotos(transport);
+  const curves = createCurves(transport);
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -343,6 +346,7 @@ export function createStation(transport: Transport): Station {
     rest,
     display,
     photos,
+    curves,
     reconnect: reconnectTo,
     close() {
       document.removeEventListener("visibilitychange", onVisible);

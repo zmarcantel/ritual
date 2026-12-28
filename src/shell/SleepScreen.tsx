@@ -5,6 +5,8 @@ import { Pill } from "../components/Pill.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { dayInWords } from "../kitchen/wake-ups.ts";
 import { isGray } from "../kitchen/screensaver.ts";
+import { useFastEnough } from "../patterns/fast-enough.ts";
+import { PatternCanvas } from "../patterns/PatternCanvas.tsx";
 import { useStation } from "../station/context.ts";
 import type { PhotoId } from "../station/photos.ts";
 import { createStay } from "../theme/motion.ts";
@@ -51,6 +53,15 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
   };
 
   onSettled(() => page.focus());
+  const fastEnough = useFastEnough();
+  /** Another tablet may have chosen it, and this one be too slow. Then it's black. */
+  const hasPattern = () => screensaver.now.shows === "pattern" && fastEnough.isFast === true;
+  createEffect(
+    () => screensaver.now.shows,
+    (shows) => {
+      if (shows === "pattern") fastEnough.check();
+    },
+  );
 
   /** It follows from the time, so that it's the same one after a restart. */
   const photo = createMemo((): PhotoId | undefined => {
@@ -103,6 +114,15 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
       <For each={pictures()} keyed={({ id }) => id}>
         {(picture) => <img class={styles.photo} src={picture().source} alt="" decoding="sync" draggable="false" />}
       </For>
+      <Show when={hasPattern()}>
+        <div class={styles.pattern}>
+          <PatternCanvas
+            name={screensaver.now.pattern}
+            speed={screensaver.now.patternSpeed}
+            isGray={isGray(screensaver.now, now())}
+          />
+        </div>
+      </Show>
       <Show when={clock() !== "off"}>
         <div class={styles.shade} data-leaving={isClockLeaving()} />
         <div class={styles.words} data-leaving={isClockLeaving()} style={{ transform: drift() }}>

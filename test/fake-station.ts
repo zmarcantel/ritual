@@ -79,6 +79,7 @@ const DEFAULTS = {
   rest: { wakeUps: [], sleepsAfter: 30 },
   display: {},
   photos: { all: [] },
+  curves: { all: undefined },
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
   history: { of: {}, ratings: {} },
@@ -128,6 +129,7 @@ function createCommands() {
     brightness: vi.fn<Station["display"]["brightness"]>().mockResolvedValue(100),
     setBrightness: vi.fn<Station["display"]["setBrightness"]>().mockResolvedValue(undefined),
     keepOn: vi.fn<Station["display"]["keepOn"]>(),
+    askCurves: vi.fn<Station["curves"]["ask"]>(async () => {}),
     addPhoto: vi.fn<Station["photos"]["add"]>(async () => ({ type: "added", id: "new photo" as PhotoId })),
     removePhoto: command<[id: PhotoId]>(),
     readPhoto: vi.fn<Station["photos"]["read"]>(async (id) => `data:image/jpeg;base64,${id}`),
@@ -313,6 +315,12 @@ export function createFakeStation(change: Change = {}): FakeStation {
       add: commands.addPhoto,
       remove: commands.removePhoto,
       read: commands.readPhoto,
+    },
+    curves: {
+      get all() {
+        return data.now.curves.all;
+      },
+      ask: commands.askCurves,
     },
     get lastBattery() {
       return data.now.lastBattery;

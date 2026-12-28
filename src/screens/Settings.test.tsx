@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { SEND_AFTER_MS } from "../drink/draft.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
+import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts";
 import { createWakeUps, WakeUpsContext } from "../shell/wake-ups.ts";
 import { StationContext } from "../station/context.ts";
 import type { WakeUpId } from "../station/rest.ts";
@@ -27,7 +28,7 @@ async function showSleep(change?: Parameters<typeof createFakeStation>[0]) {
   await press("Sleep and Wake");
   return station;
 }
-async function show(change: Parameters<typeof createFakeStation>[0] = {}) {
+async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameMs = 1) {
   const station = createFakeStation(change);
   render(() => {
     const kitchen = createKitchen(station);
@@ -36,7 +37,9 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}) {
         <StationContext value={station}>
           <KitchenContext value={kitchen}>
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
-              <Settings onDone={() => {}} />
+              <FastEnoughContext value={createFastEnough(() => frameMs)}>
+                <Settings onDone={() => {}} />
+              </FastEnoughContext>
             </WakeUpsContext>
           </KitchenContext>
         </StationContext>
@@ -155,8 +158,41 @@ test("the screensaver has only the options that go with what it shows", async ()
     shows: "off",
     clock: "small",
     gray: "night",
+    pattern: "silk",
+    patternSpeed: 100,
     photoTime: 10,
     brightnessByDay: 45,
     brightnessAtNight: 0,
   });
+});
+
+test("a pattern has its own speed, and says what it's drawn from", async () => {
+  const station = await show({ curves: { all: [] } });
+  await press("Screensaver");
+  await press("Pattern");
+  expect(screen.getByText("Drawn from made-up shots, until there are some of yours")).toBeVisible();
+  expect(screen.queryByText("Next photo every")).toBeNull();
+  expect(screen.getByRole("group", { name: "Black and white" })).toBeVisible();
+  const speed = screen.getByRole("slider", { name: "Speed" });
+  expect(speed).toHaveValue("0.5");
+  fireEvent.input(speed, { target: { value: "0.25" } });
+  await press("Breath");
+  await pass(KEEP_AFTER_MS);
+  expect(station.commands.keep).toHaveBeenLastCalledWith(
+    "screensaver",
+    expect.objectContaining({ shows: "pattern", pattern: "breath", patternSpeed: 65 }),
+  );
+});
+
+test("a tablet that's too slow has no patterns, and says why", async () => {
+  await show({}, 44);
+  await press("Screensaver");
+  expect(screen.getByText("This tablet is too slow for patterns")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Pattern" })).toBeNull();
+  cleanup();
+  // Another tablet chose it.
+  await show({ store: { all: { screensaver: { shows: "pattern" } } } }, 44);
+  await press("Screensaver");
+  expect(screen.getByText(/^A pattern, but this tablet is too slow for it/)).toBeVisible();
+  expect(screen.queryByRole("slider")).toBeNull();
 });
