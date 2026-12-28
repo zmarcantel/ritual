@@ -195,6 +195,8 @@ test("a pattern from somebody's own shots moves, and stays dark", async ({ page,
   await tablet.press("Settings");
   await tablet.press("Screensaver");
   await tablet.press("Pattern");
+  // It measures for a few seconds first.
+  await page.clock.runFor(6_000);
   await expect(page.getByText("Drawn from your last shots")).toBeVisible();
   await tablet.pass(1);
   await attach(page, info, "11 a pattern in the settings");

@@ -68,3 +68,9 @@
   width: 100%;
   height: 100%;
 }
+
+.footnote {
+  padding: 22px 0 8px;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}

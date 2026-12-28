@@ -3,6 +3,8 @@ import type { ShotCurve } from "../station/shot-curve.ts";
 export type Rgb = readonly [red: number, green: number, blue: number];
 /** Every pattern is drawn as if the screen were this high, so that it looks the same on every tablet. */
 export const HEIGHT = 744;
+/** It moves so slowly that more would only cost battery. */
+export const FRAMES_A_SECOND = 16;
 
 export interface Frame {
   readonly canvas: CanvasRenderingContext2D;

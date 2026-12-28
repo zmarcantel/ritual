@@ -39,7 +39,7 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
         <StationContext value={station}>
           <KitchenContext value={kitchen}>
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
-              <FastEnoughContext value={createFastEnough(() => frameMs)}>
+              <FastEnoughContext value={createFastEnough(async () => frameMs)}>
                 <GatheringsContext value={gatherings(station, kitchen)}>
                   <Settings startsAt="appearance" onDone={() => {}} />
                 </GatheringsContext>
@@ -193,16 +193,16 @@ test("a pattern has its own speed, and says what it's drawn from", async () => {
   );
 });
 
-test("a tablet that's too slow has no patterns, and says why", async () => {
+test("a tablet that's too slow has no patterns, and a note at the end says so", async () => {
   await show({}, 44);
   await press("Screensaver");
-  expect(screen.getByText("This tablet is too slow for patterns")).toBeVisible();
+  expect(screen.getByText("Patterns aren't available on this tablet.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Pattern" })).toBeNull();
   cleanup();
   // Another tablet chose it.
   await show({ store: { all: { screensaver: { shows: "pattern" } } } }, 44);
   await press("Screensaver");
-  expect(screen.getByText(/^A pattern, but this tablet is too slow for it/)).toBeVisible();
+  expect(screen.getByText(/^Another tablet shows a pattern/)).toBeVisible();
   expect(screen.queryByRole("slider")).toBeNull();
 });
 

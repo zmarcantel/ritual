@@ -23,8 +23,10 @@ Decaid's shots → curves.ts → ShotCurve[] → prepare(…) → a function tha
 
 Without the graphics chip, a frame takes 7ms on a fast computer and about 50ms on a slow one, the whole night. A browser doesn't say which it is. So `fast-enough.ts` draws a few frames where nobody sees them and measures.
 
-- **More than 5ms, and there are no patterns.** With the chip it's 1 to 2ms, on an iPhone and on a Mac. The limit is meant to be strict, but nobody has measured it on an inexpensive Android tablet yet.
-- Drawing only queues work, so it reads one pixel at the end, which waits for all of it. The first frame doesn't count, because it also gets everything ready.
+- **More than 20ms, and there are no patterns.** That's a third of the time there is for a frame. The limit was 5ms once, to be strict, and an iPad mini with an A17 didn't get any patterns.
+- **It draws for two seconds first**, at a pattern's own pace. A graphics chip that has rested is slow at first, so a short burst says nothing about a night.
+- Drawing only queues work, so it reads one pixel at the end, which waits for all of it. **Only once for each canvas**: Chrome stops using the graphics chip for a canvas that was read twice, and then the measurement is of something else.
+- **That nobody sees the canvas doesn't matter.** Safari goes by its size, and Chrome only by whether the whole page is hidden.
 - It's measured when somebody opens the screensaver's settings or a pattern should be shown, and then kept on that tablet, until its browser is a newer one. It isn't in Decaid, because the choice of a pattern is for all tablets and
   this is for one.
 - Tests give `createFastEnough` a measurement of their own. In Playwright, the page's clock stands still while it draws, so there it's always fast.

@@ -1,11 +1,8 @@
 import { createEffect, createMemo, onSettled } from "solid-js";
 import { useStation } from "../station/context.ts";
 import { MADE_UP } from "./made-up.ts";
-import { HEIGHT, toGray } from "./pattern.ts";
+import { FRAMES_A_SECOND, HEIGHT, toGray } from "./pattern.ts";
 import { MOST_SHOTS, PATTERNS, type PatternName } from "./patterns.ts";
-
-/** It moves so slowly that more would only cost battery. */
-export const FRAMES_A_SECOND = 16;
 
 interface Props {
   readonly name: PatternName;

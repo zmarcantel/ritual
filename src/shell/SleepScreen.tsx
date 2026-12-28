@@ -60,7 +60,7 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
   createEffect(
     () => screensaver.now.shows,
     (shows) => {
-      if (shows === "pattern") fastEnough.check();
+      if (shows === "pattern") void fastEnough.check();
     },
   );
 

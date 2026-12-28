@@ -34,3 +34,5 @@ Measured 2026-12-27, for one frame: about 2ms on @zach's iPhone, and 1ms on a Ma
 Open: the limit itself, when it's measured, and whether it's ever measured again.
 
 **Built** (2026-12-28), with the suggested limit of 5ms for a frame. It is measured when the settings are opened or a pattern should be shown, kept on the tablet, and measured again when the browser is a newer one. Still to do: the iPad mini, and an inexpensive Android tablet.
+
+**The first limit was wrong** (2026-12-28). @zach's iPad mini (A17) didn't get patterns. Now it draws for two seconds before it measures, and the limit is 20ms. The measurement read the same canvas several times, after which Chrome stops using the graphics chip. That a canvas isn't on the page makes no difference: Safari goes by its size, and Chrome by whether the whole page is hidden. A tablet that has none only says so in a small note at the end of the page. Still to do: the iPad's own number, and an inexpensive Android tablet.

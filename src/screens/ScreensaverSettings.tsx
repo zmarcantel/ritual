@@ -64,14 +64,14 @@ export function ScreensaverSettings() {
   const isOff = () => screensaver.now.shows === "off";
   const fastEnough = useFastEnough();
   // Only somebody who's here can choose a pattern, so nobody else has to wait for it.
-  onSettled(() => fastEnough.check());
+  onSettled(() => void fastEnough.check());
   const isTooSlow = () => fastEnough.isFast === false;
+  /** Another tablet may have chosen one, because the choice is for all of them. */
+  const isWithout = () => screensaver.now.shows === "pattern" && isTooSlow();
   const about = () => {
     if (isOff()) return "Ritual stays open, and dims when nobody touches it";
-    if (!isTooSlow()) return "";
-    return screensaver.now.shows === "pattern"
-      ? "A pattern, but this tablet is too slow for it, so it stays black"
-      : "This tablet is too slow for patterns";
+    // It takes a few seconds, once.
+    return screensaver.now.shows === "pattern" && fastEnough.isFast === undefined ? "Trying it on this tablet…" : "";
   };
   return (
     <>
@@ -171,6 +171,13 @@ export function ScreensaverSettings() {
             />
           </Option>
         </Part>
+      </Show>
+      <Show when={isTooSlow()}>
+        <p class={styles.footnote}>
+          {isWithout()
+            ? "Another tablet shows a pattern. This one can't, so it stays black."
+            : "Patterns aren't available on this tablet."}
+        </p>
       </Show>
     </>
   );
