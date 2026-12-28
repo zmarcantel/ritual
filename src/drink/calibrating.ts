@@ -2,7 +2,7 @@
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import { within, type Range } from "../components/range.ts";
-import { DRINK_KINDS, DRINKS, steamedFor, withoutMilk, type DrinkKind } from "../kitchen/drinks.ts";
+import { aboutDrink, allDrinks, settingsOf, steamedFor, withoutMilk, type DrinkKind } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { FROM_THE_FRIDGE, secondsPerGram, type Milk } from "../kitchen/milks.ts";
 import { STEAM_TIMES } from "../kitchen/steaming.ts";
@@ -90,21 +90,22 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
     const now = milk();
     const next = pace();
     if (!now || next === undefined) return undefined;
-    const { chosen, of } = drinks.now;
-    const example: DrinkKind = DRINKS[chosen].adds === "milk" ? chosen : "flatWhite";
+    const all = drinks.now;
+    const { chosen } = all;
+    const example: DrinkKind = aboutDrink(all, chosen).adds === "milk" ? chosen : "flatWhite";
     const seconds = (rate: number, grams: number) => within(STEAM_TIMES, rate * grams);
     const after = secondsPerGram({ ...now, pace: next, start: isUsualStart() ? start() : now.start });
-    const amount = (kind: DrinkKind) => steamedFor(of[kind], leastFor(steamOptions.now, now.density));
-    const own = (kind: DrinkKind) => of[kind].ownTimes[now.id];
+    const amount = (kind: DrinkKind) => steamedFor(settingsOf(all, kind), leastFor(steamOptions.now, now.density));
+    const own = (kind: DrinkKind) => settingsOf(all, kind).ownTimes[now.id];
     return {
       grams: amount(example),
       before: seconds(own(example) ?? secondsPerGram(now), amount(example)),
       after: seconds(after, amount(example)),
-      replaced: DRINK_KINDS.flatMap((kind) => {
+      replaced: allDrinks(all).flatMap((kind) => {
         const rate = own(kind);
         if (rate === undefined) return [];
         const grams = amount(kind);
-        return [{ name: DRINKS[kind].name, before: seconds(rate, grams), after: seconds(after, grams) }];
+        return [{ name: aboutDrink(all, kind).name, before: seconds(rate, grams), after: seconds(after, grams) }];
       }),
     };
   });
@@ -172,7 +173,7 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
           return alsoOthers && !each.calibratedAt ? { ...each, pace: next } : each;
         }),
       }));
-      drinks.change((now) => ({ ...now, of: withoutMilk(now.of, measured.id) }));
+      drinks.change((now) => withoutMilk(now, measured.id));
       setId(undefined);
     },
     get settings() {

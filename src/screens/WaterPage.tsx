@@ -4,7 +4,7 @@ import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { useDrink } from "../drink/drink.ts";
-import { WATER_IN_DRINK, withDrink, type AddedWater } from "../kitchen/drinks.ts";
+import { settingsOf, WATER_IN_DRINK, withDrink, type AddedWater } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { WATER_FLOWS, WATER_TEMPERATURES } from "../kitchen/teas.ts";
 import { toMl, volumeOf, volumeRange, writtenVolume } from "../kitchen/volume.ts";
@@ -22,9 +22,9 @@ export function WaterPage() {
   const { drinks, preferences } = useKitchen();
   const [isInSettings, setIsInSettings] = createSignal(false);
   const unit = () => preferences.now.volumeUnit;
-  const water = () => drinks.now.of[drink.kind].water;
+  const water = () => settingsOf(drinks.now, drink.kind).water;
   const change = (part: Partial<AddedWater>) =>
-    drinks.change((now) => withDrink(now, drink.kind, { water: { ...now.of[drink.kind].water, ...part } }));
+    drinks.change((now) => withDrink(now, drink.kind, { water: { ...settingsOf(now, drink.kind).water, ...part } }));
   const live = () => {
     const { value } = volumeOf(milliliters(drink.added), unit());
     return unit() === "oz" ? liveNumber(value) : String(value);

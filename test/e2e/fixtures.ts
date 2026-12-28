@@ -182,3 +182,15 @@ export const cutOff = (page: Page) =>
       .filter((part) => part.scrollHeight > part.clientHeight + 1 || part.scrollWidth > part.clientWidth + 1)
       .map((part) => `${part.scrollWidth}x${part.scrollHeight} in ${part.clientWidth}x${part.clientHeight}`);
   });
+
+/** From the menu, which every page of a drink has a way to. */
+export async function chooseDrink(page: Page, drink: string): Promise<void> {
+  await page.getByRole("button", { name: /^(Drink: |Another drink$)/ }).tap();
+  const menu = page.getByRole("dialog", { name: "Drink" });
+  // A favorite is there twice, and does the same in both places.
+  await menu
+    .getByRole("button", { name: new RegExp(`^${drink}(?! is a favorite)`) })
+    .first()
+    .tap();
+  await expect(menu).toHaveCount(0);
+}

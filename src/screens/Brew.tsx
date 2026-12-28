@@ -10,6 +10,7 @@ import { TEMPERATURES, YIELDS } from "../drink/recipe.ts";
 import { useStation } from "../station/context.ts";
 import type { StopReason } from "../station/guard.ts";
 import styles from "./Brew.module.css";
+import { DrinkButton } from "./DrinkButton.tsx";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
@@ -36,8 +37,9 @@ export function Brew() {
           <WeighingRing label="In the cup" target={recipe.targetYield} />
         </Show>
         <div class={styles.loaded}>
-          <b>{cleaning.coffeeProfile}</b>
-          <p>{doseAtGrind(recipe.dose, recipe.grind)}</p>
+          <DrinkButton />
+          <b>{doseAtGrind(recipe.dose, recipe.grind)}</b>
+          <p>{cleaning.coffeeProfile}</p>
           <Show when={drink.lastShot}>{(shot) => <p>Last shot: {resultOf(shot())}</p>}</Show>
           <Show when={station.safety.isOn === false}>
             <Unwatched />
@@ -78,7 +80,7 @@ export function BrewLookBack() {
   const drink = useDrink();
   const width = usePageWidth();
   return (
-    <Frame top={<DrinkSteps />} next={<BackToAddition />}>
+    <Frame top={<DrinkSteps />} onward={<BackToAddition />}>
       <Show when={drink.shot}>
         {(shot) => (
           <>

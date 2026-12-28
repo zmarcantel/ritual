@@ -11,8 +11,9 @@ import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useTasting } from "../drink/tasting.ts";
 import { DOSES, GRINDS } from "../drink/recipe.ts";
-import { chocolateFor, CHOCOLATE_AMOUNTS, DRINKS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
+import { chocolateFor, CHOCOLATE_AMOUNTS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
+import { DrinkButton } from "./DrinkButton.tsx";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
@@ -35,7 +36,7 @@ import { grams } from "../kitchen/units.ts";
 export function Setup() {
   const drink = useDrink();
   return (
-    <Show when={DRINKS[drink.kind].hasCoffee} fallback={<ChocolateSetup />}>
+    <Show when={drink.about.hasCoffee} fallback={<ChocolateSetup />}>
       <CoffeeSetup />
     </Show>
   );
@@ -101,32 +102,35 @@ function CoffeeSetup() {
             first={first()}
             isLeaving={isLeaving()}
             otherwise={lastTaste()}
+            isBeside
             left={
-              <Show when={isLow()}>
-                <div class={styles.bags}>
-                  <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
-                  <Show when={fuller()}>
-                    {(now) => (
-                      <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>Use the {now().left}g bag</Pill>
-                    )}
-                  </Show>
-                </div>
-              </Show>
+              <>
+                <Show when={offersShot() && !cleaning.hasDetergent}>
+                  <div class={styles.offer} data-leaving={isLeaving()}>
+                    <Pill tone={drink.about.adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
+                      Convert last shot
+                    </Pill>
+                  </div>
+                </Show>
+                <Show when={isLow()}>
+                  <div class={styles.bags}>
+                    <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
+                    <Show when={fuller()}>
+                      {(now) => (
+                        <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>Use the {now().left}g bag</Pill>
+                      )}
+                    </Show>
+                  </div>
+                </Show>
+              </>
             }
           />
         }
-        next={
+        onward={
           <Show when={!cleaning.hasDetergent} fallback={<RinseFirst />}>
-            <MainButton onPress={() => drink.open("brew")}>Next: Brew</MainButton>
-          </Show>
-        }
-        skip={
-          <Show when={offersShot() && !cleaning.hasDetergent}>
-            <div class={styles.offer} data-leaving={isLeaving()}>
-              <Pill tone={DRINKS[drink.kind].adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
-                Convert last shot
-              </Pill>
-            </div>
+            <MainButton goesOn onPress={() => drink.open("brew")}>
+              Next: Brew
+            </MainButton>
           </Show>
         }
       >
@@ -143,6 +147,7 @@ function CoffeeSetup() {
             />
           </div>
           <div class={styles.choices}>
+            <DrinkButton />
             <CoffeeButton />
             <ChoiceButton
               label="Profile"
@@ -152,7 +157,7 @@ function CoffeeSetup() {
               isLocked={!cleaning.coffeeProfile}
               onPress={() => setIsChoosing(true)}
             />
-            <Show when={DRINKS[drink.kind].adds === "milk"}>
+            <Show when={drink.about.adds === "milk"}>
               <MilkButton />
             </Show>
           </div>
@@ -181,9 +186,16 @@ function CoffeeSetup() {
 function ChocolateSetup() {
   const drink = useDrink();
   const { drinks } = useKitchen();
-  const chocolate = () => chocolateFor(drinks.now);
+  const chocolate = () => chocolateFor(drinks.now, drink.kind);
   return (
-    <Frame top={<DrinkSteps />} next={<MainButton onPress={() => drink.open("milk")}>Next: Milk</MainButton>}>
+    <Frame
+      top={<DrinkSteps />}
+      onward={
+        <MainButton goesOn onPress={() => drink.open("milk")}>
+          Next: Milk
+        </MainButton>
+      }
+    >
       <div class={styles.columns}>
         <div class={styles.column}>
           <WeighingRing label="Chocolate" target={chocolate()} />
@@ -196,7 +208,10 @@ function ChocolateSetup() {
             onChange={(grams) => drinks.change((now) => ({ ...now, chocolate: grams / now.of.hotChocolate.milk }))}
           />
         </div>
-        <MilkButton />
+        <div class={styles.choices}>
+          <DrinkButton />
+          <MilkButton />
+        </div>
         <div class={styles.column}>
           <div class={styles.label}>Milk</div>
           <Stepper
@@ -222,7 +237,7 @@ export function SetupLookBack() {
     <Frame
       top={<DrinkSteps />}
       notices={<p class={styles.locked}>{LOCKED[drink.waitsFor ?? "water"]}</p>}
-      next={<BackToAddition />}
+      onward={<BackToAddition />}
     >
       <div class={styles.columns}>
         <div class={styles.column}>
@@ -263,12 +278,12 @@ export function BackToAddition() {
   return (
     <Switch>
       <Match when={drink.waitsFor === "milk"}>
-        <MainButton tone="steam" onPress={() => drink.open("milk")}>
+        <MainButton goesOn tone="steam" onPress={() => drink.open("milk")}>
           Back to Milk
         </MainButton>
       </Match>
       <Match when={drink.waitsFor === "water"}>
-        <MainButton tone="water" onPress={() => drink.open("water")}>
+        <MainButton goesOn tone="water" onPress={() => drink.open("water")}>
           Back to Water
         </MainButton>
       </Match>

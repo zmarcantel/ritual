@@ -51,3 +51,18 @@
 .next:empty {
   display: none;
 }
+
+/* As high as the bottom of any other page. */
+.onward {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  min-height: 88px;
+  padding-top: 16px;
+}
+
+.beside {
+  flex: 1;
+  min-width: 0;
+}

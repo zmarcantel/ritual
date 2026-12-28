@@ -1,0 +1,132 @@
+.tools {
+  display: flex;
+  gap: 10px;
+}
+
+/* Five beside each other. A group is as wide as the ones that it has. */
+.top {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.group {
+  --count: 1;
+
+  grid-column: span var(--count);
+}
+
+.group[data-count="2"] {
+  --count: 2;
+}
+
+.group[data-count="3"] {
+  --count: 3;
+}
+
+.group[data-count="4"] {
+  --count: 4;
+}
+
+.group[data-count="5"] {
+  --count: 5;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 66px;
+  padding: 0 10px;
+  border-radius: var(--round-row);
+  background: var(--raise);
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.tile span,
+.about b,
+.about small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile[aria-pressed="true"] {
+  background: var(--page);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.columns ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.choose {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: 56px;
+  padding: 0 10px;
+  border-radius: var(--round-row);
+  text-align: left;
+}
+
+.choose[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.about {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.about b {
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.about small {
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.heart {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-content: center;
+  color: var(--dim);
+}
+
+.heart[aria-pressed="true"] {
+  color: var(--home);
+}
+
+.heart[aria-pressed="true"] svg {
+  fill: currentColor;
+}

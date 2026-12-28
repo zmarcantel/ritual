@@ -8,7 +8,7 @@ import { TextField } from "../components/TextField.tsx";
 import { within } from "../components/range.ts";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
-import { withoutMilk } from "../kitchen/drinks.ts";
+import { settingsOf, withoutMilk } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { MILK_TARGETS, secondsPerGram, withMilk, type Milk } from "../kitchen/milks.ts";
 import { newId } from "../kitchen/new-id.ts";
@@ -53,7 +53,7 @@ function MilkSheet(props: { readonly onClose: () => void }) {
   };
   /** For this drink, as it's usually made. */
   const time = (milk: Milk) => {
-    const { milk: grams, ownTimes } = drinks.now.of[drink.kind];
+    const { milk: grams, ownTimes } = settingsOf(drinks.now, drink.kind);
     return within(STEAM_TIMES, (ownTimes[milk.id] ?? secondsPerGram(milk)) * grams);
   };
   return (
@@ -194,7 +194,7 @@ function EditMilk(props: FormProps & { readonly milk: Milk }) {
       chosen: now.chosen === id ? now.usual : now.chosen,
       all: now.all.filter((milk) => milk.id !== id),
     }));
-    drinks.change((now) => ({ ...now, of: withoutMilk(now.of, id) }));
+    drinks.change((now) => withoutMilk(now, id));
     props.onBack();
   }
   return (

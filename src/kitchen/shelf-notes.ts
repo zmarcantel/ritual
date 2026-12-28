@@ -4,6 +4,7 @@ import { grindOf } from "../station/grind-of.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { BagId, CoffeeId } from "../station/coffees.ts";
 import type { BurrsId, GrinderRecordId } from "../station/grinder.ts";
+import { readOwnShot, type DrinkKind, type OwnShot } from "./drinks.ts";
 import { isParts, type Parts } from "./kept.ts";
 
 /** How somebody makes a coffee. It only changes when they say so. */
@@ -22,6 +23,12 @@ export const WITHOUT_GRINDER = "without";
 export type GrindKey = BurrsId | typeof WITHOUT_GRINDER;
 export type Grinds = { readonly [Key in GrindKey]?: string };
 
+/** What somebody saved for one coffee in one drink. */
+export interface InDrink {
+  readonly shot: OwnShot;
+  readonly grinds: Grinds;
+}
+
 export interface ShelfNotes {
   /** In the drink that's being made. */
   readonly chosen: CoffeeId | undefined;
@@ -32,6 +39,12 @@ export interface ShelfNotes {
   readonly recipes: Readonly<Record<CoffeeId, Omit<CoffeeRecipe, "grind">>>;
   /** The rest of each recipe. */
   readonly grinds: Readonly<Record<CoffeeId, Grinds>>;
+  /** For drinks whose shot isn't the coffee's, such as a lungo. Saving one of those leaves the coffee's recipe as it is. */
+  readonly inDrinks: Readonly<Record<CoffeeId, { readonly [Kind in DrinkKind]?: InDrink }>>;
+  /** Which drink the recipe in the machine is for. */
+  readonly madeFor: DrinkKind | undefined;
+  /** Without a coffee, what to go back to after a drink with its own shot. */
+  readonly plain: CoffeeRecipe | undefined;
   /** The one that somebody uses. */
   readonly grinder: GrinderRecordId | undefined;
   /** The bag that shots take their dose from. Without one, it's the oldest. */
@@ -49,6 +62,9 @@ export const EMPTY_SHELF: ShelfNotes = {
   usual: undefined,
   recipes: {},
   grinds: {},
+  inDrinks: {},
+  madeFor: undefined,
+  plain: undefined,
   grinder: undefined,
   bagInUse: {},
   countsBags: true,
@@ -73,6 +89,11 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
     grinds: Object.fromEntries(
       Object.entries(isParts(kept.grinds) ? kept.grinds : {}).map(([coffee, raw]) => [coffee, readGrinds(raw)]),
     ),
+    inDrinks: Object.fromEntries(
+      Object.entries(isParts(kept.inDrinks) ? kept.inDrinks : {}).map(([coffee, raw]) => [coffee, readInDrinks(raw)]),
+    ),
+    madeFor: id<DrinkKind>(kept.madeFor),
+    plain: readPlain(kept.plain),
     grinder: id<GrinderRecordId>(kept.grinder),
     bagInUse: Object.fromEntries(inUse) as ShelfNotes["bagInUse"],
     countsBags: kept.countsBags !== false,
@@ -81,6 +102,18 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
   };
 }
 
+const readInDrinks = (raw: unknown): ShelfNotes["inDrinks"][CoffeeId] =>
+  Object.fromEntries(
+    Object.entries(isParts(raw) ? raw : {}).flatMap(([kind, one]) =>
+      isParts(one)
+        ? [[kind, { shot: readOwnShot(isParts(one.shot) ? one.shot : {}), grinds: readGrinds(one.grinds) }]]
+        : [],
+    ),
+  );
+function readPlain(raw: unknown): CoffeeRecipe | undefined {
+  const recipe = isParts(raw) ? readRecipe(raw) : undefined;
+  return recipe && isParts(raw) ? { ...recipe, grind: grindOf(raw.grind) } : undefined;
+}
 const readGrinds = (raw: unknown) =>
   Object.fromEntries(
     Object.entries(isParts(raw) ? raw : {}).flatMap(([key, value]) => {

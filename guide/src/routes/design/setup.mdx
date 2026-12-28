@@ -6,7 +6,7 @@ import { Screen, Mark } from "../../design/Screen";
 
 # Setup
 
-**The whole order on one screen**: which drink, whose, which coffee, which milk, how much and how fine. Someone at a
+**The whole order on one screen**, in the order that a barista asks: which drink, which coffee, which milk, how much and how fine. Someone at a
 pop-up can take an order here without going anywhere else.
 
 Weighing and grinding are one step, because people do them as one.
@@ -58,7 +58,7 @@ Which grinder, and its burrs. A button only when there's another to choose. It a
   </Mark>
   <Mark at="words">
 
-Room for two lines. Empty when there's nothing to say.
+At the left of **Next: Brew**, with room for two lines. Empty when there's nothing to say.
 
   </Mark>
   <Mark at="next">
@@ -68,7 +68,9 @@ Goes to Brew. A tap on espresso at the machine does the same and starts the shot
   </Mark>
 </Screen>
 
-- **Drinks:** Espresso, Flat White, Cappuccino, Latte, Americano and Hot Chocolate.
+- **The pictures on this page are older.** [The drink](/design/drinks) is now a button above the coffee, and no longer in a row at the top.
+- **Next: Brew is at the bottom right**, with an arrow, and what there is to say is at its left with its buttons. The middle needed the room, and every page that goes on by a tap on the tablet has it there.
+  What to tap at the machine stays in the middle.
 - **Changing the drink keeps the coffee and the milk.** After the shot, it keeps the shot too: a Flat White can become a latte.
 - What's here is what the machine will do. There's nothing to apply or confirm.
 
@@ -159,7 +161,7 @@ Each grinder keeps its own setting for each coffee. Going back brings back the o
   <Mark at="use the last shot">
 
 After an espresso, choosing a milk drink offers to make it from that shot, and goes straight to the milk.
-**Convert last shot** is all the way at the right, where **Skip Milk** is on the milk step: it goes on, past the brewing. **Next: Brew** doesn't move for it. It's a small button, about half as large, because brewing is still what most people do next.
+**Convert last shot** is beside that sentence. **Next: Brew** doesn't move for it. It's a small button, about half as large, because brewing is still what most people do next.
 It's gray, and only its edge has the color of what comes next: filled, it distracted from **Next: Brew**. It's there for two minutes after the shot. Later than that, the espresso has been drunk, or is cold, so the button and its sentence [fade](/design/foundations#motion).
 
 The question about the last drink stays until then, because an Espresso may well be finished. Once it's converted, the question goes: the shot belongs to a drink that isn't done yet, and the summary asks.
@@ -171,7 +173,7 @@ The question about the last drink stays until then, because an Espresso may well
 
 :::warning[Build it differently]
 
-- The button is at the far right, and not at the far left. It says **Convert last shot**.
+- The button says **Convert last shot**.
 - That shot may have been rated already. The next summary **starts with the stars, tastes and notes it has**. The prototype starts empty and
   then replaces them.
 - A coffee chosen for the next drink survives a look at Hot Chocolate. The prototype forgets it.
@@ -187,18 +189,17 @@ Only for a grinder that's connected. It says Grinding while it does.
   </Mark>
 </Screen>
 
-## With more than one person
+## With a style
 
 <Screen name="setup-two-people" alt="Alex, Huila and Whole as three buttons in the middle">
   <Mark at="person">
 
-Always first, because the person decides what the others start with: their usual coffee and milk, and their own amounts. **With one
-person, this button isn't there.**
+Where a style will be, below the drink. **Without one, this button isn't there.**
 
   </Mark>
 </Screen>
 
-People are an idea for later. The place for them is decided, and the rest isn't.
+A style is an idea for later: "Extra Hot" or "Light Milk", for any drink and for whoever wants it. The picture still has a person there.
 
 ## After the shot
 
@@ -366,7 +367,3 @@ Then change what's different.
 <Screen name="sheet-grinder" alt="Niche Zero with 63mm conical burrs, and DF64 with 64mm flat" />
 
 A grind is only shown in its own grinder's steps: 2.4 on one, 24 on another.
-
-## Choosing a person
-
-<Screen name="sheet-person" alt="Alex with Huila and Whole Milk, and Sam with Huila and Oat Milk" />

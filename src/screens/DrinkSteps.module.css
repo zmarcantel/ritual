@@ -7,10 +7,21 @@
 }
 
 .row > ol {
+  grid-row: 1;
   grid-column: 2;
 }
 
+/* It may be wider than its column, because the first step has room at its left. */
+.drink {
+  z-index: 1;
+  grid-row: 1;
+  grid-column: 1;
+  width: max-content;
+}
+
 .end {
+  grid-row: 1;
+  grid-column: 3;
   display: flex;
   justify-content: flex-end;
 }

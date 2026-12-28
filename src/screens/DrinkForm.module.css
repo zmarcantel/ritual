@@ -1,0 +1,54 @@
+.name {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.cup {
+  display: grid;
+  height: 58px;
+  place-content: center;
+  border-radius: var(--round-row);
+  background: var(--raise);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+}
+
+.column {
+  display: grid;
+  align-content: flex-start;
+  gap: 16px;
+}
+
+.own {
+  display: grid;
+  align-content: flex-start;
+  gap: 8px;
+}
+
+.value {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.value > :nth-child(2) {
+  justify-self: end;
+  max-width: 100%;
+}
+
+.value b {
+  font-weight: 600;
+}
+
+.from {
+  color: var(--dim);
+  font-size: var(--text-control);
+}

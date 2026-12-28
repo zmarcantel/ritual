@@ -1,4 +1,6 @@
+/* The rest of the cup, when it isn't full. */
 .cup {
+  background: var(--track);
   flex: none;
   border-radius: 0 0 11px 11px;
 }

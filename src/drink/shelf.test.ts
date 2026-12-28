@@ -172,7 +172,7 @@ test("a recipe only changes when somebody says so, and a break brings back the u
     station.change({ machine: { recipe: { dose: 18, targetYield: 40, grind: "2.3", temperature: 93 } } }),
   );
   expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.4");
-  await act(() => shelf.saveRecipe(shelf.current));
+  await act(() => shelf.saveRecipe(shelf.current, "espresso"));
   expect(shelf.recipeOf(HUILA.id)).toMatchObject({ grind: "2.3", targetYield: 40 });
   await act(() => shelf.choose(KIENI.id));
   await act(() => shelf.backToUsual());
@@ -183,7 +183,7 @@ test("a coffee that's removed goes out of the next shots, and out of a cleaning'
   await act(() => shelf.choose(HUILA.id));
   await act(() => shelf.remove(HUILA));
   expect(station.commands.brewWith).toHaveBeenLastCalledWith({ coffee: null });
-  await act(() => shelf.saveRecipe(shelf.current));
+  await act(() => shelf.saveRecipe(shelf.current, "espresso"));
 
   const recipe = { dose: 17, targetYield: 43, temperature: 94, profile: LOADED.profile };
   await act(() =>
@@ -286,4 +286,56 @@ test("a record that another app changed is asked about once, and again if it cha
   expect([shelf.unsettled?.id, shelf.asksToSettle]).toEqual(["niche", false]);
   await act(() => station.change({ grinder: { records: [changed("Duo")] } }));
   expect(shelf.asksToSettle).toBe(true);
+});
+
+test("a lungo has its own ratio with every coffee, and what's saved for it leaves the coffee's recipe alone", async () => {
+  station.commands.changeRecipe.mockImplementation(async (change) => {
+    await Promise.resolve();
+    station.change({ machine: { recipe: { ...station.machine!.recipe!, ...change } as never } });
+    return { type: "done" };
+  });
+  station.commands.load.mockImplementation(async ({ dose, targetYield, grind }) => {
+    await Promise.resolve();
+    const recipe = { dose, targetYield, grind: grind ?? undefined, temperature: 93 };
+    station.change({ machine: { recipe: recipe as never } });
+    return { type: "done" };
+  });
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => drink.become("lungo"));
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ dose: 18, targetYield: 54 }));
+  expect(drink.recipe.was("targetYield")).toBeUndefined();
+  // It was better with a little less, and coarser.
+  const better = { ...shelf.current, targetYield: 48, grind: "2.8" };
+  await act(() => shelf.saveRecipe(better, "lungo"));
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ targetYield: 36, grind: "2.4" });
+  expect(shelf.recipeFor(HUILA.id, "lungo")).toMatchObject({ targetYield: 48, grind: "2.8" });
+  await act(() => shelf.choose(KIENI.id));
+  // It has no recipe yet, so it's made like the last coffee, but not like its lungo.
+  expect(shelf.recipeOf(KIENI.id)).toMatchObject({ targetYield: 36 });
+  expect(shelf.recipeFor(KIENI.id, "lungo")).toMatchObject({ targetYield: 54 });
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => drink.become("flatWhite"));
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ targetYield: 36, grind: "2.4" }));
+  const times = station.commands.load.mock.calls.length;
+  await act(() => drink.become("latte"));
+  expect(station.commands.load).toHaveBeenCalledTimes(times);
+});
+
+test("without a coffee, the way back from a lungo is known too", async () => {
+  await act(() => drink.become("lungo"));
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ targetYield: 54 }));
+  await act(() => drink.become("espresso"));
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ targetYield: 36 }));
+});
+
+test("a shot that's pulled stays what it was, whatever the drink becomes", async () => {
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => drink.become("cortado"));
+  await pull();
+  const times = station.commands.load.mock.calls.length;
+  await act(() => drink.become("lungo"));
+  expect(drink.stage).toBe("done");
+  expect(station.commands.load).toHaveBeenCalledTimes(times);
+  await act(() => drink.startNew());
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ targetYield: 54 }));
 });

@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { within } from "../components/range.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import { steamedFor, withDrink, type DrinkKind } from "../kitchen/drinks.ts";
+import { settingsOf, steamedFor, withDrink, type DrinkKind } from "../kitchen/drinks.ts";
 import { chosenMilk, isEstimate, paceOf, secondsPerGram, STOPS_KEPT, withMilk, type Milk } from "../kitchen/milks.ts";
 import { asLeast, extraTime, leastFor, STEAM_TIMES, stopsAt, type SteamSettings } from "../kitchen/steaming.ts";
 import { grams as inGrams, type Grams } from "../kitchen/units.ts";
@@ -100,7 +100,7 @@ export function createMilk(
   const [steamed, setSteamed] = createSignal(0);
 
   const milk = createMemo(() => chosenMilk(milks.now));
-  const settings = createMemo(() => drinks.now.of[kind()]);
+  const settings = createMemo(() => settingsOf(drinks.now, kind()));
   const ownTime = createMemo(() => settings().ownTimes[milk().id]);
   const perGram = createMemo(() => ownTime() ?? secondsPerGram(milk()));
   const least = createMemo(() => leastFor(steamOptions.now, milk().density));

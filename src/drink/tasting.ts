@@ -18,7 +18,7 @@ export type RecipeChange =
 
 /** A drink that nobody has rated yet. */
 export interface Unrated {
-  readonly kind: DrinkKind;
+  readonly name: string;
   readonly shot: Shot;
   readonly coffee: string | undefined;
 }
@@ -50,6 +50,10 @@ export interface Tasting {
 /** What a shot was made of, as it was when it began. */
 interface Made {
   readonly kind: DrinkKind;
+  /** What it was called then. Somebody may have removed it since. */
+  readonly name: string;
+  /** What it was when the shot began. A lungo that becomes a latte is still a lungo's shot. */
+  readonly shotFor: DrinkKind;
   readonly coffee: Coffee | undefined;
   readonly profile: CoffeeRecipe["profile"];
   readonly grindKey: GrindKey;
@@ -79,6 +83,8 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
       if (!shot) return;
       const now = untrack(() => ({
         kind: drink.kind,
+        name: drink.about.name,
+        shotFor: drink.kind,
         coffee: shelf.chosen,
         profile: shelf.current.profile,
         grindKey: shelf.grindKey,
@@ -97,12 +103,15 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
   );
   /** Somebody may choose milk after the shot, so what it became is only known at the end. */
   createEffect(
-    () => (drink.stage === "done" && drink.shot ? { number: drink.shot.number, kind: drink.kind } : undefined),
+    () =>
+      drink.stage === "done" && drink.shot
+        ? { number: drink.shot.number, kind: drink.kind, name: drink.about.name }
+        : undefined,
     (done) => {
       if (!done) return;
       setMade((before) => {
         const mine = before[done.number];
-        return mine ? { ...before, [done.number]: { ...mine, kind: done.kind } } : before;
+        return mine ? { ...before, [done.number]: { ...mine, kind: done.kind, name: done.name } } : before;
       });
     },
   );
@@ -134,11 +143,12 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     const now = behind();
     return now !== undefined && earlier().every(({ id }) => id !== now.id);
   };
+  const shotFor = (shot: Shot | undefined) => shot && made()[shot.number]?.shotFor;
   const changes = createMemo((): readonly RecipeChange[] => {
     const { shot } = drink;
     const { chosen } = shelf;
     const stars = rating()?.stars;
-    const recipe = chosen && shelf.recipeOf(chosen.id);
+    const recipe = chosen && shelf.recipeFor(chosen.id, shotFor(shot) ?? drink.kind);
     if (!shot?.recipe || !recipe || stars === undefined) return [];
     const others = earlier().flatMap((one) => one.rating.stars ?? []);
     const average = others.reduce((sum, one) => sum + one, 0) / Math.max(1, others.length);
@@ -163,7 +173,7 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     // Once this drink is finished, it's too late to ask about the one before.
     if (drink.shot?.phase === "over") return undefined;
     const about = made()[shot.number];
-    return { kind: about?.kind ?? "espresso", shot, coffee: about?.coffee && shelf.nameOf(about.coffee) };
+    return { name: about?.name ?? "Espresso", shot, coffee: about?.coffee && shelf.nameOf(about.coffee) };
   });
 
   return {
@@ -189,14 +199,15 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
       return changes();
     },
     saveRecipe() {
-      const { shot, profile, set } = untrack(() => ({
+      const { shot, profile, set, kind } = untrack(() => ({
         shot: drink.shot,
         profile: drink.shot && made()[drink.shot.number]?.profile,
         set: shelf.current,
+        kind: shotFor(drink.shot) ?? drink.kind,
       }));
       if (!shot?.recipe) return;
       const { dose = set.dose, targetYield = set.targetYield, grind, temperature } = shot.recipe;
-      shelf.saveRecipe({ dose, targetYield, grind, temperature, profile });
+      shelf.saveRecipe({ dose, targetYield, grind, temperature, profile }, kind);
       setSaved(shot.id);
     },
     get isSaved() {

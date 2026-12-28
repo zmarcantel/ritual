@@ -4,10 +4,10 @@ import { written } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { Steps, type Step, type StepState } from "../components/Steps.tsx";
 import { useDrink, type StepName } from "../drink/drink.ts";
-import { chocolateFor, DRINKS } from "../kitchen/drinks.ts";
+import { chocolateFor, settingsOf } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
-import { DrinkRow } from "./DrinkRow.tsx";
+import { DrinkButton } from "./DrinkButton.tsx";
 import styles from "./DrinkSteps.module.css";
 import { doseAtGrind, resultOf, secondsOf } from "./words.ts";
 
@@ -16,7 +16,9 @@ export function DrinkSteps() {
   const drink = useDrink();
   const { drinks, preferences } = useKitchen();
   const [isAsking, setIsAsking] = createSignal(false);
-  const about = () => DRINKS[drink.kind];
+  const about = () => drink.about;
+  /** Setup and Brew have it in the middle. */
+  const isInMiddle = () => !drink.looksAt && (drink.stage === "setup" || drink.stage === "brew");
   /** The one that's under way. */
   const now = (): StepName => {
     const { stage } = drink;
@@ -34,7 +36,7 @@ export function DrinkSteps() {
     state: now() === "setup" ? "now" : about().hasCoffee && !drink.shot && isUntouched() ? "untouched" : "done",
     result: about().hasCoffee
       ? doseAtGrind(drink.recipe.dose, drink.recipe.grind)
-      : written({ value: chocolateFor(drinks.now), unit: "g" }),
+      : written({ value: chocolateFor(drinks.now, drink.kind), unit: "g" }),
     canOpen: isByHand(),
   });
   const brew = (): Step<StepName> => {
@@ -58,7 +60,7 @@ export function DrinkSteps() {
       state: now() === adds ? "now" : "ahead",
       result: isMilk
         ? `${drink.milk.milk.name}, ${secondsOf(drink.milk.time)}`
-        : writtenVolume(drinks.now.of[drink.kind].water.amount, preferences.now.volumeUnit),
+        : writtenVolume(settingsOf(drinks.now, drink.kind).water.amount, preferences.now.volumeUnit),
       // Without coffee, there's nothing before it that has to be done.
       canOpen: isByHand() && (drink.waitsFor !== undefined || drink.spareShot !== undefined || !about().hasCoffee),
       tone: isMilk ? "steam" : "water",
@@ -69,8 +71,12 @@ export function DrinkSteps() {
   const canStartOver = () => ["brew", "milk", "water"].includes(drink.stage);
   return (
     <>
-      <DrinkRow />
       <div class={styles.row}>
+        <Show when={!isInMiddle()}>
+          <div class={styles.drink}>
+            <DrinkButton isSmall />
+          </div>
+        </Show>
         <Steps steps={steps()} open={drink.looksAt ?? now()} onOpen={(step) => drink.open(step)} />
         <div class={styles.end}>
           <Show

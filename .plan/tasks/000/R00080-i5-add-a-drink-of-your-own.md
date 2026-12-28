@@ -2,8 +2,9 @@
 id: R00080
 title: Add a drink of your own
 kind: task
-status: todo
+status: in-progress
 labels: [design]
+started: 2026-12-28
 ---
 
 # R00080: Add a drink of your own
@@ -38,3 +39,10 @@ Starting amounts for a shot of 36g to 40g, from shops and guides that don't agre
 
 - A ristretto and a lungo differ in the shot, not in what's added. Today the ratio belongs to the coffee, so a drink needs a way to have its own.
 - Milk in a drink starts at 50g today. A cortado and a macchiato need less.
+
+**Built** (2026-12-28):
+
+- 11 drinks come with Ritual: a ristretto, a lungo, a macchiato, a cortado and a long black are new.
+- "Add a drink" in the menu: a name, what it starts from, and how much milk or water. "Edit" changes any drink, and one's own can be removed.
+- "Use the coffee's settings" can be turned off. Then ratio, dose, temperature and profile can each be set or left to the coffee. The grind always starts at the coffee's.
+- "Save as my recipe" after such a drink is for that coffee in that drink, with its grind.

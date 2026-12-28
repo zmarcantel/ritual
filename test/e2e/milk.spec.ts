@@ -1,9 +1,8 @@
 // Drinks with something after the shot, or without one.
 
-import type { Page } from "@playwright/test";
 import type { Simulation } from "../mock/simulate.ts";
 import { grams } from "../mock/server/units.ts";
-import { attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
+import { attach, chooseDrink, cutOff, expect, test, type Tablet } from "./fixtures.ts";
 
 const PITCHER = 312;
 
@@ -18,29 +17,24 @@ async function brew(tablet: Tablet, { machine, scale }: Simulation, beforeCupIsO
   await tablet.pass(1);
 }
 
-const choose = (page: Page, drink: string) => page.getByRole("button", { name: drink, exact: true }).tap();
-
 test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");
   const milk = page.getByRole("button", { name: /^\S* ?Milk \S/ });
-  await choose(page, "Flat White");
+  await chooseDrink(page, "Flat White");
   await expect(milk).toBeDisabled();
-  await choose(page, "Espresso");
+  await chooseDrink(page, "Espresso");
   await tablet.press("Next: Brew");
   decaid.machine.service.tapGroupHead("espresso");
   await tablet.reachText("Another Espresso");
-  await choose(page, "Flat White");
+  await chooseDrink(page, "Flat White");
   await expect(page.getByText("You just pulled an Espresso.")).toBeVisible();
   await expect(milk).toBeEnabled();
   const offer = page.getByRole("button", { name: "Convert last shot", exact: true });
   const next = page.getByRole("button", { name: "Next: Brew", exact: true });
-  const [left, right] = [(await next.boundingBox())!, (await offer.boundingBox())!];
-  expect(right.y + right.height / 2).toBeCloseTo(left.y + left.height / 2, 0);
-  expect(right.x).toBeGreaterThan(left.x + left.width);
-  // All the way at the right, as far as the drinks go.
-  const drinks = (await page.getByRole("button", { name: "Hot Chocolate", exact: true }).boundingBox())!;
-  expect(right.x + right.width).toBeCloseTo(drinks.x + drinks.width, 0);
+  const [theNext, theOffer] = [(await next.boundingBox())!, (await offer.boundingBox())!];
+  expect(theOffer.y + theOffer.height / 2).toBeCloseTo(theNext.y + theNext.height / 2, 0);
+  expect(theOffer.x + theOffer.width).toBeLessThan(theNext.x);
   await attach(page, info, "an espresso to use");
   await tablet.look("light");
   await attach(page, info, "an espresso to use, in light");
@@ -69,7 +63,7 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
     expect(await cutOff(page)).toEqual([]);
   };
   await tablet.reachText("Next: Brew");
-  await choose(page, "Flat White");
+  await chooseDrink(page, "Flat White");
   await look("01 setup");
   await brew(tablet, decaid, async () => {
     // The coffee isn't milk, and isn't the pitcher.
@@ -156,7 +150,7 @@ test("what becomes of the milk, for each drink", async ({ page, tablet }, info) 
   const decaid = await tablet.open("normalShot");
   const { scale } = decaid;
   await tablet.reachText("Next: Brew");
-  await choose(page, "Cappuccino");
+  await chooseDrink(page, "Cappuccino");
   await brew(tablet, decaid);
   const layers = page.getByRole("list", { name: "In the pitcher" }).getByRole("listitem");
   const look = async (name: string) => {
@@ -167,7 +161,7 @@ test("what becomes of the milk, for each drink", async ({ page, tablet }, info) 
   await look("1 cappuccino");
   await tablet.look("light");
   await look("2 cappuccino, light");
-  await choose(page, "Latte");
+  await chooseDrink(page, "Latte");
   await expect(layers).toHaveText(["Foam", "Milk"]);
   await look("3 latte, light");
   scale.service.state.load = grams(PITCHER);
@@ -196,7 +190,7 @@ test("the cup is put back before the milk, and the scale is still right", async 
     expect(await cutOff(page)).toEqual([]);
   };
   await tablet.reachText("Next: Brew");
-  await choose(page, "Flat White");
+  await chooseDrink(page, "Flat White");
   await tablet.press("Next: Brew");
   await tablet.reach(async () => !Number.isNaN(await tablet.weight()));
   scale.service.state.load = grams(CUP);
@@ -228,7 +222,7 @@ test("the cup is put back before the milk, and the scale is still right", async 
 test("an americano", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");
-  await choose(page, "Americano");
+  await chooseDrink(page, "Americano");
   await brew(tablet, decaid);
   await tablet.reachText("Skip Water");
   await attach(page, info, "1 water");
@@ -250,7 +244,7 @@ test("an americano", async ({ page, tablet }, info) => {
 test("a hot chocolate has no shot, and its milk can be skipped", async ({ page, tablet }, info) => {
   await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");
-  await choose(page, "Hot Chocolate");
+  await chooseDrink(page, "Hot Chocolate");
   await attach(page, info, "1 chocolate");
   expect(await cutOff(page)).toEqual([]);
   await page.getByRole("button", { name: "Milk: Whole. Change" }).tap();
@@ -279,7 +273,7 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
     expect(await cutOff(page)).toEqual([]);
   };
   await tablet.reachText("Next: Brew");
-  await choose(page, "Hot Chocolate");
+  await chooseDrink(page, "Hot Chocolate");
   await tablet.press("Next: Milk");
   await tablet.reachText("Empty pitcher on the scale");
   await expect(page.getByText("Not calibrated yet")).toBeVisible();
@@ -332,7 +326,7 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
 test("after 15 minutes, there's a new drink with the usual milk", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");
-  await choose(page, "Latte");
+  await chooseDrink(page, "Latte");
   await page.getByRole("button", { name: /^Milk: Whole/ }).tap();
   await page.getByRole("dialog").getByRole("button", { name: /^Oat/ }).tap();
   await brew(tablet, decaid);
@@ -344,7 +338,7 @@ test("after 15 minutes, there's a new drink with the usual milk", async ({ page,
   await page.clock.fastForward("02:00");
   await tablet.pass(1);
   await tablet.reachText("Next: Brew");
-  await expect(page.getByRole("button", { name: "Latte", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^Drink: Latte/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Milk: Whole/ })).toBeVisible();
   await attach(page, info, "after a break");
 });

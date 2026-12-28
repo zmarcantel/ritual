@@ -1,0 +1,74 @@
+---
+title: Drinks
+---
+
+# Drinks
+
+Which drink it is comes first on Setup, before the coffee, as a barista would ask. It's a button that opens a menu of everything Ritual can make.
+
+They used to be a row at the top of every page. That showed all of them at a glance, but it had no room for a seventh, and it was easy to make an espresso without noticing that a
+Flat White wasn't chosen. Now the name of the drink is in the middle, where the other choices are. It costs a second tap, so the drinks that somebody usually makes are first in the menu.
+
+## Where it is
+
+| Page           | Place                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Setup          | The first of the choices in the middle, then coffee, profile and milk                            |
+| Brew           | Above the dose and the grind                                                                     |
+| Pouring, milk… | A small one at the left of the steps. While the machine runs it only says which one it is        |
+| The summary    | **Another drink**, at the left of "Another Flat White". Choosing one there begins the next drink |
+
+## The menu
+
+- **Favorites** are at the top, by name, and then the ones that were **used lately**. It's one line of five. Favorites come first, and what was used lately fills what's left. With more than five
+  favorites there's a second line.
+- **Below them is everything**, with a heart at the right. They're by name in each section, and never by how often they're used: a list that changes its order has to be read again
+  each time.
+- **A drink counts as used** when it's finished, and not when it's chosen.
+
+| Section        | What's in it                                           |
+| -------------- | ------------------------------------------------------ |
+| Espresso       | Ristretto, Espresso, Lungo                             |
+| Strong         | Cappuccino, Cortado, Flat White, Long Black, Macchiato |
+| Mild           | Americano, Latte                                       |
+| Without Coffee | Hot Chocolate                                          |
+
+The line between strong and mild is at about four times as much milk or water as coffee. The ones that come with Ritual stay where they are, because somebody who makes a small latte still looks for it
+where lattes are. One that somebody added goes by its amounts.
+
+## What each begins with
+
+| Drink      | Starts with                                 |
+| ---------- | ------------------------------------------- |
+| Ristretto  | 1:1.5                                       |
+| Lungo      | 1:3                                         |
+| Macchiato  | 10g of milk                                 |
+| Cortado    | 40g of milk                                 |
+| Long Black | 100ml of water                              |
+| The others | See [the milk](/design/behavior#steam-time) |
+
+Shops and blogs don't agree on any of these. They're only a place to start, and **Edit** in the menu changes them.
+
+## Its own shot
+
+A lungo isn't an espresso with something added: the shot itself is different. But nearly everything about a shot belongs to the coffee. So a drink **uses the coffee's settings**, unless somebody
+turns that off. Then ratio, dose, temperature and profile can each be set, and what isn't set still comes from the coffee.
+
+What's used is the first of these that says anything:
+
+1. What was changed for the drink that's being made
+2. What was saved for **this coffee in this drink**
+3. What the drink itself says
+4. The coffee's recipe
+
+- **It's a ratio, and not a yield.** Then it fits every coffee, whatever its dose.
+- **There's no grind.** Every coffee needs its own, so a number for all of them would be wrong for most. It starts at the coffee's.
+- **Another profile brings its own temperature**, unless the drink has one as well.
+- **"Save as my recipe"** after a lungo is for that coffee as a lungo, with its grind. The coffee's own recipe stays. After a drink that uses the coffee's settings, it's the coffee's recipe that's
+  saved, as before.
+
+## A drink of one's own
+
+A name, what it starts from, how much milk or water, and its own shot. It has the steps of the one that it starts from. Two can't have the same name. Its picture is drawn from its amounts.
+
+Removing one that's in the drink now puts back the one that it was made from.

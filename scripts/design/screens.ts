@@ -318,7 +318,6 @@ export const screens = {
     marks: { "common names": ".sheet .chips", "start from": ".sheet .menu", temperature: ".sheet .pm" },
   },
   "sheet-grinder": { go: (d) => d.tap("grinders") },
-  "sheet-person": { go: (d) => d.tap("sim:shared", "people") },
   "sheet-changed": {
     go: (d) => d.tap("less:grind", "more:dose", "next", "more:temp", "recipe"),
     marks: { changes: ".sheet ul", choices: ".sheet footer" },

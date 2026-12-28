@@ -11,7 +11,7 @@ import { GrindField } from "../src/components/GrindField.tsx";
 import { Icon, ICON_NAMES } from "../src/components/Icon.tsx";
 import { InTheWay, MainButton, StopButton, TapPrompt } from "../src/components/NextThing.tsx";
 import { CupPicture } from "../src/components/CupPicture.tsx";
-import { DRINK_KINDS } from "../src/kitchen/drinks.ts";
+import { aboutDrink, FIRST_DRINKS, STANDARD_DRINKS } from "../src/kitchen/drinks.ts";
 import { MugPicture } from "../src/components/MugPicture.tsx";
 import { Notices } from "../src/components/Notices.tsx";
 import { Pitcher } from "../src/components/Pitcher.tsx";
@@ -64,7 +64,7 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
           <For each={MUG_SHAPES}>{(shape) => <MugPicture shape={shape} size={40} />}</For>
         </Beside>
         <Beside>
-          <For each={DRINK_KINDS}>{(kind) => <CupPicture kind={kind} />}</For>
+          <For each={STANDARD_DRINKS}>{(kind) => <CupPicture cup={aboutDrink(FIRST_DRINKS, kind).cup} />}</For>
         </Beside>
       </Shown>
     </main>

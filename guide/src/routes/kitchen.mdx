@@ -8,20 +8,20 @@ What Ritual itself has to remember, because Decaid has no place for it. Decaid k
 
 `src/kitchen/` has what there is and the rules that go with it, and no screens. It's made once in `App.tsx`, and screens get it with `useKitchen()`.
 
-| In `useKitchen()` | What it is                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `steam`           | Time, flow and temperature for steam that's for no drink in particular                               |
-| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk                         |
-| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen                      |
-| `drinks`          | The chosen drink, and how much milk or water goes in each                                            |
-| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen                              |
-| `mugs`            | Somebody's own mugs, and which one is chosen                                                         |
-| `shelf`           | Which coffee is in the drink, next or usual, the recipe of each, its bag in use, and which grinder   |
-| `cleanings`       | When each cleaning was last done, how long a run takes here, and one that's under way                |
-| `preferences`     | Ounces or milliliters                                                                                |
-| `screensaver`     | Photos, black or off, the clock, how long each photo stays, and how bright it is by day and at night |
-| `brightness`      | How bright the tablet is while nothing is dimmed                                                     |
-| `once`            | Which of Decaid's wake-up times are only for once, and when                                          |
+| In `useKitchen()` | What it is                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `steam`           | Time, flow and temperature for steam that's for no drink in particular                                 |
+| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk                           |
+| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen                        |
+| `drinks`          | Every drink, how much milk or water goes in each, its own shot, the favorites, and which one is chosen |
+| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen                                |
+| `mugs`            | Somebody's own mugs, and which one is chosen                                                           |
+| `shelf`           | Which coffee is in the drink, next or usual, the recipe of each, its bag in use, and which grinder     |
+| `cleanings`       | When each cleaning was last done, how long a run takes here, and one that's under way                  |
+| `preferences`     | Ounces or milliliters                                                                                  |
+| `screensaver`     | Photos, black or off, the clock, how long each photo stays, and how bright it is by day and at night   |
+| `brightness`      | How bright the tablet is while nothing is dimmed                                                       |
+| `once`            | Which of Decaid's wake-up times are only for once, and when                                            |
 
 Each is a `Kept`:
 
@@ -66,6 +66,16 @@ milk, times how much warmer it should get. So another target temperature needs n
 
 The last five times that somebody steamed a milk are kept with it, as parts of the time it should have been. Three that are off in the same direction are a habit, and the summary
 offers to use it. **When the machine stopped it, that doesn't count**, or a time would grow by its own extra time for everybody who lets it finish.
+
+## Drinks
+
+`drinks.ts` has those that come with Ritual, and what somebody made of them. A `DrinkKind` is one of the standard names, or the id of an added one. So nothing can look one up in a plain table any more:
+
+- `settingsOf(drinks, kind)` is how much goes in, and its own shot. `aboutDrink(drinks, kind)` is its name, its section, its picture and what's added after the shot.
+- Screens get the one that's being made as `drink.about`.
+- **To add a standard drink**, put it in `STANDARD_DRINKS`. The compiler then asks for the rest: what it is in `STANDARD`, and what it starts with in `FIRST_DRINKS`.
+
+An id that isn't there any more is read as an espresso, because a shot may still be pouring when somebody removes its drink.
 
 ## Grams and milliliters
 

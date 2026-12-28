@@ -14,7 +14,7 @@ import { TimerRing } from "../components/TimerRing.tsx";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
 import { NEAR } from "../drink/milk.ts";
-import { DRINKS, MILK_AMOUNTS, steamedFor } from "../kitchen/drinks.ts";
+import { MILK_AMOUNTS, steamedFor, settingsOf } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { LEAST_MILKS, STEAM_TIMES } from "../kitchen/steaming.ts";
 import { isShotThere } from "../drink/weighing.ts";
@@ -81,7 +81,7 @@ function MilkPitcher(props: { readonly isSteamed?: boolean }) {
       width={PITCHER}
       steamed={drink.milk.inPitcher}
       inDrink={drink.milk.inDrink}
-      growsTo={DRINKS[drink.kind].growsTo}
+      growsTo={drink.about.growsTo}
       isSteamed={props.isSteamed}
     />
   );
@@ -333,7 +333,7 @@ function HowLong() {
 /** Whether a changed time is for every drink with this milk. */
 function WhichDrinks() {
   const drink = useDrink();
-  const name = () => DRINKS[drink.kind].name;
+  const name = () => drink.about.name;
   return (
     <Show
       when={drink.milk.hasOwnTime}
@@ -503,13 +503,13 @@ function LeftOver() {
   const drink = useDrink();
   const { drinks } = useKitchen();
   const amount = () => {
-    const settings = drinks.now.of[drink.kind];
+    const settings = settingsOf(drinks.now, drink.kind);
     return Math.round(steamedFor(settings, drink.milk.least) - settings.milk);
   };
   return (
     <Show when={amount() > 0}>
       <span>
-        About {amount()}g is left over from each {DRINKS[drink.kind].name}
+        About {amount()}g is left over from each {drink.about.name}
       </span>
     </Show>
   );

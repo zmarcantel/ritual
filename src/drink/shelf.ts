@@ -1,6 +1,7 @@
 // The coffees that somebody has, and which one is in the drink.
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
+import { hasOwnShot, settingsOf, type DrinkKind } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey, type ShelfNotes } from "../kitchen/shelf-notes.ts";
 import type { Added } from "../station/added.ts";
@@ -18,6 +19,7 @@ import type { BrewsWith } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
+import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
 import { createTelling } from "./tell-machine.ts";
 
 export interface Undo {
@@ -35,6 +37,10 @@ export interface Shelf {
   /** With the roaster too if another coffee has the same name: "Huila, Harbor". */
   nameOf(coffee: Coffee): string;
   recipeOf(id: CoffeeId): CoffeeRecipe | undefined;
+  /** The same, as this drink needs it: a lungo has a ratio of its own. */
+  recipeFor(id: CoffeeId, kind: DrinkKind): CoffeeRecipe | undefined;
+  /** Makes the next shot as the drink says, after somebody changed what it has of its own. */
+  makeAgain(): void;
   /** With the one in use first. */
   bagsOf(coffee: Coffee): readonly Bag[];
   /** What's left in the bag in use, if that's less than a dose. */
@@ -76,8 +82,8 @@ export interface Shelf {
   readonly undo: Undo | undefined;
   /** What's set now, as a recipe. */
   readonly current: CoffeeRecipe;
-  /** From now on, the coffee in the drink is made like this. */
-  saveRecipe(recipe: CoffeeRecipe): void;
+  /** From now on, the coffee in the drink is made like this. In a drink with its own shot, that's only for that drink. */
+  saveRecipe(recipe: CoffeeRecipe, kind: DrinkKind): void;
   /** After a break. */
   backToUsual(): void;
 }
@@ -104,6 +110,18 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     const recipe = notes.now.recipes[id];
     return recipe && { ...recipe, grind: notes.now.grinds[id]?.[grindKey()] };
   };
+  const ownShot = (kind: DrinkKind) => settingsOf(kitchen.drinks.now, kind).shot;
+  const hasOwn = (kind: DrinkKind | undefined) => kind !== undefined && hasOwnShot(ownShot(kind));
+  function forDrink(recipe: CoffeeRecipe, kind: DrinkKind, id?: CoffeeId): CoffeeRecipe {
+    if (!hasOwn(kind)) return recipe;
+    const saved = id && notes.now.inDrinks[id]?.[kind];
+    const made = withOwnShot(recipe, mergedShot(ownShot(kind), saved ? saved.shot : undefined));
+    return { ...made, grind: (saved ? saved.grinds[grindKey()] : undefined) ?? recipe.grind };
+  }
+  const recipeFor = (id: CoffeeId, kind: DrinkKind) => {
+    const recipe = recipeOf(id);
+    return recipe && forDrink(recipe, kind, id);
+  };
   const withRecipe = (all: ShelfNotes, id: CoffeeId, { grind, ...recipe }: CoffeeRecipe, key: GrindKey) => ({
     ...all,
     recipes: { ...all.recipes, [id]: recipe },
@@ -119,25 +137,38 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     return { dose, targetYield, grind, temperature, profile: before?.profile };
   };
 
+  /** What's set now, without what the drink has of its own. */
+  function plain(): CoffeeRecipe {
+    const { madeFor, plain: before, chosen: id } = notes.now;
+    if (!hasOwn(madeFor) && !before) return current();
+    return (id && recipeOf(id)) || before || current();
+  }
   /** Puts it into the drink, made as its recipe says. */
   async function apply(id: CoffeeId): Promise<void> {
     const recipe = recipeOf(id);
     const key = grindKey();
-    note({ chosen: id, next: undefined });
+    const { kind } = drink;
     // One from another skin has none yet, so it's made like the last one.
     if (!recipe) {
-      const now = current();
-      return notes.change((all) => withRecipe(all, id, now, key));
+      const now = plain();
+      const isMadeSo = !hasOwn(kind) && !hasOwn(notes.now.madeFor);
+      notes.change((all) => ({ ...withRecipe(all, id, now, key), chosen: id, next: undefined }));
+      return isMadeSo ? undefined : make(forDrink(now, kind, id), now.grind, kind);
     }
+    note({ chosen: id, next: undefined });
+    // The last coffee's grind would be wrong for sure.
+    return make(forDrink(recipe, kind, id), guess(id), kind);
+  }
+  async function make(recipe: CoffeeRecipe, otherwise: string | undefined, kind: DrinkKind): Promise<void> {
     const { dose, targetYield, temperature, profile } = recipe;
-    // The last coffee's would be wrong for sure.
-    const grind = recipe.grind ?? guess(id) ?? null;
+    const grind = recipe.grind ?? otherwise ?? null;
     if (profile && station.machine?.profile?.isForDrinking === false) {
       // The cleaning's own profile has to stay until it's done. This is what comes after it.
       kitchen.cleanings.change((now) => ({ ...now, recipe: { profile, targetYield, dose, grind } }));
+      note({ madeFor: kind });
       return;
     }
-    const result = profile
+    let result = profile
       ? await station.machine?.load({ profile, targetYield, dose, grind })
       : await station.machine?.changeRecipe({
           dose,
@@ -145,10 +176,47 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
           ...(temperature === undefined ? {} : { temperature }),
           grind,
         });
-    if (result?.type === "done") drink.recipe.settle();
-    else console.error("The machine didn't take the coffee's recipe:", result);
+    // The profile comes with a temperature. One that the drink has of its own moves it.
+    if (result?.type === "done" && profile && temperature !== undefined && hasOwn(kind)) {
+      result = await station.machine?.changeRecipe({ temperature });
+    }
+    if (result?.type === "done") {
+      note({ madeFor: kind, ...(hasOwn(kind) ? {} : { plain: undefined }) });
+      drink.recipe.settle();
+    } else console.error("The machine didn't take the coffee's recipe:", result);
   }
 
+  /** For the drink that's chosen now, if its shot or the last one's isn't simply the coffee's. */
+  function makeForDrink(): void {
+    const { kind } = drink;
+    const { chosen: id, madeFor } = notes.now;
+    if (id && recipeOf(id)) return void apply(id);
+    const recipe = plain();
+    // Kept, because the way back has to be there after a restart too.
+    if (!hasOwn(madeFor)) note({ plain: recipe });
+    void make(forDrink(recipe, kind), recipe.grind, kind);
+  }
+  const [again, setAgain] = createSignal(0);
+  // An effect, because Solid applies what somebody just changed a moment later.
+  createEffect(
+    again,
+    () => {
+      if (untrack(() => drink.shot) === undefined) untrack(makeForDrink);
+    },
+    { defer: true },
+  );
+  createEffect(
+    createMemo(() => {
+      const { kind } = drink;
+      const { madeFor } = notes.now;
+      const isBefore = drink.stage === "setup" || drink.stage === "brew";
+      const isKnown = station.store.all !== undefined && station.machine?.recipe !== undefined;
+      return isBefore && isKnown && kind !== madeFor && (hasOwn(kind) || hasOwn(madeFor)) ? kind : undefined;
+    }),
+    (kind) => {
+      if (kind !== undefined) untrack(makeForDrink);
+    },
+  );
   createEffect(
     () => (drink.shot === undefined ? notes.now.next : undefined),
     (next) => {
@@ -234,6 +302,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       return hasTwin && roaster ? `${name}, ${roaster}` : name;
     },
     recipeOf,
+    recipeFor,
+    makeAgain: () => setAgain((times) => times + 1),
     bagsOf,
     get tooLittle() {
       const now = chosen();
@@ -269,7 +339,10 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const grind = untrack(() => {
         const { chosen: coffee, grinds, grinderAt } = notes.now;
         const step = record?.step ?? USUAL_STEP;
-        return coffee ? (grinds[coffee]?.[burrs] ?? guessGrind(grinds, coffee, burrs, step)) : grinderAt[burrs];
+        const inDrink = coffee && hasOwn(drink.kind) ? notes.now.inDrinks[coffee]?.[drink.kind] : undefined;
+        return coffee
+          ? (inDrink?.grinds[burrs] ?? grinds[coffee]?.[burrs] ?? guessGrind(grinds, coffee, burrs, step))
+          : grinderAt[burrs];
       });
       note({ grinder: id });
       const result = (await station.machine?.changeRecipe({ grind: grind ?? null })) ?? { type: "unreachable" };
@@ -321,7 +394,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       coffees.all?.some((each) => each.id !== besides && isSame(each.name, name) && isSame(each.roaster, roaster)) ??
       false,
     async add(names, bag, like) {
-      const { recipe, key } = untrack(() => ({ recipe: (like && recipeOf(like)) || current(), key: grindKey() }));
+      const { recipe, key } = untrack(() => ({ recipe: (like && recipeOf(like)) || plain(), key: grindKey() }));
       const added = await coffees.add(names);
       if (added.type !== "added") return added;
       const { id } = added;
@@ -394,9 +467,19 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     get current() {
       return current();
     },
-    saveRecipe(recipe) {
-      const { id, key } = untrack(() => ({ id: notes.now.chosen, key: grindKey() }));
-      if (id) notes.change((now) => withRecipe(now, id, recipe, key));
+    saveRecipe(recipe, kind) {
+      const { id, key, under } = untrack(() => {
+        const { chosen: id } = notes.now;
+        const its = id && recipeOf(id);
+        return { id, key: grindKey(), under: its && hasOwn(kind) ? withOwnShot(its, ownShot(kind)) : undefined };
+      });
+      if (!id) return;
+      if (!under) return notes.change((now) => withRecipe(now, id, recipe, key));
+      const shot = differenceFrom(under, recipe);
+      notes.change((now) => {
+        const grinds = { ...now.inDrinks[id]?.[kind]?.grinds, ...(recipe.grind ? { [key]: recipe.grind } : {}) };
+        return { ...now, inDrinks: { ...now.inDrinks, [id]: { ...now.inDrinks[id], [kind]: { shot, grinds } } } };
+      });
     },
     backToUsual() {
       const { usual, now } = untrack(() => ({ usual: find(notes.now.usual), now: notes.now.chosen }));

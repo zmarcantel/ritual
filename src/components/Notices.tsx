@@ -9,12 +9,14 @@ interface Props {
   readonly left?: Content;
   /** Reset, usually. */
   readonly right?: Content;
+  /** At the left of the next thing to do, and not above it. Then the lines are first, and the buttons after them. */
+  readonly isBeside?: boolean | undefined;
 }
 
 /** Two lines above the next thing to do. They always take the same height, so that nothing moves when one comes or goes. */
 export function Notices(props: Props) {
   return (
-    <div class={styles.notices}>
+    <div class={styles.notices} data-beside={props.isBeside}>
       <div class={styles.side}>{props.left}</div>
       <div class={styles.lines} role="status">
         <For each={props.lines}>{(line) => <p>{line}</p>}</For>

@@ -134,7 +134,7 @@ test("a drink that wasn't rated is asked about once, now or later", async () => 
   await pull(1);
   expect(tasting.unrated).toBeUndefined();
   await act(() => drink.startNew());
-  expect(tasting.unrated).toMatchObject({ kind: "espresso", coffee: "Huila", shot: { number: 1 } });
+  expect(tasting.unrated).toMatchObject({ name: "Espresso", coffee: "Huila", shot: { number: 1 } });
   expect(tasting.asksNow).toBe(true);
   await act(() => tasting.askLater());
   expect(tasting.asksNow).toBe(false);

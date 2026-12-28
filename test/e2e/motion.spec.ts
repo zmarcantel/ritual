@@ -2,7 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import { grams } from "../mock/server/units.ts";
-import { expect, test } from "./fixtures.ts";
+import { chooseDrink, expect, test } from "./fixtures.ts";
 
 interface Move {
   readonly from: string;
@@ -65,7 +65,9 @@ test.describe("when motion is welcome", () => {
     await listen(page);
     const { machine, scale } = await tablet.open("normalShot");
     await tablet.reachText("Next: Brew");
-    await page.getByRole("button", { name: "Flat White", exact: true }).tap();
+    await chooseDrink(page, "Flat White");
+    // The menu itself.
+    await moved(page);
     await tablet.press("Next: Brew");
     await tablet.reachText("Start over");
     expect(await moved(page)).toEqual([page24("")]);
@@ -97,7 +99,7 @@ test("the last shot stops being offered after two minutes, and fades", async ({ 
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
   await tablet.reachText("Another Espresso");
-  await page.getByRole("button", { name: "Flat White", exact: true }).tap();
+  await chooseDrink(page, "Flat White");
   const offer = page.getByRole("button", { name: "Convert last shot" });
   const sentence = page.getByText("You just pulled an Espresso.");
   await tablet.pass(118);

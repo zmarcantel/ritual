@@ -222,9 +222,17 @@ test("first-time setup only goes on in tracking mode, and leaves the switch as c
   expect(station.commands.turnSafety).toHaveBeenLastCalledWith(true);
 });
 
+function chooseDrink(name: string): void {
+  fireEvent.click(screen.getByRole("button", { name: /^Drink: / }));
+  flush();
+  // All of them are in the list, whatever is above it.
+  fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^${name}`) }).at(-2)!);
+  flush();
+}
+
 test("without a scale, milk is still steamed by time", () => {
   const station = show(DrinksTab, { scale: undefined, devices: [SCALE] });
-  press("Hot Chocolate");
+  chooseDrink("Hot Chocolate");
   press("Next: Milk");
   expect(screen.getByRole("heading", { name: "No scale" })).toBeVisible();
   expect(screen.getByRole("switch", { name: "Fit to milk" })).toHaveAttribute("aria-checked", "true");
@@ -235,7 +243,7 @@ test("without a scale, milk is still steamed by time", () => {
 
 test("milk that isn't weighed has only its time", () => {
   show(DrinksTab);
-  press("Hot Chocolate");
+  chooseDrink("Hot Chocolate");
   press("Next: Milk");
   press("Steam settings");
   fireEvent.click(screen.getByRole("switch", { name: "Weigh the milk" }));
@@ -247,7 +255,7 @@ test("milk that isn't weighed has only its time", () => {
 
 test("two milks can't have the same name, and a usual one can't be removed", () => {
   show(DrinksTab);
-  press("Flat White");
+  chooseDrink("Flat White");
   press("Milk: Whole. Change");
   press("Add a milk");
   fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: " oat " } });

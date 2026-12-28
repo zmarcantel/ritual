@@ -81,6 +81,7 @@ export default defineConfig({
               title: "Design: making a drink",
               items: [
                 { title: "The first time", link: "/design/first-time" },
+                { title: "Drinks", link: "/design/drinks" },
                 { title: "Setup", link: "/design/setup" },
                 { title: "Choosing a profile", link: "/design/profiles" },
                 { title: "Brew", link: "/design/brew" },

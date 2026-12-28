@@ -257,6 +257,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       },
       ask: askProfiles,
       use: useProfile,
+      whole: () => undefined,
     },
     coffees: {
       get all() {

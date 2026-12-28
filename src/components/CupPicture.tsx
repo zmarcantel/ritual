@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { DRINKS, type DrinkKind } from "../kitchen/drinks.ts";
+import type { Cup } from "../kitchen/drinks.ts";
 import styles from "./CupPicture.module.css";
 
 const WIDTH = 24;
@@ -9,9 +9,9 @@ const PARTS = ["coffee", "water", "milk", "foam"] as const;
 const CLASSES = { coffee: styles.coffee, water: styles.water, milk: styles.milk, foam: styles.foam };
 
 /** What a drink is made of, as layers in a cup. */
-export function CupPicture(props: { readonly kind: DrinkKind }) {
+export function CupPicture(props: { readonly cup: Cup }) {
   const layers = () => {
-    const { cup } = DRINKS[props.kind];
+    const { cup } = props;
     let top = HEIGHT;
     return PARTS.filter((part) => cup[part] > 0).map((part) => {
       const height = cup[part] * HEIGHT;

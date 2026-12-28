@@ -1,6 +1,6 @@
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import { DRINKS, type Addition, type DrinkKind } from "../kitchen/drinks.ts";
+import { aboutDrink, madeLately, settingsOf, type About, type Addition, type DrinkKind } from "../kitchen/drinks.ts";
 import type { SettingsChange } from "../station/machine.ts";
 import { isMaking } from "../station/machine-state.ts";
 import type { Run } from "../station/runs.ts";
@@ -42,6 +42,7 @@ const NEARLY = 0.2;
 /** The drink that's being made. It goes on while another tab is open. */
 export interface Drink {
   readonly kind: DrinkKind;
+  readonly about: About;
   /** Makes it another drink. What's been done already stays, as far as that one needs it too. */
   become(kind: DrinkKind): void;
   readonly stage: Stage;
@@ -102,7 +103,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const [lastShot, setLastShot] = createSignal<Shot>();
   const [undo, setUndo] = createSignal<() => void>();
   const kind = () => kitchen.drinks.now.chosen;
-  const about = createMemo(() => DRINKS[kind()]);
+  const about = createMemo(() => aboutDrink(kitchen.drinks.now, kind()));
   const [looksAt, setLooksAt] = createSignal<"setup" | "brew">();
   /** How the steam or water went. */
   const [addition, setAddition] = createSignal<"waiting" | "stopped" | "done">("waiting");
@@ -153,7 +154,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     () => waitsFor() === "milk" && !isElsewhere(),
     () => shot()?.weight,
   );
-  const waterFor = () => kitchen.drinks.now.of[kind()].water;
+  const waterFor = () => settingsOf(kitchen.drinks.now, kind()).water;
 
   const stage = createMemo((): Stage => {
     const mine = shot();
@@ -268,6 +269,15 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     },
   );
 
+  // Not when it's chosen, because somebody may only be looking. A memo, or its own change would run it again.
+  createEffect(
+    createMemo(() => (stage() === "done" && (shot() !== undefined || addition() === "done") ? kind() : undefined)),
+    (made) => {
+      if (made) kitchen.drinks.change((now) => madeLately(now, made));
+    },
+  );
+
+  const hasCoffee = (which: DrinkKind) => untrack(() => aboutDrink(kitchen.drinks.now, which).hasCoffee);
   function become(next: DrinkKind): void {
     const before = untrack(kind);
     if (next === before) return;
@@ -275,7 +285,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     setUndo(undefined);
     setLooksAt(undefined);
     // It's finished, so this is about the next one. And a hot chocolate can't do anything with a shot.
-    if (isDone || !DRINKS[next].hasCoffee || !DRINKS[before].hasCoffee) {
+    if (isDone || !hasCoffee(next) || !hasCoffee(before)) {
       const back = untrack(shotsBefore);
       const wasDone = isDone || !hasShot;
       startNew();
@@ -293,6 +303,9 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   return {
     get kind() {
       return kind();
+    },
+    get about() {
+      return about();
     },
     become,
     get looksAt() {

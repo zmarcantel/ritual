@@ -23,11 +23,25 @@ export function grinderUsed(
 export const keyOf = (used: GrinderUsed | undefined): GrindKey => used?.burrs.id ?? WITHOUT_GRINDER;
 
 /** Everything that's known at one place, also at another, such as for the first grinder that somebody adds. */
-export function copyGrinds(notes: ShelfNotes, from: GrindKey, to: GrindKey): Pick<ShelfNotes, "grinds" | "grinderAt"> {
+export function copyGrinds(
+  notes: ShelfNotes,
+  from: GrindKey,
+  to: GrindKey,
+): Pick<ShelfNotes, "grinds" | "grinderAt" | "inDrinks"> {
   const copied = (grinds: Grinds): Grinds => (grinds[from] === undefined ? grinds : { ...grinds, [to]: grinds[from] });
   return {
     grinds: Object.fromEntries(Object.entries(notes.grinds).map(([coffee, grinds]) => [coffee, copied(grinds)])),
     grinderAt: copied(notes.grinderAt),
+    inDrinks: Object.fromEntries(
+      Object.entries(notes.inDrinks).map(([coffee, drinks]) => [
+        coffee,
+        Object.fromEntries(
+          Object.entries(drinks).flatMap(([kind, one]) =>
+            one ? [[kind, { ...one, grinds: copied(one.grinds) }]] : [],
+          ),
+        ),
+      ]),
+    ),
   };
 }
 

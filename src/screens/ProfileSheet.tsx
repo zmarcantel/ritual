@@ -18,8 +18,14 @@ interface Folder {
   readonly profiles: readonly SavedProfile[];
 }
 
+interface Props {
+  readonly onClose: () => void;
+  /** For something else than the next shot. Then the machine isn't told. */
+  readonly pick?: { readonly chosen: string | undefined; readonly onPick: (profile: SavedProfile) => void };
+}
+
 /** Choosing what to brew with. Looking at one changes nothing until it's used. */
-export function ProfileSheet(props: { readonly onClose: () => void }) {
+export function ProfileSheet(props: Props) {
   const cleaning = useCleaning();
   const station = useStation();
   const drink = useDrink();
@@ -29,7 +35,8 @@ export function ProfileSheet(props: { readonly onClose: () => void }) {
   onSettled(() => void station.profiles.ask());
 
   const all = () => station.profiles.all ?? [];
-  const isInUse = (profile: SavedProfile) => profile.title === cleaning.coffeeProfile;
+  const isInUse = (profile: SavedProfile) =>
+    profile.title === (props.pick ? props.pick.chosen : cleaning.coffeeProfile);
   const chosen = createMemo(() => all().find(({ id }) => id === chosenId()) ?? all().find(isInUse) ?? all()[0]);
   /** The one in use is there too, whoever chose it. */
   const lately = createMemo(() => {
@@ -119,6 +126,7 @@ export function ProfileSheet(props: { readonly onClose: () => void }) {
             {(profile) => (
               <Preview
                 profile={profile()}
+                onPick={props.pick?.onPick}
                 onUsed={() => {
                   rememberProfile(profile().id);
                   // It came with these, so they aren't something that somebody changed.
@@ -164,7 +172,11 @@ function FolderRow(props: {
 
 const CURVE = { width: 330, height: 100 } as const;
 
-function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () => void }) {
+function Preview(props: {
+  readonly profile: SavedProfile;
+  readonly onPick?: ((profile: SavedProfile) => void) | undefined;
+  readonly onUsed: () => void;
+}) {
   const station = useStation();
   const curve = createMemo(() => curveOf(props.profile.steps, CURVE.width, CURVE.height));
   const command = createCommand(async () => {
@@ -212,7 +224,9 @@ function Preview(props: { readonly profile: SavedProfile; readonly onUsed: () =>
           </p>
         )}
       </Show>
-      <MainButton onPress={command.run}>Use this profile</MainButton>
+      <MainButton onPress={() => (props.onPick ? props.onPick(props.profile) : command.run())}>
+        Use this profile
+      </MainButton>
     </div>
   );
 }

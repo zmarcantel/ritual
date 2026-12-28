@@ -14,6 +14,8 @@ interface MainButtonProps extends ParentProps {
   readonly isQuiet?: boolean;
   /** When it goes to something of another kind, such as Milk. */
   readonly tone?: Tone;
+  /** It goes to the next step or page, so it has an arrow. */
+  readonly goesOn?: boolean;
 }
 
 /** When the next thing happens on the tablet. */
@@ -27,6 +29,9 @@ export function MainButton(props: MainButtonProps) {
       onClick={() => props.onPress()}
     >
       <span class={styles.label}>{props.children}</span>
+      <Show when={props.goesOn}>
+        <Icon name="next" size={22} />
+      </Show>
     </button>
   );
 }

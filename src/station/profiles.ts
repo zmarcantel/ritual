@@ -46,6 +46,8 @@ export interface Profiles {
   readonly forCleaning: readonly SavedProfile[] | undefined;
   /** Asks Decaid again. It doesn't announce when they change. */
   ask(): Promise<void>;
+  /** As Decaid has it, to brew with later. */
+  whole(id: ProfileId): DecaidProfile | undefined;
   /** From now on, the machine brews with this one. */
   use(id: ProfileId): Promise<CommandResult>;
 }
@@ -82,6 +84,7 @@ export function createProfiles(
       return forCleaning();
     },
     ask: () => question.ask(),
+    whole: (id) => originals.get(id),
     async use(id) {
       const profile = originals.get(id);
       if (!profile) return { type: "refused", reason: `There's no profile ${id}.` };

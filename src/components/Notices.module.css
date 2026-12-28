@@ -41,3 +41,22 @@
   opacity: 0;
   transition: opacity var(--slow) var(--ease);
 }
+
+.notices[data-beside] {
+  gap: 12px;
+}
+
+.notices[data-beside] .side {
+  flex: none;
+}
+
+.notices[data-beside] .side:empty {
+  display: none;
+}
+
+.notices[data-beside] .lines {
+  flex: 0 1 auto;
+  order: -1;
+  min-width: 0;
+  text-align: left;
+}

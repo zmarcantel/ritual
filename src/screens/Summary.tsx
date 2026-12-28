@@ -1,5 +1,6 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
+import { Pill } from "../components/Pill.tsx";
 import { settledNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
@@ -12,11 +13,11 @@ import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
-import { chocolateFor, DRINKS } from "../kitchen/drinks.ts";
+import { chocolateFor, settingsOf } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { volumeOf } from "../kitchen/volume.ts";
 import { StopOffer } from "./StopOffer.tsx";
-import { DrinkRow } from "./DrinkRow.tsx";
+import { DrinkMenu } from "./DrinkMenu.tsx";
 import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
 import styles from "./Summary.module.css";
@@ -29,15 +30,25 @@ export function Summary() {
   const shelf = useShelf();
   const tasting = useTasting();
   const next = () => (shelf.next ? `, with ${shelf.nameOf(shelf.next)}` : "");
+  const [isChoosing, setIsChoosing] = createSignal(false);
   return (
-    <Frame
-      top={<DrinkRow />}
-      next={<MainButton onPress={() => drink.startNew()}>Another {DRINKS[drink.kind].name + next()}</MainButton>}
-    >
-      <Show when={DRINKS[drink.kind].hasCoffee && drink.shot} fallback={<Chocolate />}>
-        {(shot) => <About shot={shot()} last={tasting.last} />}
+    <>
+      <Frame
+        notices={<Pill onPress={() => setIsChoosing(true)}>Another drink</Pill>}
+        onward={
+          <MainButton goesOn onPress={() => drink.startNew()}>
+            Another {drink.about.name + next()}
+          </MainButton>
+        }
+      >
+        <Show when={drink.about.hasCoffee && drink.shot} fallback={<Chocolate />}>
+          {(shot) => <About shot={shot()} last={tasting.last} />}
+        </Show>
+      </Frame>
+      <Show when={isChoosing()}>
+        <DrinkMenu onClose={() => setIsChoosing(false)} />
       </Show>
-    </Frame>
+    </>
   );
 }
 
@@ -79,10 +90,9 @@ function About(props: Props) {
   return (
     <>
       <div class={styles.panels}>
-        <section class={styles.panel} aria-label={DRINKS[drink.kind].name}>
+        <section class={styles.panel} aria-label={drink.about.name}>
           <h1>
-            {DRINKS[drink.kind].name}{" "}
-            <small>{shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile}</small>
+            {drink.about.name} <small>{shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile}</small>
           </h1>
           <div class={styles.stats}>
             <Stat
@@ -104,7 +114,7 @@ function About(props: Props) {
             <Stat label="Time" number={number(seconds(props.shot))} unit="s" note={compared(seconds, "s")} />
             <AddedStats />
             <Stat label="Grind" number={props.shot.recipe?.grind ?? "–"} unit="none" note={lastGrind()} />
-            <Show when={drink.added === 0 || DRINKS[drink.kind].adds !== "milk"}>
+            <Show when={drink.added === 0 || drink.about.adds !== "milk"}>
               <Stat
                 label="Temperature"
                 number={number(props.shot.recipe?.temperature)}
@@ -148,13 +158,13 @@ function AddedStats() {
   return (
     <Show when={drink.added > 0}>
       <Show
-        when={DRINKS[drink.kind].adds === "milk"}
+        when={drink.about.adds === "milk"}
         fallback={
           <Stat
             label="Water"
             number={settledNumber(water().value)}
             unit={water().unit}
-            note={`${drinks.now.of[drink.kind].water.temperature}°`}
+            note={`${settingsOf(drinks.now, drink.kind).water.temperature}°`}
           />
         }
       >
@@ -173,7 +183,7 @@ function AddedStats() {
 /** This page comes as soon as the wand is clean, and by then hardly anybody has poured. */
 function FillTheCup() {
   const drink = useDrink();
-  const hasMilk = () => DRINKS[drink.kind].adds === "milk" && drink.added > 0;
+  const hasMilk = () => drink.about.adds === "milk" && drink.added > 0;
   return (
     <Show when={hasMilk() && drink.milk.leftover > 0}>
       <p class={styles.advice}>Fill the cup. The rest is leftover</p>
@@ -184,18 +194,19 @@ function FillTheCup() {
 /** Only when milk was just steamed, because that's when somebody knows. */
 function useHabit(): () => StopHabit | undefined {
   const drink = useDrink();
-  return () => (DRINKS[drink.kind].adds === "milk" && drink.added > 0 ? drink.milk.habit : undefined);
+  return () => (drink.about.adds === "milk" && drink.added > 0 ? drink.milk.habit : undefined);
 }
 
 function Chocolate() {
+  const drink = useDrink();
   const { drinks } = useKitchen();
   const habit = useHabit();
   return (
     <>
-      <section class={styles.panel} aria-label="Hot Chocolate">
-        <h1>Hot Chocolate</h1>
+      <section class={styles.panel} aria-label={drink.about.name}>
+        <h1>{drink.about.name}</h1>
         <div class={styles.stats}>
-          <Stat label="Chocolate" number={settledNumber(chocolateFor(drinks.now))} unit="g" note="" />
+          <Stat label="Chocolate" number={settledNumber(chocolateFor(drinks.now, drink.kind))} unit="g" note="" />
           <AddedStats />
         </div>
         <FillTheCup />

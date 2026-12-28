@@ -112,13 +112,13 @@ function ByHand(props: { readonly job: CleaningJob }) {
   return (
     <Frame
       top={<Top />}
-      next={
-        <Show
-          when={isRun()}
-          fallback={<MainButton onPress={() => cleaning.open(after())}>Next: {NAMES[after()]}</MainButton>}
-        >
-          <RunNext />
-        </Show>
+      next={<RunNext />}
+      onward={
+        isRun() ? undefined : (
+          <MainButton goesOn onPress={() => cleaning.open(after())}>
+            Next: {NAMES[after()]}
+          </MainButton>
+        )
       }
     >
       <div class={styles.words}>

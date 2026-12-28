@@ -120,6 +120,15 @@ that stays until something changes in Ritual.
 - **Each shot takes its dose out of the bag in use**, also one that was stopped early, because the coffee is ground either way. Ritual leaves that to [DYE2](/station#coffees-and-bags) if it's on.
 - **Undo puts back one thing.** What was chosen since then stays.
 
+**A drink can have a shot of its own**, such as a lungo's ratio. [The order of what counts](/design/drinks#its-own-shot) is in two plain functions in `own-shot.ts`: `withOwnShot` puts the drink's
+values over a recipe, and `differenceFrom` finds what's different in one that somebody wants to save. The shelf does the rest:
+
+- `madeFor` is the drink that the recipe in the machine is for. When that isn't the drink that's chosen, and one of the two has its own shot, the machine gets a new recipe. Between two drinks that use the
+  coffee's settings, nothing is sent, so what somebody changed stays.
+- `recipeOf` is the coffee's recipe, and `recipeFor` the same for one drink. A recipe for a new coffee is never taken from what's in the machine while that's a lungo's.
+- `plain` is the recipe to go back to when there's no coffee. It's kept, because Ritual may restart in between.
+- **A shot stays what it was pulled as.** An espresso that becomes a lungo after the shot is still judged as an espresso, so `tasting.ts` remembers `shotFor`.
+
 Without a coffee, Ritual leaves the names that Decaid has alone, because another skin may have set them.
 
 ## Grinders

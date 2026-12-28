@@ -2,7 +2,6 @@ import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { useDrink } from "../drink/drink.ts";
-import { DRINKS } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import {
   extraTime,
@@ -56,7 +55,7 @@ function Ready() {
   const Title = () => (
     <h1 class={styles.title}>
       <Show when={isForDrink()} fallback="Steam">
-        Steam for your {DRINKS[drink.kind].name}, {drink.milk.milk.name} Milk
+        Steam for your {drink.about.name}, {drink.milk.milk.name} Milk
       </Show>
     </h1>
   );

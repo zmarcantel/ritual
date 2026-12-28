@@ -14,9 +14,11 @@
   text-align: center;
 }
 
-.loaded b {
+/* Large, because the grinder may still have to be set. */
+.loaded > b {
+  margin-top: 10px;
   color: var(--ink);
-  font-size: var(--text-choice);
+  font-size: var(--text-heading);
   font-weight: 600;
 }
 

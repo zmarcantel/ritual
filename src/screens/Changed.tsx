@@ -23,6 +23,8 @@ interface Props {
   readonly otherwise?: string | undefined;
   /** What can be done about that, at the left. */
   readonly left?: ParentProps["children"];
+  /** When the next thing to do is at the right of it. */
+  readonly isBeside?: boolean;
 }
 
 /** What was changed for this drink, and the way back. */
@@ -37,6 +39,7 @@ export function Changed(props: Props) {
   const isAnyChanged = () => props.fields.some((field) => recipe.was(field) !== undefined);
   return (
     <Notices
+      isBeside={props.isBeside}
       left={props.left}
       lines={[
         <Show

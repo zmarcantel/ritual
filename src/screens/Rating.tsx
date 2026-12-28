@@ -5,7 +5,6 @@ import { Stars } from "../components/Stars.tsx";
 import { Strip } from "../components/Strip.tsx";
 import { TextField } from "../components/TextField.tsx";
 import { useTasting, type RecipeChange } from "../drink/tasting.ts";
-import { DRINKS } from "../kitchen/drinks.ts";
 import { TASTES, type Rating as Said, type Taste } from "../station/history.ts";
 import styles from "./Rating.module.css";
 import { resultOf, tasteName, whatMayHelp } from "./words.ts";
@@ -93,7 +92,7 @@ export function RateLast(props: { readonly canWait: boolean }) {
             </>
           }
         >
-          Rate the last {DRINKS[unrated().kind].name}?{" "}
+          Rate the last {unrated().name}?{" "}
           <small class={styles.which}>
             {[unrated().coffee, resultOf(unrated().shot)].filter((part) => part !== undefined).join(", ")}
           </small>

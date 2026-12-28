@@ -2,7 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Simulation } from "../mock/simulate.ts";
-import { attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
+import { chooseDrink, attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
 
 const HOUR_MS = 3_600_000;
 async function open(tablet: Tablet) {
@@ -92,8 +92,8 @@ test("a drink that wasn't rated is asked about, now or while the next one pours"
   };
   await tap(page, /^Coffee:/);
   await tap(page, /^Huila/);
-  await tap(page, "Flat White");
-  await tap(page, "Espresso");
+  await chooseDrink(page, "Flat White");
+  await chooseDrink(page, "Espresso");
   await pull(tablet, decaid);
   await tablet.press("Another Espresso");
   await tablet.reach(() => page.getByText("Rate the last Espresso?").isVisible());
