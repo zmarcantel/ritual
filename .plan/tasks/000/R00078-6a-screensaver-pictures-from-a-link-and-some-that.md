@@ -57,6 +57,10 @@ The museum's search also gives altarpieces and portraits, which don't fit the sc
 
 **Four moving patterns to choose from** (2026-12-27, @zach asked for them; none is chosen yet): Silk, one twisting sheet between a shot's pressure and an older one's flow; Breath, all of the last 40 shots in a ribbon that opens and closes; Steam, a ribbon with vapor above it; and Swell, several ribbons in depth. They're drawn on a plain canvas, 16 times a second, and stay dark and moving enough not to burn in. Nearly all of the time goes into drawing the lines, so Rust wouldn't make it faster. WebGL would. The trials are in `build/patterns/lab`, which isn't in git.
 
+**Silk and Breath are the two patterns to go on with** (2026-12-27, @zach likes both). Trial WebGL versions of them exist, which also smooth out the corners in Silk. Whether WebGL is worth it is still open: on a fast Mac both ways take about 1ms a frame, so it has to be measured on a tablet.
+
+**The settings in sections** (2026-12-27, @zach's idea, mocked up and not settled): the source of the picture (patterns, paintings, own photos, a link) with its own options, then what changes any picture (such as black and white), then widgets, which begins with the clock. An option that a source can't use has to say so.
+
 ## Links
 
 - https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines
