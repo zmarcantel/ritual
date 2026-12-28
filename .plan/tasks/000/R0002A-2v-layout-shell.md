@@ -2,13 +2,14 @@
 id: R0002A
 title: Layout shell
 kind: task
-status: in-progress
+status: done
 parent: R00003
 labels: [design]
 assignees: [zach]
 requires:
   - R00026
 started: 2026-12-26
+finished: 2026-12-28
 ---
 
 # R0002A: Layout shell

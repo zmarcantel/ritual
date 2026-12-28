@@ -2,9 +2,10 @@
 id: R0006B
 title: Choose a profile
 kind: task
-status: in-progress
+status: done
 parent: R00003
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R0006B: Choose a profile

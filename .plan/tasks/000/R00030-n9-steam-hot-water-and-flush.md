@@ -2,11 +2,12 @@
 id: R00030
 title: Steam, hot water and flush
 kind: task
-status: in-progress
+status: done
 parent: R00004
 requires:
   - R0003E
 started: 2026-12-27
+finished: 2026-12-28
 ---
 
 # R00030: Steam, hot water and flush
