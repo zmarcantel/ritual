@@ -31,3 +31,10 @@ Somebody can add a drink, such as a cortado. Today there are six, and they're fi
 Hot Water can already do this for teas and mugs, with a + at the end of the row.
 
 **What the panel says** (2026-12-28, not decided): a + at the end of the row. The sheet asks for a name, the drink to start from, and the amount of milk or water. The row scrolls, with a drink cut off at the edge as a hint, and brings the chosen one into view. The order stays fixed, because hands learn places. Two of the three would also let people hide drinks that they never make.
+
+**@zach's direction** (2026-12-28): the button opens a menu with favorites and what was used lately at the top, and every drink below, each with a heart at the right. The list is in sections by how much milk or water goes with the shot, and alphabetical in each. Being drawn, not settled.
+
+Starting amounts for a shot of 36g to 40g, from shops and guides that don't agree with each other: ristretto 1:1 to 1:1.5, lungo 1:3 or more, macchiato about 10g of milk, cortado about as much milk as coffee.
+
+- A ristretto and a lungo differ in the shot, not in what's added. Today the ratio belongs to the coffee, so a drink needs a way to have its own.
+- Milk in a drink starts at 50g today. A cortado and a macchiato need less.

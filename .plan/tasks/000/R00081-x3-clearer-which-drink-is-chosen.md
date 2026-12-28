@@ -30,3 +30,5 @@ Not designed yet. A small panel was asked for ideas.
 - make the outline 2 to 2.5px and the name bolder, and the other cups about half as bright.
 
 They advise against a tan fill, "Are you sure?", and putting the last drink first.
+
+**@zach's direction** (2026-12-28): the row of drinks goes. The drink is a button on Setup, above the person and the coffee, because Setup reads like a barista who takes an order. That Ritual no longer shows at a glance what it can make is fine. "Next: Brew" goes to the bottom right, so that messages have room. Being drawn, not settled.
