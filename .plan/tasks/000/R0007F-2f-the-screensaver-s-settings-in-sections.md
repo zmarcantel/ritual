@@ -34,3 +34,7 @@ A mockup exists and isn't settled. Open: whether options that don't fit are gray
 **Options that don't go with the source are hidden**, not gray (2026-12-27, @zach).
 
 Being discussed: a settings page of its own for it, and turning it off, so that Ritual stays open while the machine sleeps. Then nothing is dimmed, and the tablet's screen has a still picture on it all night.
+
+**Decided by @zach** (2026-12-27): it's called Screensaver, and it can be Off. Then Ritual stays open while the machine sleeps, and still dims, with the same settings for how much.
+
+Suggested for Off, not decided: it dims a minute after the last touch, and the first touch on a dim screen only brightens it, so that nobody presses a button that they can hardly see. The screen has to be kept on, as with the screensaver, or the tablet could stop Decaid and nothing would wake the machine.
