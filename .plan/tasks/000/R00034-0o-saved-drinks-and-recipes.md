@@ -24,3 +24,30 @@ Questions before this can be designed. Each coffee already keeps a recipe, and e
 **@zach: a style, and not a person** (2026-12-28). What the design guide calls a person becomes a preset that anybody can use, such as "Extra Hot" or "Light Milk". On Setup its button is below the drink and above the coffee, and doesn't say who it's for. Somebody's own way of having a Latte is then a style too, with any name. The guide still has people, and changes when this is designed.
 
 **The order of the layers is settled** (2026-12-28): the profile at the bottom, then the coffee, then the style over both. A drink's own shot is between the coffee and the style. It's in the guide, on the page about drinks.
+
+**What a style can change** (2026-12-28, @zach). Each value is either set, or changed by some amount, and never both. "Extra Hot" is 5° hotter than usual for any milk: 65° for all of them would be 5° more for whole milk, and 12° more for almond. "Water at 85°" is exactly that, whatever the drink usually has. In Rust's words, and a discriminated union in TypeScript:
+
+```rust
+enum Tweak<T> {
+    To(T),      // exactly this: 85°
+    By(Change), // compared with what it would have been: +5°
+}
+
+struct Style {                          // None = as usual
+    name: String,
+    milk_temperature:  Option<Tweak<Degrees>>,
+    water_temperature: Option<Tweak<Degrees>>,
+    brew_temperature:  Option<Tweak<Degrees>>,
+    milk:  Option<Tweak<Grams>>,        // By is a percentage
+    water: Option<Tweak<Milliliters>>,  // By is a percentage
+    dose:  Option<Tweak<Grams>>,        // By is in grams
+    ratio: Option<Ratio>,               // only ever set
+}
+```
+
+- Milk and water change by a percentage, because 20g less is half of a Cortado's milk, and a ninth of a Latte's. "Light Milk" at −25% fits both.
+- The ratio is only ever set. It already follows the dose, and "1:2.5" is how people say it.
+- The result stays within Ritual's limits, so that +5° never takes milk past 70°.
+- DYE2 gets the final number, because it has no field for a difference. The style itself is in Ritual's part of the recipe.
+- On screen, "Set" starts on what fits most often. Milk and brew temperature, and the amounts of milk and water, start on "Change by". Water temperature and dose start on "Set to".
+- The list says which it is: "Extra Hot: milk +5°", "Cooler Water: water at 85°".
