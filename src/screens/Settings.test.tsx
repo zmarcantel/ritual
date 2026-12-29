@@ -299,7 +299,8 @@ const milkCalled = (name: string) => kitchen.milks.now.all.find((milk) => milk.n
 test("a milk is changed without making a drink with it", async () => {
   const station = await show();
   await press("Milk and Steam");
-  expect(screen.getByText("Your usual. To 60°, steam at 160° and 0.8ml/s")).toBeVisible();
+  // Whole and Skim.
+  expect(screen.getAllByText("To 60°, steam at 160° and 0.8ml/s")).toHaveLength(2);
   await press("Edit Skim");
   await press("Less steam temperature");
   await press("Less steam flow");

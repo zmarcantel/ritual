@@ -10,13 +10,12 @@ import { EXTRA_TIMES, extraTime, type SteamOptions } from "../kitchen/steaming.t
 import { AddMilk, EditMilk } from "./MilkSheet.tsx";
 import { Option } from "./Settings.tsx";
 
-/** The milks, and then what's the same for all of them. */
+/** What's the same for every milk, and then the milks. */
 export function MilkSettings() {
   const { steam, steamOptions } = useKitchen();
   const change = (part: Partial<SteamOptions>) => steamOptions.change((now) => ({ ...now, ...part }));
   return (
     <>
-      <Milks />
       <Part title="For every milk">
         <Option name="Weigh the milk" about="The time follows what's really in the pitcher">
           <Switch
@@ -51,6 +50,8 @@ export function MilkSettings() {
           </Option>
         </Show>
       </Part>
+      {/* Always last, because it grows with every milk. */}
+      <Milks />
     </>
   );
 }
@@ -66,8 +67,8 @@ function Milks() {
     const now = open();
     return now?.type === "edit" ? now.milk : undefined;
   };
-  const about = ({ id, target, temperature, flow }: Milk) =>
-    `${id === milks.now.usual ? "Your usual. " : ""}To ${target}°, steam at ${temperature}° and ${written({ value: flow, unit: "ml/s" })}`;
+  const about = ({ target, temperature, flow }: Milk) =>
+    `To ${target}°, steam at ${temperature}° and ${written({ value: flow, unit: "ml/s" })}`;
   return (
     <>
       <Part title="Milks">

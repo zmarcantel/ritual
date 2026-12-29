@@ -370,7 +370,7 @@ test("a milk's steam is changed in the settings, and it's calibrated from there"
   await look("3 edit, light");
   await tablet.look("dark");
   await sheet.getByRole("button", { name: "Save", exact: true }).tap();
-  await expect(page.getByText("Your usual. To 60°, steam at 159° and 0.8ml/s")).toBeVisible();
+  await expect(page.getByText("To 60°, steam at 159° and 0.8ml/s")).toBeVisible();
   // The drink is about to be steamed with it, so the machine has it too.
   await tablet.reachMock(() => steam().targetTemperature === 159);
 
