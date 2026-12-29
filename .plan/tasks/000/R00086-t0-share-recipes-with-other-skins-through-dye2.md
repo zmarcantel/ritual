@@ -75,6 +75,8 @@ Along with it, for all of Ritual:
 - The Milk step on Setup shows the grams too: "130g, 30s".
 - A strip doesn't move the dials below it, also the one that asks for a rating.
 
+Seen in the trial (R0008E): when another app changes the coffee, the coffee's id that Ritual left in the workflow stays. A shot from then on has the new coffee's name and the old one's id, and Ritual leaves it out of that coffee's shots. The same goes for the burrs.
+
 ## Done when
 
 - A recipe that's made in DYE2 can be made in Ritual, and one that's saved in Ritual shows in DYE2 with the same values, on a real Decaid.

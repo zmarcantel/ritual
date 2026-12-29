@@ -2,8 +2,10 @@
 id: R0008E
 title: "Compatibility tests: Streamline and Ritual trade recipes on one Decaid"
 kind: task
-status: todo
+status: in-progress
 parent: R00005
+assignees: [zach]
+started: 2026-12-28
 ---
 
 # R0008E: Compatibility tests: Streamline and Ritual trade recipes on one Decaid
@@ -33,3 +35,15 @@ Then, along with the feature:
 
 - Streamline's screens aren't ours, so an update can break these without anything being wrong in Ritual. The pinned Decaid pins Streamline too, so that only happens when moving to a newer one, which is when it's good to know.
 - It's part of the slow tests on a real Decaid, not of every push.
+
+**The trial** (2026-12-28), with Streamline 0.2.54 and DYE2 0.1.55. What was read in their code is true:
+
+- A recipe that's written the way Ritual would shows in Streamline, and the machine gets its values. When it's changed and saved there, the part that only Ritual knows stays.
+- Applied and saved three times, no number changes: 18.3g, 37.5g, a grind of 2.35, 0.75ml/s. A changed brew temperature comes along.
+- Streamline gets the dose, yield and grind from the recipe's `workflow`, and the steam from its `dashboardVariables`. Ritual has to write both.
+- Streamline writes a grind as "2.70" to the workflow, and DYE2 keeps "2.7", so grinds are compared as numbers if they are some.
+- A grind that isn't a number, such as "2+3 clicks", stays when it's used and saved in Streamline. DYE2's own editor can't show it, and loses it when the recipe is saved there. A grind that's gone isn't a change to take over.
+- DYE2's editor can't copy a recipe with Ritual's part. "Read From" only reads the workflow or a favorite.
+- The `changed` channel says nothing when a recipe is written or removed. Ritual has to read the recipes again when it needs them.
+- With DYE2 off, its recipes can still be read and written.
+- Decaid updates DYE2 and Streamline by itself. The pinned one comes with 0.1.48 and 0.2.43, so the tests should say which versions they ran with.
