@@ -1,5 +1,6 @@
 .field {
   display: grid;
+  min-width: 0;
   gap: 6px;
 }
 
@@ -16,6 +17,9 @@
 
 .field input {
   width: 100%;
+  /* An iPad gives a date a width of its own, and it would run past the edge of a form. */
+  min-width: 0;
+  -webkit-appearance: none;
   height: 52px;
   padding: 0 16px;
   border: 0;
@@ -28,4 +32,9 @@
 
 .field input::placeholder {
   color: var(--dim);
+}
+
+/* An iPad centers it. */
+.field input::-webkit-date-and-time-value {
+  text-align: left;
 }

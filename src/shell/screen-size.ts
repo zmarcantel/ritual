@@ -10,7 +10,12 @@ export type Fit =
   /** A phone, or a tablet held upright. Those get screens of their own. */
   | { readonly type: "companion" };
 
-export function fitTo(screen: { readonly width: number; readonly height: number }): Fit {
+export interface ScreenSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export function fitTo(screen: ScreenSize): Fit {
   if (screen.height < SMALLEST_TABLET || screen.width <= screen.height) return { type: "companion" };
   // A screen that's narrower in shape than the page gets space above and below it instead.
   const scale = Math.min(screen.height / PAGE.height, screen.width / PAGE.width);

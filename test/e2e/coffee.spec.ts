@@ -193,3 +193,27 @@ test("someone without coffees can add one", async ({ page, tablet }, info) => {
   await attach(page, info, "01 none");
   expect(await cutOff(page)).toEqual([]);
 });
+
+test("a keyboard that takes half the window closes nothing", async ({ page, tablet }) => {
+  await tablet.open("normalShot");
+  const { width, height } = page.viewportSize()!;
+  await page.getByRole("button", { name: "Coffee", exact: true }).tap();
+  await tablet.press("Add a coffee");
+  await page.getByLabel("Roaster").tap();
+  // As on an iPad: what's left is as low as a phone.
+  await page.setViewportSize({ width, height: Math.round(height * 0.45) });
+  await page.getByLabel("Roaster").fill("Proud Mary");
+  // For a moment, no field has the focus.
+  await page.getByLabel("Name").tap();
+  await page.getByLabel("Name").fill("Humbler");
+  await expect(page.getByLabel("Roaster")).toHaveValue("Proud Mary");
+  // A button takes the focus from the field before the keyboard is gone.
+  await tablet.press("Today");
+  await expect(page.getByLabel("Name")).toHaveValue("Humbler");
+  await page.setViewportSize({ width, height });
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();
+  await expect(page.getByRole("heading", { name: "Humbler" })).toBeVisible();
+  // Held upright, it's not the keyboard.
+  await page.setViewportSize({ width: height, height: width });
+  await expect(page.getByRole("button", { name: "Add a coffee" })).toHaveCount(0);
+});
