@@ -13,7 +13,7 @@ temperature. The times it starts with are estimates. Calibrating measures it: **
 - **The Milk step has a nudge**: "Not calibrated yet" and **Calibrate**, quietly under the time. It's gone once the milk is calibrated, or somebody sets the time themselves. The time has no
   mark of its own, such as "~30s" or a warning sign, because people would stop trusting the dial.
 - It's for one milk at a time, and kept with the flow and the steam temperature it was measured at.
-- It starts from the milk's own sheet, or from a warning that the time may be off.
+- It starts from that nudge, or from the milk's own form.
 
 Four steps in one sheet. One thing to do on each.
 
@@ -21,34 +21,37 @@ Four steps in one sheet. One thing to do on each.
 
 A cold pitcher, because a warm one takes less heat, and the result would be wrong for the first drink of the day.
 
-<Screen name="calibrate-milk" alt="2 of 4: add about 120g of Whole Milk. 122g. Milk from the fridge is about 4°">
-  <Mark at="starting temperature">
+<Screen name="calibrate-milk" alt="2 of 4: add about 120g of Whole Milk. 122g" />
 
-The amount doesn't have to be exact, because it's weighed. The temperature is asked for in the next step now, not here.
+The amount doesn't have to be exact, because it's weighed.
+
+<Screen name="calibrate-ready" alt="3 of 4: thermometer in the pitcher, what does it say now, is this its usual temperature, tap Steam on the group head">
+  <Mark at="reading">
+
+**It asks what the thermometer says**, right before steaming.
+
+  </Mark>
+  <Mark at="usual">
+
+Whether this milk always starts from there.
 
   </Mark>
 </Screen>
 
-<Screen name="calibrate-ready" alt="3 of 4: 122g, thermometer in the pitcher, tap steam on the group head" />
-
-**With the thermometer in the pitcher, this step asks what it says**, right before steaming. It begins at 4°, which is usual for a fridge, but it's a reading and not a
+It begins at 4°, which is usual for a fridge, but it's a reading and not a
 guess: 3° more to begin with makes the result about 5% different. The question is right below "Put the thermometer in the pitcher", because they're one thing to do. The milk's weight isn't there anymore: it has nothing to do with the thermometer.
 
 Right below, it asks **"Is this its usual temperature?"** With Yes, that milk's drinks start from it too, instead of from 4°. Without that, milk that's always 7° would be steamed
 about 5% too long, although it's calibrated. No is for milk that stood on the counter this time: then the reading only counts for the calibration.
 
-<Screen name="calibrate-steaming" alt="15 seconds. Stop at about 60°. Watch your thermometer, not this clock">
-  <Mark at="stop">
+<Screen name="calibrate-steaming" alt="21 seconds. Stop at about 60°. Watch your thermometer, not this clock" />
 
 **It doesn't stop by itself here**, because the thermometer decides. Only a limit of 120s stops it, for safety. A tap on the group head stops it
 too.
 
-  </Mark>
-</Screen>
-
 Less than 5 seconds is a purge, and doesn't count.
 
-<Screen name="calibrate-result" alt="4 of 4: what was the highest temperature? 21s for 122g, so 130g takes about 22s. Until now it was 25s">
+<Screen name="calibrate-result" alt="4 of 4: what was the highest temperature? 21s for 122g, so 200g takes about 34s to 60°. Until now it was 38s">
   <Mark at="highest temperature">
 
 The **highest**, not the one at the moment of stopping. A thermometer lags, and milk still climbs a little. So it doesn't matter exactly when you
@@ -82,17 +85,10 @@ It's a straight line. Milk really heats a little more slowly as it gets hotter, 
 **Two things are left out on purpose**, until they've been measured on a real machine: another flow or steam temperature, which it only warns about, and
 the heat that the pitcher takes.
 
-:::warning[Build it differently]
+## While it's open
 
-- **Name every drink whose own time is replaced**, before saving. The prototype leaves those times as they were, and doesn't say so.
-
-- **Calibrating in the middle of a drink must leave the drink alone.** In the prototype the big timer stays afterward. The scale was zeroed for another
-  pitcher, so go back to "Empty pitcher on the scale".
-- **Milk that was just calibrated is hot.** Never ask to steam it again.
-- **Say what's wrong inside the sheet.** Without a scale, it needs Reconnect. While heating, it says "Heating, 86° of 93°" instead of "Tap Steam". The
-  prototype hides both behind the sheet.
-- **The sheet has one size**, with its title, ring and buttons in one place. In the prototype it's between 427 and 599 tall, and jumps at every step.
-- The first step says what you need: a thermometer, a cold pitcher and cold milk.
-  :::
+- **It has one size**, with its title, ring and buttons in one place, so nothing jumps from step to step.
+- **What's wrong is said inside it.** Without a scale, it has Reconnect. While heating, it says "Heating, 86° of 93°" instead of "Tap Steam".
+- **It leaves a drink that's under way alone.** Its milk is still to be steamed afterward.
 
 What to do with a result that can't be right is an [open question](/design/open#calibration).

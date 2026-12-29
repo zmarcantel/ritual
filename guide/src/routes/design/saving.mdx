@@ -2,6 +2,8 @@
 title: What's saved, and when
 ---
 
+import { Screen } from "../../design/Screen";
+
 # What's saved, and when
 
 **Nothing that's changed while making a drink is saved until somebody says so.** Turning the milk to 105g once used to change every Flat White from then on, and nothing said so. The grind
@@ -63,17 +65,28 @@ Dialing in takes a few shots, so what belongs to the shot stays, and can be save
 
 ## On the summary
 
+<Screen
+  name="summary-unsaved"
+  alt="Unsaved 3: grind for Huila, milk for Flat White, steam time for Whole Milk, each with a checkbox, and Save"
+/>
+
 If something isn't saved, the box with the numbers has two tabs, and **Unsaved is the open one**. Behind the other tab, nobody would find it. Without changes there are no tabs.
 
 - **One change** has only a button: "Save to Huila".
 - **Several** have a checkbox each, and one Save. **Nothing is checked at first**, or a one-off would be saved out of habit. The whole row can be tapped.
+- **Several** can also become [a new style](#a-new-style-from-whats-changed) or [a new drink](#a-new-drink-from-whats-changed).
 - **After saving**, a green check takes the place of the box. **Undo** takes back the last save, until the page is left. It's beside Save, so a double tap can't undo.
-- **More than three** scroll, and "2 more" says so. The box is as large as without tabs, so the chart never moves.
+- **More than fit** scroll, and "2 more" says so. The box is as large as without tabs, so the chart never moves.
 - **Only what somebody changed is listed.** A yield that follows the dose isn't.
 - **A milk is "Whole Milk"** there. "Whole" alone reads as the whole drink.
 - **It doesn't depend on the stars.** What changed is a fact, and not an opinion.
 
 ## Changes?
+
+<Screen
+  name="sheet-changes"
+  alt="Update and save: to Huila the dose, grind, yield and temperature, to Flat White the milk, to Whole Milk its temperature. The grind is 2.5, was 2.4"
+/>
 
 **Unsaved keeps what was different this time. Changes? is for what should be different from now on**, which somebody only knows after tasting: 29 was too fine, so make it 31. It's beside Next drink on the summary, so the two answers to
 "how was it?" are beside each other. Without it, whoever wasn't about to make another had to remember the number.
@@ -91,6 +104,8 @@ In the code, `Unsaved.editable` is what can be changed, and `saveEdits` saves it
 ## On the Steam and Hot Water tabs
 
 They have no summary, so a Save comes at the bottom right once a dial is turned. For a tea it says "Save to Green Tea". On Steam it's only "Save", because there's one steam that belongs to no drink.
+
+<Screen name="tab-water-changed" alt="Green Tea at 79°, was 80°, with Save to Green Tea at the bottom right" />
 
 - **One button for all of it**, without checkboxes, because everything goes to the same place. "Was 80°" puts one dial back.
 - **Its edge has the tab's color.** With a plain edge it looked like "All settings" above it, and nobody would notice that it came. Filled, it would be louder than the tap on the group head, which is what comes next. On the summary it stays plain, because

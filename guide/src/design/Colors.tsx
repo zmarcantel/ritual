@@ -6,7 +6,7 @@ const THEMES: readonly Theme[] = ["dark", "light"];
 
 function colorOf(theme: Theme, name: string): string {
   const color = colors[theme][name];
-  if (color === undefined) throw new Error(`The prototype has no color called "${name}".`);
+  if (color === undefined) throw new Error(`Ritual has no color called "${name}".`);
   return color;
 }
 
@@ -26,7 +26,7 @@ function contrast(one: string, other: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Colors of the prototype by name, in both themes, with their contrast against the page. */
+/** Colors of Ritual by name, in both themes, with their contrast against the page. */
 export function Colors(props: { uses: Readonly<Record<string, string>> }) {
   return (
     <div class={styles.colors}>

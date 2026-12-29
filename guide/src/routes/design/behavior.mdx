@@ -8,13 +8,14 @@ The rules behind the screens. A screen can look right and still be wrong if one 
 
 ## Where a value belongs
 
-Every value has **one place**, and every screen that shows it shows that one.
+Every value has **one place**, and every screen that shows it shows that one. When several places have one, [the layers](/design/rules#where-a-value-comes-from) say which counts.
 
 | Belongs to  | What                                                                                                          |
 | ----------- | ------------------------------------------------------------------------------------------------------------- |
 | The coffee  | Dose, grind for each grinder, ratio, temperature, its bags and shots                                          |
 | The milk    | How hot, seconds for each gram, flow, steam temperature, calibration                                          |
 | The drink   | How much milk or water, how much chocolate, a steam time and [a shot](/design/drinks#its-own-shot) of its own |
+| The style   | What it changes, for any drink                                                                                |
 | The tea     | Temperature, steeping time, leaf                                                                              |
 | The mug     | How much water                                                                                                |
 | Ritual      | Extra steam time, automatic stop, ounces or milliliters, dark or light, when to warn about water              |
@@ -26,7 +27,7 @@ Some values are kept as a ratio, so changing one moves the other:
 
 - **The yield follows the dose.** 18g at 1:2 is 36g, and 19g is 38g.
 - **The steam time follows the milk.** Twice the milk takes twice as long.
-- **The extra time follows the steam time**, at a sixth of it. That's 4s for a Flat White.
+- **The extra time follows the steam time**, at a sixth of it. That's 5s for a Flat White's 30s.
 - **The chocolate follows the milk**, at 12g for 100g.
 - **The leaf follows the mug.** The steeping time doesn't.
 
@@ -86,9 +87,8 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 | ---------------------------------- | ---------------------- | --------------------- | --------------------------- |
 | Going to another tab               | Stay                   | Stay                  | Stays                       |
 | Changing the drink                 | Stay                   | **What's saved**      | Keeps its shot and its milk |
-| Another one of the same drink      | **The last ones stay** | The last ones stay    | A new one                   |
+| **Next drink**                     | **The last ones stay** | The last ones stay    | A new one                   |
 | A coffee chosen for the next drink | That one               | That coffee's         | A new one                   |
-| After a guest                      | Yours                  | Yours                 | A new one                   |
 | 15 minutes without use             | **Your usual**         | **What's saved**      | Ends, and asks to be rated  |
 
 - "Last" is what was really used. What you changed stays changed for the next shot, but **[nothing is saved until you say so](/design/saving)**.
@@ -103,10 +103,10 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 ## A shot
 
 - **It stops at the yield.** Ritual keeps an eye on it, and Decaid does too.
-- Below 85% of the yield, a stop by hand is a shot stopped early. The puck is spent.
+- Below 85% of the yield, a stop by hand is a shot stopped early.
 - When there should be coffee on the scale and the weight doesn't go up, it stops, unless that's switched off.
 - When the cup is lifted, it says so, and stops at about the yield.
-- Without a reading for 2 seconds, it stops, and says that the scale was gone.
+- Without a reading for 2 seconds, it stops, and says that the scale was gone, unless that's switched off.
 - Its dose comes off the open bag, also if it was stopped early.
 - Every shot keeps what it was made with, so changing a recipe later doesn't change its history.
 
@@ -116,7 +116,6 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 - Rating is never required, and never in the way.
 - A drink that wasn't rated is asked about once more.
 - The last shot's tastes are said on the next Setup **with that coffee**.
-- A guest is never asked.
 
 ## Undo
 
@@ -125,37 +124,45 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 | A changed value                    | Reset, or "was 130g"                                 |
 | Starting over                      | Undo, in the same place, until you do something else |
 | Changing the drink after a shot    | Undo, in the same place                              |
+| Saving on the summary              | Undo beside it, until the page is left               |
+| Saving on Steam or Hot Water       | Undo in the other corner                             |
 | Finishing a bag, removing a coffee | Undo below it, until the next shot or bag change     |
 
-**Nothing fades by itself.** A message that disappears after a few seconds is one that somebody misses.
+**No Undo fades by itself.** A message that disappears after a few seconds is one that somebody misses.
 
 ## Ranges and steps
 
-| Value             | From    | To                    | Step              |
-| ----------------- | ------- | --------------------- | ----------------- |
-| Dose              | 7g      | 25g                   | 0.1g              |
-| Grind             | 0       | The grinder's highest | The grinder's own |
-| Yield             | 15g     | 120g                  | 1g                |
-| Brew temperature  | 80°     | 98°                   | 0.5°              |
-| Milk              | 50g     | 300g                  | 5g                |
-| Steam time        | 5s      | 90s                   | 1s                |
-| Extra time        | 0s      | 20s                   | 1s                |
-| Steam flow        | 0.4ml/s | 2.5ml/s               | 0.1ml/s           |
-| Steam temperature | 135°    | 170°                  | 1°                |
-| Milk's target     | 40°     | 70°                   | 1°                |
-| Water in a drink  | 20ml    | 250ml                 | 10ml, or 0.5oz    |
-| Water in a mug    | 60ml    | 700ml                 | 10ml, or 0.5oz    |
-| Water temperature | 60°     | 98°                   | 1°                |
-| Water flow        | 2ml/s   | 10ml/s                | 0.5ml/s           |
-| Steeping          | 0:00    | 10:00                 | 0:15              |
-| Leaf              | 0.5g    | 20g for 100ml         | 0.5g              |
-| Chocolate         | 5g      | 80g                   | 1g                |
-| Flush             | 2s      | 30s                   | 1s                |
+| Value                | From             | To            | Step              |
+| -------------------- | ---------------- | ------------- | ----------------- |
+| Dose                 | 7g               | 25g           | 0.1g              |
+| Grind                | 0                | 999           | The grinder's own |
+| Yield                | 15g              | 120g          | 1g                |
+| Brew temperature     | 80°              | 98°           | 0.5°              |
+| Milk                 | 10g              | 300g          | 5g                |
+| Steam time           | 5s               | 90s           | 1s                |
+| Extra time           | 0s               | 20s           | 1s                |
+| Steam flow           | 0.4ml/s          | 2.5ml/s       | 0.1ml/s           |
+| Steam temperature    | 135°             | 170°          | 1°                |
+| Milk's target        | 40°              | 70°           | 1°                |
+| Milk before steaming | 0°               | 25°           | 1°                |
+| Minimum to steam     | 0g               | 300g          | 5g                |
+| 1ml of milk          | 0.95g            | 1.10g         | 0.01g             |
+| Water in a drink     | 20ml             | 250ml         | 10ml, or 0.5oz    |
+| Water in a mug       | 60ml             | 700ml         | 10ml, or 0.5oz    |
+| Water temperature    | 60°              | 98°           | 1°                |
+| Water flow           | 2ml/s            | 10ml/s        | 0.5ml/s           |
+| Steeping             | 0:00             | 10:00         | 0:15              |
+| Leaf                 | 0.5g             | 20g for 100ml | 0.5g              |
+| Chocolate            | 5g               | 80g           | 1g                |
+| Flush                | 2s               | 30s           | 1s                |
+| Flush temperature    | 60°              | 95°           | 1°                |
+| Warn at              | 1mm, or Block at | 50mm          | 1mm               |
+| Block at             | 1mm              | 30mm          | 1mm               |
+
+**A step is for the buttons.** A number that's [typed](/design/components#minus-and-plus) can lie between two steps, but never past the ends.
 
 **A grind is whole, or has tenths.** Each grinder's settings say how much one step on its dial is: 1, 0.5 or 0.1. No dial that we know of can be set to hundredths. Another skin can
 have saved another step, and that one stays.
 
 **A grind never ends in zeros:** 29, and not 29.00, as some skins and plugins write it. `grindOf` in `src/station/grind-of.ts` cleans up everything that comes in, so 29.00 and 29 are also
 the same when shots are compared. It never rounds, because then the shot list would say something that the grinder wasn't at.
-
-These are the prototype's. Check them against what the machine accepts before they're used.

@@ -2,6 +2,8 @@
 title: Asleep, and the settings
 ---
 
+import { Screen, Mark } from "../../design/Screen";
+
 # Asleep, and the settings
 
 ## The settings
@@ -9,7 +11,7 @@ title: Asleep, and the settings
 The cog at the top right opens them, on a page of their own.
 
 - **The panel below the top bar is what's happening now**: the machine, the scale, the grinders, the timers. **The cog is how you like it.** Before, the bar was getting too much.
-- **What's changed while making something stays with it.** Milks are on Steam, teas on Hot Water, and coffees on Coffee. The settings aren't a second place for those.
+- **What's changed while making something stays with it.** Teas are on Hot Water, and coffees on Coffee. Only milks are here as well, because [another steam temperature](/design/milk#steam-settings) shouldn't have to wait for the next drink.
 - **Every change counts at once.** Done only goes back to the tab that was open.
 - They can't be opened while the machine runs, and close when it starts.
 
@@ -26,23 +28,42 @@ The cog at the top right opens them, on a page of their own.
 
 The pages are in two sections:
 
-| Section       | Page           | What's in it                                                                          |
-| ------------- | -------------- | ------------------------------------------------------------------------------------- |
-| Making drinks | Brewing        | Stop if the scale is lost. It's Decaid's, so it counts for every skin                 |
-|               | Milk and Steam | Weigh the milk, stop automatically, the extra time, and the milks                     |
-|               | Water          | Sizes in oz or ml. [Two more](/design/water#the-two-settings) come with the low water |
-| Ritual        | Appearance     | Dark or light                                                                         |
-|               | Sleep and Wake | When the machine wakes and sleeps                                                     |
-|               | Screensaver    | What's shown while it sleeps                                                          |
-|               | About          | What to read out when asking for help: versions, serial number, this tablet's address |
+| Section       | Page           | What's in it                                                                                                                                                                                  |
+| ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Making drinks | Brewing        | Stop if the scale is lost, which is Decaid's, so it counts for every skin. Stop if the weight doesn't go up. [Recipes from other apps](/design/sharing#bringing-recipes-in), if there are any |
+|               | Milk and Steam | Weigh the milk, stop automatically, the extra time, and the milks                                                                                                                             |
+|               | Water          | [When to warn and when to block](/design/water#the-two-settings), sizes in oz or ml, and what each drink takes                                                                                |
+| Ritual        | Appearance     | Dark or light                                                                                                                                                                                 |
+|               | Sleep and Wake | When the machine wakes and sleeps                                                                                                                                                             |
+|               | Screensaver    | What's shown while it sleeps                                                                                                                                                                  |
+|               | About          | What to read out when asking for help: versions, serial number, this tablet's address                                                                                                         |
+
+<Screen
+  name="settings-brewing"
+  alt="Brewing: stop if the scale is lost, stop if the weight doesn't go up, and recipes from other apps"
+/>
+<Screen
+  name="settings-milk"
+  alt="Milk and Steam: weigh the milk, stop automatically, extra time 4s, and each milk with Edit"
+/>
+<Screen name="settings-appearance" alt="Appearance: look, dark or light" />
+<Screen
+  name="settings-about"
+  alt="About: versions of Ritual and Decaid, the machine, its firmware and serial number, and this tablet"
+/>
 
 - **Making drinks is first, in the order of a drink's steps**, because that's where the cog leads most often.
 - **A list that grows is last on its page**, such as the milks, or what each drink takes of the water. Nothing below it moves away then.
 - **An option is in one place.** Oz or ml was in the list of mugs, though it also counts for milk, so nobody would have looked for it there.
 - **Pages that belong together stay next to each other.** Sleep and Wake and Screensaver are two sides of the same thing, so if one moves, the other moves with it.
-- **An option that doesn't go with what's chosen is hidden**, not gray: without photos there's no "Next photo every". The page stays short, and nobody wonders about something they can't use.
+- **An option that doesn't go with what's chosen is hidden**, not gray: without pictures there's no "Next picture every". The page stays short, and nobody wonders about something they can't use.
 
 ## Wake-up times
+
+<Screen
+  name="settings-sleep"
+  alt="Sleep and Wake: 6:30 AM from Monday to Friday, stays on for 1h, Add a wake-up time, and sleep after 30min"
+/>
 
 A time, the days, and how long the machine stays on afterward. **Without any days, it's for once**: the next time that it's that time. Ritual removes it again afterward.
 
@@ -54,6 +75,11 @@ A time, the days, and how long the machine stays on afterward. **Without any day
 Leaving out tomorrow only isn't possible yet. Decaid can't, so Ritual would have to turn a time off and on again, and if it's closed in between, the machine stays cold.
 
 ## The screensaver
+
+<Screen
+  name="settings-screensaver"
+  alt="Screensaver: pattern, paintings, photos, link, black or off, then how often it changes, black and white, and the brightness"
+/>
 
 It comes when the machine goes to sleep, and goes when that wakes, whoever woke it.
 
@@ -101,6 +127,14 @@ Then Ritual stays open while the machine sleeps.
 It's called a screensaver and not a lock screen, because it locks nothing.
 
 ### Waking it
+
+<Screen name="asleep" alt="The time, large, in the middle of a black screen. Wake the machine and Just open Ritual at the bottom right">
+  <Mark at="choice">
+
+They come with a tap, and go by themselves.
+
+  </Mark>
+</Screen>
 
 - **One tap heats nothing.** The screen is as bright as usual again, and shows the time, the next wake-up, and two buttons: **Wake the machine** and **Just open Ritual**. People also touch a tablet to wipe it, or to see the time.
 - **A double tap anywhere wakes the machine.** A wipe is no tap, because the finger moves. If the second tap lands on a button that the first one brought, it's still a double tap.

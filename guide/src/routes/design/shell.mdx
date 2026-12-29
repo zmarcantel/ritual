@@ -8,6 +8,49 @@ import { Screen, Mark } from "../../design/Screen";
 
 What stays the same while the middle of the screen changes.
 
+<Screen name="shell" alt="Setup for a Flat White, with the parts of the page marked">
+  <Mark at="tabs for making">
+
+What makes a drink. A closed tab is darker than the page, with a gap beside it.
+
+  </Mark>
+  <Mark at="other tabs">
+
+Everything else.
+
+  </Mark>
+  <Mark at="open tab">
+
+The open tab is part of the page. It reaches over the gap, and the corners where they meet are rounded inwards. **This is the one detail that must not be lost.**
+
+  </Mark>
+  <Mark at="sleep">
+
+Puts the machine to sleep, or wakes it.
+
+  </Mark>
+  <Mark at="top bar">
+
+What's happening, and what the machine and the scale say.
+
+  </Mark>
+  <Mark at="settings">
+
+[The settings](/design/sleep#the-settings), opened at the page for what's on screen.
+
+  </Mark>
+  <Mark at="steps">
+
+Where you are in making the drink.
+
+  </Mark>
+  <Mark at="next">
+
+The one thing to do next.
+
+  </Mark>
+</Screen>
+
 ## Six tabs
 
 | Left   | Right     |
@@ -31,16 +74,14 @@ setting, and Coffee is where coffees and bags are kept.
 It says what's happening and what's measured. **It's always the truth.** The scale's reading there is what the scale says,
 also when that's −312g because the pitcher was lifted.
 
-<Screen name="bar-ready" alt="Ready, 7:42, water 32mm, group 93°" />
+<Screen name="bar-ready" alt="Ready, 8:00, water 50mm, group 90°" />
 
 From left to right: what the machine is doing, the scale, the time, water left, and the group's temperature. Doing is one of Ready, Heating,
-Pouring, Settling, Steaming, Purging, Pouring water, Flushing or Cleaning.
+Pouring, Settling, Steaming, Purging, Pouring water, Flushing, Cleaning or Asleep.
 
 **It only says Ready when the machine can start.** With low water it can, and with a cold group it can't.
 
 The scale is left out while its reading is already large on the page.
-
-<Screen name="bar-milk" alt="The same, with scale −312.0g" />
 
 ### When something needs attention
 
@@ -48,17 +89,15 @@ The scale is left out while its reading is already large on the page.
 
 When you **can't go on**, the whole bar is yellow and says why:
 
-<Screen name="bar-empty" alt="Yellow: water tank empty" />
-<Screen name="bar-lost" alt="Yellow: scale unavailable" />
+<Screen name="bar-no-scale" alt="Yellow: scale unavailable, 8:00" />
 
-Only one fits, so that's their order. **It's also said at the bottom**, where you look for what to do: "Fill the water tank".
+These do that, and the first that's true is the one that shows: "Machine unavailable", "The machine has a problem", "Water tank empty" and "Scale unavailable". **It's also said at the bottom**, where you look for what to do: "Fill the water tank".
 
 When it **can wait**, only that reading is yellow, and everything else stays:
 
-<Screen name="bar-low" alt="Ready, 7:42, water 9mm on a small yellow background, group 93°" />
-<Screen name="bar-battery" alt="Ready, scale 0.0g on yellow, 7:42, water 32mm, group 93°" />
-<Screen name="bar-low-both" alt="Both the scale and the water on yellow" />
-<Screen name="bar-heating" alt="Heating with a yellow dot, 7:42, water 32mm, and group 86° on yellow" />
+<Screen name="bar-low" alt="Ready, 8:00, water 9mm on a small yellow background, group 90°" />
+<Screen name="bar-battery" alt="Ready, scale 0.0g on yellow, 8:00, water 50mm, group 90°" />
+<Screen name="bar-heating" alt="Heating with a yellow dot, 8:00, water 50mm, and group 71° on yellow" />
 
 - **The group** while it's heating. All you can do is wait, and the bottom of the page says how far it is: "Heating, 86° of 93°". With a tea timer too, the group
   stays, and the water makes way unless it's yellow.
@@ -70,34 +109,26 @@ When it **can wait**, only that reading is yellow, and everything else stays:
 - **Water** when it's low, or not enough for this drink. See [Water in the tank](/design/water). And **the scale** when its battery is at 20% or less.
 - The bar doesn't explain. **Yellow means "tap here"**, and [the panel below](#machine-and-devices) says "Water low. Refill it soon", or "Battery low.
   Charge it soon".
-- Where the weight is left out, "Scale" comes back for this:
-
-<Screen name="bar-battery-milk" alt="The same without the weight: only the word scale, on yellow" />
-
-- **One warning never hides another.** While the whole bar is yellow or green, they're small dark labels in it. A scale that's gone is one too, when
-  something else has the bar:
-
-<Screen name="bar-heating-both" alt="Heating, with the scale, the water and the group all on yellow" />
-<Screen name="bar-lost-heating" alt="Yellow: scale unavailable, with the dark label group" />
+- Where the weight is left out, "Scale" comes back for this, without a number.
+- **One warning never hides another.** Several readings can be yellow at once. While the whole bar is yellow or green, they're small dark labels in it. A scale that's gone is one too, when
+  something else has the bar.
 
 A scale that never says how full it is never turns yellow. For a screen reader, it's "Scale, battery low".
 
 ### Tea timers
 
-<Screen name="bar-timer" alt="A leaf and 1:59, after Ready. The group temperature is gone" />
+<Screen name="bar-tea" alt="A leaf and 1:56, after Ready. The group temperature is gone" />
 
 A tea that's steeping counts down here on every tab, as a leaf and a time. Its name isn't here, because it could be any length. Tap it, and [the
 panel](#machine-and-devices) has every timer with its name. With several, the next one is shown, and "+1" for the rest. The group's temperature makes way for it.
 
-<Screen name="bar-tea-ready" alt="Green: tea ready" />
+<Screen name="bar-tea-ready" alt="Green: tea ready, 8:02" />
 
 When it's ready, the bar turns green with a soft chime. It says "Tea ready", or "2 teas ready", and not which. With two mugs of the same tea, a
 name wouldn't help either: you know which one you poured first. The panel does say which.
 
 **It stays until you've opened the panel and closed it again.** Starting the next drink doesn't clear it, because then nobody would take the tea out. While the
 machine runs, it waits: what's happening has the screen, there's only the chime, and the bar turns green afterward.
-
-<Screen name="bar-tea-warnings" alt="Green: tea ready, with the dark labels scale, water and group" />
 
 With a warning beside it, the timer of the next tea makes way.
 
@@ -106,7 +137,7 @@ With a warning beside it, the timer of the next tea makes way.
 Tap the bar, and everything about the machine and what's connected drops down. This is where to look **before** something runs out, such as when closing
 up.
 
-<Screen name="details" alt="A panel below the top bar: DE1Pro, Acaia Lunar with its battery at 64%, a Milk Thermometer, and versions">
+<Screen name="details" alt="A panel below the top bar: the DE1Pro, the scale with its battery at 100%, and the grinders">
   <Mark at="bar">
 
 The arrow says that there's more. The whole bar can be tapped, also while it's yellow.
@@ -114,49 +145,35 @@ The arrow says that there's more. The whole bar can be tapped, also while it's y
   </Mark>
   <Mark at="machine">
 
-Its model, firmware and serial number, with the group and the water. Those are left out of a yellow bar, so here they're always found.
-Low water is yellow here too, and says whether it's enough for this drink.
+Its model, firmware and serial number, with the group and the water at the right. Those are left out of a yellow bar, so here they're always found. Low water is yellow here too, and says whether it's enough for this drink.
 
   </Mark>
   <Mark at="scale">
 
-One row for each device that Decaid lists: its name, whether it's connected, and its firmware if it says.
+One row for each device that Decaid lists: its name, whether it's connected, and its firmware if it says. A thermometer is only there when Decaid lists it.
 
   </Mark>
   <Mark at="battery">
 
-**Always shown here**, at any level.
+**Always shown here**, at any level. A low one is yellow, with "Battery low. Charge it soon."
 
   </Mark>
-  <Mark at="sensor">
+  <Mark at="grinders">
 
-Only when Decaid lists it. It doesn't remember a thermometer that isn't there, so somebody without one never sees this.
-
-  </Mark>
-  <Mark at="versions">
-
-In the picture only. They're in [the settings](/design/sleep#the-settings) now, under About. Here is a row for your grinders instead.
+Your grinders, with **Change** to choose, add or edit one. Without any, it says why to add one.
 
   </Mark>
 </Screen>
 
-<Screen name="details-battery" alt="The same with the scale's battery at 18%, in yellow. Battery low. Charge it soon">
-  <Mark at="low battery">
+<Screen name="details-no-scale" alt="The scale is unavailable, with a Reconnect button">
+  <Mark at="reconnect">
 
-Why the scale is yellow in the bar.
-
-  </Mark>
-</Screen>
-
-<Screen name="details-no-scale" alt="The scale is unavailable. Its battery was 64% when it was last here. Reconnect">
-  <Mark at="scale">
-
-What was last known, which often explains it: a scale at 3% has probably run out. **It says "was"**, because it isn't live.
+See [below](#reconnect). If the scale's battery was known, the row says "Battery was 64% when it was last here", which often explains it. **It says "was"**, because it isn't live.
 
   </Mark>
 </Screen>
 
-<Screen name="details-teas" alt="Below the devices: Green Tea is ready, and Herbal Tea has a while to go. Take it out now">
+<Screen name="details-teas" alt="Below the devices: Green Tea is ready, and Black Tea has a while to go">
   <Mark at="ready">
 
 Which tea the green bar is about. It's gone once the panel is closed.
@@ -164,19 +181,15 @@ Which tea the green bar is about. It's gone once the panel is closed.
   </Mark>
   <Mark at="steeping">
 
-Every timer, the soonest first, below a thick line. They're at the bottom, so that the devices are always in the same place. Three and a half fit, and then
-they scroll: the half shows that there's more.
+Every timer, the soonest first, below a thick line. They're at the bottom, so that the devices are always in the same place. Three and a half fit, and then they scroll: the half shows that there's more.
 
-  </Mark>
-  <Mark at="out">
-
-Ends it early. After a tap, these buttons ignore the next half a second. The row below moves up to where your finger is, and a double tap would end two.
+**Take it out now** ends one early. After a tap, these buttons ignore the next half a second. The row below moves up to where your finger is, and a double tap would end two.
 
   </Mark>
 </Screen>
 
 - A tap outside it, on the bar, or Escape closes it. It also closes when the machine starts, and can't be opened until it's done.
-- It only tells. The only things to do in it are **Reconnect** and **Take it out now**. Settings are somewhere else.
+- It only tells. The only things to do in it are **Reconnect**, **Take it out now** and your grinders. Settings are behind the cog.
 - With a keyboard, the focus moves into it when it opens, stays in it, and goes back to the bar when it closes.
 
 #### Reconnect
@@ -190,24 +203,8 @@ Ends it early. After a tap, these buttons ignore the next half a second. The row
 - Decaid can only connect to what it sees right now. For a device that was off, start a search first.
 - Decaid keeps machines and scales in its list until they're forgotten, so an old scale can be here too.
 
-<Screen name="details-thermometer" alt="The Milk Thermometer isn't connected, and has a Reconnect button with only an outline">
-  <Mark at="sensor">
-
-A thermometer that Decaid sees, but isn't connected to.
-
-  </Mark>
-</Screen>
-
-Reconnect says what comes of it. It shows "Looking…", and then either the scale is back, or this:
-
-<Screen name="details-not-found" alt="The scale is unavailable. Not found. Charge it, then try again. Reconnect">
-  <Mark at="scale">
-
-What to do next, in the brightest words of the row. With a battery that was low, it's "Charge it", because a flat scale can't be turned on. Otherwise it's "Not
-found. Turn the scale on and try again." The row keeps its height throughout, so that nothing below it moves.
-
-  </Mark>
-</Screen>
+**Reconnect says what comes of it.** It shows "Looking…", and then either the scale is back, or the row says "Not found. Turn the scale on and try again." With a battery that was low, it's
+"Not found. Charge it, then try again", because a flat scale can't be turned on. The row keeps its height throughout, so that nothing below it moves.
 
 :::note[To see on a real scale]
 Whether the level is up to date. Decaid may read an Acaia's only once, when it connects. If so, this has to say "64% when it connected".
@@ -215,11 +212,9 @@ Whether the level is up to date. Decaid may read an Acaia's only once, when it c
 
 ### Buttons beside it
 
-Sleep is alone at the left, so that a wet finger doesn't hit it by mistake. At the far right is a cog, for [the settings](/design/sleep#the-settings), which have light and dark too. Beside it will be the guide. The guide is a small **?**, because almost nobody who owns the machine
-needs it. While it's on, it's green. Tap it
-again to turn the guide off.
+Sleep is alone at the left, so that a wet finger doesn't hit it by mistake. At the far right is a cog, for [the settings](/design/sleep#the-settings), which have light and dark too.
 
-<Screen name="bar-guiding" alt="The question mark is now on green" />
+**Planned:** a small **?** beside the cog, for [the guide for guests](/design/guided).
 
 What's on screen while the machine sleeps is on [a page of its own](/design/sleep#the-screensaver).
 
@@ -228,7 +223,7 @@ What's on screen while the machine sleeps is on [a page of its own](/design/slee
 - **What the machine is doing gets the screen**, however it was started and whatever was open. A tap on steam in the middle of
   the Coffee tab goes to steaming, and comes back to Coffee afterward.
 - Sheets close. Nothing else opens by itself.
-- Tabs and drinks fade to 35%.
+- Tabs, sleep and the cog fade to 35%.
 - **Stop is at the bottom, large and red.**
 
 The only exception will be something that can't wait, such as an emergency. Stop stays within reach on that too.
@@ -237,7 +232,3 @@ The only exception will be something that can't wait, such as an emergency. Stop
 
 The page is scaled as a whole. A wider tablet has up to 113 more: give it to the chart, or to space around the dials. Don't put
 anything there that the iPad mini would miss. See [Screens and sizes](/screens).
-
-:::note[The prototype scales, but doesn't use the extra width]
-It stays 1133 wide, in the middle.
-:::

@@ -5,7 +5,7 @@ grind, brew, steam. There's one thing to do next, and it's always in the same pl
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/brew-pouring-light.webp">
-  <img alt="A Flat White being made: 17.4g of 36g in the cup after 18 seconds, with pressure, flow and weight on a chart, the last shot faint behind them, and a large Stop button" src="guide/public/pictures/brew-pouring-dark.webp">
+  <img alt="A Flat White being made: 20.8g of 36g in the cup after 15 seconds, with pressure, flow and weight on a chart, the last shot faint behind them, and a large Stop button" src="guide/public/pictures/brew-pouring-dark.webp">
 </picture>
 
 Ritual is a _skin_ for [Decaid](https://github.com/decentespresso/decaid), the app that connects a tablet to the machine. It takes the place of Decaid's own
@@ -24,8 +24,8 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 - **It says when the bag is running out**, before you weigh a dose that isn't there.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/water-short-light.webp">
-  <img width="600" alt="Setting up a Flat White. The water is yellow at 7mm, and where the next step would be, it says: Add water. Not enough for this Flat White" src="guide/public/pictures/water-short-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/setup-water-light.webp">
+  <img width="600" alt="Setting up a Flat White. The water is yellow at 7mm, and where the next step would be, it says: Add water. Not enough for this Flat White" src="guide/public/pictures/setup-water-dark.webp">
 </picture>
 
 ### It fits the drink you're making
@@ -38,7 +38,7 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/milk-fitted-light.webp">
-  <img width="600" alt="The Milk step. 150g of milk is 20g over, so the steam time went from 25s to 29s to fit it" src="guide/public/pictures/milk-fitted-dark.webp">
+  <img width="600" alt="The Milk step. 190g of milk is 30g over, so the steam time went from 30s to 36s to fit it" src="guide/public/pictures/milk-fitted-dark.webp">
 </picture>
 
 ### It helps you make better coffee

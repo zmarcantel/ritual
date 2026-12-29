@@ -2,6 +2,8 @@
 title: Drinks
 ---
 
+import { Screen, Mark } from "../../design/Screen";
+
 # Drinks
 
 Which drink it is comes first on Setup, before the coffee, as a barista would ask. It's a button that opens a menu of everything Ritual can make.
@@ -13,11 +15,39 @@ Flat White wasn't chosen. Now the name of the drink is in the middle, where the 
 
 | Page           | Place                                                                                     |
 | -------------- | ----------------------------------------------------------------------------------------- |
-| Setup          | The first of the choices in the middle, then coffee, profile and milk                     |
+| Setup          | The first of the choices in the middle, then style, coffee, profile and milk              |
 | Brew           | Above the dose and the grind                                                              |
 | Pouring, milk… | A small one at the left of the steps. While the machine runs it only says which one it is |
 
 ## The menu
+
+<Screen name="drink-menu" alt="Favorites in one line at the top, then every drink in sections: Espresso, Strong, Mild and Without Coffee">
+  <Mark at="favorites">
+
+What somebody usually makes, one tap away.
+
+  </Mark>
+  <Mark at="section">
+
+Everything, always in the same order.
+
+  </Mark>
+  <Mark at="heart">
+
+A favorite. It's also [shared with other apps](/design/sharing).
+
+  </Mark>
+  <Mark at="edit">
+
+For the one that's chosen. The ones that come with Ritual can be changed too.
+
+  </Mark>
+  <Mark at="add">
+
+[A drink of one's own](#a-drink-of-ones-own).
+
+  </Mark>
+</Screen>
 
 - **Favorites** are at the top, by name, and then the ones that were **used lately**. It's one line of five. Favorites come first, and what was used lately fills what's left. With more than five
   favorites there's a second line.
@@ -91,9 +121,32 @@ In the code, `src/drink/dial-in.ts` has all of this. A pair is found by the prof
 
 ## A style
 
+<Screen
+  name="style-menu"
+  alt="Two styles, As Usual and Longer Shot, with 1:2.5, milk +5° below it. Edit Longer Shot, and Add a style"
+/>
+
 "Extra Hot", "Light Milk" or "Longer Shot": **what's different this time, for any drink and for whoever wants it**. On Setup its button is below the drink. "As Usual" means that none is on.
 
 A style only holds what's different. Each value is one of two things, and never both:
+
+<Screen name="style-add" alt="Add a style, Longer Shot: milk temperature is changed by +5°, the ratio is set to 1:2.5, and everything else is as usual">
+  <Mark at="change by">
+
+Differs from what it usually is.
+
+  </Mark>
+  <Mark at="set to">
+
+Always exactly this.
+
+  </Mark>
+  <Mark at="as usual">
+
+The style says nothing about it.
+
+  </Mark>
+</Screen>
 
 | Kind      | Such as      | Means                                                                   |
 | --------- | ------------ | ----------------------------------------------------------------------- |
@@ -114,6 +167,24 @@ A style only holds what's different. Each value is one of two things, and never 
 [Saving](/design/saving#with-a-style-on) says what happens to a change while one is on.
 
 ## A drink of one's own
+
+<Screen name="drink-own-shot" alt="Add a drink, Morning Cortado: it starts from a Cortado, with 40g of milk, and a ratio of 1:2 of its own">
+  <Mark at="start from">
+
+Its steps, and what it begins with.
+
+  </Mark>
+  <Mark at="use the coffee's">
+
+Off here, so that it can have [a shot of its own](#its-own-shot).
+
+  </Mark>
+  <Mark at="own values">
+
+What isn't set still comes from the coffee.
+
+  </Mark>
+</Screen>
 
 A name, what it starts from, how much milk or water, and its own shot. It has the steps of the one that it starts from. Two can't have the same name. Its picture is drawn from its amounts.
 

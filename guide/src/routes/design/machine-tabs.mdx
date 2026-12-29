@@ -11,10 +11,10 @@ wants steam.
 
 ## Brew
 
-<Screen name="tab-brew" alt="The last shot's chart, large, with dose, grind, yield and temperature below it">
-  <Mark at="coffee">
+<Screen name="tab-brew" alt="The profile's name, the last shot's chart, large, with dose, grind, yield and temperature below it">
+  <Mark at="profile">
 
-The coffee it will brew, always by name. Taste and what may help come here too.
+**The profile's name is a button.** It's the same one as on Setup, and opens [the same sheet](/design/profiles). Dialing in on this tab shouldn't need a trip to Drinks.
 
   </Mark>
   <Mark at="last shot">
@@ -34,21 +34,13 @@ The same line in the same place.
   </Mark>
 </Screen>
 
-<Screen name="tab-brew-pouring" alt="A shot pouring on the Brew tab, with a taller chart" />
+While it pours, it's the same as in Drinks without the steps, so the chart is taller.
 
-The same as in Drinks without the drinks and steps, so the chart is taller.
-
-**The profile's name is a button**, at the top left. It's the same one as on Setup, and opens [the same sheet](/design/profiles). Dialing in on this tab shouldn't need a trip to Drinks.
-
-<Screen name="tab-brew-next" alt="36.3g in 28s, last time 28s. Milk is next, in Drinks">
-  <Mark at="what's next">
-
-A shot pulled here counts as the drink's shot. So it says what comes next, and Drinks is ready for it.
-
-  </Mark>
-</Screen>
+**A shot pulled here counts as the drink's shot.** So Drinks is ready for what comes next, such as the milk.
 
 ## Steam
+
+<Screen name="tab-steam" alt="Time, flow and temperature as three dials" />
 
 **Three dials: time, flow and temperature**, because that's all there is. Flow was on a page of its own for a while, as the only thing there. Stopping
 automatically and the extra time are behind the cog. There's nothing about the pitcher: steaming here is by hand, and nothing is weighed.
@@ -57,22 +49,15 @@ Steam starts at 0.8ml/s and 160°, here and for every milk. Decent recommends 0.
 steam is wetter. Decaid starts at 150°. It's how hot the heater is kept: on a DE1XL at 0.8ml/s, 160° was 156° while steaming, and 150° was 151°.
 **It's only a start.** Ritual keeps what somebody has, so a new start changes nothing for them.
 
-The switches in the picture are from before that.
+<Screen name="tab-steam-changed" alt="Time and flow with a yellow dot, was 25s and was 0.8ml/s below them, and Save at the bottom right">
+  <Mark at="what it was">
 
-<Screen name="tab-steam" alt="Time, flow and steam temperature as three dials, stop automatically, and extra time">
-  <Mark at="dials">
-
-Time, flow and steam temperature.
+What's saved. A tap goes back to it.
 
   </Mark>
-  <Mark at="switches">
+  <Mark at="save">
 
-**Stop automatically**, and the extra time after which it does. Off means you stop it yourself, with a limit of three times the time and at least 120s.
-
-  </Mark>
-  <Mark at="what to tap">
-
-In teal.
+[Saves both dials](/design/saving#on-the-steam-and-hot-water-tabs). There's no summary here that could ask.
 
   </Mark>
 </Screen>

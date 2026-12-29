@@ -10,15 +10,20 @@ The shot. The coffee is ground, so what's left to set is what the machine does: 
 
 **Nothing larger can change here.** Coffee, dose, grind and milk are on Setup. By now they're facts. Only [the drink](/design/drinks) can still be another.
 
-<Screen name="brew" alt="Brew: the cup at the left, Huila 18g at 2.4 in the middle, temperature and yield dials at the right">
+<Screen name="brew" alt="Brew: the cup at the left, the drink above 18g at 2.4 in the middle, temperature and yield dials at the right">
   <Mark at="cup">
 
 The same ring in the same place, now for what's in the cup.
 
   </Mark>
+  <Mark at="drink">
+
+It can still be another. The shot is the same.
+
+  </Mark>
   <Mark at="what's loaded">
 
-The drink, then the dose at its grind, the profile, and how the last shot of this coffee went. The dose and the grind are large, because the grinder may still have to be set.
+The dose at its grind, large, because the grinder may still have to be set. Below it the profile.
 
   </Mark>
   <Mark at="temperature">
@@ -29,11 +34,6 @@ By 0.5°, from 80° to 98°.
   <Mark at="yield">
 
 In grams, with the ratio in its label. What's kept is the ratio.
-
-  </Mark>
-  <Mark at="words">
-
-Two lines, for what you change here.
 
   </Mark>
   <Mark at="what to tap">
@@ -50,17 +50,13 @@ Begins the drink again. It turns into Undo.
 
 ## If the beans weren't weighed
 
-<Screen name="brew-not-weighed" alt="Brew opened from the steps: the ring shows the dose, 0g of 18g">
-  <Mark at="dose">
+<Screen name="brew-not-weighed" alt="Brew opened from the steps: the ring shows the dose, 0.0g of 18g" />
 
-If you skipped Setup by tapping Brew in the steps, the ring still weighs the dose. Setup has `=` before its name: as usual.
-
-  </Mark>
-</Screen>
+If you skipped weighing, the ring still weighs the dose. Setup has `=` before its name: as usual.
 
 ## What you changed
 
-<Screen name="brew-changed" alt="Temperature changed from 93°, yield changed from 36g, Reset, and a button that says Changed">
+<Screen name="brew-changed" alt="Yield changed from 36g, with a yellow dot, and Reset">
   <Mark at="what changed">
 
 The same as on Setup: a line for each, temperature first.
@@ -68,38 +64,16 @@ The same as on Setup: a line for each, temperature first.
   </Mark>
   <Mark at="reset">
 
-Puts back what was changed **here**.
-
-  </Mark>
-  <Mark at="changed from the recipe">
-
-There's also something from Setup that differs from your saved recipe. It opens the whole list.
+Goes back to what's saved.
 
   </Mark>
 </Screen>
 
-<Screen name="sheet-changed" alt="Changed from your recipe: setup dose and grind, brew temperature, with three buttons">
-  <Mark at="changes">
-
-One line for each, with the step it belongs to in bold.
-
-  </Mark>
-  <Mark at="choices">
-
-**This isn't built.** [The summary](/design/saving) does it instead. **Leave it** changes nothing and closes. **Use my recipe** goes back, to Setup if the coffee has to be ground again. **Save as my recipe** makes these
-the new ones.
-
-  </Mark>
-</Screen>
-
-:::note[Two words that mean two things]
-In the prototype, **Reset** goes back to what a value was before you touched it for this drink, and **my recipe** is what you saved. That's too much to know, so in Ritual,
-**Reset goes back to what's saved**.
-:::
+What's kept of it is decided [on the summary](/design/saving#on-the-summary), once it's been tasted.
 
 ## Pouring
 
-<Screen name="brew-pouring" alt="17.4g of 36g after 18 seconds, with pressure, flow and a chart, and Stop">
+<Screen name="brew-pouring" alt="20.8g of 36g after 15 seconds, with pressure, flow and a chart, and Stop">
   <Mark at="weight">
 
 The most important number, first, at 80. "of 36g" below it.
@@ -129,28 +103,39 @@ It stops by itself at the yield. Stop is for when you don't want that.
 
 All the numbers stand on one baseline, and none of them moves when another gets wider.
 
-<Screen name="brew-pouring-rate" alt="A shot pouring, with Rate the last Espresso where the drinks were">
+<Screen name="brew-rate-last" alt="A shot pouring, with Rate the last Espresso where the steps were">
   <Mark at="rate the last one">
 
-If the last drink wasn't rated, this is the moment to ask: there are 25 seconds with nothing to do. It takes the place of the drinks, which can't be
-used now anyway.
+If the last drink wasn't rated, this is the moment to ask: there are 25 seconds with nothing to do. It takes the place of the steps, which can't be used now anyway.
 
   </Mark>
 </Screen>
 
-<Screen name="brew-settling" alt="36.0g after 28 seconds, and the word Settling where Stop was" />
+## The last drops
 
-After the stop, the last drops still fall. The number goes on until the weight is steady, and Stop makes way for **Settling**. Then water or the summary opens
-by itself.
+<Screen name="brew-dripping" alt="35.9g after 22 seconds. Lift the cup when it is done dripping, and Next: Milk">
+  <Mark at="lift">
+
+What to do, and why nothing has moved on yet.
+
+  </Mark>
+  <Mark at="next">
+
+For somebody who doesn't want to wait.
+
+  </Mark>
+</Screen>
+
+After the stop, the last drops still fall. The number goes on until the weight is steady, and Stop makes way for **Settling**.
 
 **Milk waits until the cup is lifted.** Brew stays open, "Next: Milk" is there already, and every drip counts. Taking the cup off is what opens Milk, as lifting the beans opened Brew. So the weight
 is what's really in the cup, and Milk doesn't have to ask for a swap first. It also opens with a tap on Next, or when the steam starts, for somebody who steams while it drips. Without a scale it opens at once.
 
-**The other drinks don't wait**, because nothing after them needs the scale. Their summary opens right away, and its weight still follows the drips until the cup is lifted.
+**The other drinks don't wait**, because nothing after them needs the scale. The water step or the summary opens right away, and its weight still follows the drips until the cup is lifted.
 
 ## Stopped early
 
-<Screen name="brew-stopped" alt="Stopped at 7.6g of 36g. Brew again, and Continue anyway">
+<Screen name="brew-stopped" alt="Stopped at 13.7g of 36g. The puck is spent. Brew again, and Continue anyway">
   <Mark at="again">
 
 Goes back to Setup, which starts with "Knock out the old puck."
@@ -165,23 +150,14 @@ Takes this as the shot. Some people stop by hand on purpose.
 
 A shot counts as stopped early below 85% of its yield. Closer than that, it's simply the shot.
 
-<Screen name="brew-spent" alt="Stopped: that puck is spent. Knock it out and start with fresh coffee" />
+If Ritual stopped it, the title says why: "The weight didn't go up", or "The cup left the scale at 12g".
 
-**A used puck can't be brewed by accident.** If somebody taps espresso again without fresh coffee, Ritual stops it at once and says this. The usual
-way of working never runs into it.
-
-:::warning[Build it differently]
-
-- The puck stays spent until **Brew again**, **Another** or a new Setup is finished. In the prototype, Start over, or a look at Hot
-  Chocolate, gets around it.
-- On the **Milk** step, an espresso tap is stopped only when the scale shows that it's a mistake. See
-  [If espresso is tapped](/design/milk#if-espresso-is-tapped).
-- How quickly Ritual can stop such a shot has to be tried on a real machine.
-  :::
+**Planned:** a used puck can't be brewed by accident. If somebody taps espresso again without fresh coffee, Ritual would stop it at once and say why. It isn't built, because how quickly such a shot can be stopped has to be
+[tried on a real machine](/design/open#to-try-on-a-real-machine). Today that shot pours.
 
 ## Looking back
 
-<Screen name="brew-look-back" alt="The finished shot: 36.3g in 28s, last time 28s, with its chart">
+<Screen name="brew-look-back" alt="The finished shot: 35.9g in 22s, last time 35.9g in 22s, with its chart, and Back to Milk">
   <Mark at="result">
 
 What it came to, and the last one for comparison.
@@ -201,7 +177,7 @@ Back to what's waiting.
 
 ## When it can't start
 
-<Screen name="brew-heating" alt="Heating, 86° of 93°, in the top bar and at the bottom">
+<Screen name="brew-heating" alt="Heating, 71° of 90° at the bottom, and the group in yellow in the top bar">
   <Mark at="not ready">
 
 What's in the way stands where "Tap Espresso" was. It counts to **this coffee's** temperature, not to a general one.
@@ -228,18 +204,21 @@ What you can do about it.
 </Screen>
 
 Without a scale, nothing would stop the shot at its weight. So Ritual doesn't start one, and stops one that's started at the group head. If the
-scale is lost **during** a shot, it stops after 2 seconds without a reading.
+scale is lost **during** a shot, it stops after 2 seconds without a reading. With "Stop if the scale is lost" switched off, a shot runs, and Brew says that it won't stop by itself, with **Stop it anyway** to switch it back on.
 
 **When the weight doesn't go up, it stops too**, as soon as there should be coffee on the scale and there isn't. Usually nothing is catching it, and a warning alone doesn't help somebody who walked away. For 20g of coffee that leaves about 22g in the drip tray. **Stop if the weight doesn't go up** can be switched off in the settings, under Brewing. Then the shot stops at about its yield, going by the water.
 
 The words only say what Ritual knows: there should be weight by now, and there isn't any. Why is a guess. The cup can be missing, or beside the scale, or the scale can be somewhere else.
 
-<Screen name="brew-detergent" alt="Detergent inside: rinse first, with a Rinse button">
-  <Mark at="rinse first">
+<Screen name="brew-detergent" alt="Detergent inside: rinse first, with Rinse, and Ignore in red">
+  <Mark at="rinse">
 
-After a cleaning that wasn't rinsed, no coffee until it is. This takes the place of the button on every step, not only on Brew.
+After a cleaning that wasn't rinsed, no coffee until it is. This takes the place of the next button on Setup too. It opens [the rinse](/design/clean).
 
-**Ignore** is for whoever knows that there was no detergent. It's red, because for everybody else it means detergent in the cup.
+  </Mark>
+  <Mark at="ignore">
+
+For whoever knows that there was no detergent. It's red, because for everybody else it means detergent in the cup.
 
   </Mark>
 </Screen>

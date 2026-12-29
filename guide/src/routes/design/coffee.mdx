@@ -8,20 +8,15 @@ import { Screen, Mark } from "../../design/Screen";
 
 Every coffee you have, what's left of it, and how its shots went. In a drink you only choose a coffee. **Here you look after them.**
 
-<Screen name="tab-coffee" alt="Three coffees at the left. Kieni at the right, with its recipe and two bags">
+<Screen name="tab-coffee" alt="Three coffees at the left. Huila at the right, with its recipe and its bag">
   <Mark at="coffees">
 
-Roaster, name, and what's left. The outline is the one you're looking at.
+Roaster, name, what's left and when it was roasted, with a bar for how full the open bag is. The outline is the one you're looking at.
 
   </Mark>
   <Mark at="in use">
 
 The one in the drink you're making. Another one can say **Next**.
-
-  </Mark>
-  <Mark at="bag level">
-
-How full the open bag is.
 
   </Mark>
   <Mark at="about it">
@@ -31,7 +26,7 @@ Name, roaster, where it's from, its process and varieties, and what the roaster 
   </Mark>
   <Mark at="recipe">
 
-Dose, grind, yield and temperature, with the last shot below.
+**What's saved**: dose, grind, yield and temperature, with its profile and its last shot below. "None yet" until it's been brewed.
 
   </Mark>
   <Mark at="views">
@@ -39,9 +34,9 @@ Dose, grind, yield and temperature, with the last shot below.
 Bags, or its last shots.
 
   </Mark>
-  <Mark at="bags">
+  <Mark at="bag">
 
-Each open bag. The first one is in use, and every shot takes its dose from it.
+Each open bag. The first one is in use, and every shot takes its dose from it. Another one has **Use this bag** in place of Finished.
 
   </Mark>
   <Mark at="tracking">
@@ -54,17 +49,14 @@ Off for someone who doesn't care about bags. Then nothing here mentions grams.
 Drinks start with your usual coffee after a break.
 
   </Mark>
-  <Mark at="brew with it">
+  <Mark at="add">
 
-Puts it into the drink. After the shot is pulled it says **Use for the next drink**.
-
-  </Mark>
-  <Mark at="dye2">
-
-**Left out.** Ritual can do all that's needed for a coffee, and DYE2 can only be opened at its list, not at this one.
+Below the list, however long that is.
 
   </Mark>
 </Screen>
+
+At the bottom right is **Brew with it**, which puts it into the drink. For the coffee that's in use already, it's **Go to Drinks**.
 
 ## The order
 
@@ -77,47 +69,30 @@ What you brewed the most in the last 30 days comes first, three at most. Below t
 
 Decaid can't count shots by coffee, so Ritual reads the last month's when it connects, and again when the Coffee tab opens.
 
-:::warning[Build it differently]
-
-- **Recipe is the saved recipe.** The prototype shows the last values that were used, which aren't always the same.
-- An older bag's row is too full. Move **Finished** into its Edit sheet.
-  :::
-
 ## Shots
 
-<Screen name="tab-coffee-shots" alt="Five shots, newest first">
+<Screen name="tab-coffee-shots" alt="Three shots, newest first">
   <Mark at="what changed">
 
-**Bright and bold is what changed** since the shot before it. So you read a dial-in from the bottom up.
-
-  </Mark>
-  <Mark at="results">
-
-What came out is always bright, because that's what you compare.
+**Bright and bold is what changed** since the shot before it. So you read a dial-in from the bottom up. What came out is always bright, because that's what you compare.
 
   </Mark>
   <Mark at="good rating">
 
-"5★", bold and golden.
+"5★" and "4★", bold and golden.
 
   </Mark>
   <Mark at="weak rating">
 
-**Weak shots fade**: 4 is paler, 3 is muted, and 1 and 2 are gray. The good shot finds you.
+**Weak shots fade**: 3 is muted, and 1 and 2 are gray. The good shot finds you.
 
   </Mark>
 </Screen>
 
 - The last five shots. Tastes come first, then the note in quotes.
 - A shot from another grinder says which. Its grind isn't compared with this one's.
-- A guest's shots aren't in it.
-
-:::warning[Build it differently]
-
-- A long note is cut at one line, with "…". Tap to read it. The prototype lets the row grow.
-- Shots belong to the coffee, not to its name. In the prototype, a new coffee with an old name gets the old one's shots.
-- In light, 5, 4 and 3 stars are too much alike. Make 5 and 4 bold.
-  :::
+- A long note is cut at one line, with "…". Tap to read it.
+- Shots belong to the coffee, not to its name. A new coffee with an old name has none.
 
 ## Undo
 
@@ -134,31 +109,18 @@ A coffee without an open bag still works, and nothing is counted. [What happens 
   </Mark>
 </Screen>
 
-:::warning[Build it differently]
-Undo puts back **that coffee or bag, and nothing else**. The prototype also takes back a usual coffee, or one for the next drink, that was chosen in between.
-:::
+Undo puts back **that coffee or bag, and nothing else**. What was chosen in between stays.
 
 ## For the next drink
 
-<Screen name="tab-coffee-next" alt="Huila is in use, and Kieni says Next">
-  <Mark at="next">
-
-This drink's shot is already pulled, so the coffee waits for the next one. It's chosen once **Next drink** is tapped on the summary.
-
-  </Mark>
-</Screen>
+When this drink's shot is already pulled, the button at the bottom right is **Use for the next drink**. The coffee then says **Next**, and it's chosen once **Next drink** is tapped on the summary.
 
 ## Bags and coffees
 
 <Screen name="sheet-bag-new" alt="New bag of Huila: 250g, roasted on, and what to do with the old bag">
   <Mark at="roast date">
 
-"If you know". It never guesses a date.
-
-  </Mark>
-  <Mark at="shortcuts">
-
-Most people know it roughly.
+"If you know". It never guesses a date. It only has the tablet's own calendar: there were buttons for today and for one and two weeks ago, but a bag is never exactly that old.
 
   </Mark>
   <Mark at="old bag">
@@ -170,21 +132,13 @@ If there's still a dose in the old bag, it stays open unless you say otherwise.
 
 A new bag says so on Setup, once: "New bag: the grind may need a change."
 
-<Screen name="sheet-bag-correct" alt="Correct this bag: 162g left, roasted on 14 December" />
+**Edit** beside a bag changes what's left, its roast date and its roast level. Ritual counts what its own shots used. Coffee that was spilled or given away is corrected here.
 
-Ritual counts what its own shots used. Coffee that was spilled or given away is corrected here.
+<Screen name="sheet-coffee-add" alt="Add a coffee: roaster, name, grams and roast date" />
 
-<Screen name="sheet-coffee-add" alt="Add a coffee: roaster, name, grams, roast date, and the recipe to start with">
-  <Mark at="start from">
+Once another coffee has a recipe, the form also asks **which one to start from**. Starting with one you know is better than starting with nothing. It has no shots to compare with, and says so.
 
-A new coffee needs a recipe. Starting with one you know is better than starting with nothing. It has no shots to compare with, and says so.
-
-Which one is chosen from the same list as in a drink (`src/screens/CoffeePicker.tsx`). In a strip of names, only the first four fitted, and none said who roasted it. Coffees that have no recipe yet aren't in it, because there's nothing to start from.
-
-The roast date only has the tablet's own calendar. There were buttons for today and for one and two weeks ago, but a bag is never exactly that old.
-
-  </Mark>
-</Screen>
+It's chosen from the same list as in a drink (`src/screens/CoffeePicker.tsx`). In a strip of names, only the first four fitted, and none said who roasted it. Coffees that have no recipe yet aren't in it, because there's nothing to start from.
 
 ### Without an open bag
 
@@ -200,13 +154,12 @@ A bag that's open but empty is another matter: "Only 0g left in this bag."
 
 Two roasters can have a coffee with the same name. Then the roaster is added: "Huila, Harbor". The same name from the same roaster isn't possible.
 
-<Screen name="sheet-coffee-edit" alt="Edit Huila, with Remove. Its shots stay in the history">
-  <Mark at="remove">
+<Screen
+  name="sheet-coffee-edit"
+  alt="Edit Huila: roaster, name, profile, dose, grind, yield, temperature, more about the beans, and Remove"
+/>
 
-It says what happens to the shots, because that's what you'd worry about.
-
-  </Mark>
-</Screen>
+**Remove** says what happens to the shots, because that's what you'd worry about.
 
 **Everything on its page can be changed here**, so also dose, grind, yield, temperature and profile. Without that, a coffee's grind could only be changed by making a drink with it, and whoever thought "31 next time" had to remember it.
 After a drink, [Changes?](/design/saving#changes) does the same.

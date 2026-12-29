@@ -2,21 +2,19 @@
 title: The design guide
 ---
 
-import { Prototype } from "../../design/Prototype";
+import { Screen } from "../../design/Screen";
 
 # The design guide
 
-These pages say how Ritual looks, how it behaves and why, well enough to build it without having been there when it was
+These pages say how Ritual looks, how it behaves and why, well enough to change it without having been there when it was
 designed. Every screen is here, in dark and in light.
 
-The design was worked out in a prototype, which is what the pictures show. It's here too, and it works: try a drink from
-beginning to end before you read on.
+**The pictures are of Ritual itself**, with a machine and a scale that are simulated. Where a page describes something that isn't built yet, it says **planned**.
 
-<Prototype />
-
-The two rows of buttons at the top **aren't part of the design**. They pretend to be the machine and the scale: **Espresso**
-is a tap on the group head, **Weigh the dose** puts beans on the scale, and **No scale** makes the scale disappear. Time
-runs about twice as fast as in a kitchen.
+<Screen
+  name="setup"
+  alt="Setup for a Flat White: the dose ring at the left, the choices in the middle, the grind at the right, and Next: Brew"
+/>
 
 ## What Ritual is
 
@@ -31,8 +29,8 @@ drink: weigh and grind, pull the shot, steam the milk, and say how it was.
 
 ## What the design holds on to
 
-1. **One thing to do next, always in the same place.** The bottom middle of the page is either the button for the next
-   step, or what to tap on the group head, or Stop.
+1. **One thing to do next, always in the same place.** Going on by a tap on the tablet is at the bottom right. What happens at the machine is at the
+   bottom in the middle: what to tap on the group head, and then Stop.
 2. **Nothing moves unless it means something.** A dial stays where it was from one step to the next. A line of text that
    comes and goes has its own empty place waiting for it.
 3. **Numbers first, words second.** The number that matters is big enough to read from a step away. A sentence is there
@@ -40,63 +38,62 @@ drink: weigh and grind, pull the shot, steam the milk, and say how it was.
 4. **Say what's true.** What can't be measured says "Unavailable", in orange. An old number is never shown as a live one.
    A guess is called a guess.
 5. **Ritual does the sums, and the person decides.** It fits the steam time, follows the yield when the dose changes, and
-   notices habits. It never changes a saved recipe by itself.
+   notices habits. It never saves a changed value by itself.
 6. **Mistakes are cheap.** Reset, Undo and Start over are there when they can be used, and gone when they can't.
-7. **Quiet until it's needed.** The page is neutral, color is an accent, and what a beginner needs is behind one
-   button instead of in everybody's way.
+7. **Quiet until it's needed.** The page is neutral, color is an accent, and what rarely changes is one tap away instead of in everybody's way.
 
 ## How to read these pages
 
-| Page                                               | What it's for                                                       |
-| -------------------------------------------------- | ------------------------------------------------------------------- |
-| [Foundations](/design/foundations)                 | Sizes, colors, type, shapes, motion and touch                       |
-| [Words and numbers](/design/words)                 | How Ritual writes, and how it shows units and changes               |
-| [Components](/design/components)                   | Every part that's used more than once, and its states               |
-| [The page around it](/design/shell)                | Tabs, top bar, warnings, and where things go                        |
-| [Drinks](/design/drinks)                           | The menu, the shot that a drink can have of its own, and adding one |
-| [Setup](/design/setup) to [Coffee](/design/coffee) | Each screen, with every part marked                                 |
-| [Water in the tank](/design/water)                 | When Ritual warns about water, and how it learns what a drink takes |
-| [How it behaves](/design/behavior)                 | The rules behind the screens: what follows what, and what's kept    |
-| [Decisions](/design/decisions)                     | What was decided, and why. Read it before you change something      |
-| [Open questions](/design/open)                     | What isn't decided yet. Ask before you build one of these           |
+| Page                                                               | What it's for                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [Rules that apply everywhere](/design/rules)                       | What's saved when, where a value comes from, and what each color and mark means |
+| [Foundations](/design/foundations)                                 | Sizes, colors, type, shapes, motion and touch                                   |
+| [Words and numbers](/design/words)                                 | How Ritual writes, and how it shows units and changes                           |
+| [Components](/design/components)                                   | Every part that's used more than once, and its states                           |
+| [The page around it](/design/shell)                                | Tabs, top bar, warnings, and where things go                                    |
+| [Asleep, and the settings](/design/sleep)                          | The settings, wake-up times and the screensaver                                 |
+| [The first time](/design/first-time)                               | The one page before the first coffee                                            |
+| [Drinks](/design/drinks)                                           | The menu, styles, the shot that a drink can have of its own, and adding one     |
+| [Setup](/design/setup) to [The summary](/design/summary)           | Each step of a drink, with its parts marked                                     |
+| [What's saved, and when](/design/saving)                           | Unsaved changes, and where each of them goes                                    |
+| [Sharing with other apps](/design/sharing)                         | Favorites as recipes, and bringing recipes in                                   |
+| [Brew and Steam](/design/machine-tabs) to [Coffee](/design/coffee) | The other tabs                                                                  |
+| [How it behaves](/design/behavior)                                 | The rules behind the screens: what follows what, and what's kept                |
+| [Water in the tank](/design/water)                                 | When Ritual warns about water, and how it learns what a drink takes             |
+| [Decisions](/design/decisions)                                     | What was decided, and why. Read it before you change something                  |
+| [Open questions](/design/open)                                     | What isn't decided yet. Ask before you build one of these                       |
 
 **Hold the pointer over a numbered note** to see what it's about in the picture. The buttons under a picture switch every
 picture between dark and light, and hide the markers.
-
-### When the picture is wrong
-
-The prototype has mistakes that were found after the pictures were taken, and some of what it does was only ever pretended.
-Boxes like this one say what to build instead, and they win over the picture:
-
-:::warning[Build it differently]
-What the real Ritual has to do.
-:::
-
-**No code from the prototype goes into Ritual.** It was made to be thrown away. What's kept is what these pages say.
 
 ## Keeping it right
 
 A change to a screen changes its page here, in the same commit. The pictures are taken by a script, never by hand:
 
 ```sh
-npm run design:pictures                  # All of them, in about a minute
+npm run design:pictures                  # All of them, in less than a minute
 npm run design:pictures -- setup brew    # Only these
 ```
 
-`scripts/design/screens.ts` lists them. Each says which buttons lead to it, and which parts to mark:
+It builds Ritual, and opens it against [our own simulated Decaid](/testing). `scripts/design/screens.ts` lists the pictures. Each says how to get there, as a person would, and which parts to mark:
 
 ```ts
 "setup-weighing": {
+  begin: shelf,
   go: async (d) => {
-    await d.tap("dosing");
-    await d.run(1200);
+    await setup("Flat White")(d);
+    await d.put(18);
   },
-  marks: { ring: ".mid.trio .ringed" },
+  marks: { ring: css("[data-fit]") },
 },
 ```
 
-A page shows it with `<Screen name="setup-weighing">`, and writes about a part with `<Mark at="ring">`. `npm run check` fails for a
-name that doesn't exist, a picture that no page shows, and a mark that no page explains. The script moves the prototype's clock itself, so taking the pictures again gives the
-same pictures.
+- **`begin`** says what's in Decaid before Ritual opens, such as three coffees and their shots.
+- **`go`** uses `Drive`, in `scripts/design/drive.ts`: it presses buttons by their names, puts something on the scale, or taps the group head.
+- **`marks`** finds parts by their role and name, as a screen reader does. A part that's gone makes the script fail, so an old mark never stays by accident.
 
-As real screens replace the prototype's, point the script at Ritual itself, and these pages stay true.
+A page shows it with `<Screen name="setup-weighing">`, and writes about a part with `<Mark at="ring">`. `npm run check` fails for a
+name that doesn't exist, a picture that no page shows, and a mark that no page explains.
+
+**Time only moves when the script moves it**, for the machine, the scale and Ritual, so taking the pictures again shows the same states. The colors on
+[Foundations](/design/foundations#color) are read from Ritual's own `src/theme/tokens.css` in the same run.

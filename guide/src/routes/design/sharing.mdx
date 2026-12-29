@@ -2,6 +2,8 @@
 title: Sharing with other apps
 ---
 
+import { Screen, Mark } from "../../design/Screen";
+
 # Sharing with other apps
 
 Nobody should be locked in to Ritual. Coffees, bags, grinders and shots are Decaid's own records, so every skin has them already. **Drinks go through the list of recipes that skins share**, which DYE2 keeps and Streamline shows.
@@ -22,7 +24,28 @@ coffee would soon be a list that nobody can use.
 
 ## When another app changes one
 
+<Screen name="changed-elsewhere" alt="Setup with a strip: Another app changed your Flat White. See changes">
+  <Mark at="strip">
+
+It stays until somebody has chosen.
+
+  </Mark>
+</Screen>
+
 Streamline writes a change to the recipe that's chosen, also when somebody only tries another grind. Then Setup says "Another app changed your Flat White." while that drink is chosen. **Whoever ignores it brews with Ritual's values.** It's never overwritten before somebody has answered.
+
+<Screen name="changed-elsewhere-compare" alt="Flat White with Huila. Grind: 2.4 in Ritual, 2.2 in the other app. Steam time: 30s and 34s">
+  <Mark at="sides">
+
+One side as a whole.
+
+  </Mark>
+  <Mark at="not now">
+
+Changes nothing in either app.
+
+  </Mark>
+</Screen>
 
 **See changes** shows both sides, with only what differs, and [one side is used as a whole](/design/components#comparison). "Both apps will have the same" afterward.
 
@@ -33,9 +56,45 @@ Streamline writes a change to the recipe that's chosen, also when somebody only 
 
 ## Bringing recipes in
 
+<Screen name="import-offer" alt="Setup with a strip: There are 6 recipes from other apps. Not now, or See recipes">
+  <Mark at="offer">
+
+Once, until there's a new one.
+
+  </Mark>
+</Screen>
+
 Whoever comes from another app has recipes there. Setup says so once, with **See recipes** and **Not now**. After that it's only asked again when there's a new one, and they can always be found in the settings, under Brewing.
 
 **Pick some, and each becomes how its coffee is made in a drink.** A coffee that Ritual doesn't have yet is added. The other app keeps its recipes, and nothing in them changes.
+
+<Screen name="import" alt="Recipes from other apps, each with a checkbox and a drink. Two are picked, and the button says Add 2">
+  <Mark at="pick">
+
+The recipe, with its coffee and numbers.
+
+  </Mark>
+  <Mark at="drink">
+
+What it becomes.
+
+  </Mark>
+  <Mark at="which drink">
+
+Its name doesn't say, so it has to be chosen first.
+
+  </Mark>
+  <Mark at="taken">
+
+Why it can't be picked now.
+
+  </Mark>
+  <Mark at="add">
+
+How many.
+
+  </Mark>
+</Screen>
 
 - **Nothing is picked at first**, and the last saved come first. The list scrolls, while the buttons stay where they are.
 - **The drink comes from the name**, such as "Morning Flat White". The other apps don't have to say what drink it is. If the name doesn't help, Ritual asks "Which drink?".

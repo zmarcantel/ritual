@@ -14,7 +14,7 @@ const CLOSE_UP = 400;
 
 const percent = (part: number | undefined) => `${(part ?? 0) * 100}%`;
 
-/** A picture of the prototype, with numbers on the parts that the `<Mark>`s inside it write about. */
+/** A picture of Ritual, with numbers on the parts that the `<Mark>`s inside it write about. */
 export function Screen(props: ParentProps<{ name: ScreenName; alt: string }>) {
   const picture = () => pictureOf(props.name);
   const marks = () => Object.entries(picture().marks);

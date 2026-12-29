@@ -14,14 +14,9 @@ A quick flush, and the longer cleanings that a machine needs every few weeks.
 Each says when it was last done. **That's the reason to open this tab**, so it's there before you choose.
 
   </Mark>
-  <Mark at="dials">
-
-A flush has three settings.
-
-  </Mark>
   <Mark at="what to tap">
 
-Flush, on the group head.
+Flush, on the group head. Its three settings are the dials above.
 
   </Mark>
 </Screen>
@@ -32,12 +27,17 @@ A flush can be started from any tab. It opens this one, and you're back afterwar
 
 ## A cleaning, step by step
 
-There are several cleaning profiles, at least two and ideally three. They come with Decaid: Forward Flush, Forward Flush ×5 and Spring Clean.
+There are three, and they come with Decaid: Forward Flush, Forward Flush ×5 and Spring Clean.
 
-<Screen name="tab-clean-step" alt="Step 1 of 4, detergent: put the blind basket in, with a little detergent">
+<Screen name="tab-clean-step" alt="Detergent is the first of four steps. The switch Detergent is on. Put the blind basket in, with a little espresso machine detergent, and lock it in">
   <Mark at="steps">
 
-The same steps as in a drink: Detergent, Run, Rinse and Water only.
+The same steps as in a drink: Detergent, Run, Rinse and Water Only.
+
+  </Mark>
+  <Mark at="detergent">
+
+**There's detergent, unless you say otherwise.** It's above the words, because those follow from it, and large, because it decides everything after it.
 
   </Mark>
   <Mark at="what to do">
@@ -53,21 +53,38 @@ When it's done by hand, the tablet has the next button.
 </Screen>
 
 <Screen
+  name="tab-clean-no-detergent"
+  alt="The switch is off. Only two steps, Setup and Run. Put the blind basket in, and lock it in"
+/>
+
+**Without detergent there's nothing to rinse.** It's one run, and the steps at the top are only Setup and Run. The switch is on again the next time, because the mistake that matters is to forget the rinse.
+
+<Screen
   name="tab-clean-run"
   alt="Two runs in all: this one cleans, and the next one rinses. Tap Espresso on the group head"
 />
 
 A cleaning runs as an espresso, so that's what to tap.
 
-<Screen name="tab-clean-running" alt="9 seconds of 30" />
+<Screen name="tab-clean-running" alt="9 seconds of 42 at most" />
 
-**There's detergent, unless you say otherwise.** The first step has a switch, "Detergent", above the words, because those follow from it. Turned off, it's one run and no rinse, and the steps above are only Setup and Run. It's on again the next time, because the mistake that matters is to forget the rinse.
-Whoever only notices afterward can press **Skip rinse** here, or [Ignore](/design/brew#when-it-cant-start) where the coffee would be.
+"At most" is what the cleaning's own profile allows. Once Ritual has seen one, it says "about 14s".
 
-<Screen name="tab-clean-stopped" alt="Stopped early. There may still be detergent inside" />
+<Screen name="tab-clean-rinse" alt="Take the basket out, rinse it, and lock it in again without detergent. Skip rinse in red at the left, Next: Water Only at the right">
+  <Mark at="skip">
 
-**If it's stopped early, there may be detergent inside.** It says so in bold, and [no coffee can be made](/design/brew#when-it-cant-start) until it's rinsed.
+For whoever only notices now that there was no detergent. It's small and red, because for everybody else it means detergent in the next cup.
+
+  </Mark>
+  <Mark at="next">
+
+The second run, with water only.
+
+  </Mark>
+</Screen>
+
+**If it's stopped early, there may be detergent inside.** It says so in bold, and [no coffee can be made](/design/brew#when-it-cant-start) until it's rinsed, or somebody taps **Ignore** where the coffee would be.
 
 <Screen name="tab-clean-done" alt="Clean. Put the normal basket back. Your recipe is loaded again" />
 
-A cleaning profile takes the recipe's place in the machine, so afterward the recipe is loaded again, also after a cleaning that was stopped.
+A cleaning profile takes the coffee's place in the machine, so afterward that's loaded again, also after a cleaning that was stopped.

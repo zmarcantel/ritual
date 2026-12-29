@@ -24,6 +24,8 @@ Each change updates the guide's page about it, but 0.5 changed how drinks, coffe
 
 The pictures still show the tan and the rusty brown, from before crema and dark roast (@zach, 2026-12-28).
 
+**Done but for the checks on GitHub that sharing recipes waits for** (2026-12-29). The pictures are taken from the real skin against the mock, and no longer from the prototype. The rules that apply everywhere have a page of their own.
+
 ## Links
 
 - Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md),

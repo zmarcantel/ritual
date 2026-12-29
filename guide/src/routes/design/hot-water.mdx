@@ -9,7 +9,7 @@ import { Screen, Mark } from "../../design/Screen";
 Hot Water is mostly tea. So this tab is about **what you're making and in which mug**, and works out the water, the leaf and the timer.
 
 <Screen name="tab-water" alt="Green Tea in an 8oz mug: 80°, 6.5oz, 2:00, one tea bag">
-  <Mark at="drinks">
+  <Mark at="teas">
 
 Just Water, Green Tea, Black Tea, Herbal Tea, Cocoa, and + for your own. Each has its own temperature, steeping time and leaf.
 
@@ -54,7 +54,7 @@ What's rarely changed.
 | Herbal Tea | 98°   | Tea bag               | 5:00   |
 | Cocoa      | 85°   | Powder, 10g for 100ml | Not    |
 
-<Screen name="tab-water-plain" alt="Just Water: only temperature and amount" />
+<Screen name="tab-water-plain" alt="Just Water: only temperature and water" />
 
 What a drink doesn't have isn't shown.
 
@@ -63,12 +63,7 @@ What a drink doesn't have isn't shown.
 <Screen name="sheet-mug" alt="Short, medium, tall and large mugs with drawings, and how much water each gets">
   <Mark at="mug">
 
-Its shape, its name and its size **to the brim**, because that's how mugs are sold.
-
-  </Mark>
-  <Mark at="water it gets">
-
-And what's poured into it, so nothing is hidden: a 10oz mug gets 8oz.
+Its shape, its name and its size **to the brim**, because that's how mugs are sold. At the right is what's poured into it, so nothing is hidden: a 10oz mug gets 8oz.
 
   </Mark>
   <Mark at="add">
@@ -76,21 +71,13 @@ And what's poured into it, so nothing is hidden: a 10oz mug gets 8oz.
 Your own mug.
 
   </Mark>
-  <Mark at="unit">
-
-In the picture only. Ounces or milliliters count everywhere in Ritual, so they're in [the settings](/design/sleep#the-settings) now, under Water. The mugs become 240ml, 300ml, 350ml and 475ml.
-
-  </Mark>
 </Screen>
+
+Ounces or milliliters count everywhere in Ritual, so they're in [the settings](/design/sleep#the-settings), under Water. In milliliters the mugs are 240ml, 300ml, 350ml and 475ml.
 
 The four standard sizes can't be edited or removed. Your own can.
 
-<Screen name="sheet-mug-add" alt="Add a mug: eight shapes, water to pour 14oz, 414g on the scale, Use 14oz">
-  <Mark at="shapes">
-
-Eight drawings to choose from: espresso cup, short, medium, tall, large, glass, travel mug and teapot.
-
-  </Mark>
+<Screen name="sheet-mug-add" alt="Add a mug: eight shapes, water to pour 12oz, 414g on the scale, Use 14oz">
   <Mark at="amount">
 
 For your own mug, you say what to pour. There's no four fifths.
@@ -103,15 +90,19 @@ For your own mug, you say what to pour. There's no four fifths.
   </Mark>
 </Screen>
 
-<Screen name="tab-water-amount" alt="7.5oz, was 6.5, with Save as a mug">
-  <Mark at="only this pour">
+The eight drawings are an espresso cup, short, medium, tall, large, glass, travel mug and teapot.
 
-A changed amount is only for this pour. **The mug doesn't change**, or the 8oz button would hide a 16oz pour.
+## Another temperature or amount
 
-  </Mark>
+<Screen name="tab-water-changed" alt="79° and 7oz, with a yellow dot at each, was 80° and was 6.5oz, Save as a mug, and Save to Green Tea">
   <Mark at="save as a mug">
 
-If you want to keep it, it becomes a mug of its own.
+A changed amount is only for this pour. **The mug doesn't change**, or the 8oz button would hide a 16oz pour. If you want to keep it, it becomes a mug of its own.
+
+  </Mark>
+  <Mark at="save">
+
+The rest belongs to the tea, and [is saved there](/design/saving#on-the-steam-and-hot-water-tabs).
 
   </Mark>
 </Screen>
@@ -136,27 +127,20 @@ Pours 1oz less.
   </Mark>
 </Screen>
 
-<Screen name="tab-water-loose" alt="Loose leaf: 1.6g of 1.9g, with Zero">
-  <Mark at="weigh the leaf">
+<Screen name="tab-water-loose" alt="Loose leaf: 2.1g of 1.9g of leaf, with Zero" />
 
 Loose leaf is weighed like coffee.
 
-  </Mark>
-</Screen>
-
-<Screen name="sheet-tea-add" alt="Add a tea, with a name and the tea to start from" />
+<Screen name="sheet-tea-add" alt="Add a tea: Sencha, starting with the settings of Green Tea" />
 
 ## Pouring
 
-<Screen name="tab-water-pouring" alt="2.7oz of 6.5oz, at 80° and 8ml/s" />
+<Screen name="tab-water-pouring" alt="4.0oz of 6.5oz, at 80° and 8ml/s" />
 
-It stops at the weight. The machine only counts to 255ml by itself, so the scale is what makes a large mug one pour.
+**It never asks the machine for more than 255ml**, because that's all it can count. So a larger mug takes a second tap, and the page says so before. Whether it could stop at the scale's weight instead still has to be
+[tried on a real machine](/design/open#to-try-on-a-real-machine).
 
-:::note[To try on a real machine]
-Ritual plans to ask for no amount, only a time limit, and to stop at the weight. Whether that works still has to be tried.
-:::
-
-<Screen name="tab-water-part" alt="2.7oz of 6.5oz: 3.8oz to go. That's enough, or New mug">
+<Screen name="tab-water-part" alt="4.0oz of 6.5oz: 2.5oz to go. That's enough, or New mug">
   <Mark at="to go">
 
 A pour that was stopped remembers what's in the mug. The next tap adds the rest.
@@ -169,26 +153,11 @@ A pour that was stopped remembers what's in the mug. The next tap adds the rest.
   </Mark>
 </Screen>
 
-<Screen name="tab-water-no-scale" alt="No scale: 2 pours for a 16oz mug">
-  <Mark at="no scale">
-
-Hot water still works, by the machine's own count. It's less exact, and a large mug takes several pours of at most 255ml. It says both.
-
-  </Mark>
-</Screen>
-
-:::warning[Build it differently]
-"No scale" is 34 here, which is louder than anything else on the page, and it pushes the dials up. It has the size of the line it's in.
-:::
+**Without a scale, hot water still works**, by the machine's own count. It's less exact, and the page says so in one quiet line.
 
 ## Steeping
 
-<Screen name="tab-water-steeping" alt="1:29 left for the Green Tea. Take it out now, or Make another">
-  <Mark at="timer">
-
-It starts by itself when the water stops.
-
-  </Mark>
+<Screen name="tab-water-steeping" alt="1:19 left for the Green Tea. Take it out now, or Make another">
   <Mark at="out">
 
 Ends it early. Then nothing chimes.
@@ -201,11 +170,9 @@ The timer goes on in the [top bar](/design/shell#tea-timers).
   </Mark>
 </Screen>
 
-<Screen name="tab-water-two-timers" alt="Two timers side by side, for Herbal and Green Tea" />
+The timer starts by itself when the water stops, in the same place as the pour.
+
+<Screen name="tab-water-two-timers" alt="Two timers side by side, for Green and Black Tea" />
 
 Up to three fit beside each other. [The panel below the top bar](/design/shell#machine-and-devices) has all of them, on every tab. When one is ready,
 there's a soft chime and the top bar turns green.
-
-:::warning[Build it differently]
-When a pour is stopped, its ring slides to the left and shrinks from 300 to 280. It stays where it poured, with "3.8oz to go" beside it.
-:::

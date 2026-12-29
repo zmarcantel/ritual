@@ -72,6 +72,7 @@ export default defineConfig({
               items: [
                 { title: "The design guide", link: "/design" },
                 { title: "Screens and sizes", link: "/screens" },
+                { title: "Rules that apply everywhere", link: "/design/rules" },
                 { title: "Foundations", link: "/design/foundations" },
                 { title: "Words and numbers", link: "/design/words" },
                 { title: "Components", link: "/design/components" },
