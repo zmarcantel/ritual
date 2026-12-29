@@ -7,7 +7,7 @@ import { grindOf } from "../../src/station/grind-of.ts";
 import { createSharedRecipes, type RecipeToShare, type SharedRecipeId } from "../../src/station/shared-recipes.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import type { WorkflowRequest } from "../../.decaid/rest.ts";
-import { ask, connectSimulatedDevices, fetchAsApp, forgetKept, HOST, request } from "./decaid.ts";
+import { ask, connectSimulatedDevices, fetchAsApp, forgetKept, HOST, kept, request } from "./decaid.ts";
 
 const DYE2 = "dye2.reaplugin";
 const RECIPES = `/store/${DYE2}/recipes`;
@@ -34,13 +34,13 @@ test.beforeAll(async () => {
   globalThis.fetch = fetchAsApp as typeof fetch;
   // A Decaid that's new, as on GitHub, still has to download it.
   await expect.poll(async () => (await request("GET", "/webui/skins/streamline.js")).status).toBe(200);
-  const kept = await request("GET", RECIPES);
+  const theirs = await request("GET", RECIPES);
   const before = await workflow();
   const plugins = await ask<{ id: string; autoLoad: boolean }[]>("GET", "/plugins");
   const wasOn = plugins.find(({ id }) => id === DYE2)!.autoLoad;
   const { id: bean } = await ask<{ id: string }>("POST", "/beans", { roaster: "Ritual", name: "Shared coffee" });
   putBack = async () => {
-    if (kept.status === 200) await ask("POST", RECIPES, kept.body);
+    if (theirs.status === 200) await ask("POST", RECIPES, theirs.body);
     else await request("DELETE", RECIPES);
     await ask("PUT", "/workflow", before);
     await ask("DELETE", `/beans/${bean}`);
@@ -49,6 +49,7 @@ test.beforeAll(async () => {
   };
   await connectSimulatedDevices();
   await ask("PUT", "/machine/state/idle");
+  await ask("POST", "/settings", { gatewayMode: "tracking" });
   await ask("POST", RECIPES, []);
   await ask("POST", `/plugins/${DYE2}/enable`);
   const context = { coffeeName: "Shared coffee", coffeeRoaster: "Ritual", beanBatchId: null, targetDoseWeight: 18 };
@@ -178,6 +179,8 @@ test("a favorite in Ritual is brewed in Streamline, and what's changed there com
     await expect
       .poll(flatWhite)
       .toMatchObject({ name: "Flat White", values: { coffee: { name: "Shared coffee" }, dose: 18, grind: "2.4" } });
+    // Ritual keeps what it has changed a moment later, and leaving the page before that would lose it.
+    await expect.poll(kept).toMatchObject({ shared: { had: ["flatWhite"] } });
     const rows = await ask<object[]>("GET", RECIPES);
     await ask(
       "POST",
@@ -206,6 +209,7 @@ test("a favorite in Ritual is brewed in Streamline, and what's changed there com
     await tap(`Use ${grind}`);
     await expect.poll(flatWhite).toMatchObject({ isChangedElsewhere: false, values: { grind } });
     await expect(page.getByRole("textbox", { name: "Grind" })).toHaveValue(grind);
+    await expect.poll(async () => JSON.stringify((await kept()).shelf)).toContain(`"${grind}"`);
   } finally {
     await page.goto(await useSkin("ritual"));
     await like(false);
