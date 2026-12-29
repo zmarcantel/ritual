@@ -432,3 +432,21 @@ test("a drink's steam is on Drinks, and its summary stays there", () => {
   station.change({ machine: { readings: { state: { type: "ready" } } }, runs: { latest: steaming("over") } });
   expect([title(), drink.stage]).toEqual(["Drinks", "done"]);
 });
+
+test("tapping Drinks on the summary begins the next drink, and coming back to it doesn't", () => {
+  const station = show();
+  drink.become("hotChocolate");
+  flush();
+  drink.open("milk");
+  flush();
+  station.change({
+    machine: { readings: { state: { type: "steam", phase: "pouring" } } },
+    runs: { latest: steaming("running") },
+  });
+  station.change({ machine: { readings: { state: { type: "ready" } } }, runs: { latest: steaming("over") } });
+  press("Clean");
+  press("Drinks");
+  expect([title(), drink.stage]).toEqual(["Drinks", "done"]);
+  press("Drinks");
+  expect([title(), drink.stage, drink.kind]).toEqual(["Drinks", "setup", "hotChocolate"]);
+});

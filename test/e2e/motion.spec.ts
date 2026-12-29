@@ -89,7 +89,7 @@ test.describe("when motion is welcome", () => {
     ]);
     await tablet.reachStatus("Tap Stop to purge");
     machine.service.tapGroupHead("steam");
-    await tablet.reachText("Fill the cup");
+    await tablet.reachText("Purging the wand");
     expect(await moved(page)).toEqual([]);
   });
 });
@@ -100,7 +100,7 @@ test("the last shot stops being offered after two minutes, and fades", async ({ 
   await tablet.reachText("Next: Brew");
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
-  await tablet.reachText("Another Espresso");
+  await tablet.reachText("Next drink");
   await chooseDrink(page, "Flat White");
   const offer = page.getByRole("button", { name: "Convert last shot" });
   const sentence = page.getByText("You just pulled an Espresso.");

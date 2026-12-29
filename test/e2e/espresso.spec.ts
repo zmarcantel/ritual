@@ -59,16 +59,16 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   expect(await cutOff(page)).toEqual([]);
   await tablet.reachStatus("Settling");
   await attach(page, info, "settling");
-  await tablet.reachText("Another Espresso");
+  await tablet.reachText("Next drink");
   await attach(page, info, "summary");
   expect(await cutOff(page)).toEqual([]);
 
   // A flush from the group head comes back to the summary.
   machine.service.tapGroupHead("flush");
   await tablet.reachStatus("Flushing");
-  await tablet.reachText("Another Espresso");
+  await tablet.reachText("Next drink");
 
-  await tablet.press("Another Espresso");
+  await tablet.press("Next drink");
   await tablet.press("Next: Brew");
   await expect(page.getByText(/^Last shot: 3\d/)).toBeVisible();
   // Decaid misses a shot that starts right as the last one ends, and Ritual would stop it.

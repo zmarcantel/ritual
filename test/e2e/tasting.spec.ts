@@ -96,7 +96,7 @@ test("a drink that wasn't rated is asked about, now or while the next one pours"
   await chooseDrink(page, "Flat White");
   await chooseDrink(page, "Espresso");
   await pull(tablet, decaid);
-  await tablet.press("Another Espresso");
+  await tablet.press("Next drink");
   await tablet.reach(() => page.getByText("Rate the last Espresso?").isVisible());
   await look("01 rate the last");
   const placeOfDose = async () => (await page.getByRole("button", { name: "More dose" }).boundingBox())?.y;

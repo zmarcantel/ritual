@@ -57,7 +57,7 @@ test("coffees, from the tab to the drink and back", async ({ page, tablet }, inf
   const batches = () => [...decaid.coffees.service.state.batches.values()];
   await pull(tablet, decaid);
   await tablet.reach(async () => batches().some(({ weightRemaining }) => weightRemaining === 213));
-  await tablet.reachText("Another Espresso");
+  await tablet.reachText("Next drink");
   await look("05 summary");
   // A long name still fits.
   decaid.coffees.service.add(
@@ -69,13 +69,12 @@ test("coffees, from the tab to the drink and back", async ({ page, tablet }, inf
   await tablet.press("Use for the next drink");
   await tablet.press("Go to Drinks");
   await look("05a a long name");
-  await expect(page.getByRole("button", { name: /^Another Espresso, with Yirg/ })).toBeVisible();
   await tab(page, "Coffee");
   await page.getByRole("button", { name: /Huila/ }).tap();
   await tablet.press("Use for the next drink");
   await look("06 next");
   await tablet.press("Go to Drinks");
-  await tablet.press("Another Espresso, with Huila");
+  await tablet.press("Next drink");
   await tablet.reachText("Huila");
 });
 

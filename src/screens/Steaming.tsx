@@ -19,8 +19,6 @@ interface Props {
   readonly end: number;
   /** What's being steamed, such as "Whole Milk". */
   readonly what?: string | undefined;
-  /** What to do with it, once it's steamed. */
-  readonly then?: string | undefined;
   /** At the right of the timer, such as the pitcher. `isSteamed` once the steam is off. */
   readonly beside?: ((isSteamed: boolean) => ParentProps["children"]) | undefined;
   /** What was steamed before this, when it goes on after a stop. */
@@ -65,10 +63,7 @@ export function Steaming(props: Props) {
         />
         <p class={styles.words} role={isWaiting() ? "status" : undefined}>
           <Show when={!isWaiting()} fallback={<TapToPurge class={styles.waits} />}>
-            <Show
-              when={!isPurging() && said(timing())}
-              fallback={isPurging() && props.then ? <b>{props.then}</b> : stopsWhen(props)}
-            >
+            <Show when={!isPurging() && said(timing())} fallback={(isPurging() && props.what) || stopsWhen(props)}>
               {(words) => <b>{words()}</b>}
             </Show>
           </Show>

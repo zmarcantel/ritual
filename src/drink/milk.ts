@@ -42,8 +42,6 @@ export interface MilkStep {
   changeInDrink(grams: Grams): void;
   /** What was poured in, or until that's known, what should be. */
   readonly inPitcher: Grams;
-  /** What's steamed and not for the drink. 0 when that's so little that it's only how somebody pours. */
-  readonly leftover: Grams;
   /** The least of this milk that steams well. */
   readonly least: Grams;
   changeLeast(grams: Grams): void;
@@ -214,11 +212,6 @@ export function createMilk(
     },
     get inPitcher() {
       return inPitcher();
-    },
-    get leftover() {
-      const steamed = inPitcher();
-      const rest = steamed - inDrink();
-      return inGrams(rest > steamed * NEAR ? Math.round(rest) : 0);
     },
     get least() {
       return least();

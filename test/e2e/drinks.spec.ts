@@ -47,7 +47,7 @@ test("a drink of one's own is made with its own shot, and the next one with its 
   await tablet.reachText("Skip Milk");
   await look("06 milk");
   await tablet.press("Skip Milk");
-  await tablet.reachText("Another Morning Cortado");
+  await tablet.reachText("Next drink");
   await look("07 summary");
   await chooseDrink(page, "Lungo");
   await brews("Brew 54g");

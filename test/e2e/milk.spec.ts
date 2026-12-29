@@ -26,7 +26,7 @@ test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ 
   await chooseDrink(page, "Espresso");
   await tablet.press("Next: Brew");
   decaid.machine.service.tapGroupHead("espresso");
-  await tablet.reachText("Another Espresso");
+  await tablet.reachText("Next drink");
   await chooseDrink(page, "Flat White");
   await expect(page.getByText("You just pulled an Espresso.")).toBeVisible();
   await expect(milk).toBeEnabled();
@@ -142,10 +142,9 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await tablet.reachStatus("Tap Stop to purge");
   await look("11a tap to purge");
   machine.service.tapGroupHead("steam");
-  await tablet.reachText("Fill the cup");
+  await tablet.reachText("Purging the wand");
   await look("11b purging");
-  await tablet.reachText("Another Flat White");
-  await expect(page.getByText("Fill the cup. The rest is leftover")).toBeVisible();
+  await tablet.reachText("Next drink");
   await look("12 summary");
 });
 
@@ -239,7 +238,7 @@ test("an americano", async ({ page, tablet }, info) => {
   await tablet.reach(() => page.getByText(/^2\.\doz$/).isVisible());
   await attach(page, info, "3 pouring");
   expect(await cutOff(page)).toEqual([]);
-  await tablet.reachText("Another Americano");
+  await tablet.reachText("Next drink");
   await attach(page, info, "4 summary");
   expect(await cutOff(page)).toEqual([]);
 });
@@ -264,7 +263,7 @@ test("a hot chocolate has no shot, and its milk can be skipped", async ({ page, 
   await attach(page, info, "4 the Steam tab");
   await page.getByRole("button", { name: "Drinks", exact: true }).tap();
   await tablet.press("Skip Milk");
-  await tablet.reachText("Another Hot Chocolate");
+  await tablet.reachText("Next drink");
   await attach(page, info, "5 summary");
   expect(await cutOff(page)).toEqual([]);
 });
@@ -317,9 +316,9 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
     machine.service.tapGroupHead("steam");
     await tablet.reach(() => page.getByText(/^2[5-7]s$/).isVisible());
     await tablet.stop();
-    await tablet.reachText("Another Hot Chocolate");
+    await tablet.reachText("Next drink");
     if (drink === 3) break;
-    await tablet.press("Another Hot Chocolate");
+    await tablet.press("Next drink");
     await tablet.press("Next: Milk");
   }
   await expect(page.getByText(/You stopped early 3 of the last 3 times/)).toBeVisible();

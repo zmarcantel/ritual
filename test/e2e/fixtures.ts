@@ -183,9 +183,11 @@ export const cutOff = (page: Page) =>
       .map((part) => `${part.scrollWidth}x${part.scrollHeight} in ${part.clientWidth}x${part.clientHeight}`);
   });
 
-/** From the menu, which every page of a drink has a way to. */
+/** From the menu on Setup, which the summary leads to. */
 export async function chooseDrink(page: Page, drink: string): Promise<void> {
-  await page.getByRole("button", { name: /^(Drink: |Another drink$)/ }).tap();
+  const next = page.getByRole("button", { name: "Next drink" });
+  if (await next.isVisible()) await next.tap();
+  await page.getByRole("button", { name: /^Drink: / }).tap();
   const menu = page.getByRole("dialog", { name: "Drink" });
   // A favorite is there twice, and does the same in both places.
   await menu

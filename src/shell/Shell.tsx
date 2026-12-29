@@ -84,6 +84,8 @@ export function Shell(props: Props) {
   /** `undefined` while the settings have the page. */
   const openTab = () => (areSettingsOpen() ? undefined : open());
   function openFromSide(name: TabName): void {
+    // On the summary the tab is open already, and somebody who taps it wants to make a drink.
+    if (name === "drinks" && openTab() === "drinks" && drink.stage === "done") drink.startNew();
     setAreSettingsOpen(false);
     setOpen(name);
   }

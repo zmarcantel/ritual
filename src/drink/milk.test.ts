@@ -244,15 +244,11 @@ test("somebody can steam another amount for this drink, and is only warned", () 
   expect([step().target, step().inDrink, step().isTooLittle]).toEqual([150, 110, false]);
 });
 
-test("what's left over goes by what was poured in, and a few grams don't count", () => {
+test("what's in the pitcher goes by what was poured in", () => {
   setLeast(160);
-  expect([step().inPitcher, step().leftover]).toEqual([160, 30]);
+  expect(step().inPitcher).toBe(160);
   pour(170);
-  expect([step().inPitcher, step().leftover]).toEqual([170, 40]);
-  on(PITCHER + 133);
-  expect(step().leftover).toBe(0);
-  become("latte");
-  expect(step().leftover).toBe(0);
+  expect(step().inPitcher).toBe(170);
 });
 
 test("too little in the pitcher is said once it's poured, and not while it's running in", () => {

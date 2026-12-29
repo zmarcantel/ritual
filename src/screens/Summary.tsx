@@ -1,6 +1,5 @@
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
-import { Pill } from "../components/Pill.tsx";
 import { settledNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
@@ -16,7 +15,6 @@ import type { Shot } from "../station/shots.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { volumeOf } from "../kitchen/volume.ts";
 import { StopOffer } from "./StopOffer.tsx";
-import { DrinkMenu } from "./DrinkMenu.tsx";
 import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
 import styles from "./Summary.module.css";
@@ -27,28 +25,19 @@ import { milliliters } from "../kitchen/units.ts";
 /** What came of it. It stays until somebody goes on. */
 export function Summary() {
   const drink = useDrink();
-  const shelf = useShelf();
   const tasting = useTasting();
-  const next = () => (shelf.next ? `, with ${shelf.nameOf(shelf.next)}` : "");
-  const [isChoosing, setIsChoosing] = createSignal(false);
   return (
-    <>
-      <Frame
-        notices={<Pill onPress={() => setIsChoosing(true)}>Another drink</Pill>}
-        onward={
-          <MainButton goesOn onPress={() => drink.startNew()}>
-            Another {drink.about.name + next()}
-          </MainButton>
-        }
-      >
-        <Show when={drink.about.hasCoffee && drink.shot} fallback={<Chocolate />}>
-          {(shot) => <About shot={shot()} last={tasting.last} />}
-        </Show>
-      </Frame>
-      <Show when={isChoosing()}>
-        <DrinkMenu onClose={() => setIsChoosing(false)} />
+    <Frame
+      onward={
+        <MainButton goesOn onPress={() => drink.startNew()}>
+          Next drink
+        </MainButton>
+      }
+    >
+      <Show when={drink.about.hasCoffee && drink.shot} fallback={<Chocolate />}>
+        {(shot) => <About shot={shot()} last={tasting.last} />}
       </Show>
-    </>
+    </Frame>
   );
 }
 
@@ -132,7 +121,6 @@ function About(props: Props) {
               </Show>
             </Show>
           </div>
-          <FillTheCup />
           <Show when={station.guard.isScaleFlaky}>
             <p class={styles.flaky}>The scale fell silent. Weak battery?</p>
           </Show>
@@ -184,17 +172,6 @@ function AddedStats() {
   );
 }
 
-/** This page comes as soon as the wand is clean, and by then hardly anybody has poured. */
-function FillTheCup() {
-  const drink = useDrink();
-  const hasMilk = () => drink.about.adds === "milk" && drink.added > 0;
-  return (
-    <Show when={hasMilk() && drink.milk.leftover > 0}>
-      <p class={styles.advice}>Fill the cup. The rest is leftover</p>
-    </Show>
-  );
-}
-
 /** Only when milk was just steamed, because that's when somebody knows. */
 function useHabit(): () => StopHabit | undefined {
   const drink = useDrink();
@@ -211,7 +188,6 @@ function Chocolate() {
           <Stat label="Chocolate" number={settledNumber(drink.chocolate)} unit="g" note="" />
           <AddedStats />
         </div>
-        <FillTheCup />
       </SummaryBox>
       <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
     </>

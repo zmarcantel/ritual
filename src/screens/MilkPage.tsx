@@ -68,7 +68,6 @@ export function MilkSteaming(props: { readonly run: Run; readonly top?: Paramete
       target={drink.milk.time}
       end={drink.milk.end}
       what={`${drink.milk.milk.name} Milk`}
-      then="Fill the cup"
       beside={(isSteamed) => <MilkPitcher isSteamed={isSteamed} />}
     />
   );

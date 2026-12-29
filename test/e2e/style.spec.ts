@@ -62,7 +62,7 @@ test("a style is made once, goes with any drink, and takes back what's changed",
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Tap Stop to purge");
   machine.service.tapGroupHead("steam");
-  await tablet.reachText("Another Flat White");
+  await tablet.reachText("Next drink");
   const box = page.getByRole("region", { name: "Flat White" });
   await expect(box.getByRole("checkbox", { name: /^Milk temp, 65° to \d\d°, Longer Shot, now \+\d+°$/ })).toBeVisible();
   await expect(box.getByRole("button", { name: "+ New style" })).toHaveCount(0);
@@ -71,7 +71,7 @@ test("a style is made once, goes with any drink, and takes back what's changed",
   await tap(page, "Save");
   await look("09 saved");
 
-  await tablet.press("Another Flat White");
+  await tablet.press("Next drink");
   await tap(page, "Style: Longer Shot. Change");
   await tablet.press("Edit Longer Shot");
   await look("10 editing");
@@ -104,7 +104,7 @@ test("what was changed becomes a new style, with only a name to fill in", async 
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Tap Stop to purge");
   machine.service.tapGroupHead("steam");
-  await tablet.reachText("Another Flat White");
+  await tablet.reachText("Next drink");
   const box = page.getByRole("region", { name: "Flat White" });
   await expect(box.getByRole("button", { name: "+ New style" })).toHaveCount(0);
   await box.getByRole("checkbox", { name: /^Milk, 130g to 105g/ }).tap();
@@ -115,6 +115,6 @@ test("what was changed becomes a new style, with only a name to fill in", async 
   await page.getByRole("textbox", { name: "Name" }).fill("Less but Hotter");
   await tap(page, "Add");
   await look("03 saved");
-  await tablet.press("Another Flat White");
+  await tablet.press("Next drink");
   await expect(page.getByRole("button", { name: "Style: Less but Hotter. Change" })).toBeVisible();
 });

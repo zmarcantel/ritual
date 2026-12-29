@@ -55,7 +55,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Tap Stop to purge");
   machine.service.tapGroupHead("steam");
-  await tablet.reachText("Another Flat White");
+  await tablet.reachText("Next drink");
   await expect(box.getByRole("checkbox")).toHaveCount(6);
   await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   const chart = page.getByRole("img", { name: "Pressure, flow and weight" });
@@ -72,7 +72,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await look("08 summary");
   expect(await chart.boundingBox()).toEqual(place);
 
-  await tablet.press("Another Flat White");
+  await tablet.press("Next drink");
   await reach(/at 2.3$/);
 });
 
@@ -92,7 +92,7 @@ test("one change is saved with one tap, and a hot chocolate has no shot to save"
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Tap Stop to purge");
   machine.service.tapGroupHead("steam");
-  await tablet.reachText("Another Hot Chocolate");
+  await tablet.reachText("Next drink");
   await look("02 one change");
   await tablet.press("Save to Hot Chocolate");
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
@@ -118,7 +118,7 @@ test("water that was changed goes back for the next one", async ({ page, tablet 
   await tablet.press("Skip Water");
   await expect(page.getByRole("checkbox", { name: /^Water/ })).toHaveCount(2);
   await attach(page, info, "02 summary");
-  await tablet.press("Another Americano");
+  await tablet.press("Next drink");
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
   await tablet.reachText("Skip Water");

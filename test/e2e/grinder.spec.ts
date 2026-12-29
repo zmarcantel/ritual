@@ -82,8 +82,8 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await tablet.reachMock(() => context().grinderSetting === "24");
   await tablet.press("Next: Brew");
   decaid.machine.service.tapGroupHead("espresso");
-  await tablet.reachText("Another Espresso");
-  await tablet.press("Another Espresso");
+  await tablet.reachText("Next drink");
+  await tablet.press("Next drink");
   await tap(page, /^Grinder:/);
   await tap(page, /^Niche Zero/);
   await tablet.reachMock(() => context().grinderSetting === "2.4");
