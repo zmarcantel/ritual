@@ -5,8 +5,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createTransport } from "../../src/decaid/transport.ts";
 import { grindOf } from "../../src/station/grind-of.ts";
 import { createSharedRecipes, type RecipeToShare, type SharedRecipeId } from "../../src/station/shared-recipes.ts";
+import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import type { WorkflowRequest } from "../../.decaid/rest.ts";
-import { ask, connectSimulatedDevices, fetchAsApp, HOST, request } from "./decaid.ts";
+import { ask, connectSimulatedDevices, fetchAsApp, forgetKept, HOST, request } from "./decaid.ts";
 
 const DYE2 = "dye2.reaplugin";
 const RECIPES = `/store/${DYE2}/recipes`;
@@ -154,4 +155,60 @@ test("Ritual reads what somebody saves in Streamline", async ({ page }) => {
       values: { coffee: { name: "Shared coffee", roaster: "Ritual" }, dose: 17.8, targetYield: 41, grind: "2.6" },
     },
   ]);
+});
+
+test("a favorite in Ritual is brewed in Streamline, and what's changed there comes back", async ({ page }) => {
+  await ask("POST", RECIPES, []);
+  await ask("PUT", "/workflow", { context: { targetDoseWeight: 18, targetYield: 36, grinderSetting: "2.4" } });
+  const tap = (name: string | RegExp) => page.getByRole("button", { name, exact: true }).click();
+  await forgetKept();
+  await page.addInitScript((key) => localStorage.setItem(key, "yes"), WELCOMED_KEY);
+  const heart = page.getByRole("button", { name: "Flat White is a favorite" }).first();
+  const like = async (isLiked: boolean) => {
+    await tap(/^Drink:/);
+    if ((await heart.getAttribute("aria-pressed")) !== String(isLiked)) await heart.click();
+    await tap("Close");
+  };
+  const flatWhite = async () => (await recipes.ask())?.find(({ ritual }) => ritual?.drink === "flatWhite");
+  await page.goto(await useSkin("ritual"));
+  await tap(/^Coffee:/);
+  await tap(/^Shared coffee/);
+  await like(true);
+  try {
+    await expect
+      .poll(flatWhite)
+      .toMatchObject({ name: "Flat White", values: { coffee: { name: "Shared coffee" }, dose: 18, grind: "2.4" } });
+    const rows = await ask<object[]>("GET", RECIPES);
+    await ask(
+      "POST",
+      RECIPES,
+      rows.map((row) => ({ ...row, stripSlot: 1 })),
+    );
+
+    await openStreamline(page, await useSkin("streamline.js"));
+    const button = page.getByRole("button", { name: /Flat White/ });
+    await button.click();
+    await expect.poll(workflow).toMatchObject({ context: { targetDoseWeight: 18, targetYield: 36 } });
+    await page.locator("#grind-plus").click();
+    await expect.poll(async () => grindOf((await workflow()).context?.grinderSetting)).not.toBe("2.4");
+    const grind = grindOf((await workflow()).context?.grinderSetting)!;
+    await choose(page, button, "Save changes");
+    await expect.poll(flatWhite).toMatchObject({ isChangedElsewhere: true, values: { grind } });
+
+    await page.goto(await useSkin("ritual"));
+    await tap(/^Drink:/);
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Flat White(?! is)/ })
+      .first()
+      .click();
+    await tap("See changes");
+    await tap(`Use ${grind}`);
+    await expect.poll(flatWhite).toMatchObject({ isChangedElsewhere: false, values: { grind } });
+    await expect(page.getByRole("textbox", { name: "Grind" })).toHaveValue(grind);
+  } finally {
+    await page.goto(await useSkin("ritual"));
+    await like(false);
+    await expect.poll(flatWhite).toBeUndefined();
+  }
 });
