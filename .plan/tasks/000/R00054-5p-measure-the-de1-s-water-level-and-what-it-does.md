@@ -2,7 +2,7 @@
 id: R00054
 title: Measure the DE1's water level, and what it does at the refill level
 kind: task
-status: todo
+status: dropped
 parent: R00003
 labels: [station]
 ---
@@ -36,6 +36,8 @@ How to go about it, in about this order. Ritual's own list under Settings, Water
 - Set Block at to just above the level. See what the machine says, and whether a tap on Flush starts.
 - Set it to 1mm below, and run hot water past it. See whether it stops.
 - Set Block at back to 5mm.
+
+Dropped on 2026-12-29: Not needed (@zach, 2026-12-29): Ritual uses Decaid's own refill level, which was seen to block a drink, and it learns from daily use what each step takes.
 
 ## Links
 

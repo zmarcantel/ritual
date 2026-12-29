@@ -2,10 +2,11 @@
 id: R00074
 title: Settings behind a cog
 kind: task
-status: in-progress
+status: done
 parent: R00006
 labels: [design]
 started: 2026-12-27
+finished: 2026-12-29
 ---
 
 # R00074: Settings behind a cog

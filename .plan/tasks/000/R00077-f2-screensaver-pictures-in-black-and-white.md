@@ -2,10 +2,11 @@
 id: R00077
 title: Screensaver pictures in black and white
 kind: task
-status: in-progress
+status: done
 parent: R00006
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-29
 ---
 
 # R00077: Screensaver pictures in black and white

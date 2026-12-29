@@ -2,9 +2,10 @@
 id: R00037
 title: Sleep, wake and screensaver
 kind: task
-status: in-progress
+status: done
 parent: R00006
 started: 2026-12-27
+finished: 2026-12-29
 ---
 
 # R00037: Sleep, wake and screensaver
@@ -33,3 +34,5 @@ waits before it sleeps, are R00049.
 **Still to be seen there:** the brightness at night, a wake-up time that wakes the machine and Ritual, and that picking a photo again is recognized as the same one.
 
 **Ideas, not decided:** leaving out tomorrow's wake-up, low water on the screensaver, an analog clock, and choosing the hours of the night.
+
+**Confirmed by @zach on the iPad mini** (2026-12-28): a wake-up time woke the machine, and it went back to sleep on time. At night the screen is darker, brightens with a tap, and dims again.

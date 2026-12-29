@@ -2,12 +2,11 @@
 id: R00055
 title: Warn and block when the water is low
 kind: task
-status: in-progress
+status: done
 parent: R00003
 labels: [station, design]
-requires:
-  - R00054
 started: 2026-12-29
+finished: 2026-12-29
 ---
 
 # R00055: Warn and block when the water is low
@@ -34,7 +33,8 @@ Two settings, both the person's choice (@zach): **Warn at** turns the water yell
 
 Built and tested against the mock, before the measurement (R00054), because @zach asked for it. Warn at starts at 10mm, the prototype's number, until @zach chooses one. Whether Block at really stops the machine still has to be seen.
 
+**Good as it is** (@zach, 2026-12-29). Ritual sets Decaid's own refill level, and @zach has already seen that block a drink. Warn at can be set, and still starts at 10mm.
+
 ## Links
 
-- Requires: [R00054: Measure the DE1's water level, and what it does at the refill level](R00054-5p-measure-the-de1-s-water-level-and-what-it-does.md)
 - guide/src/routes/design/water.mdx

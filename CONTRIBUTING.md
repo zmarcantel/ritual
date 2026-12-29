@@ -38,16 +38,17 @@ Something you'd like to work on that isn't in the plan can be added to it, in it
 ```
 
 The verb says what the commit does, and the category, if there is one, what it does it to: `add/test`,
-`remove/task`, `update/ui`. A commit that's all over the place has no category.
+`remove/task`, `edit/ui`. A commit that's all over the place has no category.
 
 ### The verb
 
-One of these:
+Preferably one of these:
 
 | Verb       | For                                                            |
 | ---------- | -------------------------------------------------------------- |
 | `add`      | something that wasn't there                                    |
-| `update`   | something that was, done differently on purpose                |
+| `edit`     | something that was, done differently on purpose                |
+| `update`   | something that fell behind, such as a dependency or a page     |
 | `fix`      | a fault: it did what it shouldn't, or didn't do what it should |
 | `remove`   | something that's no longer there                               |
 | `refactor` | the code, with no change in what it does                       |
@@ -55,7 +56,8 @@ One of these:
 
 ### The category
 
-What the commit is mostly about, if it's one thing:
+What the commit is mostly about, if it's one thing. These are the usual ones, and a screen or a feature is fine too, such as `drinks` or
+`settings`:
 
 | Category  | For                                                                        |
 | --------- | -------------------------------------------------------------------------- |

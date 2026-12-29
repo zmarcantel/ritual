@@ -6,7 +6,6 @@ status: in-progress
 parent: R00006
 labels: [station]
 requires:
-  - R00054
   - R00055
 started: 2026-12-29
 ---
@@ -40,6 +39,5 @@ Built and tested against the mock. It learns from every drink, so @zach's own us
 
 ## Links
 
-- Requires: [R00054: Measure the DE1's water level, and what it does at the refill level](R00054-5p-measure-the-de1-s-water-level-and-what-it-does.md),
-  [R00055: Warn and block when the water is low](R00055-3l-warn-and-block-when-the-water-is-low.md)
+- Requires: [R00055: Warn and block when the water is low](R00055-3l-warn-and-block-when-the-water-is-low.md)
 - guide/src/routes/design/water.mdx

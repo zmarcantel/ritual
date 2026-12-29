@@ -2,10 +2,11 @@
 id: R0007F
 title: The screensaver's settings in sections
 kind: task
-status: in-progress
+status: done
 parent: R00006
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-29
 ---
 
 # R0007F: The screensaver's settings in sections

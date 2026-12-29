@@ -2,9 +2,10 @@
 id: R00080
 title: Add a drink of your own
 kind: task
-status: in-progress
+status: done
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-29
 ---
 
 # R00080: Add a drink of your own

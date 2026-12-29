@@ -2,9 +2,10 @@
 id: R00082
 title: Setup goes on when the cup is lifted
 kind: task
-status: in-progress
+status: done
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-29
 ---
 
 # R00082: Setup goes on when the cup is lifted

@@ -2,10 +2,11 @@
 id: R0007D
 title: The Breath pattern
 kind: task
-status: in-progress
+status: done
 parent: R0007B
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-29
 ---
 
 # R0007D: The Breath pattern
