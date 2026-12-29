@@ -5,6 +5,8 @@ kind: task
 status: in-progress
 parent: R00005
 assignees: [zach]
+requires:
+  - R0008F
 started: 2026-12-28
 ---
 
@@ -28,13 +30,15 @@ Then, along with the feature:
 
 ## Done when
 
+- The suite without a browser runs in CI on every push.
+- The one with Streamline runs in CI every night.
 - All of these pass on the pinned Decaid.
 - They also ran against the DYE2 on @zach's tablet, 0.1.55, if that version can be had. The pinned Decaid has 0.1.48.
 
 ## Notes
 
 - Streamline's screens aren't ours, so an update can break these without anything being wrong in Ritual. The pinned Decaid pins Streamline too, so that only happens when moving to a newer one, which is when it's good to know.
-- It's part of the slow tests on a real Decaid, not of every push.
+- **Two suites** (@zach, 2026-12-29). What needs no browser runs on every push, and is a task of its own: Ritual's recipe code against a real Decaid, with recipes that Streamline saved. What needs Streamline's screens runs every night, with the newest Streamline and DYE2. A failure on a push is then ours, and one at night is most likely a change of theirs.
 
 **The trial** (2026-12-28), with Streamline 0.2.54 and DYE2 0.1.55. What was read in their code is true:
 
@@ -47,3 +51,7 @@ Then, along with the feature:
 - The `changed` channel says nothing when a recipe is written or removed. Ritual has to read the recipes again when it needs them.
 - With DYE2 off, its recipes can still be read and written.
 - Decaid updates DYE2 and Streamline by itself. The pinned one comes with 0.1.48 and 0.2.43, so the tests should say which versions they ran with.
+
+## Links
+
+- Requires: [R0008F: Recipe tests on a real Decaid run in CI on every push](R0008F-h2-recipe-tests-on-a-real-decaid-run-in-ci-on.md)
