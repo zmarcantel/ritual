@@ -53,6 +53,26 @@ From the code of Streamline 0.2.54, its default skin, and not tried yet:
 - Streamline's recipe buttons are off until somebody turns them on, so many people have no recipes to bring.
 - The grind belongs to the coffee and grinder in Ritual, and to each recipe in DYE2. A change in Ritual goes to all the recipes that it manages for that coffee.
 
+**The design** (2026-12-28, @zach), after three UX reviews and four of the baristas:
+
+- **A strip on Setup, always the same**: "Another app changed this recipe" and "See changes". Whoever ignores it brews with Ritual's values.
+- **"See changes" opens a comparison**: a column for "Ritual" and one for "Other app", with only what differs, and a button under each: "Use 29" and "Use 27", or "Use Ritual's" and "Use the other app's". Below both: "Both apps will have the same." Then "Keep both" and "Not now". Never "yours" or "mine", because the same person often made both changes. One side is chosen as a whole.
+- **It's one component**, and the question about a grinder that another app changed uses it too, without "Keep both".
+- **The title is the recipe's own name**, such as "Morning Flat White".
+- **"Keep both" says which one is renamed**: "“Morning Flat White 2” gets 27".
+- **Import**: nothing is ticked, the last used come first, with that date, and each shows its grind. Then one page for each, with "1 of 2" on it.
+- **Milk**: the first recipe starts with none chosen, and the next with the one that was just picked. The grams start at the drink's usual amount, and say so. The label is "Milk in the cup".
+- **An espresso needs one tap**: no milk, and the drink is already chosen if it's in the name.
+- **"You can also do this later, in the settings."**
+- **Saved drinks** are at the top of the drink menu.
+
+Left out: naming the other app, because a recipe doesn't say which one changed it; when each side changed, because DYE2 doesn't always keep that; "Select all"; and "Not sure" for the milk.
+
+Along with it, for all of Ritual:
+
+- The Milk step on Setup shows the grams too: "130g, 30s".
+- A strip doesn't move the dials below it, also the one that asks for a rating.
+
 ## Done when
 
 - A recipe that's made in DYE2 can be made in Ritual, and one that's saved in Ritual shows in DYE2 with the same values, on a real Decaid.

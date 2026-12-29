@@ -2,8 +2,10 @@
 id: R00034
 title: Saved drinks and recipes
 kind: task
-status: todo
+status: in-progress
 parent: R00005
+assignees: [zach]
+started: 2026-12-28
 ---
 
 # R00034: Saved drinks and recipes
