@@ -2,9 +2,10 @@
 id: R00068
 title: Say so when the tablet's browser is too old
 kind: task
-status: todo
+status: done
 parent: R00006
 labels: [design]
+finished: 2026-12-29
 ---
 
 # R00068: Say so when the tablet's browser is too old

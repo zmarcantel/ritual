@@ -10,7 +10,8 @@ import { createStation } from "./station/station.ts";
 import "./plain.css";
 
 const root = document.getElementById("root");
-if (!root) throw new Error("index.html has no #root element");
+// In a browser that's too old, index.html has put a message in its place, and nothing should talk to the machine.
+if (!root) throw new Error("There's no #root element, or the browser is too old");
 
 // Made once, before any screen, and never closed: they last as long as the page.
 const station = createStation(createTransport(decaidAddress(location, import.meta.env.DEV)));

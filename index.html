@@ -7,6 +7,26 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Not a module, and in the oldest JavaScript there is, because it's for browsers that may not run Ritual at all. -->
+    <script>
+      (function () {
+        // Chrome 91 and Safari 17 were the first with one, and Safari 16.4 the first with the other two. No older Chrome has both.
+        var isNew = "CSSCounterStyleRule" in window || ("CSSPropertyRule" in window && "CSSContainerRule" in window);
+        if (isNew) return;
+        var isApple = /Apple/.test(navigator.vendor);
+        var what = isApple
+          ? "Please update iPadOS, in Settings, General, Software Update."
+          : /Android/.test(navigator.userAgent)
+            ? "Please update Android System WebView in the Play Store, then open Decaid again."
+            : "Please update your browser.";
+        document.body.innerHTML =
+          '<div role="alert" style="position:fixed;top:0;right:0;bottom:0;left:0;padding:18% 12% 0;background:#0b0c0e;' +
+          'color:#f2f2f3;font:22px/1.5 sans-serif;text-align:center">' +
+          '<h1 style="margin:0 0 12px;font-size:34px">Ritual needs a newer browser</h1><p>' +
+          what +
+          "</p></div>";
+      })();
+    </script>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>

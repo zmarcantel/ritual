@@ -210,6 +210,10 @@ both the CSS and the JavaScript still work after the build has converted them.
   new Playwright needs another, all of these tests fail at once with a `TypeError` that names it, and it belongs there too.
 - An iPad with iPadOS 16.7 isn't tested like this. Playwright's WebKit is always a new one, and there's no old one to download.
 
+**An even older one gets a message** instead of Ritual, with what to update. That's a small script in `index.html`, in the oldest JavaScript there is, because such a browser may not run
+anything newer. It looks for parts of CSS that came with the oldest versions Ritual runs in, so when those versions change, the script has to as well. `too-old.spec.ts` tests it, and all the
+other tests show that no browser gets it for nothing.
+
 ### When one fails
 
 Playwright saves a screenshot, and a recording of each step. Open them with `npm run e2e:report`. To watch a

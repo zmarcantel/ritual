@@ -101,7 +101,7 @@ the skin's, and `guide/` has its own. The one in the root only points to the oth
 mentions a Teclast tablet with a browser that old, and Decaid itself needs iPadOS 16.7. Newer CSS is translated for them, and
 [Writing CSS](/styles) says how that's checked. Newer JavaScript syntax is converted too, but missing functions aren't added. Using a newer one of JavaScript's own, such as `[].at()`, is a
 type error. A newer browser feature, such as `structuredClone`, isn't, so check those on
-[caniuse](https://caniuse.com).
+[caniuse](https://caniuse.com). A browser that's older still gets [a message](/testing#an-old-tablet) instead.
 
 **The guide has its own `package.json`.** The tool that builds it, SolidBase, needs several packages that aren't stable
 releases yet. Keeping them in `guide/` means they can't affect the skin.
