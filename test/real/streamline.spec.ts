@@ -1,0 +1,157 @@
+// Ritual and Streamline trade recipes in a real Decaid, by tapping in Streamline as a person would. Both Streamline and DYE2 update
+// themselves, so when this fails, it's most likely a change of theirs. `npm run recipes` has what needs no screen.
+
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { createTransport } from "../../src/decaid/transport.ts";
+import { grindOf } from "../../src/station/grind-of.ts";
+import { createSharedRecipes, type RecipeToShare, type SharedRecipeId } from "../../src/station/shared-recipes.ts";
+import type { WorkflowRequest } from "../../.decaid/rest.ts";
+import { ask, connectSimulatedDevices, fetchAsApp, HOST, request } from "./decaid.ts";
+
+const DYE2 = "dye2.reaplugin";
+const RECIPES = `/store/${DYE2}/recipes`;
+const OURS = "ritual-morning" as SharedRecipeId;
+const OTHER = "ritual-evening" as SharedRecipeId;
+/** Streamline opens a recipe's menu when it's held this long. */
+const HOLD_MS = 1_200;
+
+const transport = createTransport({ http: `http://${HOST}`, ws: `ws://${HOST}` });
+const recipes = createSharedRecipes(transport);
+const ours = async () => (await recipes.ask())?.find(({ id }) => id === OURS);
+const workflow = () => ask<WorkflowRequest>("GET", "/workflow");
+
+async function useSkin(skinId: string): Promise<string> {
+  await ask("PUT", "/webui/skins/default", { skinId });
+  await ask("POST", "/webui/server/stop");
+  await ask("POST", "/webui/server/start");
+  const { port } = await ask<{ port: number }>("GET", "/webui/server/status");
+  return `http://localhost:${port}`;
+}
+
+let putBack: () => Promise<void>;
+test.beforeAll(async () => {
+  globalThis.fetch = fetchAsApp as typeof fetch;
+  // A Decaid that's new, as on GitHub, still has to download it.
+  await expect.poll(async () => (await request("GET", "/webui/skins/streamline.js")).status).toBe(200);
+  const kept = await request("GET", RECIPES);
+  const before = await workflow();
+  const plugins = await ask<{ id: string; autoLoad: boolean }[]>("GET", "/plugins");
+  const wasOn = plugins.find(({ id }) => id === DYE2)!.autoLoad;
+  const { id: bean } = await ask<{ id: string }>("POST", "/beans", { roaster: "Ritual", name: "Shared coffee" });
+  putBack = async () => {
+    if (kept.status === 200) await ask("POST", RECIPES, kept.body);
+    else await request("DELETE", RECIPES);
+    await ask("PUT", "/workflow", before);
+    await ask("DELETE", `/beans/${bean}`);
+    await ask("POST", `/plugins/${DYE2}/${wasOn ? "enable" : "disable"}`);
+    process.env.SKIN_URL = await useSkin("ritual");
+  };
+  await connectSimulatedDevices();
+  await ask("PUT", "/machine/state/idle");
+  await ask("POST", RECIPES, []);
+  await ask("POST", `/plugins/${DYE2}/enable`);
+  const context = { coffeeName: "Shared coffee", coffeeRoaster: "Ritual", beanBatchId: null, targetDoseWeight: 18 };
+  await ask("PUT", "/workflow", { context: { ...context, targetYield: 36, grinderSetting: "2.4" } });
+});
+test.afterAll(async () => {
+  await putBack();
+  transport.close();
+});
+
+async function openStreamline(page: Page, url: string): Promise<void> {
+  // Its recipes are off until somebody turns them on.
+  await page.addInitScript(() => localStorage.setItem("streamline.dye2Enabled", "true"));
+  await page.goto(url);
+  await page.locator("#dye-toggle-R").click();
+}
+/** Chooses something from the menu of a recipe's button. */
+async function choose(page: Page, button: Locator, item: string): Promise<void> {
+  const inMenu = page.getByText(item);
+  // Streamline draws its buttons again once it has read the recipes, and one that's being held then is gone.
+  await expect(async () => {
+    await button.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(HOLD_MS);
+    await page.mouse.up();
+    await expect(inMenu).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await inMenu.click();
+}
+
+test("Streamline brews Ritual's recipe, and Ritual sees what's changed there", async ({ page }) => {
+  const { profile } = await workflow();
+  const recipe: RecipeToShare = {
+    id: OURS,
+    name: "Morning Flat White",
+    values: {
+      coffee: { name: "Shared coffee", roaster: "Ritual", bagId: undefined },
+      grinder: undefined,
+      profile: profile as RecipeToShare["values"]["profile"],
+      dose: 18.3,
+      targetYield: 37.5,
+      grind: "2.3",
+      steam: { temperature: 160, flow: 0.8, seconds: 31 },
+      water: undefined,
+    },
+    ritual: { drink: "flatWhite", adds: "milk", milk: { id: "whole", grams: 130 }, style: undefined },
+  };
+  expect(await recipes.save(recipe)).toEqual({ type: "done" });
+  expect(
+    await recipes.save({ ...recipe, id: OTHER, name: "Evening", values: { ...recipe.values, grind: "2.8" } }),
+  ).toEqual({ type: "done" });
+  // Ritual doesn't choose a place for them. Somebody does that in DYE2.
+  const rows = await ask<{ id: string }[]>("GET", RECIPES);
+  await ask(
+    "POST",
+    RECIPES,
+    rows.map((row) => ({ ...row, stripSlot: row.id === OURS ? 1 : 2 })),
+  );
+
+  await openStreamline(page, await useSkin("streamline.js"));
+  const button = page.getByRole("button", { name: /Morning Flat White/ });
+  await button.click();
+  await expect.poll(workflow).toMatchObject({
+    context: { targetDoseWeight: 18.3, targetYield: 37.5, grinderSetting: "2.3", coffeeName: "Shared coffee" },
+    steamSettings: { targetTemperature: 160, duration: 31, flow: 0.8 },
+  });
+  expect(await ours()).toMatchObject({ isChangedElsewhere: false });
+
+  // Only what's changed there is different.
+  await page.locator("#grind-plus").click();
+  await expect.poll(async () => (await workflow()).context?.grinderSetting).not.toBe("2.3");
+  // It writes "2.40".
+  const grind = grindOf((await workflow()).context?.grinderSetting);
+  await choose(page, button, "Save changes");
+  await expect.poll(ours).toMatchObject({ isChangedElsewhere: true, values: { grind } });
+  expect(await ours()).toMatchObject({
+    name: recipe.name,
+    ritual: recipe.ritual,
+    values: { coffee: recipe.values.coffee, dose: 18.3, targetYield: 37.5, steam: recipe.values.steam },
+  });
+
+  // Ritual's side is chosen, and Streamline brews that. A tap on the recipe that's already chosen does nothing there, so that it
+  // never undoes a change, so another comes first.
+  expect(await recipes.save(recipe)).toEqual({ type: "done" });
+  await page.reload();
+  await page.locator("#dye-toggle-R").click();
+  const nowGrind = async () => grindOf((await workflow()).context?.grinderSetting);
+  await page.getByRole("button", { name: /Evening/ }).click();
+  await expect.poll(nowGrind).toBe("2.8");
+  await button.click();
+  await expect.poll(nowGrind).toBe("2.3");
+  expect(await ours()).toMatchObject({ isChangedElsewhere: false });
+});
+
+test("Ritual reads what somebody saves in Streamline", async ({ page }) => {
+  await ask("POST", RECIPES, []);
+  await ask("PUT", "/workflow", { context: { targetDoseWeight: 17.8, targetYield: 41, grinderSetting: "2.6" } });
+  await openStreamline(page, await useSkin("streamline.js"));
+  await choose(page, page.locator('button[title="Long-press for options"]').first(), "Save to recipe 1");
+  await expect.poll(() => recipes.ask()).toHaveLength(1);
+  expect(await recipes.ask()).toMatchObject([
+    {
+      ritual: undefined,
+      values: { coffee: { name: "Shared coffee", roaster: "Ritual" }, dose: 17.8, targetYield: 41, grind: "2.6" },
+    },
+  ]);
+});

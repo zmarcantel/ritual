@@ -25,7 +25,15 @@ export async function request(method: string, path: string, body?: unknown): Pro
   return { status: response.statusCode ?? 0, body: answer === "" ? undefined : JSON.parse(answer) };
 }
 
-/** The same, for when anything but yes is a mistake. */
+/** `fetch` as an app that isn't a browser has it, so that Ritual's own code can talk to Decaid from a test. */
+export async function fetchAsApp(url: string, { method = "GET", headers, body }: RequestInit = {}): Promise<Response> {
+  const sent = httpRequest(url, { method, headers: headers as Record<string, string> });
+  sent.end(body as string | undefined);
+  const [response] = (await once(sent, "response")) as [import("node:http").IncomingMessage];
+  return new Response(await text(response), { status: response.statusCode! });
+}
+
+/** The same as `request`, for when anything but yes is a mistake. */
 export async function ask<Body>(method: string, path: string, body?: unknown): Promise<Body> {
   const reply = await request(method, path, body);
   if (reply.status !== 200 && reply.status !== 201)

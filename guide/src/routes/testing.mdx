@@ -230,13 +230,14 @@ Only the skin comes from there. The machine is still the mock's.
 scale. It takes about two minutes, because those run in real time. GitHub runs it every night, and it should pass before a
 release: start "Real Decaid" there by hand.
 
-Everything else tests Ritual against [our mock](/mock), so this is how we find out whether the mock is right. Two of its files
-aren't about Ritual, but about Decaid:
+Everything else tests Ritual against [our mock](/mock), so this is how we find out whether the mock is right. Some of it isn't
+about Ritual, but about what's around it:
 
 - **`deviations.ts`** has a way to see each deviation from the spec that a simulated device shows. When such a test fails,
   Decaid has changed: read what it says, and remove or correct the deviation.
 - **One test in `skin.spec.ts`** shows a mistake of Decaid's that Ritual has to allow for: it misses a shot that starts while
   the last one is settling. When that fails, Decaid has fixed it.
+- **`streamline.spec.ts`** taps in Streamline, and checks that it and Ritual understand each other's recipes. Streamline and DYE2 update themselves, so when this fails, it's most likely a change of theirs.
 
 ### What it does on your computer
 
@@ -261,7 +262,7 @@ shot, so it takes seconds, and runs on every push.
 
 - **`cases.ts` has what must be true of any Decaid.** `npm test` runs the same cases on the mock, so a mistake of ours shows there first. If only the real one fails, the mock is wrong, or Decaid changed.
 - **`decaid.real.ts` has what needs DYE2's own code**: reading what it saves, and that it leaves Ritual's recipes alone when it starts.
-- **`streamline-0.2.54.json` is what Streamline really saved.** Whether Streamline shows what Ritual writes needs a browser, so it isn't tested here.
+- **`streamline-0.2.54.json` is what Streamline really saved.** Whether Streamline shows what Ritual writes needs a browser, so that's tested every night, [in `streamline.spec.ts`](#against-a-real-decaid).
 - **Decaid gets no internet**, through `isOffline` in `scripts/decaid/app.ts`. It would update DYE2 by itself, and then a test could fail because of somebody else's change. On GitHub it's the
   DYE2 that comes with the pinned Decaid. On your Mac it's the one that you have, and the first line of the output says which.
 - On a Mac your own recipes are put back afterward. What Decaid said is in `build/decaid-recipes.log`.

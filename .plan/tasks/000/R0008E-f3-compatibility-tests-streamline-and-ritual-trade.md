@@ -52,6 +52,10 @@ Then, along with the feature:
 - With DYE2 off, its recipes can still be read and written.
 - Decaid updates DYE2 and Streamline by itself. The pinned one comes with 0.1.48 and 0.2.43, so the tests should say which versions they ran with.
 
+Built on 2026-12-29: `test/real/streamline.spec.ts` taps in Streamline 0.2.54, in the pinned Decaid, as part of the nightly `npm run real`. It passed 10 times out of 10 on a Mac. On GitHub it hasn't run yet.
+
+Streamline does nothing when somebody taps the recipe that's already highlighted, so that it never undoes a change. If Ritual changes that recipe meanwhile, somebody has to choose another one there first. That's how Streamline wants it, and isn't a mistake in the recipe.
+
 ## Links
 
 - Requires: [R0008F: Recipe tests on a real Decaid run in CI on every push](R0008F-h2-recipe-tests-on-a-real-decaid-run-in-ci-on.md)

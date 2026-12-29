@@ -1,12 +1,9 @@
 // The recipes that skins share, on a real Decaid, and with DYE2's own code.
 
-import { once } from "node:events";
-import { request as httpRequest, type IncomingMessage } from "node:http";
-import { text } from "node:stream/consumers";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { createTransport } from "../../src/decaid/transport.ts";
 import { createSharedRecipes, type SharedRecipeId } from "../../src/station/shared-recipes.ts";
-import { ask, HOST } from "../real/decaid.ts";
+import { ask, fetchAsApp, HOST } from "../real/decaid.ts";
 import { asOtherApp, fromStreamline, testRecipes } from "./cases.ts";
 import { DYE2, plugin } from "./dye2.ts";
 
@@ -18,13 +15,6 @@ beforeAll(async () => {
   ({ version } = await plugin());
 });
 afterAll(() => transport.close());
-
-async function fetchAsApp(url: string, { method = "GET", headers, body }: RequestInit = {}): Promise<Response> {
-  const sent = httpRequest(url, { method, headers: headers as Record<string, string> });
-  sent.end(body as string | undefined);
-  const [response] = (await once(sent, "response")) as [IncomingMessage];
-  return new Response(await text(response), { status: response.statusCode! });
-}
 
 testRecipes(() => transport);
 
