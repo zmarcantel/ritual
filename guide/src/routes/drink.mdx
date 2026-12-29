@@ -162,6 +162,8 @@ A dial gets its dot and its "was" with `{...unsaved.about("milk")}`.
 
 **Nothing is cleared when it's saved.** What was turned is then the same as what's saved, so it isn't a change any more. That's why Undo only has to put the old value back, and the change is there again.
 
+**The Steam and Hot Water tabs** have the same in small: `createAdjusted` in `adjusted.ts` puts what was turned on top of one saved object, and saves all of it at once. The tea is `hotWater.tea`, and the steam is `usePlainSteam()`.
+
 What belongs to the shot isn't in `turned.ts`, because the machine has it. There, `tasting.ts` compares the shot with the recipe.
 
 ## Tasting

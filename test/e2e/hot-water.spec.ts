@@ -61,12 +61,50 @@ test("mugs, teas and settings", async ({ page, tablet }, info) => {
   await tablet.press("Add");
   await tablet.press("All settings");
   await tablet.press("Loose");
+  await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(1);
   await attach(page, info, "4 settings");
   expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Save to Sencha");
+  await tablet.reachText("Saved");
   await tablet.press("Done");
   await tablet.reachText("of 4.1g of leaf");
   await tablet.press("More water");
   await tablet.reachText("Save as a mug");
   await attach(page, info, "5 loose");
   expect(await cutOff(page)).toEqual([]);
+});
+
+test("a tea that's turned is only so for now, until it's saved", async ({ page, tablet }, info) => {
+  const { workflow } = await tablet.open("normalShot");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const water = () => workflow.service.state.current.hotWaterData;
+  await button("Hot Water").tap();
+  await tablet.reachMock(() => water().targetTemperature === 80);
+  await button("Less temperature").tap();
+  await button("More steep").tap();
+  // The machine makes it like that at once.
+  await tablet.reachMock(() => water().targetTemperature === 79);
+  await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(2);
+  await attach(page, info, "1 turned");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.look("light");
+  await attach(page, info, "2 turned, light");
+  await tablet.look("dark");
+  // A look at another tab loses nothing, and another tea does.
+  await button("Steam").tap();
+  await button("Hot Water").tap();
+  await expect(button("Save to Green Tea")).toBeVisible();
+  await button("Black Tea").tap();
+  await button("Green Tea").tap();
+  await expect(button("Save to Green Tea")).toHaveCount(0);
+  await tablet.reachMock(() => water().targetTemperature === 80);
+
+  await button("Less temperature").tap();
+  await button("Save to Green Tea").tap();
+  await tablet.reachText("Saved");
+  await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(0);
+  await attach(page, info, "3 saved");
+  expect(await cutOff(page)).toEqual([]);
+  await button("Undo").tap();
+  await expect(button("Save to Green Tea")).toBeVisible();
 });

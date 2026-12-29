@@ -1,7 +1,8 @@
 import { createMemo, Match, Show, Switch } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { useDrink } from "../drink/drink.ts";
-import { useUnsaved } from "../drink/unsaved.ts";
+import { usePlainSteam } from "../drink/adjusted.ts";
+import { useUnsaved, type ChangeKey } from "../drink/unsaved.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import {
   extraTime,
@@ -15,6 +16,7 @@ import { useStation } from "../station/context.ts";
 import { Dials } from "./Dials.tsx";
 import { Frame } from "./Frame.tsx";
 import { MilkSteaming } from "./MilkPage.tsx";
+import { SaveAdjusted, UndoAdjusted } from "./SaveAdjusted.tsx";
 import styles from "./SteamTab.module.css";
 import { Steaming } from "./Steaming.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
@@ -23,7 +25,8 @@ import { WhatsNext } from "./WhatsNext.tsx";
 export function SteamTab() {
   const station = useStation();
   const drink = useDrink();
-  const { steam, steamOptions } = useKitchen();
+  const steam = usePlainSteam();
+  const { steamOptions } = useKitchen();
   /** While it steams, and while it purges the wand after that. */
   const run = createMemo(() => {
     const { latest } = station.runs;
@@ -47,16 +50,22 @@ export function SteamTab() {
 /** Of a dial, with three beside each other. */
 const SIZE = 206;
 
+/** What each is called where a drink's changes are listed. */
+const IN_DRINK = {
+  seconds: "steamTime",
+  flow: "steamFlow",
+  temperature: "steamTemperature",
+} as const satisfies Record<keyof Steam, ChangeKey>;
+
 function Ready() {
   const drink = useDrink();
   const unsaved = useUnsaved();
-  const { steam, steamOptions } = useKitchen();
+  const steam = usePlainSteam();
+  const { steamOptions } = useKitchen();
   const isForDrink = () => drink.waitsFor === "milk";
   const now = () => (isForDrink() ? drink.milk.steam : steam.now);
-  const change = (part: Partial<Steam>) =>
-    isForDrink() ? drink.milk.changeSteam(part) : steam.change((before) => ({ ...before, ...part }));
-  // The steam that belongs to no drink still saves itself.
-  const about = (key: "steamTime" | "steamFlow" | "steamTemperature") => (isForDrink() ? unsaved.about(key) : {});
+  const change = (part: Partial<Steam>) => (isForDrink() ? drink.milk.changeSteam(part) : steam.turn(part));
+  const about = (field: keyof Steam) => (isForDrink() ? unsaved.about(IN_DRINK[field]) : steam.about(field));
   return (
     <Frame
       top={
@@ -66,7 +75,17 @@ function Ready() {
           </Show>
         </h1>
       }
+      before={
+        <Show when={!isForDrink()}>
+          <UndoAdjusted of={steam} />
+        </Show>
+      }
       next={<WhatsNext what="steam" />}
+      skip={
+        <Show when={!isForDrink()}>
+          <SaveAdjusted tone="steam" of={steam} />
+        </Show>
+      }
     >
       <Dials>
         <Dial
@@ -76,7 +95,7 @@ function Ready() {
           unit="s"
           range={STEAM_TIMES}
           extra={steamOptions.now.stopsItself ? extraTime(now().seconds, steamOptions.now) : undefined}
-          {...about("steamTime")}
+          {...about("seconds")}
           onChange={(seconds) => change({ seconds })}
         />
         <Dial
@@ -85,7 +104,7 @@ function Ready() {
           value={now().flow}
           unit="ml/s"
           range={STEAM_FLOWS}
-          {...about("steamFlow")}
+          {...about("flow")}
           onChange={(flow) => change({ flow })}
         />
         <Dial
@@ -94,7 +113,7 @@ function Ready() {
           value={now().temperature}
           unit="°"
           range={STEAM_TEMPERATURES}
-          {...about("steamTemperature")}
+          {...about("temperature")}
           onChange={(temperature) => change({ temperature })}
         />
       </Dials>

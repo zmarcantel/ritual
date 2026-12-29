@@ -12,6 +12,8 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   const answer = page.waitForResponse(/workflow$/);
   await page.getByRole("button", { name: "More time" }).tap();
   await page.getByRole("button", { name: "Less flow" }).tap();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await attach(page, info, "steam, not saved");
   await page.clock.runFor(1_000);
   await answer;
   expect(workflow.service.state.current.steamSettings).toMatchObject({
@@ -51,6 +53,10 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   await attach(page, info, "purging");
   await tablet.reachStatus("Ready");
   await tablet.reachText("Temperature");
+  // Now somebody knows that it was right.
+  await tablet.press("Save");
+  await tablet.reachText("Saved");
+  await attach(page, info, "saved");
 });
 
 test("a flush from another tab, which comes back", async ({ page, tablet }, info) => {

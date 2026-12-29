@@ -29,6 +29,7 @@ import { Frame } from "./Frame.tsx";
 import styles from "./HotWaterTab.module.css";
 import { MugForm, MugSheet } from "./MugSheet.tsx";
 import { Running } from "./Running.tsx";
+import { SaveAdjusted, UndoAdjusted } from "./SaveAdjusted.tsx";
 import { TeaSettings } from "./TeaSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { milliliters, type Milliliters } from "../kitchen/units.ts";
@@ -36,13 +37,13 @@ import { milliliters, type Milliliters } from "../kitchen/units.ts";
 /** What to make and in which mug. The water, the leaf and the timer follow from that. */
 export function HotWaterTab() {
   const { hotWater, steeping } = useTea();
-  const { teas, preferences } = useKitchen();
+  const { preferences } = useKitchen();
   const [isInSettings, setIsInSettings] = createSignal(false);
   /** The timers have the page until somebody goes on with another tea, and then again after the next pour. */
   const newest = () => Math.max(0, ...steeping.running.map(({ id }) => id));
   const [putAway, setPutAway] = createSignal(0);
   const makeAnother = () => setPutAway(untrack(newest));
-  const tea = createMemo(() => chosenTea(teas.now));
+  const tea = () => hotWater.tea.now;
   const unit = () => preferences.now.volumeUnit;
   const facts = () => [
     { label: "Water", value: tea().temperature, unit: "°" as const },
@@ -58,7 +59,12 @@ export function HotWaterTab() {
   return (
     <Switch
       fallback={
-        <Frame top={top()} next={<WhatsNext what="hotWater" />}>
+        <Frame
+          top={top()}
+          before={<UndoAdjusted of={hotWater.tea} />}
+          next={<WhatsNext what="hotWater" />}
+          skip={<SaveAdjusted tone="water" of={hotWater.tea} to={tea().name} />}
+        >
           <Making tea={tea()} onSettings={() => setIsInSettings(true)} />
         </Frame>
       }
@@ -177,13 +183,9 @@ function WhatAndWhere(props: { readonly isLocked: boolean; readonly onChoose: ()
 function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
   const station = useStation();
   const { hotWater } = useTea();
-  const { teas, mugs, preferences } = useKitchen();
+  const { mugs, preferences } = useKitchen();
   const [isSaving, setIsSaving] = createSignal(false);
   const unit = () => preferences.now.volumeUnit;
-  const change = (part: Partial<Tea>) => {
-    const { id } = props.tea;
-    teas.change((now) => ({ ...now, all: now.all.map((tea) => (tea.id === id ? { ...tea, ...part } : tea)) }));
-  };
   const shownAmount = (ml: Milliliters) => volumeOf(ml, unit()).value;
   return (
     <div class={styles.making}>
@@ -194,7 +196,8 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
           value={props.tea.temperature}
           unit="°"
           range={WATER_TEMPERATURES}
-          onChange={(temperature) => change({ temperature })}
+          {...hotWater.tea.about("temperature")}
+          onChange={(temperature) => hotWater.tea.turn({ temperature })}
         />
         <Dial
           label="Water"
@@ -203,6 +206,7 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
           unit={unit()}
           range={volumeRange(milliliters(60), milliliters(700), unit())}
           was={hotWater.was === undefined ? undefined : shownAmount(hotWater.was)}
+          isUnsaved={hotWater.was !== undefined}
           onChange={(value) => {
             const isUnchanged = hotWater.was !== undefined && value === shownAmount(hotWater.was);
             hotWater.changeAmount(isUnchanged ? undefined : toMl(value, unit()));
@@ -216,7 +220,8 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
             unit="none"
             write={clockTime}
             range={STEEP_TIMES}
-            onChange={(steeps) => change({ steeps })}
+            {...hotWater.tea.about("steeps")}
+            onChange={(steeps) => hotWater.tea.turn({ steeps })}
           />
         </Show>
       </Dials>

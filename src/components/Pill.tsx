@@ -8,7 +8,10 @@ interface Props extends ParentProps {
   readonly isMain?: boolean;
   /** For something that can't wait to be noticed but belongs to no kind of work, such as reconnecting the scale. */
   readonly isUrgent?: boolean;
-  /** When it goes to something of another kind, such as Milk. If it isn't the main one, only its edge has the color. */
+  /**
+   * What it's about: something of another kind that it goes to, such as Milk, or the dials beside it that it saves. If it isn't the main
+   * one, only its edge has the color.
+   */
   readonly tone?: Tone;
   readonly isDisabled?: boolean;
   /** For a screen reader, when what's on it doesn't say what it does. It has to have those words in it too. */

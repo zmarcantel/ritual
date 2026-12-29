@@ -19,3 +19,8 @@
   min-height: 56px;
   color: var(--dim);
 }
+
+.kind {
+  display: flex;
+  align-items: center;
+}

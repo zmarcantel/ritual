@@ -21,7 +21,7 @@
 }
 
 .setting {
-  --between: 84px;
+  --between: 104px;
 
   display: flex;
   align-items: center;

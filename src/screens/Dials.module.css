@@ -1,4 +1,7 @@
 .dials {
+  /* As wide as "was 0.8ml/s". */
+  --between: 94px;
+
   display: flex;
   align-items: center;
   justify-content: center;

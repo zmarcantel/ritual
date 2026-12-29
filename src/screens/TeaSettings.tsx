@@ -1,28 +1,27 @@
-import { createMemo, Match, Show, Switch as Either, type ParentProps } from "solid-js";
+import { Match, Show, Switch as Either, type ParentProps } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
+import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { useTea } from "../drink/hot-water.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { chosenTea, LEAF_GRAMS, LEAF_NAMES, LEAVES, WATER_FLOWS, type Tea } from "../kitchen/teas.ts";
+import { LEAF_GRAMS, LEAF_NAMES, LEAVES, WATER_FLOWS } from "../kitchen/teas.ts";
 import { toMl, volumeOf, volumeRange } from "../kitchen/volume.ts";
 import { Frame } from "./Frame.tsx";
+import { SaveAdjusted, UndoAdjusted } from "./SaveAdjusted.tsx";
 import styles from "./TeaSettings.module.css";
-import { milliliters } from "../kitchen/units.ts";
+import { milliliters, type Milliliters } from "../kitchen/units.ts";
 
 /** What's rarely changed about a tea. */
 export function TeaSettings(props: { readonly top: ParentProps["children"]; readonly onDone: () => void }) {
   const { hotWater } = useTea();
   const { teas, preferences } = useKitchen();
   const unit = () => preferences.now.volumeUnit;
-  const tea = createMemo(() => chosenTea(teas.now));
-  const change = (part: Partial<Tea>) => {
-    const { id } = tea();
-    teas.change((now) => ({ ...now, all: now.all.map((each) => (each.id === id ? { ...each, ...part } : each)) }));
-  };
+  const tea = () => hotWater.tea.now;
+  const shown = (ml: Milliliters | undefined) => ml && volumeOf(ml, unit()).value;
   function remove(): void {
     const { id } = tea();
     teas.change((now) => ({ ...now, all: now.all.filter((each) => each.id !== id) }));
@@ -36,6 +35,8 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
           Done
         </MainButton>
       }
+      before={<UndoAdjusted of={hotWater.tea} />}
+      skip={<SaveAdjusted tone="water" of={hotWater.tea} to={tea().name} />}
     >
       <div class={styles.settings}>
         <Dial
@@ -44,15 +45,21 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
           value={tea().flow}
           unit="ml/s"
           range={WATER_FLOWS}
-          onChange={(flow) => change({ flow })}
+          {...hotWater.tea.about("flow")}
+          onChange={(flow) => hotWater.tea.turn({ flow })}
         />
         <div class={styles.leaf}>
-          <Segments
-            label="Leaf"
-            choices={LEAVES.map((value) => ({ value, name: LEAF_NAMES[value] }))}
-            chosen={tea().leaf}
-            onChoose={(leaf) => change({ leaf })}
-          />
+          <div class={styles.kind}>
+            <Segments
+              label="Leaf"
+              choices={LEAVES.map((value) => ({ value, name: LEAF_NAMES[value] }))}
+              chosen={tea().leaf}
+              onChoose={(leaf) => hotWater.tea.turn({ leaf })}
+            />
+            <Show when={hotWater.tea.about("leaf").isUnsaved}>
+              <UnsavedDot />
+            </Show>
+          </div>
           <div class={styles.amount}>
             <Either>
               <Match when={tea().leaf === "bag"}>
@@ -63,7 +70,9 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
                   unit={unit()}
                   range={volumeRange(milliliters(150), milliliters(700), unit())}
                   showsValue
-                  onChange={(value) => change({ bagMakes: toMl(value, unit()) })}
+                  was={shown(hotWater.tea.about("bagMakes").was)}
+                  isUnsaved={hotWater.tea.about("bagMakes").isUnsaved}
+                  onChange={(value) => hotWater.tea.turn({ bagMakes: toMl(value, unit()) })}
                 />
               </Match>
               <Match when={tea().leaf !== "none"}>
@@ -74,7 +83,8 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
                   unit="g"
                   range={LEAF_GRAMS}
                   showsValue
-                  onChange={(grams) => change({ grams })}
+                  {...hotWater.tea.about("grams")}
+                  onChange={(grams) => hotWater.tea.turn({ grams })}
                 />
               </Match>
             </Either>

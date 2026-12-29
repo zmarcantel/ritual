@@ -14,6 +14,7 @@ import { noticeBreaks } from "./drink/break.ts";
 import { CalibratingContext, createCalibrating } from "./drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "./drink/cleaning.ts";
 import { createChime } from "./drink/chime.ts";
+import { createPlainSteam, PlainSteamContext } from "./drink/adjusted.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
 import { createShelf, ShelfContext } from "./drink/shelf.ts";
@@ -58,14 +59,18 @@ function Screen() {
     kitchen.milks.change((now) => ({ ...now, chosen: now.usual }));
     drink.startNew();
     shelf.backToUsual();
+    hotWater.tea.forget();
+    hotWater.changeAmount(undefined);
+    steam.forget();
   });
   const shelf = createShelf(station, kitchen, drink);
   const tasting = createTasting(station, shelf, drink);
   const unsaved = createUnsaved(kitchen, drink, tasting);
+  const steam = createPlainSteam(kitchen);
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   tellMachine(station, () => {
-    const { flow, temperature, seconds } = kitchen.steam.now;
+    const { flow, temperature, seconds } = steam.now;
     return {
       steam: { flow, temperature, seconds: stopsAt(seconds, kitchen.steamOptions.now) },
       ...hotWater.settings,
@@ -112,15 +117,17 @@ function Screen() {
               <ShelfContext value={shelf}>
                 <TastingContext value={tasting}>
                   <UnsavedContext value={unsaved}>
-                    <CleaningContext value={cleaning}>
-                      <CalibratingContext value={calibrating}>
-                        <WakeUpsContext value={wakeUps}>
-                          <GatheringsContext value={gatherings}>
-                            <Ready sleeping={sleeping} />
-                          </GatheringsContext>
-                        </WakeUpsContext>
-                      </CalibratingContext>
-                    </CleaningContext>
+                    <PlainSteamContext value={steam}>
+                      <CleaningContext value={cleaning}>
+                        <CalibratingContext value={calibrating}>
+                          <WakeUpsContext value={wakeUps}>
+                            <GatheringsContext value={gatherings}>
+                              <Ready sleeping={sleeping} />
+                            </GatheringsContext>
+                          </WakeUpsContext>
+                        </CalibratingContext>
+                      </CleaningContext>
+                    </PlainSteamContext>
                   </UnsavedContext>
                 </TastingContext>
               </ShelfContext>

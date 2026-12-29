@@ -44,6 +44,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await reach(/was 130g/);
   await look("03 milk");
   await tap(/^Steam settings/);
+  await tap("Less flow");
   await tap("Less temperature");
   await reach(/was 160°/);
   await look("04 steam settings");
@@ -55,17 +56,17 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await tablet.reachStatus("Tap Stop to purge");
   machine.service.tapGroupHead("steam");
   await tablet.reachText("Another Flat White");
-  await expect(box.getByRole("checkbox")).toHaveCount(5);
+  await expect(box.getByRole("checkbox")).toHaveCount(6);
   await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   const chart = page.getByRole("img", { name: "Pressure, flow and weight" });
   const place = await chart.boundingBox();
-  await expect(box.getByText("2 more below")).toBeVisible();
+  await expect(box.getByText("3 more below")).toBeVisible();
   await look("05 unsaved");
   await box.getByRole("checkbox", { name: "Milk, 130g to 120g, Flat White" }).tap();
   await box.getByRole("checkbox", { name: /^Grind, 2.4 to 2.3, Huila/ }).tap();
   await look("06 checked");
   await tap("Save");
-  await expect(box.getByRole("button", { name: "Unsaved 3" })).toBeVisible();
+  await expect(box.getByRole("button", { name: "Unsaved 4" })).toBeVisible();
   await look("07 saved");
   await tap("Summary");
   await look("08 summary");

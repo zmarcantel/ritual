@@ -1,11 +1,12 @@
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { chosenMug, pourFor } from "../kitchen/mugs.ts";
-import { canSteep, chosenTea } from "../kitchen/teas.ts";
+import { canSteep, chosenTea, type Tea } from "../kitchen/teas.ts";
 import { grams, milliliters, volumeOfWeight, WATER, type Milliliters } from "../kitchen/units.ts";
 import { MOST_HOT_WATER_ML, type SettingsChange } from "../station/machine.ts";
 import type { Run } from "../station/runs.ts";
 import type { Station } from "../station/station.ts";
+import { createAdjusted, type Adjusted } from "./adjusted.ts";
 import type { Steeping } from "./steeping.ts";
 
 /** Milk needs an ounce. */
@@ -24,6 +25,8 @@ export const waterIn = ({ weight, volume }: Run, hasScale: boolean): Milliliters
 
 /** The mug that's being filled on the Hot Water tab. */
 export interface HotWater {
+  /** The tea that's chosen, with what somebody turned. */
+  readonly tea: Adjusted<Tea>;
   /** How much goes in this mug. */
   readonly amount: Milliliters;
   /** The mug's own amount, if this one is different. */
@@ -55,6 +58,15 @@ export function createHotWater(
   steeping: Steeping,
   isForDrink: () => boolean = () => false,
 ): HotWater {
+  const tea = createAdjusted(
+    () => chosenTea(kitchen.teas.now),
+    (part) =>
+      kitchen.teas.change((now) => {
+        const { id } = chosenTea(now);
+        return { ...now, all: now.all.map((each) => (each.id === id ? { ...each, ...part } : each)) };
+      }),
+    ({ id }) => id,
+  );
   const [changed, setChanged] = createSignal<Milliliters>();
   const [hasRoom, setHasRoom] = createSignal(false);
   /** What was poured in this mug by runs up to this one. Kept beside its signal, because Solid applies a change a moment later. */
@@ -97,8 +109,8 @@ export function createHotWater(
     count({ upTo: untrack(() => station.runs.latest?.number ?? 0), ml: 0 });
   }
   function finish(): void {
-    const tea = untrack(() => chosenTea(kitchen.teas.now));
-    if (canSteep(tea) && tea.steeps > 0) steeping.start(tea.name, tea.steeps);
+    const { now } = untrack(() => ({ now: tea.now }));
+    if (canSteep(now) && now.steeps > 0) steeping.start(now.name, now.steeps);
     setChanged(undefined);
     startOver();
   }
@@ -118,6 +130,7 @@ export function createHotWater(
   );
 
   return {
+    tea,
     get amount() {
       return amount();
     },
@@ -145,7 +158,7 @@ export function createHotWater(
       return run();
     },
     get settings() {
-      const { temperature, flow } = chosenTea(kitchen.teas.now);
+      const { temperature, flow } = tea.now;
       const volume = Math.round(left() / pours());
       return { hotWater: { temperature, flow, volume, seconds: limitFor(volume, flow) } };
     },
