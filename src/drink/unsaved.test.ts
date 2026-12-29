@@ -1,9 +1,17 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
-import { settingsOf, type DrinkKind, type NewDrink, type OwnDrink, type OwnDrinkId } from "../kitchen/drinks.ts";
+import {
+  settingsOf,
+  withDrink,
+  type DrinkKind,
+  type NewDrink,
+  type OwnDrink,
+  type OwnDrinkId,
+} from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
-import { chosenMilk } from "../kitchen/milks.ts";
+import { chosenMilk, secondsPerGram } from "../kitchen/milks.ts";
+import { withStyle, type Style, type StyleId } from "../kitchen/tweaks.ts";
 import { grams, milliliters } from "../kitchen/units.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import type { ShotId } from "../station/history.ts";
@@ -11,7 +19,7 @@ import type { Shot } from "../station/shots.ts";
 import { createDrink, type Drink } from "./drink.ts";
 import { createShelf, type Shelf } from "./shelf.ts";
 import { createTasting } from "./tasting.ts";
-import { createUnsaved, type ChangeKey, type Unsaved } from "./unsaved.ts";
+import { createUnsaved, type ChangeKey, type Edits, type Unsaved } from "./unsaved.ts";
 
 const coffee = (id: string): Coffee => ({
   id: id as CoffeeId,
@@ -248,4 +256,102 @@ test("a new drink that's made of a lungo has its ratio with every coffee, and ea
   await act(() => unsaved.undo?.());
   expect(kitchen.shelf.now.inDrinks[HUILA.id]).not.toHaveProperty(MADE);
   expect(kitchen.shelf.now.madeFor).toBe("lungo");
+});
+
+const editable = () =>
+  Object.fromEntries(unsaved.editable.map(({ key, saved, now, source }) => [key, [saved, now, source.type]]));
+const edit = (edits: Edits) => act(() => unsaved.saveEdits(edits));
+
+test("after tasting, each value is saved to where it belongs, and the next drink begins with it", async () => {
+  await become("flatWhite");
+  await pull(1);
+  await act(() => drink.finish());
+  expect(editable()).toEqual({
+    dose: [18, 18, "coffee"],
+    grind: ["2.4", "2.4", "coffee"],
+    targetYield: [36, 36, "coffee"],
+    temperature: [93, 93, "coffee"],
+    milk: [130, 130, "drink"],
+    milkTemperature: [60, 60, "milk"],
+  });
+  await edit({ dose: 18, grind: "2.6", targetYield: 36, temperature: 93, milk: 120, milkTemperature: 65 });
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 18, grind: "2.6", targetYield: 36 });
+  expect(settings("flatWhite").milk).toBe(120);
+  expect(chosenMilk(kitchen.milks.now).target).toBe(65);
+  expect(rows()).toEqual([
+    ["grind", "2.4", "2.6", "coffee", true],
+    ["milk", 130, 120, "drink", true],
+    ["milkTemperature", 60, 65, "milk", true],
+  ]);
+  // The shot itself was still made with the old one.
+  expect(drink.shot?.recipe?.grind).toBe("2.4");
+  await act(() => drink.startNew());
+  expect([drink.recipe.grind, drink.recipe.was("grind"), drink.milk.inDrink]).toEqual(["2.6", undefined, 120]);
+});
+
+test("undo takes back all that was saved after tasting at once, for the machine too", async () => {
+  await become("flatWhite");
+  await pull(1);
+  await act(() => drink.finish());
+  await edit({ grind: "2.6", milk: 120, milkTemperature: 65 });
+  await act(() => unsaved.undo?.());
+  expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.4");
+  expect(chosenMilk(kitchen.milks.now).target).toBe(60);
+  expect(settings("flatWhite").milk).toBe(130);
+  expect(drink.recipe.grind).toBe("2.4");
+});
+
+test("what's shown is what's saved: a grind that was only turned for this drink is saved too, or replaced", async () => {
+  await pull(1, { ...RECIPE, grind: "2.2" });
+  expect(rows()).toEqual([["grind", "2.4", "2.2", "coffee", false]]);
+  expect(editable().grind).toEqual(["2.4", "2.2", "coffee"]);
+  await edit({ dose: 18, grind: "2.6", targetYield: 36, temperature: 93 });
+  expect(rows()).toEqual([["grind", "2.4", "2.6", "coffee", true]]);
+  expect(unsaved.count).toBe(0);
+});
+
+test("another dose keeps the yield that's beside it", async () => {
+  await pull(1);
+  await edit({ dose: 20, targetYield: 36 });
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 20, targetYield: 36 });
+  expect(drink.recipe).toMatchObject({ dose: 20, targetYield: 36 });
+});
+
+test("for a drink with its own shot, it's only this coffee in that drink", async () => {
+  await become("lungo");
+  const { targetYield } = shelf.recipeFor(HUILA.id, "lungo", undefined)!;
+  await pull(1, { ...RECIPE, targetYield });
+  expect(editable().grind).toEqual(["2.4", "2.4", "coffeeInDrink"]);
+  await edit({ dose: 18, grind: "2.8", targetYield, temperature: 93 });
+  expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.4");
+  expect(shelf.recipeFor(HUILA.id, "lungo", undefined)?.grind).toBe("2.8");
+});
+
+test("a milk's temperature is the drink's where that has a time of its own, and the style's under one that changes it", async () => {
+  const own = secondsPerGram({ ...chosenMilk(kitchen.milks.now), target: 55 });
+  await act(() => kitchen.drinks.change((now) => withDrink(now, "flatWhite", { ownTimes: { whole: own } })));
+  await become("flatWhite");
+  await pull(1);
+  await act(() => drink.finish());
+  expect(editable().milkTemperature).toEqual([55, 55, "drink"]);
+  await edit({ milkTemperature: 58 });
+  expect(chosenMilk(kitchen.milks.now).target).toBe(60);
+  expect(editable().milkTemperature).toEqual([58, 58, "drink"]);
+
+  const hot: Style = {
+    id: "hot" as StyleId,
+    name: "Extra Hot",
+    changes: { milkTemperature: { type: "by", value: 5 } },
+  };
+  await act(() => kitchen.drinkStyles.change((all) => ({ ...withStyle(all, hot), chosen: hot.id })));
+  expect(editable().milkTemperature).toEqual([65, 65, "style"]);
+  await edit({ milkTemperature: 68 });
+  expect(kitchen.drinkStyles.now.all[0]?.changes.milkTemperature).toEqual({ type: "by", value: 8 });
+  expect(chosenMilk(kitchen.milks.now).target).toBe(60);
+});
+
+test("an espresso without a coffee has nowhere to save anything", async () => {
+  await act(() => kitchen.shelf.change((now) => ({ ...now, chosen: undefined })));
+  await pull(1);
+  expect(unsaved.editable).toEqual([]);
 });

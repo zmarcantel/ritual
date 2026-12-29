@@ -6,6 +6,7 @@ import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey } from "../kitchen/sh
 import { styleOf, type Style, type StyleId } from "../kitchen/tweaks.ts";
 import type { Coffee } from "../station/coffees.ts";
 import { NOT_RATED, type Rating, type SavedShot, type Taste } from "../station/history.ts";
+import type { Recipe } from "../station/machine-messages.ts";
 import type { Shot } from "../station/shots.ts";
 import type { Station } from "../station/station.ts";
 import { ENOUGH, type Drink } from "./drink.ts";
@@ -17,6 +18,13 @@ import type { Shelf } from "./shelf.ts";
 export type RecipeChange =
   | { readonly field: RecipeField; readonly from: number | string | undefined; readonly to: number | string }
   | { readonly field: "profile"; readonly from: string | undefined; readonly to: string };
+
+/** A value of the shot, and what its coffee's recipe has. They may be the same. */
+export interface ShotValue {
+  readonly field: RecipeField;
+  readonly from: number | string | undefined;
+  readonly to: number | string | undefined;
+}
 
 /** A drink that nobody has rated yet. */
 export interface Unrated {
@@ -36,6 +44,12 @@ export interface Tasting {
   readonly lastTastes: readonly Taste[];
   /** What was different in this drink's shot, and isn't saved. */
   readonly changes: readonly RecipeChange[];
+  /** Everything that can be saved about this drink's shot, changed or not. Without a coffee, there's nowhere to save it. */
+  readonly values: readonly ShotValue[];
+  /** What somebody would rather have had, which is then saved in the place of what the shot had. What it gives back undoes that. */
+  wish(part: Partial<Recipe>): () => void;
+  /** Its dose, with that in it. */
+  readonly dose: number | undefined;
   /** Saves these of them. What it gives back undoes that. */
   saveRecipe(fields: readonly RecipeChange["field"][]): () => void;
   /** Which drink the shot was for. A lungo that became a latte is still a lungo's shot. */
@@ -79,6 +93,14 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
   const [made, setMade] = createSignal<Readonly<Record<number, Made>>>({});
   const [later, setLater] = createSignal<number>();
   const [dismissed, setDismissed] = createSignal<number>();
+  /** For one shot only. */
+  const [wished, setWished] = createSignal<{ readonly shot: number; readonly part: Partial<Recipe> }>();
+  /** What the shot was made with, and on top of that, what somebody would rather have had. */
+  const wanted = createMemo((): Shot["recipe"] => {
+    const { shot } = drink;
+    const its = wished();
+    return shot?.recipe && { ...shot.recipe, ...(its?.shot === shot.number ? its.part : {}) };
+  });
   const idOf = (shot: Shot | undefined) => (shot?.phase === "over" ? shot.id : undefined);
 
   const asked = createMemo(() => shelf.chosen && pick(shelf.chosen), {
@@ -164,24 +186,30 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     const { chosen } = shelf;
     return chosen && shelf.recipeFor(chosen.id, shotFor(drink.shot) ?? drink.kind, style);
   };
-  const changes = createMemo((): readonly RecipeChange[] => {
+  const compared = createMemo(() => {
     const { shot } = drink;
+    const now = wanted();
     const recipe = recipeWith(styleFor(shot));
-    if (!shot?.recipe || !recipe) return [];
+    if (!shot || !now || !recipe) return undefined;
     // Its grind would be saved for the wrong one.
-    if (made()[shot.number]?.grindKey !== shelf.grindKey) return [];
-    const now = shot.recipe;
+    if (made()[shot.number]?.grindKey !== shelf.grindKey) return undefined;
     const profile = made()[shot.number]?.profile?.title;
     const hasOther = profile !== undefined && recipe.profile !== undefined && profile !== recipe.profile.title;
     // The yield follows the dose, and nobody turned it for that. And the temperature came with the profile.
     const before = { ...recipe, targetYield: yieldFor(recipe, now.dose ?? recipe.dose) };
-    const found: RecipeChange[] = FIELDS.flatMap((field) => {
-      const to = now[field];
-      if (to === undefined || to === before[field]) return [];
-      if (field === "temperature" && (hasOther || before.temperature === undefined)) return [];
-      return [{ field, from: before[field], to }];
-    });
-    return hasOther ? [...found, { field: "profile", from: recipe.profile?.title, to: profile }] : found;
+    const values = FIELDS.flatMap((field): readonly ShotValue[] =>
+      field === "temperature" && (hasOther || before.temperature === undefined)
+        ? []
+        : [{ field, from: before[field], to: now[field] }],
+    );
+    return { values, other: hasOther ? { from: recipe.profile?.title, to: profile } : undefined };
+  });
+  const changes = createMemo((): readonly RecipeChange[] => {
+    const { values = [], other } = compared() ?? {};
+    const found = values.flatMap(({ field, from, to }): readonly RecipeChange[] =>
+      to === undefined || to === from ? [] : [{ field, from, to }],
+    );
+    return other ? [...found, { field: "profile", ...other }] : found;
   });
   const shotProfile = (shot: Shot) => made()[shot.number]?.profile;
   /** What the shot's profile brews at without the style. Under one that sets it, nobody knows. */
@@ -230,6 +258,21 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     get changes() {
       return changes();
     },
+    get values() {
+      return compared()?.values ?? [];
+    },
+    wish: (part) =>
+      untrack(() => {
+        const { shot } = drink;
+        const initial = wished();
+        if (!shot) return () => undefined;
+        const old = initial?.shot === shot.number ? initial.part : {};
+        setWished({ shot: shot.number, part: { ...old, ...part } });
+        return () => void setWished(initial);
+      }),
+    get dose() {
+      return wanted()?.dose;
+    },
     saveRecipe: (fields) =>
       untrack(() => {
         const { shot } = drink;
@@ -237,7 +280,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
         // Without the style, or what that changes would be the coffee's from now on.
         const before = recipeWith(undefined);
         const style = styleFor(shot)?.changes;
-        const now = shot?.recipe;
+        const now = wanted();
         if (!before || !now) return () => undefined;
         const has = (field: RecipeChange["field"]) => fields.includes(field);
         const dose = (has("dose") ? now.dose : undefined) ?? before.dose;
@@ -250,7 +293,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
             targetYield: has("targetYield") ? asSaved : yieldFor(before, dose),
             grind: (has("grind") ? now.grind : undefined) ?? before.grind,
             temperature:
-              hasProfile && now.temperature !== undefined
+              hasProfile && shot && now.temperature !== undefined
                 ? profilesOwn(shot)
                 : ((has("temperature") ? now.temperature : undefined) ?? before.temperature),
             profile: (hasProfile && shot ? shotProfile(shot) : undefined) ?? before.profile,
@@ -268,8 +311,8 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     makeItFor: (kind) => correct({ shotFor: kind }),
     asOwnShot(fields) {
       const { shot } = drink;
-      const now = shot?.recipe;
-      if (!now) return {};
+      const now = wanted();
+      if (!shot || !now) return {};
       const has = (field: RecipeChange["field"]) => fields.includes(field);
       const profile = has("profile") ? shotProfile(shot) : undefined;
       return {

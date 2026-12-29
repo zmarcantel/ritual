@@ -27,3 +27,11 @@
   color: var(--fault);
   font-size: var(--text-small);
 }
+
+/* At the other end, away from Save. */
+.first {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}

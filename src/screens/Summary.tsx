@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
 import { settledNumber, written, type Unit } from "../components/quantity.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
@@ -7,6 +7,7 @@ import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useTasting } from "../drink/tasting.ts";
+import { useUnsaved } from "../drink/unsaved.ts";
 import type { SavedShot } from "../station/history.ts";
 import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
@@ -14,6 +15,7 @@ import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { volumeOf } from "../kitchen/volume.ts";
+import { EditDrink } from "./EditDrink.tsx";
 import { StopOffer } from "./StopOffer.tsx";
 import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
@@ -26,18 +28,32 @@ import { milliliters } from "../kitchen/units.ts";
 export function Summary() {
   const drink = useDrink();
   const tasting = useTasting();
+  const unsaved = useUnsaved();
+  const [isEditing, setIsEditing] = createSignal(false);
   return (
-    <Frame
-      onward={
-        <MainButton goesOn onPress={() => drink.startNew()}>
-          Next drink
-        </MainButton>
-      }
-    >
-      <Show when={drink.about.hasCoffee && drink.shot} fallback={<Chocolate />}>
-        {(shot) => <About shot={shot()} last={tasting.last} />}
+    <>
+      <Frame
+        onward={
+          <>
+            <Show when={unsaved.editable.length > 0}>
+              <MainButton isQuiet onPress={() => setIsEditing(true)}>
+                Changes?
+              </MainButton>
+            </Show>
+            <MainButton goesOn onPress={() => drink.startNew()}>
+              Next drink
+            </MainButton>
+          </>
+        }
+      >
+        <Show when={drink.about.hasCoffee && drink.shot} fallback={<Chocolate />}>
+          {(shot) => <About shot={shot()} last={tasting.last} />}
+        </Show>
+      </Frame>
+      <Show when={isEditing()}>
+        <EditDrink onClose={() => setIsEditing(false)} />
       </Show>
-    </Frame>
+    </>
   );
 }
 

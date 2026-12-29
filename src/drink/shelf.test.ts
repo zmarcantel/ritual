@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
 import { aGrinder, aSetOfBurrs } from "../../test/grinders.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
-import { WITHOUT_GRINDER } from "../kitchen/shelf-notes.ts";
+import { WITHOUT_GRINDER, type CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Bag, BagId, Coffee, CoffeeId } from "../station/coffees.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { ShotId } from "../station/history.ts";
@@ -407,4 +407,41 @@ test("a shot that's pulled stays what it was, whatever the drink becomes", async
   expect(station.commands.load).toHaveBeenCalledTimes(times);
   await act(() => drink.startNew());
   expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ targetYield: 54 }));
+});
+
+test("a coffee's recipe can be changed without making it, and the next drink with it is made like that", async () => {
+  await act(() => shelf.choose(HUILA.id));
+  const recipe = shelf.recipeOf(HUILA.id)!;
+  // Turned for this drink, so it has nothing to do with the grind.
+  await act(() => drink.recipe.change({ dose: 19 }));
+  await act(() => shelf.changeRecipe(HUILA.id, { ...recipe, grind: "31" }));
+  expect(shelf.recipeOf(HUILA.id)).toEqual({ ...recipe, grind: "31" });
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ grind: "31" }));
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith(expect.objectContaining({ dose: 19 }));
+
+  // One that isn't in use changes nothing in the machine.
+  const times = station.commands.load.mock.calls.length;
+  await act(() => shelf.changeRecipe(KIENI.id, { ...recipe, grind: "12" }));
+  expect(shelf.recipeOf(KIENI.id)?.grind).toBe("12");
+  expect(station.commands.load).toHaveBeenCalledTimes(times);
+
+  // With a shot in the cup, it waits for the next drink.
+  await pull();
+  await act(() => shelf.changeRecipe(HUILA.id, { ...recipe, grind: "30" }));
+  expect(station.commands.load).toHaveBeenCalledTimes(times);
+  await act(() => drink.startNew());
+  expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ grind: "30" }));
+});
+
+test("a temperature that was saved without its profile gets to the machine", async () => {
+  const profile = { title: "A profile", steps: [{ temperature: 90 }, { temperature: 86 }] };
+  const recipe = { dose: 18, targetYield: 36, temperature: 92, profile };
+  await act(() =>
+    kitchen.shelf.change((now) => ({ ...now, recipes: { [HUILA.id]: recipe as unknown as CoffeeRecipe } })),
+  );
+  await act(() => shelf.choose(HUILA.id));
+  const steps = [{ temperature: 92 }, { temperature: 88 }];
+  expect(station.commands.load).toHaveBeenLastCalledWith(
+    expect.objectContaining({ profile: { title: "A profile", steps } }),
+  );
 });

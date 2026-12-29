@@ -9,10 +9,19 @@
 }
 
 .part h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 2px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
   color: var(--dim);
   font-size: var(--text-small);
   font-weight: 600;
+}
+
+.part h3 small {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: var(--text-caption);
 }

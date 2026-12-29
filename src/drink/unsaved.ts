@@ -1,6 +1,6 @@
 // What's different from what's saved, where each value comes from, and saving it there. The guide's page on saving has the rules.
 
-import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
+import { createContext, createEffect, createMemo, createSignal, flush, untrack, useContext } from "solid-js";
 import {
   chocolateFor,
   hasOwnShot,
@@ -27,8 +27,11 @@ import {
   type Tweak,
 } from "../kitchen/tweaks.ts";
 import { within } from "../components/range.ts";
+import { grams, milliliters } from "../kitchen/units.ts";
+import type { Recipe } from "../station/machine-messages.ts";
 import type { Drink } from "./drink.ts";
 import { mergedShot } from "./own-shot.ts";
+import { FIELDS as RECIPE_FIELDS, type RecipeField } from "./recipe.ts";
 import { STYLE_KEY_OF, tweakFor } from "./styled.ts";
 import type { RecipeChange, Tasting } from "./tasting.ts";
 
@@ -79,6 +82,21 @@ export interface UnsavedRow extends Change {
   readonly isSaved: boolean;
 }
 
+/** What somebody who has tasted it may want to be different. How the steam is made is on the Milk step. */
+export type EditKey = Extract<
+  ChangeKey,
+  RecipeField | "chocolate" | "milk" | "milkTemperature" | "waterAmount" | "waterTemperature"
+>;
+/** Everything of the drink that was just made, to change it for good. */
+export interface Editable {
+  readonly key: EditKey;
+  readonly saved: number | string | undefined;
+  /** What the drink had. */
+  readonly now: number | string | undefined;
+  readonly source: Source;
+}
+export type Edits = { readonly [Key in EditKey]?: Editable["now"] };
+
 export interface Unsaved {
   /** What isn't saved, and what was since the drink was done. */
   readonly rows: readonly UnsavedRow[];
@@ -90,6 +108,10 @@ export interface Unsaved {
     shown?: (value: number) => number,
   ): { readonly was: number | undefined; readonly isUnsaved: boolean };
   save(keys: readonly ChangeKey[]): void;
+  /** Empty if there's nowhere to save anything, such as for an espresso without a coffee. */
+  readonly editable: readonly Editable[];
+  /** Saves all of these at once, whether the drink was made like that or not. The next one begins with them. */
+  saveEdits(edits: Edits): void;
   /** What a new style could have of these. `undefined` if that's nothing, or if there's a style on already. */
   asStyle(keys: readonly ChangeKey[]): StyleChanges | undefined;
   /** Adds a style that was made of these, and turns it on. */
@@ -131,7 +153,7 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
   }
   function tweakOf(key: StyleKey, type: Tweak["type"], value: number): Tweak | undefined {
     // The dial has the yield, and a style the ratio.
-    if (key === "ratio") return { type: "to", value: value / (drink.shot?.recipe?.dose ?? drink.recipe.dose) };
+    if (key === "ratio") return { type: "to", value: value / (tasting.dose ?? drink.recipe.dose) };
     const usual = usualOf(key);
     return usual === undefined ? undefined : tweakFor(key, type, usual, value);
   }
@@ -150,15 +172,16 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
     return within(MILK_TARGETS, start + (target - start) * (milk.rate / usual));
   }
 
-  const ofShot = createMemo((): readonly Change[] => {
+  function sourceOfShot(field: RecipeChange["field"], to: number | string | undefined): Source {
+    const key = field === "profile" ? undefined : STYLE_KEY_OF[field];
+    const styles = key && to !== undefined ? inStyle(tasting.shotStyle, key, to) : undefined;
     // A drink's own ratio is for every coffee, so what's saved for one of them doesn't change that.
     const { shot } = settingsOf(drinks.now, tasting.shotFor);
-    const source: Source = { type: hasOwnShot(shot) ? "coffeeInDrink" : "coffee" };
-    return tasting.changes.map(({ field, from, to }) => {
-      const key = field === "profile" ? undefined : STYLE_KEY_OF[field];
-      return { key: field, from, to, source: (key && inStyle(tasting.shotStyle, key, to)) ?? source };
-    });
-  });
+    return styles ?? { type: hasOwnShot(shot) ? "coffeeInDrink" : "coffee" };
+  }
+  const ofShot = createMemo((): readonly Change[] =>
+    tasting.changes.map(({ field, from, to }) => ({ key: field, from, to, source: sourceOfShot(field, to) })),
+  );
   const ofRest = createMemo((): readonly Change[] => {
     const { adds, hasCoffee } = drink.about;
     const { style, saved } = turned;
@@ -194,6 +217,43 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
     return list;
   });
   const open = createMemo(() => [...ofShot(), ...ofRest()]);
+
+  /** With a time of its own, how hot the milk gets in that. Otherwise as hot as the milk, or its style, says. */
+  function milkTarget(): number {
+    const { milkUsed, saved, style } = turned;
+    const { id, target, start } = milkUsed;
+    const own = saved.ownTimes[id];
+    if (own === undefined || style?.changes.milkTemperature) return target;
+    return Math.round(within(MILK_TARGETS, start + (target - start) * (own / secondsPerGram(milkUsed))));
+  }
+  const editable = createMemo((): readonly Editable[] => {
+    const { adds, hasCoffee } = drink.about;
+    const { style, saved, milkUsed } = turned;
+    const { milk, water } = turned.settings;
+    const list = hasCoffee
+      ? tasting.values.map(({ field, from, to }): Editable => ({
+          key: field,
+          saved: from,
+          now: to,
+          source: sourceOfShot(field, to),
+        }))
+      : [];
+    const add = (key: EditKey, saved: number, now: number, source: Source) => list.push({ key, saved, now, source });
+    if (!hasCoffee) add("chocolate", chocolateFor(saved.milk, drinks.now.chocolate), drink.chocolate, DRINK);
+    if (adds === "milk") {
+      const target = milkTarget();
+      const its = saved.ownTimes[milkUsed.id] === undefined ? MILK : DRINK;
+      add("milk", saved.milk, milk, inStyle(style, "milk", milk) ?? DRINK);
+      add("milkTemperature", target, target, inStyle(style, "milkTemperature", target) ?? its);
+    }
+    if (adds === "water") {
+      const { amount, temperature } = water;
+      add("waterAmount", saved.water.amount, amount, inStyle(style, "water", amount) ?? DRINK);
+      const its = inStyle(style, "waterTemperature", temperature) ?? DRINK;
+      add("waterTemperature", saved.water.temperature, temperature, its);
+    }
+    return list.sort((a, b) => KEYS.indexOf(a.key) - KEYS.indexOf(b.key));
+  });
 
   const [saved, setSaved] = createSignal<readonly Change[]>([]);
   const [undo, setUndo] = createSignal<() => void>();
@@ -257,6 +317,66 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
       });
     change(now);
     return () => change(old);
+  }
+  function saveTarget(target: number): () => void {
+    const styles = inStyle(turned.style, "milkTemperature", target);
+    if (styles) return saveInStyle(styles);
+    const its = chosenMilk(milks.now);
+    const { ownTimes } = settingsOf(drinks.now, drink.kind);
+    if (ownTimes[its.id] === undefined) return saveMilk({ target });
+    return saveDrink({ ownTimes: { ...ownTimes, [its.id]: secondsPerGram({ ...its, target }) } });
+  }
+  /** What was turned goes back to where each comes from. */
+  function saveOpen(changes: readonly Change[]): (() => void)[] {
+    const fields: RecipeChange["field"][] = [];
+    const backs = changes.flatMap(({ key, source }) => {
+      if (source.type === "style") return [saveInStyle(source)];
+      if (key === "milkTemperature") return [];
+      if (!isOfShot(key)) return [saveOne(key)];
+      fields.push(key);
+      return [];
+    });
+    // Together, because the yield depends on the dose.
+    if (fields.length > 0) backs.push(tasting.saveRecipe(fields));
+    return backs;
+  }
+  function saveEdits(edits: Edits): void {
+    const before = editable();
+    const numberIn = (key: EditKey) => (typeof edits[key] === "number" ? edits[key] : undefined);
+    const target = before.find(({ key }) => key === "milkTemperature");
+    // Turned first, as if the drink had been made like that. Then it's saved like anything else.
+    const made = Object.fromEntries(before.map(({ key, now }) => [key, now])) as Edits;
+    const isOther = (key: RecipeField) => edits[key] !== undefined && edits[key] !== made[key];
+    // The yield would follow another dose, unless it's said as well.
+    const fields = RECIPE_FIELDS.filter((key) => isOther(key) || (key === "targetYield" && isOther("dose")));
+    const backs: (() => void)[] = [];
+    if (fields.length > 0) {
+      const wanted = shotIn({ ...made, ...edits }, fields);
+      backs.push(tasting.wish(wanted));
+      // The machine still has what the shot was made with.
+      drink.recipe.change(wanted);
+      backs.push(() => drink.recipe.change(shotIn(made, fields)));
+    }
+    const { settings } = turned;
+    const milk = numberIn("milk");
+    if (milk !== undefined) turned.turnDrink({ milk: grams(milk) });
+    const chocolate = numberIn("chocolate");
+    if (chocolate !== undefined) turned.turnDrink({ chocolate: chocolate / (milk ?? settings.milk) });
+    const amount = numberIn("waterAmount");
+    if (amount !== undefined) turned.turnDrink({ water: { amount: milliliters(amount) } });
+    const temperature = numberIn("waterTemperature");
+    if (temperature !== undefined) turned.turnDrink({ water: { temperature } });
+    // Solid would only apply that a moment later, and what's open depends on it.
+    flush();
+    const done = open().filter(({ key }) => key in edits && key !== "milkTemperature");
+    backs.push(...saveOpen(done));
+    const hotter = numberIn("milkTemperature");
+    if (target && hotter !== undefined && hotter !== target.saved) {
+      const source = inStyle(turned.style, "milkTemperature", hotter) ?? target.source;
+      backs.push(saveTarget(hotter));
+      done.push({ key: "milkTemperature", from: target.saved, to: hotter, source });
+    }
+    if (backs.length > 0) remember(done, backs);
   }
   function remember(done: readonly Change[], backs: readonly (() => void)[]): void {
     const keys = done.map(({ key }) => key);
@@ -356,18 +476,13 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
     save: (keys) =>
       untrack(() => {
         const chosen = open().filter(({ key }) => keys.includes(key));
-        const fields: RecipeChange["field"][] = [];
-        const backs = chosen.flatMap(({ key, source }) => {
-          if (source.type === "style") return [saveInStyle(source)];
-          if (key === "milkTemperature") return [];
-          if (!isOfShot(key)) return [saveOne(key)];
-          fields.push(key);
-          return [];
-        });
-        // Together, because the yield depends on the dose.
-        if (fields.length > 0) backs.push(tasting.saveRecipe(fields));
+        const backs = saveOpen(chosen);
         if (backs.length > 0) remember(chosen, backs);
       }),
+    get editable() {
+      return editable();
+    },
+    saveEdits: (edits) => untrack(() => saveEdits(edits)),
     asStyle(keys) {
       const found = forStyle(keys);
       return found.length > 0 ? Object.fromEntries(found.map(({ key, now }) => [key, now])) : undefined;
@@ -423,6 +538,10 @@ const AS_STYLE: Readonly<Partial<Record<ChangeKey, StyleKey>>> = {
   waterAmount: "water",
   waterTemperature: "waterTemperature",
 };
+
+/** Those that have a value, as the machine takes them. */
+const shotIn = (from: Edits, fields: readonly RecipeField[]): Partial<Recipe> =>
+  Object.fromEntries(fields.flatMap((key) => (from[key] === undefined ? [] : [[key, from[key]]])));
 
 const OF_SHOT: readonly ChangeKey[] = ["profile", "dose", "grind", "targetYield", "temperature"];
 const isOfShot = (key: ChangeKey): key is RecipeChange["field"] => OF_SHOT.includes(key);

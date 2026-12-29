@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, untrack } from "solid-js";
+import { createSignal, onCleanup, Show, untrack } from "solid-js";
 import { grindOf } from "../station/grind-of.ts";
 import styles from "./GrindField.module.css";
 import type { Range } from "./range.ts";
@@ -9,6 +9,10 @@ interface Props {
   readonly value: string | undefined;
   readonly range: Range;
   readonly onChange: (value: string) => void;
+  /** In a form: as large as the other values there. */
+  readonly isLow?: boolean;
+  /** What it was, if it's been changed, to go back to. */
+  readonly was?: string | undefined;
 }
 
 const LONGEST = 8;
@@ -51,24 +55,38 @@ export function GrindField(props: Props) {
       range={props.range}
       onChange={(value) => props.onChange(String(value))}
     >
-      <input
-        class={styles.grind}
-        aria-label="Grind"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        maxlength={LONGEST}
-        placeholder="Set"
-        data-long={(props.value ?? "").length > 4 && !isTyping()}
-        value={props.value ?? ""}
-        onFocus={(event) => {
-          typing = event.currentTarget;
-          setIsTyping(true);
-          event.currentTarget.select();
-        }}
-        onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-        onBlur={(event) => finish(event.currentTarget)}
-      />
+      <span class={styles.field} data-low={props.isLow}>
+        <input
+          class={styles.grind}
+          aria-label="Grind"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength={LONGEST}
+          placeholder="Set"
+          data-long={(props.value ?? "").length > 4 && !isTyping()}
+          value={props.value ?? ""}
+          onFocus={(event) => {
+            typing = event.currentTarget;
+            setIsTyping(true);
+            event.currentTarget.select();
+          }}
+          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+          onBlur={(event) => finish(event.currentTarget)}
+        />
+        <Show when={props.was !== undefined && props.was !== props.value ? props.was : undefined}>
+          {(was) => (
+            <button
+              type="button"
+              class={styles.was}
+              aria-label={`Go back to ${was()}`}
+              onClick={() => props.onChange(was())}
+            >
+              was {was()}
+            </button>
+          )}
+        </Show>
+      </span>
     </Stepper>
   );
 }

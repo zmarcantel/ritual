@@ -4,16 +4,13 @@ import { Icon } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber, unitText, type Unit } from "../components/quantity.ts";
 import { Segments } from "../components/Segments.tsx";
-import { aboutDrink } from "../kitchen/drinks.ts";
-import { useDrink } from "../drink/drink.ts";
-import { useShelf } from "../drink/shelf.ts";
-import { useTasting } from "../drink/tasting.ts";
 import { useUnsaved, type Change, type ChangeKey, type Source, type UnsavedRow } from "../drink/unsaved.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { milliliters } from "../kitchen/units.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
 import { DrinkForm } from "./DrinkForm.tsx";
 import { StyleForm } from "./StyleForm.tsx";
+import { useSourceName } from "./source-names.ts";
 import { tweakInWords } from "./style-words.ts";
 import styles from "./SummaryBox.module.css";
 
@@ -109,7 +106,7 @@ const ROW = 44;
 
 function UnsavedList(props: { readonly onName: (naming: Naming) => void }) {
   const unsaved = useUnsaved();
-  const nameOf = useSourceName();
+  const nameOf = useRowSource();
   const [checked, setChecked] = createSignal<readonly ChangeKey[]>([]);
   /** With only one there's nothing to choose. */
   const only = () => (unsaved.rows.length === 1 ? unsaved.rows[0] : undefined);
@@ -183,7 +180,7 @@ interface RowProps {
 }
 
 function Row(props: RowProps) {
-  const nameOf = useSourceName();
+  const nameOf = useRowSource();
   const write = useWritten();
   const name = () => NAMES[props.row.key].name;
   const from = () => write(props.row, props.row.from);
@@ -265,28 +262,12 @@ function useWritten(): (change: Change, value: number | string | undefined) => s
   };
 }
 
-/** Where a value is saved, as somebody would say it. */
-function useSourceName(): (source: Source) => string {
-  const drink = useDrink();
-  const shelf = useShelf();
-  const tasting = useTasting();
-  const { drinks, preferences } = useKitchen();
-  const coffee = () => (shelf.chosen ? shelf.nameOf(shelf.chosen) : "this coffee");
-  return (source) => {
-    switch (source.type) {
-      case "coffee":
-        return coffee();
-      case "coffeeInDrink":
-        return `${coffee()} ${aboutDrink(drinks.now, tasting.shotFor).name}`;
-      case "drink":
-        return drink.about.name;
-      case "milk":
-        // "Whole" alone reads as the whole drink.
-        return `${drink.milk.milk.name} Milk`;
-      case "pitcher":
-        return "Pitcher";
-      case "style":
-        return `${source.style.name}, now ${tweakInWords(source.key, source.now, preferences.now.volumeUnit)}`;
-    }
-  };
+/** With what a style would have from then on, because that's not what's in the row. */
+function useRowSource(): (source: Source) => string {
+  const nameOf = useSourceName();
+  const { preferences } = useKitchen();
+  return (source) =>
+    source.type === "style"
+      ? `${nameOf(source)}, now ${tweakInWords(source.key, source.now, preferences.now.volumeUnit)}`
+      : nameOf(source);
 }

@@ -9,11 +9,16 @@ import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { TextField } from "../components/TextField.tsx";
 import { useDrink } from "../drink/drink.ts";
+import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
 import { useShelf } from "../drink/shelf.ts";
+import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
+import { useStation } from "../station/context.ts";
 import type { Bag, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
 import styles from "./CoffeeForms.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
+import { ProfileSheet } from "./ProfileSheet.tsx";
+import { GrindValue, NumberValue, Values } from "./Values.tsx";
 import { dateText, dayIn, gramsIn } from "./grams.ts";
 
 interface FormProps {
@@ -154,40 +159,111 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   );
 }
 
+/** Its names, and how it's made. Save changes both. */
 export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
+  const station = useStation();
   const shelf = useShelf();
   const [names, setNames] = createSignal<CoffeeNames>(
     untrack(() => ({ roaster: props.coffee.roaster, name: props.coffee.name })),
   );
+  /** One that was never brewed begins as what's set now, but the grind is another coffee's. */
+  const before = untrack(() => shelf.recipeOf(props.coffee.id) ?? { ...shelf.current, grind: undefined });
+  const [recipe, setRecipe] = createSignal<CoffeeRecipe>(before);
+  const [isChanged, setIsChanged] = createSignal(false);
+  const [isChoosing, setIsChoosing] = createSignal(false);
+  function change(part: Partial<CoffeeRecipe>): void {
+    setIsChanged(true);
+    setRecipe((now) => ({ ...now, ...part }));
+  }
   const isTaken = () => shelf.isTaken(names(), props.coffee.id);
   const close = () => props.onClose();
-  const saving = createSaving(() => shelf.rename(props.coffee.id, trimmed(names())), close);
+  const saving = createSaving(async () => {
+    const result = await shelf.rename(props.coffee.id, trimmed(names()));
+    // Otherwise a coffee that nobody has brewed would have a recipe because its name was corrected.
+    if (result.type === "done" && untrack(isChanged)) shelf.changeRecipe(props.coffee.id, untrack(recipe));
+    return result;
+  }, close);
   const removing = createSaving(() => shelf.remove(props.coffee), close);
   const isBusy = () => saving.isBusy() || removing.isBusy();
   return (
-    <Sheet
-      title={`Edit ${props.coffee.name}`}
-      onClose={close}
-      actions={
-        <>
-          <Problem text={saving.problem() ?? removing.problem()} />
-          <Pill onPress={close}>Cancel</Pill>
-          <Pill isMain isDisabled={!isNamed(names()) || isTaken() || isBusy()} onPress={saving.run}>
-            Save
-          </Pill>
-        </>
-      }
-    >
-      <Form>
-        <Names names={names()} onInput={setNames} isTaken={isTaken()} />
-        <div class={styles.pills}>
-          <Pill isDisabled={isBusy()} onPress={removing.run}>
-            Remove
-          </Pill>
-          <span class={styles.about}>Its shots stay in the history.</span>
-        </div>
-      </Form>
-    </Sheet>
+    <>
+      <Sheet
+        title={`Edit ${props.coffee.name}`}
+        onClose={close}
+        actions={
+          <>
+            <div class={styles.first}>
+              <Pill isDisabled={isBusy()} onPress={removing.run}>
+                Remove
+              </Pill>
+              <span class={styles.about}>Its shots stay in the history.</span>
+            </div>
+            <Problem text={saving.problem() ?? removing.problem()} />
+            <Pill onPress={close}>Cancel</Pill>
+            <Pill isMain isDisabled={!isNamed(names()) || isTaken() || isBusy()} onPress={saving.run}>
+              Save
+            </Pill>
+          </>
+        }
+      >
+        <Form>
+          <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+          <Values>
+            <NumberValue
+              name="Dose"
+              value={recipe().dose}
+              was={before.dose}
+              unit="g"
+              range={DOSES}
+              onChange={(dose) => change({ dose, targetYield: yieldFor(recipe(), dose) })}
+            />
+            <GrindValue value={recipe().grind} was={before.grind} onChange={(grind) => change({ grind })} />
+            <NumberValue
+              name="Yield"
+              value={recipe().targetYield}
+              was={yieldFor(before, recipe().dose)}
+              unit="g"
+              range={YIELDS}
+              onChange={(targetYield) => change({ targetYield })}
+            />
+            <Show when={recipe().temperature !== undefined}>
+              <NumberValue
+                name="Temp"
+                value={recipe().temperature ?? 0}
+                was={before.temperature ?? recipe().temperature ?? 0}
+                unit="°"
+                range={TEMPERATURES}
+                onChange={(temperature) => change({ temperature })}
+              />
+            </Show>
+          </Values>
+          <div class={styles.like}>
+            <FormCaption>Profile</FormCaption>
+            <ChoiceButton
+              isField
+              label="Profile"
+              name={recipe().profile?.title ?? "Choose a profile"}
+              icon="brew"
+              onPress={() => setIsChoosing(true)}
+            />
+          </div>
+        </Form>
+      </Sheet>
+      <Show when={isChoosing()}>
+        <ProfileSheet
+          onClose={() => setIsChoosing(false)}
+          pick={{
+            chosen: recipe().profile?.title ?? undefined,
+            onPick({ id, temperature }) {
+              const profile = station.profiles.whole(id);
+              // The old temperature was for the old profile.
+              if (profile) change({ profile, temperature: temperature ?? recipe().temperature });
+              setIsChoosing(false);
+            },
+          }}
+        />
+      </Show>
+    </>
   );
 }
 

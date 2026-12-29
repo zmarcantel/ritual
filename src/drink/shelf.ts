@@ -17,14 +17,14 @@ import {
   type GrinderRecord,
   type GrinderRecordId,
 } from "../station/grinder.ts";
-import type { BrewsWith } from "../station/machine.ts";
+import { atTemperature, type BrewsWith } from "../station/machine.ts";
 import type { SavedProfile } from "../station/profiles.ts";
 import type { Station } from "../station/station.ts";
 import { byRoaster, isSame, mostOf } from "./coffee-order.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
-import { FIELDS, YIELDS, type RecipeField } from "./recipe.ts";
+import { FIELDS, YIELDS, type Making, type RecipeField } from "./recipe.ts";
 import { STYLE_KEY_OF, styledShot, tweaked } from "./styled.ts";
 import { createTelling } from "./tell-machine.ts";
 
@@ -99,10 +99,19 @@ export interface Shelf {
    * puts the old recipe back.
    */
   saveRecipe(recipe: CoffeeRecipe, kind: DrinkKind, coffee?: CoffeeId): () => void;
+  /** The same for any coffee, and for every drink that has no shot of its own. The next drink with it is made like that. */
+  changeRecipe(id: CoffeeId, recipe: CoffeeRecipe): void;
   /** Brews with another profile. The yield stays the coffee's, and so does the temperature if it's the profile of its recipe. */
   useProfile(profile: SavedProfile): Promise<CommandResult>;
   /** After a break. */
   backToUsual(): void;
+}
+
+/** A coffee's temperature is saved without its profile, so that comes with another one. */
+function profileFor({ profile, temperature }: CoffeeRecipe): CoffeeRecipe["profile"] {
+  const its = profile?.steps[0]?.temperature;
+  const isOther = typeof its === "number" && temperature !== undefined && its !== temperature;
+  return profile && isOther ? atTemperature(profile, temperature) : profile;
 }
 
 export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): Shelf {
@@ -242,7 +251,8 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   ): Promise<void> {
     const made = { madeFor: kind, madeWith: style?.id };
     const isOtherwise = hasOwn(kind) || style !== undefined;
-    const { dose, targetYield, temperature, profile } = recipe;
+    const { dose, targetYield, temperature } = recipe;
+    const profile = profileFor(recipe);
     const grind = recipe.grind ?? otherwise ?? null;
     if (profile && station.machine?.profile?.isForDrinking === false) {
       // The cleaning's own profile has to stay until it's done. This is what comes after it.
@@ -250,7 +260,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       note(made);
       return;
     }
-    let result = profile
+    const result = profile
       ? await station.machine?.load({ profile, targetYield, dose, grind })
       : await station.machine?.changeRecipe({
           dose,
@@ -258,10 +268,6 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
           ...(temperature === undefined ? {} : { temperature }),
           grind,
         });
-    // The profile comes with a temperature. One that the drink or its style has of its own moves it.
-    if (result?.type === "done" && profile && temperature !== undefined && isOtherwise) {
-      result = await station.machine?.changeRecipe({ temperature });
-    }
     if (result?.type === "done") {
       note({ ...made, ...(isOtherwise ? {} : { plain: undefined }) });
       drink.recipe.settle();
@@ -312,16 +318,31 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     await makeForDrink();
     if (Object.keys(kept).length > 0) recipe.change(kept);
   }
+  function changeRecipe(id: CoffeeId, recipe: CoffeeRecipe): void {
+    const old = recipeOf(id);
+    // Whatever else was turned for this drink has nothing to do with this.
+    const turned = FIELDS.filter((field) => drink.recipe.was(field) !== undefined && old?.[field] === recipe[field]);
+    const kept: Partial<Making> = Object.fromEntries(turned.map((field) => [field, drink.recipe[field]]));
+    const key = grindKey();
+    notes.change((now) => withRecipe(now, id, recipe, key));
+    if (id !== notes.now.chosen) return;
+    if (drink.shot === undefined) setAgain(kept);
+    else if (!notes.now.next) note({ next: id });
+  }
   const needsOther = () => {
     const { madeFor } = notes.now;
     return drink.kind !== madeFor && (hasOwn(drink.kind) || hasOwn(madeFor));
   };
-  const [again, setAgain] = createSignal(0);
+  /** With what somebody has turned since, which stays. */
+  const [again, setAgain] = createSignal<Partial<Making>>({}, { equals: false });
   // An effect, because Solid applies what somebody just changed a moment later.
   createEffect(
     again,
-    () => {
-      if (untrack(() => drink.shot) === undefined) void untrack(makeForDrink);
+    (kept) => {
+      if (untrack(() => drink.shot) !== undefined) return;
+      void untrack(makeForDrink).then(() => {
+        if (Object.keys(kept).length > 0) drink.recipe.change(kept);
+      });
     },
     { defer: true },
   );
@@ -436,7 +457,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     },
     recipeOf,
     recipeFor,
-    makeAgain: () => setAgain((times) => times + 1),
+    makeAgain: () => setAgain({}),
     bagsOf,
     bagFor,
     get tooLittle() {
@@ -637,6 +658,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       });
       return putBack;
     },
+    changeRecipe: (id, recipe) => untrack(() => changeRecipe(id, recipe)),
     async useProfile({ id, title, temperature: itsTemperature }) {
       const result = await station.profiles.use(id);
       if (result.type !== "done") return result;
