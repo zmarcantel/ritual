@@ -26,3 +26,9 @@ puck must not be ruined. So the time between the tap and the first water on the 
 
 - It's been measured on a real DE1, at least ten times, and the slowest one is written down.
 - If the puck stays dry every time, Ritual stops these shots. If not, @zach decides again: always pouring was the other choice.
+
+## Notes
+
+**From 40 of @zach's recorded shots on the DE1XL** (2026-12-29): the machine is in `preparingForShot` for 0.8s to 6.5s, mostly 4s or more. Pressure passes 0.5bar 1.9s after the start at the earliest. The records begin when Decaid sees the shot, not at the tap. How fast a stop takes effect still isn't known.
+
+**A popup** (@zach's idea, 2026-12-29): Ritual stops the shot, says that it looked like a mistake, and offers to brew it or to go back to the milk. The DE1XL only starts from the group head, so "Brew it" means tapping Espresso once more, and then Ritual lets it pour. Drawn, not settled.
