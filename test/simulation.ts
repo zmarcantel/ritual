@@ -25,10 +25,11 @@ globalThis.fetch = async (...request) => {
 const MOST_TURNS = 200;
 
 /**
- * Lets the network have a turn, and what Ritual asked for arrive. Otherwise the simulation could be a second further before
- * the mock hears that a shot has to stop, on a computer that's busy.
+ * Lets Ritual hear what the mock said, and what Ritual asked for because of that arrive. Otherwise the simulation could be seconds
+ * further before the mock hears that a shot has to stop, on a computer that's busy.
  */
-async function letItArrive(): Promise<void> {
+async function letItArrive(mock: MockDecaid): Promise<void> {
+  await mock.heard();
   let turns = 0;
   do await new Promise((resolve) => setImmediate(resolve));
   while (onItsWay > 0 && ++turns < MOST_TURNS);
@@ -40,7 +41,7 @@ export async function whileMoving<T>(mock: MockDecaid, promise: Promise<T>): Pro
   void promise.finally(() => (isSettled = true));
   while (!isSettled) {
     mock.advance(millis(100));
-    await letItArrive();
+    await letItArrive(mock);
   }
   return promise;
 }
@@ -52,6 +53,6 @@ export const reach = <T>(mock: MockDecaid, isTrue: () => T) => whileMoving(mock,
 export async function reachOnPage(mock: MockDecaid, isTrue: () => boolean): Promise<void> {
   while (!isTrue()) {
     mock.advance(millis(100));
-    await letItArrive();
+    await letItArrive(mock);
   }
 }

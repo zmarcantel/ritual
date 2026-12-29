@@ -185,6 +185,27 @@ export class MockDecaid {
     this.clock.advance(duration);
   }
 
+  /**
+   * Waits until every listener has heard all that was sent so far. They answer a ping in the order that everything came in, so an
+   * answer says that what was before it has arrived.
+   */
+  async heard(): Promise<void> {
+    const open = [...this.#sockets.clients].filter((socket) => socket.readyState === socket.OPEN);
+    await Promise.all(
+      open.map(
+        (socket) =>
+          new Promise<void>((resolve) => {
+            const done = () => {
+              socket.off("pong", done).off("close", done);
+              resolve();
+            };
+            socket.on("pong", done).on("close", done);
+            socket.ping();
+          }),
+      ),
+    );
+  }
+
   /** Lets time pass by itself, `speed` times as fast as real time, until the returned function is called. */
   run(speed = 1): () => void {
     this.#stopRunning();
