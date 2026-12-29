@@ -31,7 +31,8 @@ type R =
   | "GET /api/v1/machine/capabilities"
   | "POST /api/v1/machine/profile"
   | "POST /api/v1/machine/shotSettings"
-  | "GET /api/v1/machine/waterLevels";
+  | "GET /api/v1/machine/waterLevels"
+  | "POST /api/v1/machine/waterLevels";
 type C = "ws/v1/machine/snapshot" | "ws/v1/machine/shotSettings" | "ws/v1/machine/waterLevels";
 
 export type MachineModel = "DE1" | "Bengle";
@@ -39,6 +40,8 @@ export interface MachineOptions {
   readonly model?: MachineModel;
   /** With one, it can only be started at the group head. It has one unless this says otherwise, as nearly all machines do. */
   readonly groupHeadController?: boolean;
+  /** Whether it says that it fills its own tank. It doesn't really. */
+  readonly refillKit?: boolean;
 }
 
 /** What it can be started to do. */
@@ -88,6 +91,7 @@ export class MockMachine implements Service<R, C> {
   // Both set by `replaceWith`.
   model!: MachineModel;
   groupHeadController!: boolean;
+  refillKit!: boolean;
   readonly state = {
     connected: true,
     activity: { type: "idle" } as Activity,
@@ -129,9 +133,10 @@ export class MockMachine implements Service<R, C> {
   }
 
   /** Puts another machine in its place, in the same condition. Decaid sees it as another device. */
-  replaceWith({ model = "DE1", groupHeadController = true }: MachineOptions = {}): void {
+  replaceWith({ model = "DE1", groupHeadController = true, refillKit = false }: MachineOptions = {}): void {
     this.model = model;
     this.groupHeadController = groupHeadController;
+    this.refillKit = refillKit;
   }
 
   get status(): MachineStatus {
@@ -329,7 +334,7 @@ export class MockMachine implements Service<R, C> {
   readonly routes: Service<R, C>["routes"] = {
     "GET /api/v1/machine/info": () => {
       if (!this.state.connected) return unspecified(noMachine);
-      const extra = { voltage: 230, refillKit: false };
+      const extra = { voltage: 230, refillKit: this.refillKit };
       const model = this.model === "DE1" ? "DE1Pro" : "Bengle";
       const body = { version: "1337", model, serialNumber: "mock", GHC: this.groupHeadController, extra };
       return { status: 200, body };
@@ -370,6 +375,11 @@ export class MockMachine implements Service<R, C> {
     },
     "GET /api/v1/machine/waterLevels": () =>
       this.state.connected ? { status: 200, body: this.#waterLevels } : { status: 500, body: undefined },
+    "POST /api/v1/machine/waterLevels": ({ body }) => {
+      if (!this.state.connected) return { status: 500, body: undefined };
+      if (body.refillLevel !== undefined) this.state.refillLevel = millimeters(Math.trunc(body.refillLevel));
+      return { status: 202, body: undefined };
+    },
   };
 
   // Without a machine, its channels stay open, and silent.

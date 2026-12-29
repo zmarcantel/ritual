@@ -1,4 +1,4 @@
-import { createSignal, createStore } from "solid-js";
+import { createSignal, createStore, untrack } from "solid-js";
 import type {
   MachineCapabilitiesCapabilitiesItem,
   Profile as DecaidProfile,
@@ -53,6 +53,8 @@ export interface MachineInfo {
   readonly model: string | undefined;
   readonly firmware: string | undefined;
   readonly serialNumber: string | undefined;
+  /** It fills its own tank. */
+  readonly hasRefillKit: boolean;
 }
 
 /** The machine that Decaid is connected to. When it comes back after being gone, it's a new one. */
@@ -66,6 +68,8 @@ export interface Machine {
   readonly readings: Readings | undefined;
   /** `undefined` when the machine has gone quiet, too. */
   readonly water: Water | undefined;
+  /** Changes `refillLevel`, in whole millimeters. Decaid keeps it for this machine, and it counts in every skin. */
+  refillAt(level: number): Promise<CommandResult>;
   /** This, the profile and the recipe are `undefined` until Decaid has said. */
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
@@ -289,6 +293,15 @@ export function createMachine(
     get water() {
       return readings.latest && told.water;
     },
+    async refillAt(refillLevel) {
+      const answer = await transport.request("POST /api/v1/machine/waterLevels", { body: { refillLevel } });
+      const problem = whyNot(answer);
+      if (problem) return problem;
+      const level = untrack(() => told.water?.level);
+      // The machine only says so with its next level, and until then the old one would come back on screen.
+      if (level !== undefined) remember("water", { level, refillLevel });
+      return { type: "done" };
+    },
     get shotSettings() {
       return told.shotSettings;
     },
@@ -412,6 +425,7 @@ async function askInfo(
     model: textOf(body.model),
     firmware: textOf(body.version),
     serialNumber: textOf(body.serialNumber),
+    hasRefillKit: (body.extra as { readonly refillKit?: unknown } | undefined)?.refillKit === true,
     hasGroupHeadController: body.GHC,
   };
 }

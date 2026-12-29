@@ -5,9 +5,10 @@ import { Contained } from "../components/Contained.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { createOverlay } from "../components/overlay.ts";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber } from "../components/quantity.ts";
+import { liveNumber, settledNumber } from "../components/quantity.ts";
 import { useTea } from "../drink/hot-water.ts";
 import { clockTime } from "../kitchen/teas.ts";
+import { useTank } from "../drink/tank.ts";
 import { useStation } from "../station/context.ts";
 import { grinderName } from "../screens/words.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
@@ -70,6 +71,7 @@ export function DevicePanel(props: Props) {
 
 function ConnectedDevice(props: { readonly device: Device }) {
   const station = useStation();
+  const tank = useTank();
   const machine = () => (props.device.type === "machine" ? station.machine : undefined);
   const scale = () => (props.device.type === "scale" && props.device.isShotScale ? station.scale : undefined);
   const about = () => {
@@ -101,6 +103,11 @@ function ConnectedDevice(props: { readonly device: Device }) {
   function advice(): string | undefined {
     if (machine()) {
       if (troubleOf(station) === "tankEmpty") return "Fill the water tank.";
+      const { shortage, blockAt } = tank;
+      if (shortage) {
+        return `Needs about ${settledNumber(shortage.needs)}mm, which goes below your ${settledNumber(blockAt ?? 0)}mm limit.`;
+      }
+      if (tank.isLow) return "Water low. Refill it soon.";
       const target = station.machine?.readings?.targetGroupTemperature;
       if (concernsOf(station).has("heating") && target) return `Heating to ${liveNumber(target, 0)}°.`;
     }
@@ -240,6 +247,7 @@ function Teas() {
 
 function MachineReadings() {
   const station = useStation();
+  const tank = useTank();
   const isHeating = () => concernsOf(station).has("heating");
   return (
     <span class={styles.readings}>
@@ -250,7 +258,9 @@ function MachineReadings() {
       </Show>
       <Show when={station.machine?.water}>
         {(water) => (
-          <Reading isConcern={troubleOf(station) === "tankEmpty"}>Water {liveNumber(water().level, 0)}mm</Reading>
+          <Reading isConcern={troubleOf(station) === "tankEmpty" || concernsOf(station, tank).has("water")}>
+            Water {liveNumber(water().level, 0)}mm
+          </Reading>
         )}
       </Show>
     </span>

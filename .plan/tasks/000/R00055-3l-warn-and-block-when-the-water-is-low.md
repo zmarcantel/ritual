@@ -2,11 +2,12 @@
 id: R00055
 title: Warn and block when the water is low
 kind: task
-status: todo
+status: in-progress
 parent: R00003
 labels: [station, design]
 requires:
   - R00054
+started: 2026-12-29
 ---
 
 # R00055: Warn and block when the water is low
@@ -28,6 +29,10 @@ Two settings, both the person's choice (@zach): **Warn at** turns the water yell
 
 - Against the mock, both settings work, and Block at arrives at the machine and survives a reconnect.
 - A machine with a refill kit gives no low warning.
+
+## Notes
+
+Built and tested against the mock, before the measurement (R00054), because @zach asked for it. Warn at starts at 10mm, the prototype's number, until @zach chooses one. Whether Block at really stops the machine still has to be seen.
 
 ## Links
 

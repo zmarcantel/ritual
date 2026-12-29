@@ -5,7 +5,8 @@ import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { OpenTabContext } from "../shell/open-tab.ts";
-import { inTheWayOf, type Obstacle } from "../drink/in-the-way.ts";
+import { useTank } from "../drink/tank.ts";
+import { inTheWayOf, isTankEmpty, type Obstacle } from "../drink/in-the-way.ts";
 import type { CommandResult } from "../station/command.ts";
 import { useStation } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
@@ -16,6 +17,7 @@ import { isMaking, type Operation } from "../station/machine-state.ts";
 export function WhatsNext(props: { readonly what: Operation | "cleaning" }) {
   const station = useStation();
   const cleaning = useCleaning();
+  const tank = useTank();
   /** What it's called on the group head. */
   const operation = () => (props.what === "cleaning" ? "espresso" : props.what);
   const state = () => station.machine?.readings?.state;
@@ -31,7 +33,7 @@ export function WhatsNext(props: { readonly what: Operation | "cleaning" }) {
   return (
     <Show when={!isRunning()}>
       <Switch fallback={<TapPrompt what={operation()} />}>
-        <Match when={inTheWayOf(props.what, station, cleaning.hasDetergent)}>
+        <Match when={inTheWayOf(props.what, station, cleaning.hasDetergent, tank.shortageFor(props.what))}>
           {(obstacle) => <Blocked obstacle={obstacle()} />}
         </Match>
         <Match when={fromScreen()}>{(starting) => <Start command={() => starting().start(operation())} />}</Match>
@@ -64,6 +66,16 @@ function Blocked(props: { readonly obstacle: Obstacle }) {
       </Match>
     </Switch>
   );
+}
+
+const FILL_TANK = "Fill the water tank";
+const notEnoughFor = (what: string) => `Add water. Not enough for this ${what}`;
+
+/** In the place of going on from Setup, so that it's there before the beans are ground. `undefined` when there's enough. */
+export function useWaterProblem(): () => string | undefined {
+  const station = useStation();
+  const tank = useTank();
+  return () => (isTankEmpty(station) ? FILL_TANK : tank.shortage && notEnoughFor(tank.shortage.what));
 }
 
 /** After a cleaning that was stopped, there's no coffee until it's rinsed. */
@@ -105,7 +117,9 @@ function describe(obstacle: Obstacle): string {
     case "machineError":
       return "The machine has a problem";
     case "tankEmpty":
-      return "Fill the water tank";
+      return FILL_TANK;
+    case "notEnoughWater":
+      return notEnoughFor(obstacle.what);
     case "asleep":
       return "The machine is asleep";
     case "busy":

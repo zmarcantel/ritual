@@ -84,6 +84,13 @@ export interface MilkStep {
   answerHabit(isRight: boolean): void;
 }
 
+/** How long this drink's milk is steamed, as it's saved, without what somebody turned or weighed. */
+export function usualSteamTime({ drinks, steamOptions }: Kitchen, kind: DrinkKind, milk: Milk): number {
+  const settings = settingsOf(drinks.now, kind);
+  const rate = settings.ownTimes[milk.id] ?? secondsPerGram(milk);
+  return within(STEAM_TIMES, rate * steamedFor(settings, leastFor(steamOptions.now, milk.density)));
+}
+
 /** `isWaiting` is while the drink is at its milk, and only then does the scale mean milk. */
 export function createMilk(
   station: Station,

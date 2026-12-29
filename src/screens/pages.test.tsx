@@ -7,6 +7,10 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
+import { createPlainSteam } from "../drink/adjusted.ts";
+import { createHotWater } from "../drink/hot-water.ts";
+import { createSteeping } from "../drink/steeping.ts";
+import { createTank, TankContext } from "../drink/tank.ts";
 import { createSharing, SharingContext } from "../drink/sharing.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTasting, TastingContext } from "../drink/tasting.ts";
@@ -32,6 +36,12 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
     const drink = createDrink(station, kitchen);
     const shelf = createShelf(station, kitchen, drink);
     const tasting = createTasting(station, kitchen, shelf, drink);
+    const hotWater = createHotWater(
+      station,
+      kitchen,
+      createSteeping(() => {}),
+    );
+    const tank = createTank(station, kitchen, shelf, drink, createPlainSteam(kitchen), hotWater);
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
@@ -43,7 +53,9 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
                     <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
                       <UnsavedContext value={createUnsaved(kitchen, drink, tasting)}>
                         <PageWidthContext value={() => 861}>
-                          <Page />
+                          <TankContext value={tank}>
+                            <Page />
+                          </TankContext>
                         </PageWidthContext>
                       </UnsavedContext>
                     </SharingContext>

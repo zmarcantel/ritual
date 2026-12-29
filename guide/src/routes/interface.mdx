@@ -60,7 +60,7 @@ wider tablet. Don't add a Stop button: the shell has it on every tab, whenever t
 `src/shell/status.ts` works out what it says, apart from how it looks. There are two sorts:
 
 - **Trouble** is why nothing can be made: no machine, an error, an empty tank, no scale. It turns the whole bar yellow. Only one fits, so the first that's true wins.
-- **A concern** can wait: the scale's battery is at 20% or less, or the group is still heating. It turns only that reading yellow, and stays visible during trouble.
+- **A concern** can wait: the scale's battery is at 20% or less, the group is still heating, or [the water is low](/design/water). It turns only that reading yellow, and stays visible during trouble.
 
 To add one, add it to the type. The compiler then shows where else it's needed.
 

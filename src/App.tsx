@@ -17,6 +17,8 @@ import { createChime } from "./drink/chime.ts";
 import { createPlainSteam, PlainSteamContext } from "./drink/adjusted.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
+import { learnWater } from "./drink/learn-water.ts";
+import { createTank, TankContext } from "./drink/tank.ts";
 import { createSharing, SharingContext } from "./drink/sharing.ts";
 import { createShelf, ShelfContext } from "./drink/shelf.ts";
 import { createTasting, TastingContext } from "./drink/tasting.ts";
@@ -71,6 +73,8 @@ function Screen() {
   const steam = createPlainSteam(kitchen);
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
+  const tank = createTank(station, kitchen, shelf, drink, steam, hotWater);
+  learnWater(station, kitchen);
   tellMachine(station, () => {
     const { flow, temperature, seconds } = steam.now;
     return {
@@ -125,7 +129,9 @@ function Screen() {
                           <CalibratingContext value={calibrating}>
                             <WakeUpsContext value={wakeUps}>
                               <GatheringsContext value={gatherings}>
-                                <Ready sleeping={sleeping} />
+                                <TankContext value={tank}>
+                                  <Ready sleeping={sleeping} />
+                                </TankContext>
                               </GatheringsContext>
                             </WakeUpsContext>
                           </CalibratingContext>

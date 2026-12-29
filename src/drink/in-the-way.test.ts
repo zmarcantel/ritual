@@ -11,6 +11,12 @@ test.for<[string, Change, Obstacle["type"] | undefined]>([
   ["it has gone quiet", { machine: { readings: undefined } }, "noMachine"],
   ["it has a problem", { machine: { readings: { state: { type: "error", reason: "x" } } } }, "machineError"],
   ["it needs water", { machine: { readings: { state: { type: "needsWater" } } } }, "tankEmpty"],
+  ["the water is at the refill level", { machine: { water: { level: 5, refillLevel: 5 } } }, "tankEmpty"],
+  [
+    "only the refill kit knows",
+    { machine: { water: { level: 5, refillLevel: 5 }, info: { hasRefillKit: true } } },
+    undefined,
+  ],
   [
     "it sleeps, without a scale",
     { machine: { readings: { state: { type: "sleeping" } } }, scale: undefined },
@@ -30,4 +36,16 @@ test.for<[string, Change, Obstacle["type"] | undefined]>([
 test("a flush needs no scale, and doesn't wait for drops", () => {
   const station = createFakeStation({ scale: undefined, guard: { isLastShotSettling: true } });
   expect(inTheWayOf("flush", station)).toBeUndefined();
+});
+
+test("a cleaning isn't held back by the level, only by the machine", () => {
+  const station = createFakeStation({ machine: { water: { level: 5, refillLevel: 5 } } });
+  expect(inTheWayOf("cleaning", station)).toBeUndefined();
+  station.change({ machine: { readings: { state: { type: "needsWater" } } } });
+  expect(inTheWayOf("cleaning", station)?.type).toBe("tankEmpty");
+});
+
+test("water comes before the scale, because the beans aren't ground yet", () => {
+  const station = createFakeStation({ scale: undefined });
+  expect(inTheWayOf("espresso", station, false, { what: "Latte" })).toEqual({ type: "notEnoughWater", what: "Latte" });
 });

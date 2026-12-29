@@ -24,6 +24,19 @@ Ritual warns about water in millimeters, and learns what each step takes (@zach)
 - We know whether water follows dose plus yield for espresso, and seconds × flow for steam. If not, @zach decides what to use.
 - @zach has chosen what Warn at starts as.
 
+## Notes
+
+How to go about it, in about this order. Ritual's own list under Settings, Water fills in meanwhile, so it can be compared.
+
+- Log the level (`ws/v1/machine/waterLevels`) with the machine idle for a minute, then through all of the rest.
+- Three flushes, with 20 seconds between them.
+- Two shots into the drip tray or a cup: 18g in and 36g out, and 18g in and 54g out.
+- Steam water for 20 seconds at 0.8ml/s, and again at 1.6ml/s.
+- 200ml of hot water.
+- Set Block at to just above the level. See what the machine says, and whether a tap on Flush starts.
+- Set it to 1mm below, and run hot water past it. See whether it stops.
+- Set Block at back to 5mm.
+
 ## Links
 
 - guide/src/routes/design/water.mdx

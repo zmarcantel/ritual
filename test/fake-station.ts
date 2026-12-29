@@ -40,7 +40,7 @@ const DEFAULTS = {
   machine: {
     id: "machine" as DeviceId,
     capabilities: new Set(),
-    info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" },
+    info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127", hasRefillKit: false },
     readings: {
       state: { type: "ready" },
       pressure: 0,
@@ -105,6 +105,7 @@ function createCommands() {
     changeRecipe: command<Parameters<Machine["changeRecipe"]>>(),
     changeSettings: command<[change: SettingsChange]>(),
     keep: command<[name: string, value: object]>(),
+    refillAt: command<[level: number]>(),
     askProfiles: vi.fn<() => Promise<void>>(async () => {}),
     useProfile: command<[id: ProfileId]>(),
     brewWith: command<[what: BrewsWith]>(),
@@ -216,6 +217,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
     brewWith: commands.brewWith,
     changeRecipe,
     changeSettings,
+    refillAt: commands.refillAt,
     stop,
     sleep,
     wake,

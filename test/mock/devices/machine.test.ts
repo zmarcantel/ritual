@@ -354,6 +354,16 @@ test("an empty tank has to be filled first", async () => {
   expect(machine().status.state).toBe("idle");
 });
 
+test("asks for water at another level, in whole millimeters", async () => {
+  expect(await request(mock, "POST", "/api/v1/machine/waterLevels", { refillLevel: 12.7 })).toMatchObject({
+    status: 202,
+  });
+  expect(await request(mock, "GET", "/api/v1/machine/waterLevels")).toMatchObject({ body: { refillLevel: 12 } });
+  machine().state.waterLevel = millimeters(11);
+  mock.advance(millis(100));
+  expect(machine().status.state).toBe("needsWater");
+});
+
 test("reports its water every second, and its shot settings when they change", async () => {
   const water = await listen(mock, "ws/v1/machine/waterLevels");
   const settings = await listen(mock, "ws/v1/machine/shotSettings");

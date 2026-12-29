@@ -21,6 +21,7 @@ import { NOT_SHARED, readSharedNotes, type SharedNotes } from "./shared-notes.ts
 import { FIRST_STEAM, STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
 import { NO_STYLES, readStyles, type Styles } from "./tweaks.ts";
+import { NOTHING_MEASURED, readWaterUse, WATER_OPTIONS, type WaterOptions, type WaterUse } from "./water.ts";
 import type { VolumeUnit } from "./volume.ts";
 import { NO_ONCE, readOnce, type OnceNotes } from "./wake-ups.ts";
 
@@ -48,6 +49,9 @@ export interface Kitchen {
   /** Which drinks other apps have a recipe for. */
   readonly shared: Kept<SharedNotes>;
   readonly cleanings: Kept<Cleanings>;
+  readonly water: Kept<WaterOptions>;
+  /** What it has learned about how much everything takes from the tank. */
+  readonly waterUse: Kept<WaterUse>;
   readonly mugs: Kept<Mugs>;
   readonly preferences: Kept<Preferences>;
   readonly screensaver: Kept<Screensaver>;
@@ -71,6 +75,8 @@ export function createKitchen(station: Station): Kitchen {
     shelf: createKept(station, "shelf", EMPTY_SHELF, readShelfNotes),
     shared: createKept(station, "shared", NOT_SHARED, readSharedNotes),
     cleanings: createKept(station, "cleanings", NO_CLEANINGS, readCleanings),
+    water: createKept(station, "water", WATER_OPTIONS, readFlat),
+    waterUse: createKept(station, "waterUse", NOTHING_MEASURED, readWaterUse),
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
     preferences: createKept(station, "preferences", { volumeUnit: "oz" }, readPreferences),
     screensaver: createKept(station, "screensaver", FIRST_SCREENSAVER, readScreensaver),

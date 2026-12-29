@@ -2,6 +2,8 @@
 
 import { isMaking, type MachineState, type Operation, type Phase } from "../station/machine-state.ts";
 import type { Machine } from "../station/machine.ts";
+import { isTankEmpty } from "../drink/in-the-way.ts";
+import type { Tank } from "../drink/tank.ts";
 import type { Station } from "../station/station.ts";
 
 /** In percent. From here down, a scale's battery stands out. */
@@ -11,13 +13,13 @@ export const LOW_BATTERY = 20;
 export type Trouble = "noMachine" | "machineError" | "tankEmpty" | "noScale";
 
 /** What needs attention, but can wait. */
-export type Concern = "battery" | "heating" | "purge";
+export type Concern = "battery" | "heating" | "purge" | "water";
 
 export function troubleOf(station: Station): Trouble | undefined {
   const state = station.machine?.readings?.state;
   if (!state) return "noMachine";
   if (state.type === "error") return "machineError";
-  if (state.type === "needsWater") return "tankEmpty";
+  if (isTankEmpty(station)) return "tankEmpty";
   // There's nothing to weigh in a cleaning.
   if (state.type === "espresso" && station.machine?.profile?.isForDrinking === false) return undefined;
   // Nothing can be weighed while the machine sleeps, because Decaid lets go of the scale then.
@@ -29,10 +31,11 @@ export function troubleOf(station: Station): Trouble | undefined {
 export const isAsleep = (station: Station): boolean => station.machine?.readings?.state.type === "sleeping";
 export const ASLEEP = "The machine is sleeping";
 
-export function concernsOf(station: Station): ReadonlySet<Concern> {
+export function concernsOf(station: Station, tank?: Pick<Tank, "isLow" | "shortage">): ReadonlySet<Concern> {
   const concerns = new Set<Concern>();
   if (isBatteryLow(station.scale?.readings?.battery)) concerns.add("battery");
   if (station.machine?.readings?.state.type === "heating") concerns.add("heating");
+  if (tank?.isLow || tank?.shortage) concerns.add("water");
   if (waitsForStop(station.machine)) concerns.add("purge");
   return concerns;
 }

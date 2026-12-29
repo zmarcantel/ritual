@@ -4,6 +4,7 @@ import { clockTime } from "../kitchen/teas.ts";
 import { Contained } from "../components/Contained.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { liveNumber } from "../components/quantity.ts";
+import { useTank } from "../drink/tank.ts";
 import { useStation } from "../station/context.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import { WeightOnPageContext } from "./weight-on-page.ts";
@@ -64,7 +65,8 @@ export function TopBar(props: Props) {
 /** The whole bar says what's wrong. What else needs attention is a small label in it, so that nothing hides another. */
 function InTrouble(props: { readonly trouble: Trouble; readonly time: string }) {
   const station = useStation();
-  const has = (concern: Concern) => concernsOf(station).has(concern);
+  const tank = useTank();
+  const has = (concern: Concern) => concernsOf(station, tank).has(concern);
   const isScaleGone = () => props.trouble !== "noScale" && props.trouble !== "noMachine" && !station.scale?.readings;
   return (
     <>
@@ -79,6 +81,9 @@ function InTrouble(props: { readonly trouble: Trouble; readonly time: string }) 
       <Show when={has("heating")}>
         <span class={styles.concern}>Group</span>
       </Show>
+      <Show when={has("water")}>
+        <span class={styles.concern}>Water</span>
+      </Show>
       <Show when={useTea().steeping.ready.length > 0}>
         <span class={styles.concern}>Tea ready</span>
       </Show>
@@ -90,23 +95,27 @@ function InTrouble(props: { readonly trouble: Trouble; readonly time: string }) 
 /** The whole bar is green. What needs attention is still in it. */
 function TeaReady(props: { readonly time: string }) {
   const station = useStation();
+  const tank = useTank();
   const { steeping } = useTea();
   const isScaleGone = () => troubleOf(station) === "noScale";
-  const needsAttention = () => isScaleGone() || concernsOf(station).size > 0;
+  const needsAttention = () => isScaleGone() || concernsOf(station, tank).size > 0;
   return (
     <>
       <b>{readyText(steeping.ready.length)}</b>
-      <Show when={concernsOf(station).has("purge")}>
+      <Show when={concernsOf(station, tank).has("purge")}>
         <TapToPurge class={styles.concern} />
       </Show>
       <Show when={!needsAttention()}>
         <TeaTimer />
       </Show>
-      <Show when={isScaleGone() || concernsOf(station).has("battery")}>
+      <Show when={isScaleGone() || concernsOf(station, tank).has("battery")}>
         <span class={styles.concern}>Scale</span>
       </Show>
-      <Show when={concernsOf(station).has("heating")}>
+      <Show when={concernsOf(station, tank).has("heating")}>
         <span class={styles.concern}>Group</span>
+      </Show>
+      <Show when={concernsOf(station, tank).has("water")}>
+        <span class={styles.concern}>Water</span>
       </Show>
       <b>{props.time}</b>
     </>
@@ -135,10 +144,11 @@ function TeaTimer() {
 
 function Readings(props: { readonly time: string }) {
   const station = useStation();
+  const tank = useTank();
   const { steeping } = useTea();
   const weight = useContext(WeightOnPageContext);
   const isSteeping = () => steeping.running.length > 0;
-  const has = (concern: Concern) => concernsOf(station).has(concern);
+  const has = (concern: Concern) => concernsOf(station, tank).has(concern);
   const state = (): MachineState | undefined => station.machine?.readings?.state;
   return (
     <>
@@ -163,8 +173,10 @@ function Readings(props: { readonly time: string }) {
         )}
       </Show>
       <b>{props.time}</b>
-      <Show when={!(isSteeping() && has("heating")) && station.machine?.water}>
-        {(water) => <span>Water {liveNumber(water().level, 0)}mm</span>}
+      <Show when={(!(isSteeping() && has("heating")) || has("water")) && station.machine?.water}>
+        {(water) => (
+          <span class={has("water") ? styles.concern : undefined}>Water {liveNumber(water().level, 0)}mm</span>
+        )}
       </Show>
       <Show when={(!isSteeping() || has("heating")) && station.machine?.readings}>
         {(readings) => (

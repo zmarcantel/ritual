@@ -2,12 +2,11 @@
 // sharing says what's in one, and what happens when another app changes it.
 
 import { createContext, createEffect, createMemo, createSignal, onCleanup, untrack, useContext } from "solid-js";
-import { within } from "../components/range.ts";
 import { aboutDrink, settingsOf, steamedFor, withDrink, type DrinkKind } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import { chosenMilk, secondsPerGram, withMilk, type Milk } from "../kitchen/milks.ts";
+import { chosenMilk, withMilk } from "../kitchen/milks.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
-import { leastFor, STEAM_TIMES } from "../kitchen/steaming.ts";
+import { leastFor } from "../kitchen/steaming.ts";
 import { milliliters } from "../kitchen/units.ts";
 import type { Coffee } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
@@ -24,6 +23,7 @@ import {
 import type { Station } from "../station/station.ts";
 import type { ProfileStep } from "../../.decaid/rest.ts";
 import type { Drink } from "./drink.ts";
+import { usualSteamTime } from "./milk.ts";
 import type { Shelf } from "./shelf.ts";
 
 /** Changes come in bursts, from a dial or from choosing one coffee after the other. */
@@ -68,12 +68,6 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
   const { drinks, milks, steamOptions, shared: notes } = kitchen;
   const [all, setAll] = createSignal<readonly SharedRecipe[]>([]);
 
-  /** How long this drink's milk is steamed, as nobody has turned it. */
-  function steamTime(kind: DrinkKind, milk: Milk): number {
-    const settings = settingsOf(drinks.now, kind);
-    const rate = settings.ownTimes[milk.id] ?? secondsPerGram(milk);
-    return within(STEAM_TIMES, rate * steamedFor(settings, leastFor(steamOptions.now, milk.density)));
-  }
   /** Without a style, because that's on top of any drink, and no other app knows it. */
   function valuesFor(kind: DrinkKind, coffee: Coffee): RecipeValues | undefined {
     const recipe = shelf.recipeFor(coffee.id, kind, undefined);
@@ -92,7 +86,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
       grind,
       steam:
         adds === "milk"
-          ? { temperature: milk.temperature, flow: milk.flow, seconds: steamTime(kind, milk) }
+          ? { temperature: milk.temperature, flow: milk.flow, seconds: usualSteamTime(kitchen, kind, milk) }
           : undefined,
       water: adds === "water" ? { temperature: water.temperature, flow: water.flow, volume: water.amount } : undefined,
     };

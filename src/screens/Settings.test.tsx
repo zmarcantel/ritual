@@ -3,6 +3,13 @@ import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { SEND_AFTER_MS } from "../drink/draft.ts";
+import { createPlainSteam } from "../drink/adjusted.ts";
+import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
+import { createDrink } from "../drink/drink.ts";
+import { createHotWater, TeaContext } from "../drink/hot-water.ts";
+import { createShelf, ShelfContext } from "../drink/shelf.ts";
+import { createSteeping } from "../drink/steeping.ts";
+import { createTank, TankContext } from "../drink/tank.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
 import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts";
@@ -34,6 +41,11 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
   const station = createFakeStation(change);
   render(() => {
     const kitchen = createKitchen(station);
+    const drink = createDrink(station, kitchen);
+    const shelf = createShelf(station, kitchen, drink);
+    const steeping = createSteeping(() => {});
+    const hotWater = createHotWater(station, kitchen, steeping);
+    const tank = createTank(station, kitchen, shelf, drink, createPlainSteam(kitchen), hotWater);
     return (
       <ThemeContext value={createTheme()}>
         <StationContext value={station}>
@@ -41,7 +53,15 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
               <FastEnoughContext value={createFastEnough(async () => frameMs)}>
                 <GatheringsContext value={gatherings(station, kitchen)}>
-                  <Settings startsAt="appearance" onDone={() => {}} />
+                  <ShelfContext value={shelf}>
+                    <TeaContext value={{ hotWater, steeping }}>
+                      <CleaningContext value={createCleaning(station, kitchen)}>
+                        <TankContext value={tank}>
+                          <Settings startsAt="appearance" onDone={() => {}} />
+                        </TankContext>
+                      </CleaningContext>
+                    </TeaContext>
+                  </ShelfContext>
                 </GatheringsContext>
               </FastEnoughContext>
             </WakeUpsContext>
@@ -331,4 +351,28 @@ test("a link says whether it works", async () => {
   await pass();
   expect(screen.getByRole("status")).toHaveTextContent(/^That's not a picture/);
   expect(station.commands.addPhoto).not.toHaveBeenCalled();
+});
+
+test("Block at is the machine's own refill level, and Warn at is never below it", async () => {
+  const station = await show({ machine: { water: { level: 32, refillLevel: 9 } } });
+  await press("Water");
+  const group = (name: string) => within(screen.getByRole("group", { name }));
+  expect(group("Warn at").getByText("10mm")).toBeVisible();
+  await press("More block at");
+  await press("More block at");
+  expect(group("Block at").getByText("11mm")).toBeVisible();
+  expect(group("Warn at").getByText("11mm")).toBeVisible();
+  await pass(SEND_AFTER_MS);
+  expect(station.commands.refillAt).toHaveBeenCalledExactlyOnceWith(11);
+  station.change({ machine: { water: { refillLevel: 11 } } });
+  await press("Less warn at");
+  expect(group("Warn at").getByText("11mm")).toBeVisible();
+});
+
+test("what drinks take is an estimate, and says when nobody has measured it", async () => {
+  await show({ store: { all: { waterUse: { espresso: { mm: 2, size: 54, times: 3 } } } } });
+  await press("Water");
+  const row = (name: string) => screen.getByText(name).closest("li");
+  expect(row("Espresso")).toHaveTextContent("Espresso18g in, 36g outabout 2mm");
+  expect(row("Flat White")).toHaveTextContent("Not measured yet");
 });

@@ -5,7 +5,10 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
+import { createPlainSteam } from "../drink/adjusted.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
+import { createShelf, ShelfContext } from "../drink/shelf.ts";
+import { createTank, TankContext } from "../drink/tank.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { StationContext } from "../station/context.ts";
@@ -25,15 +28,22 @@ function show(...change: Parameters<typeof createFakeStation>) {
     steeping = createSteeping(chime);
     const kitchen = createKitchen(station);
     const hotWater = createHotWater(station, kitchen, steeping);
+    drink = createDrink(station, kitchen);
+    const shelf = createShelf(station, kitchen, drink);
+    const tank = createTank(station, kitchen, shelf, drink, createPlainSteam(kitchen), hotWater);
     return (
       <ThemeContext value={createTheme()}>
         <StationContext value={station}>
           <KitchenContext value={kitchen}>
-            <DrinkContext value={(drink = createDrink(station, kitchen))}>
+            <DrinkContext value={drink}>
               <TeaContext value={{ hotWater, steeping }}>
                 <CleaningContext value={createCleaning(station, kitchen)}>
                   <CalibratingContext value={createCalibrating(station, kitchen)}>
-                    <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+                    <ShelfContext value={shelf}>
+                      <TankContext value={tank}>
+                        <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+                      </TankContext>
+                    </ShelfContext>
                   </CalibratingContext>
                 </CleaningContext>
               </TeaContext>
@@ -220,6 +230,22 @@ test("the top bar has what's measured, with units", () => {
   expect(bar()).toHaveTextContent("Scale unavailable");
   station.change({ machine: undefined });
   expect(bar()).toHaveTextContent("Machine unavailable");
+});
+
+test("water that's low is yellow, and the panel says to refill it", () => {
+  const station = show({
+    devices: [device("machine", "DE1Pro")],
+    machine: { water: { level: 10.4, refillLevel: 5 } },
+  });
+  expect(within(bar()).getByText("Water 10mm")).toHaveClass(/concern/);
+  openPanel();
+  expect(panel()).toHaveTextContent("Water low. Refill it soon.");
+  station.change({ machine: { water: { level: 5 } } });
+  expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("Water tank empty");
+  expect(panel()).toHaveTextContent("Fill the water tank.");
+  station.change({ machine: { info: { hasRefillKit: true } } });
+  expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("Water 5mm");
+  expect(panel()).not.toHaveTextContent("Refill it soon");
 });
 
 test("a scale that's gone while the machine sleeps is nothing to warn about", () => {

@@ -1,0 +1,52 @@
+// The water in the tank: when it's low, and when there isn't enough for the drink.
+
+import { millimeters } from "../mock/server/units.ts";
+import { attach, chooseDrink, cutOff, expect, test } from "./fixtures.ts";
+
+const measured = (mm: number, size: number) => ({ mm, size, times: 3 });
+
+test("a drink that would end below the limit asks for water before the beans are ground", async ({
+  page,
+  tablet,
+}, info) => {
+  const { machine, store } = await tablet.open("normalShot");
+  store.service.state.kept.ritual = { waterUse: { espresso: measured(2, 54), steam: measured(1, 20) } };
+  await tablet.reload();
+  await tablet.reachText("Next: Brew");
+  machine.service.state.waterLevel = millimeters(7.2);
+  await tablet.reachText("Water 7mm");
+  await expect(page.getByText("Next: Brew")).toBeVisible();
+  await chooseDrink(page, "Flat White");
+  await expect(page.getByText("Add water. Not enough for this Flat White")).toBeVisible();
+  await expect(page.getByText("Next: Brew")).toHaveCount(0);
+  expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "not enough water");
+  await page.locator("header button[aria-expanded]").tap();
+  await expect(page.getByText(/Needs about 3\.\dmm, which goes below your 5mm limit\./)).toBeVisible();
+  await attach(page, info, "why there isn't enough");
+  await page.keyboard.press("Escape");
+  machine.service.state.waterLevel = millimeters(40);
+  await tablet.reachText("Next: Brew");
+});
+
+test("Block at gets to the machine, and three flushes tell what one takes", async ({ page, tablet }, info) => {
+  const { machine } = await tablet.open("normalShot");
+  await tablet.press("Settings");
+  await tablet.press("Water");
+  await tablet.press("More block at");
+  await tablet.reachMock(() => machine.service.state.refillLevel === 6);
+  const flush = page.getByRole("listitem").filter({ hasText: "Flush10s" });
+  await expect(flush).toContainText("Not measured yet");
+  await tablet.press("Done");
+  // The level has to be still before the first one, too.
+  await tablet.pass(5);
+  for (let time = 0; time < 3; time++) {
+    machine.service.tapGroupHead("flush");
+    await tablet.pass(20);
+  }
+  await tablet.press("Settings");
+  await tablet.press("Water");
+  await expect(flush).toContainText(/about [\d.]+mm/);
+  expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "what everything takes");
+});

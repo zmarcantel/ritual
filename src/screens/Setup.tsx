@@ -1,7 +1,7 @@
 import { createSignal, Match, Show, Switch } from "solid-js";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { GrindField } from "../components/GrindField.tsx";
-import { MainButton } from "../components/NextThing.tsx";
+import { InTheWay, MainButton } from "../components/NextThing.tsx";
 import { Figure } from "../components/Figure.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber } from "../components/quantity.ts";
@@ -23,7 +23,7 @@ import { NewBag } from "./CoffeeForms.tsx";
 import { GrinderButton } from "./GrinderSheet.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import { RateLast } from "./Rating.tsx";
-import { RinseFirst } from "./WhatsNext.tsx";
+import { RinseFirst, useWaterProblem } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import { createStay } from "../theme/motion.ts";
 import { StyleButton } from "./StyleButton.tsx";
@@ -53,6 +53,7 @@ function CoffeeSetup() {
   const shelf = useShelf();
   const tasting = useTasting();
   const sharing = useSharing();
+  const waterProblem = useWaterProblem();
   const [isChoosing, setIsChoosing] = createSignal(false);
   const [hasNewBag, setHasNewBag] = createSignal(false);
   const offer = createStay(() => drink.isSpareShotFresh);
@@ -139,9 +140,16 @@ function CoffeeSetup() {
         }
         onward={
           <Show when={!cleaning.hasDetergent} fallback={<RinseFirst />}>
-            <MainButton goesOn onPress={() => drink.open("brew")}>
-              Next: Brew
-            </MainButton>
+            <Show
+              when={waterProblem()}
+              fallback={
+                <MainButton goesOn onPress={() => drink.open("brew")}>
+                  Next: Brew
+                </MainButton>
+              }
+            >
+              {(problem) => <InTheWay>{problem()}</InTheWay>}
+            </Show>
           </Show>
         }
       >
@@ -204,6 +212,7 @@ function CoffeeSetup() {
 function ChocolateSetup() {
   const drink = useDrink();
   const unsaved = useUnsaved();
+  const waterProblem = useWaterProblem();
   return (
     <Frame
       top={
@@ -213,9 +222,16 @@ function ChocolateSetup() {
         </>
       }
       onward={
-        <MainButton goesOn onPress={() => drink.open("milk")}>
-          Next: Milk
-        </MainButton>
+        <Show
+          when={waterProblem()}
+          fallback={
+            <MainButton goesOn onPress={() => drink.open("milk")}>
+              Next: Milk
+            </MainButton>
+          }
+        >
+          {(problem) => <InTheWay>{problem()}</InTheWay>}
+        </Show>
       }
     >
       <div class={styles.columns}>

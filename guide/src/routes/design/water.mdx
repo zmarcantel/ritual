@@ -67,7 +67,7 @@ estimates, so the heading says so and each says "about". One that hasn't been me
 </Screen>
 
 :::note[The numbers are made up]
-10mm, 5mm, and what each drink takes are the prototype's. Real ones come from a real machine.
+In the pictures, 10mm, 5mm, and what each drink takes are the prototype's. Real ones come from a real machine.
 :::
 
 ## Learning what a drink takes
@@ -86,9 +86,23 @@ A Flat White is then its espresso plus its steam. What the machine lets go into 
 
 - **Wait until the level is still** before reading it.
 - **Skip a step during which the level went up.** Somebody filled the tank.
-- **Say nothing until it's been measured a few times.** Until then, only Warn at and Block at count. A drink is only as well known as its least known step.
+- **Skip two that follow each other at once**, such as a flush right after the shot. The level hasn't settled in between, so nobody knows which took what.
+- **What's newer counts for more**, so a change to the machine shows within a few drinks. A small one counts for less than a large one, because the level is only so exact.
+- **Say nothing until it's been measured three times.** Until then, only Warn at and Block at count. A drink is only as well known as its least known step.
 
 :::note[To see on a real machine]
 Whether the machine refuses to start below the refill level, and what it does when it gets there in the middle of a shot. How still the level is, and for how long it moves
-after a step. Whether these sums hold. If they don't, only the sums change, and not the screens.
+after a step: Ritual takes it for still after 3 seconds within 0.3mm, which is a guess. Whether these sums hold. If they don't, only the sums change, and not the screens.
 :::
+
+## Where it is in the code
+
+| File                            | What it does                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/drink/learn-water.ts`      | Watches the level before and after everything that runs, and adds what it took to the averages |
+| `src/kitchen/water.ts`          | Those averages and Warn at, which Decaid keeps for Ritual                                      |
+| `src/drink/tank.ts`             | Whether the water is low, and whether there's enough for the drink, the pitcher or the mug     |
+| `src/drink/in-the-way.ts`       | When the tank counts as empty                                                                  |
+| `src/screens/WaterSettings.tsx` | The two levels, and the list of what everything takes                                          |
+
+**The level only counts as empty while the machine waits.** While it runs, the pump moves the level, and a warning would come and go. The machine's own `needsWater` always counts.
