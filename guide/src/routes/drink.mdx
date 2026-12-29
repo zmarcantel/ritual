@@ -71,6 +71,10 @@ and what the pitcher weighs, and everything else comes from those two.
 `milk.ts` puts the time on top of that. A time is kept as **seconds for each gram**, by milk, or by milk and drink if somebody wants that. So a changed time is right for more
 milk, and for less, too.
 
+**An espresso that's tapped while the milk waits** is stopped as [a mistake](/design/milk#if-espresso-is-tapped), unless `underSpout` in `weighing.ts` says that there could be
+another cup. Decaid zeroes the scale for that shot all the same, so `afterZero` moves everything that `weighing.ts` remembers by as much. `drink.mistake` is there until somebody
+answers, and `EspressoStopped.tsx` in the shell asks.
+
 ## Calibrating a milk
 
 `createCalibrating` measures a milk, in a sheet that the shell shows above every tab. While it's open, `createDrink` ignores all steam, so a drink that waits for its milk still does

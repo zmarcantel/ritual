@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon.tsx";
 import { useStation } from "../station/context.ts";
 import type { Operation } from "../station/machine-state.ts";
 import { CalibrationSheet } from "../screens/CalibrationSheet.tsx";
+import { EspressoStopped } from "../screens/EspressoStopped.tsx";
 import { GrinderSheet } from "../screens/GrinderSheet.tsx";
 import { Settings, type SettingsPage } from "../screens/Settings.tsx";
 import { comeIn } from "../theme/motion.ts";
@@ -218,6 +219,9 @@ export function Shell(props: Props) {
           </Show>
           <Show when={calibrating.milk}>
             <CalibrationSheet />
+          </Show>
+          <Show when={drink.mistake}>
+            {(mistake) => <EspressoStopped mistake={mistake()} onMilk={() => setOpen("drinks")} />}
           </Show>
           {/* The sheet is locked by itself, and has its own Stop. */}
           <Show when={waitsForStop(station.machine) && !calibrating.milk}>

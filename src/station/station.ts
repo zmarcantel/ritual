@@ -139,7 +139,8 @@ export function createStation(transport: Transport): Station {
     createMachine(transport, id, {
       onReadings(readings, at) {
         guard.onReadings(readings, at);
-        shots.onReadings(readings, at);
+        // A few drops of it could reach the puck, and it still isn't a shot.
+        if (!guard.isStoppingMistake) shots.onReadings(readings, at);
         runs.onReadings(readings, at);
       },
       onFollowing(state, shotId) {

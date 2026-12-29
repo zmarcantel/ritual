@@ -938,6 +938,17 @@ export const screens = {
     },
     marks: { more: button("Steam more"), finish: button("Finish") },
   },
+  "milk-mistake": {
+    begin: shelf,
+    go: async (d) => {
+      await flatWhite(d);
+      await d.pass(2);
+      d.at("espresso");
+      await d.untilText("Espresso stopped");
+      await d.untilStatus("Ready");
+    },
+    marks: { brew: button("Brew it"), continue: button("Continue with Milk") },
+  },
   "calibrate-pitcher": {
     go: async (d) => {
       await calibrate(d);

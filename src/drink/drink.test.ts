@@ -339,3 +339,87 @@ test("only milk waits for the cup, and not the milk of a shot that was taken as 
   act(() => drink.accept());
   expect(drink.stage).toBe("milk");
 });
+
+/** A tap on Espresso, as the guard sees it. Whether it's stopped. */
+function tapEspresso(): boolean {
+  const isMistake = station.commands.stopsMistakes.mock.calls.at(-1)![0]();
+  station.change({ guard: { stopped: isMistake ? "mistake" : undefined } });
+  say({ type: "espresso", phase: "preparing" });
+  return isMistake;
+}
+function waitForMilk() {
+  act(() => drink.become("flatWhite"));
+  station.change({ scale: { readings: { weight: 36 } }, shots: { isCupLifted: false } });
+  brew(1);
+}
+function onScale(weight: number) {
+  station.change({ scale: { readings: { weight } }, ...(weight < 0 ? { shots: { isCupLifted: true } } : {}) });
+  act(() => vi.advanceTimersByTime(2_000));
+}
+
+test("an espresso with nothing waiting is never a mistake, and neither is one with only its cup lifted from a drink without milk", () => {
+  expect(tapEspresso()).toBe(false);
+  brew(1);
+  expect(tapEspresso()).toBe(false);
+});
+
+test.for([
+  ["finishedShot", []],
+  ["nothing", [-150]],
+  ["pitcher", [-150, 162, 292]],
+] as const)("while the milk waits, it's a mistake with this under the spout: %s", ([underSpout, weights]) => {
+  waitForMilk();
+  for (const weight of weights) onScale(weight);
+  const before = drink.stage;
+  expect(tapEspresso()).toBe(true);
+  act(() => {});
+  expect(drink.mistake).toEqual({ underSpout, waitsForTap: false });
+  expect([drink.stage, drink.shot?.number]).toEqual([before, 1]);
+  say(READY);
+  act(() => drink.backToMilk());
+  expect([drink.mistake, drink.waitsFor, drink.shot?.number]).toEqual([undefined, "milk", 1]);
+  // And the next one could be a mistake again.
+  expect(tapEspresso()).toBe(true);
+});
+
+test("also for somebody who doesn't weigh their milk", () => {
+  act(() => kitchen.steamOptions.change((now) => ({ ...now, weighsMilk: false })));
+  waitForMilk();
+  onScale(-150);
+  onScale(50);
+  expect(tapEspresso()).toBe(false);
+});
+
+test("with another cup there, or without a scale, it's the next drink", () => {
+  waitForMilk();
+  onScale(-150);
+  onScale(50);
+  expect(tapEspresso()).toBe(false);
+  expect([drink.stage, drink.shot]).toEqual(["pouring", undefined]);
+  say(READY);
+  waitForMilk();
+  station.change({ scale: undefined });
+  expect(tapEspresso()).toBe(false);
+});
+
+test.for([true, false])("one more tap is meant, also without Brew it: %s", (isAsked) => {
+  waitForMilk();
+  onScale(-150);
+  expect(tapEspresso()).toBe(true);
+  say(READY);
+  if (isAsked) act(() => drink.brewAnyway());
+  expect(drink.mistake?.waitsForTap).toBe(isAsked);
+  expect(tapEspresso()).toBe(false);
+  expect([drink.stage, drink.mistake]).toEqual(["pouring", undefined]);
+});
+
+test("whoever goes on to steam has answered", () => {
+  waitForMilk();
+  onScale(-150);
+  tapEspresso();
+  say(READY);
+  act(() => {});
+  expect(drink.mistake).toBeDefined();
+  station.change({ runs: { latest: { what: "steam", number: 1, phase: "running", seconds: 1 } as Run } });
+  expect(drink.mistake).toBeUndefined();
+});

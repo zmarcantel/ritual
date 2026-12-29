@@ -1,5 +1,17 @@
 import { expect, test } from "vitest";
-import { begin, createSteady, isShotThere, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
+import {
+  afterZero,
+  begin,
+  createSteady,
+  isShotThere,
+  milkIn,
+  underSpout,
+  WAITING,
+  weigh,
+  weighAgain,
+  type UnderSpout,
+  type Weighing,
+} from "./weighing.ts";
 
 /** Readings ten times a second: each weight, and for how many seconds. */
 function play(from: Weighing, ...weights: readonly (readonly [weight: number, seconds: number])[]): Weighing {
@@ -151,4 +163,29 @@ test("an empty scale can be zeroed, and then it still waits for the pitcher", ()
   expect(zeroed).toMatchObject({ type: "waiting", empty: 0 });
   expect(isShotThere(play(zeroed, [305, 1]))).toBe(true);
   expect(play(zeroed, [PITCHER, 1])).toMatchObject({ type: "pitcher" });
+});
+
+const CUP = 150;
+/** The scale was zeroed with the cup on it, and 36g of coffee came after that. */
+const afterShot = begin(36, 36);
+test.for<[name: string, what: UnderSpout, ...weights: (readonly [weight: number, seconds: number])[]]>([
+  ["the finished shot", "finishedShot", [36, 2]],
+  ["nothing, which is below 0 without the cup", "nothing", [36, 1], [-CUP, 2]],
+  ["nothing, and zeroed again", "nothing", [36, 1], [-CUP, 2], [0, 2]],
+  ["another cup, or a pitcher that nobody has poured into", "other", [36, 1], [-CUP, 2], [200 - CUP, 2]],
+  ["milk", "pitcher", [36, 1], [-CUP, 2], [PITCHER - CUP, 2], [PITCHER - CUP + 130, 2]],
+  ["nothing, because the pitcher was lifted", "nothing", [-CUP, 2], [PITCHER - CUP, 2], [PITCHER - 20, 2], [-CUP, 2]],
+  ["another cup, after the pitcher", "other", [-CUP, 2], [PITCHER - CUP, 2], [PITCHER - 20, 2], [-CUP, 2], [50, 0.3]],
+])("under the spout: %s", ([, what, ...weights]) => {
+  expect(underSpout(play(afterShot, ...weights), weights.at(-1)![0])).toBe(what);
+});
+
+test("when the scale is zeroed for a shot that's stopped, the milk is still known, and so is the pitcher", () => {
+  const full = PITCHER - CUP + 130;
+  const milk = play(afterShot, [-CUP, 2], [PITCHER - CUP, 2], [full, 2]);
+  const zeroed = play(afterZero(milk, full), [0, 2]);
+  expect(milkIn(zeroed, 0)).toBeCloseTo(130, 0);
+  expect(play(zeroed, [-PITCHER - 130, 2])).toMatchObject({ type: "lifted", grams: expect.closeTo(130, 0) });
+  const empty = play(afterZero(play(afterShot, [-CUP, 2]), -CUP), [0, 2]);
+  expect(play(empty, [PITCHER, 2], [PITCHER + 130, 2])).toEqual(weighed(130, PITCHER));
 });

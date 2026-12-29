@@ -127,6 +127,7 @@ function createCommands() {
     removeGrinder: command<[id: GrinderRecordId]>(),
     restoreGrinder: command<[id: GrinderRecordId]>(),
     whenNothingLands: vi.fn<Station["guard"]["whenNothingLands"]>(),
+    stopsMistakes: vi.fn<Station["guard"]["stopsMistakes"]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
     askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
     note: vi.fn<Station["history"]["note"]>(async () => {}),
@@ -261,7 +262,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       keep,
     },
     get guard() {
-      return { ...data.now.guard, whenNothingLands: commands.whenNothingLands };
+      return { ...data.now.guard, whenNothingLands: commands.whenNothingLands, stopsMistakes: commands.stopsMistakes };
     },
     profiles: {
       get all() {

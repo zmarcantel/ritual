@@ -115,6 +115,7 @@ function whyItStopped(reason: StopReason | undefined): string | undefined {
     case "scaleLost":
     case "nothingLanded":
     case "byWater":
+    case "mistake":
     case undefined:
       return undefined;
   }

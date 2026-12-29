@@ -13,7 +13,7 @@ import { waterIn } from "./hot-water.ts";
 import { createMilk, PURGE, type MilkStep } from "./milk.ts";
 import { createRecipe, FIELDS, type RecipeEditor } from "./recipe.ts";
 import { createTurned, type Turned } from "./turned.ts";
-import { createSteady } from "./weighing.ts";
+import { createSteady, type UnderSpout } from "./weighing.ts";
 
 /** What somebody does by hand before the machine does its part. */
 export type StepName = "setup" | "brew" | Addition;
@@ -42,6 +42,14 @@ export const ENOUGH = 0.85;
 const MEANT_TO_STOP = 0.6;
 /** This little water is only a drip, in ml. */
 const DRIP = 5;
+
+/** An espresso that was tapped while the milk waited, and stopped. */
+export interface Mistake {
+  /** Why it looked like one. */
+  readonly underSpout: Exclude<UnderSpout, "other">;
+  /** Somebody wants it after all, on a machine that only starts from the group head. */
+  readonly waitsForTap: boolean;
+}
 
 /** The drink that's being made. It goes on while another tab is open. */
 export interface Drink {
@@ -94,6 +102,12 @@ export interface Drink {
   startNew(): void;
   /** Back to the first step, with what was changed put back. */
   startOver(): void;
+  /** Until somebody says what they meant. The next espresso isn't stopped, because nobody taps by mistake twice. */
+  readonly mistake: Mistake | undefined;
+  /** It was meant. On a machine that starts from the screen, that's still to be done. */
+  brewAnyway(): void;
+  /** It was a mistake, so the milk is next, as it was. */
+  backToMilk(): void;
   /** Takes that back. `undefined` when there's nothing to take back. */
   readonly undo: (() => void) | undefined;
 }
@@ -133,6 +147,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const isBrewing = createMemo(() => {
     const machine = station.machine;
     const state = machine?.readings?.state;
+    if (station.guard.stopped === "mistake") return false;
     return state?.type === "espresso" && isMaking(state) && machine?.profile?.isForDrinking !== false;
   });
   const shot = createMemo(() => {
@@ -179,6 +194,25 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     turned,
     () => waitsFor() === "milk" && !isElsewhere() && !isCupThere(),
     () => shot()?.weight,
+  );
+  const [mistake, setMistake] = createSignal<Mistake>();
+  /** Asked at the start of a shot. */
+  function isMistake(): boolean {
+    if (untrack(() => mistake() !== undefined || waitsFor() !== "milk" || isElsewhere())) return false;
+    const isDripping = untrack(isCupThere);
+    const what = isDripping ? "finishedShot" : milk.underSpout();
+    if (what === undefined || what === "other") return false;
+    if (!isDripping) milk.scaleWillZero();
+    setMistake({ underSpout: what, waitsForTap: false });
+    return true;
+  }
+  station.guard.stopsMistakes(isMistake);
+  // They went on with the milk, whatever is on screen. Or there's nothing to go back to any more.
+  createEffect(
+    createMemo(() => waitsFor() !== "milk" || run() !== undefined),
+    (isOver) => {
+      if (isOver) setMistake(undefined);
+    },
   );
   const waterFor = () => turned.settings.water;
 
@@ -463,6 +497,14 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
         setStep(back);
         setUndo(undefined);
       });
+    },
+    get mistake() {
+      return mistake();
+    },
+    brewAnyway: () => setMistake((now) => now && { ...now, waitsForTap: true }),
+    backToMilk: () => {
+      setLooksAt(undefined);
+      setMistake(undefined);
     },
     get undo() {
       return undo();

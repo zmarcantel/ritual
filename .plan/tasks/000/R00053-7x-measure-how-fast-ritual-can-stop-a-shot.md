@@ -2,9 +2,10 @@
 id: R00053
 title: Measure how fast Ritual can stop a shot
 kind: task
-status: todo
+status: in-progress
 parent: R00006
 labels: [station]
+started: 2026-12-29
 ---
 
 # R00053: Measure how fast Ritual can stop a shot
@@ -32,3 +33,5 @@ puck must not be ruined. So the time between the tap and the first water on the 
 **From 40 of @zach's recorded shots on the DE1XL** (2026-12-29): the machine is in `preparingForShot` for 0.8s to 6.5s, mostly 4s or more. Pressure passes 0.5bar 1.9s after the start at the earliest. The records begin when Decaid sees the shot, not at the tap. How fast a stop takes effect still isn't known.
 
 **A popup** (@zach's idea, 2026-12-29): Ritual stops the shot, says that it looked like a mistake, and offers to brew it or to go back to the milk. The DE1XL only starts from the group head, so "Brew it" means tapping Espresso once more, and then Ritual lets it pour. Drawn, not settled.
+
+**Built** (2026-12-29), as @zach approved it: only while the milk waits, and only with the finished shot, the pitcher or nothing on the scale. A weight below 0 is nothing too. The mock and a real Decaid with a simulated machine both stop before there's water, and Decaid doesn't save such a shot. What's left is the real machine: tap Espresso with a used puck in it while the milk waits, and look at the time in Decaid's record.

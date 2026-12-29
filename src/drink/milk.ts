@@ -9,9 +9,27 @@ import type { CommandResult } from "../station/command.ts";
 import type { SettingsChange } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
 import type { Turned } from "./turned.ts";
-import { begin, createSteady, emptyScale, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
+import {
+  afterZero,
+  begin,
+  createSteady,
+  emptyScale,
+  milkIn,
+  underSpout,
+  WAITING,
+  weigh,
+  weighAgain,
+  type UnderSpout,
+  type Weighing,
+} from "./weighing.ts";
 
 const LOOK_EVERY_MS = 100;
+/** What the scale has said for this long counts as what's on it. Decaid's zero at the start of a shot is newer than that. */
+const SETTLED_MS = 300;
+/** Decaid zeroes the scale within this long of the tap, or not at all. */
+const ZEROED_WITHIN_MS = 3_000;
+/** In g. The scale says 0, or as good as. */
+const ZERO = 3;
 /** Closer to the target than this, the usual time is as good. */
 export const NEAR = 0.05;
 
@@ -107,6 +125,12 @@ export function createMilk(
   const show = (next: Weighing) => {
     if (next !== latest) setWeighing((latest = next));
   };
+  /** The same again, for `underSpout`. It also follows when nobody wants their milk weighed. */
+  let sees: Weighing = WAITING;
+  /** What the scale said last, once it was steady. */
+  let settled: number | undefined;
+  /** A shot has just started and Decaid zeroes the scale, which said `was`. */
+  let zeroes: { readonly was: number; readonly since: number } | undefined;
   /** What has been steamed of this milk already, before it was stopped. */
   const [steamed, setSteamed] = createSignal(0);
 
@@ -147,13 +171,31 @@ export function createMilk(
 
   createEffect(isWaiting, (waits) => {
     if (!waits) return;
-    show(untrack(() => begin(weight(), shotWeight())));
+    show((sees = untrack(() => begin(weight(), shotWeight()))));
+    settled = undefined;
+    zeroes = undefined;
     const steady = createSteady();
     const timer = setInterval(() => {
+      const said = untrack(weight);
+      if (said === undefined) return;
+      if (zeroes) {
+        const { was, since } = zeroes;
+        const isZeroed = Math.abs(said) < ZERO;
+        // Until it's there, what it says is from before or from halfway.
+        if (!isZeroed && Date.now() - since < ZEROED_WITHIN_MS) return;
+        zeroes = undefined;
+        if (isZeroed) {
+          show(afterZero(latest, was));
+          sees = afterZero(sees, was);
+        }
+      }
+      const reading = steady(said, Date.now());
+      if (reading.forMs >= SETTLED_MS) settled = said;
       // Steam leaves water in the milk, so after some of it the pitcher no longer says how much milk was poured.
       const isMilkOnly = untrack(() => steamed() === 0 && !isRunning());
-      const now = untrack(() => (steamOptions.now.weighsMilk && isMilkOnly ? weight() : undefined));
-      if (now !== undefined) show(weigh(latest, steady(now, Date.now())));
+      if (!isMilkOnly) return;
+      sees = weigh(sees, reading);
+      if (untrack(() => steamOptions.now.weighsMilk)) show(weigh(latest, reading));
     }, LOOK_EVERY_MS);
     return () => clearInterval(timer);
   });
@@ -330,6 +372,16 @@ export function createMilk(
       if (seconds === 0 || seconds > stop - 1) return;
       const stops = [...(now.stops ?? []), seconds / wanted].slice(-STOPS_KEPT);
       milks.change((all) => withMilk(all, now.id, { stops }));
+    },
+    /** From just before the tap that somebody has just made. `undefined` without a scale. */
+    underSpout(): UnderSpout | undefined {
+      const { now, weighs } = untrack(() => ({ now: weight(), weighs: steamOptions.now.weighsMilk }));
+      return now === undefined ? undefined : underSpout(weighs ? latest : sees, settled ?? now);
+    },
+    /** A shot has started that isn't the next drink, and Decaid zeroes the scale for it all the same. */
+    scaleWillZero(): void {
+      const was = settled ?? untrack(weight);
+      if (was !== undefined && Math.abs(was) >= ZERO) zeroes = { was, since: Date.now() };
     },
     /** For another drink. */
     forget(): void {

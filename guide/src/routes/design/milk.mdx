@@ -250,19 +250,36 @@ change the time.
 
 ### If espresso is tapped
 
-**It pours, and it's the next drink.** Ritual takes it for a new one: the first shot stays in the history, unrated, and the milk that was waiting for it is forgotten.
+That's usually a mistake, so **Ritual stops it at once and asks**. The drink, its shot and its milk stay as they were.
 
-**Planned**, because that's usually a mistake. Decaid zeroes the scale at the start of every shot, whatever is on it, so Ritual would look at the weight from **just before** the tap:
+<Screen name="milk-mistake" alt="Espresso stopped. It looked like a mistake: the milk for your Flat White is still waiting, and there's no cup on the scale. Brew it, or Continue with Milk">
+  <Mark at="brew">
 
-| On the scale                          | What it means                   | What Ritual would do |
-| ------------------------------------- | ------------------------------- | -------------------- |
-| Still the weight of the finished shot | The full cup is under the spout | Stop it at once      |
-| The pitcher, or milk                  | There's no cup under the spout  | Stop it at once      |
-| Anything else, or no reading          | It can't be known               | Let it pour, as now  |
+It was meant, and then it's the next drink. A machine with a group head controller can't be started from the tablet, so this asks for one more tap on Espresso.
 
-- It says why, "Your Flat White is still on the scale" or "The pitcher is on the scale", with **Pour anyway**. The drink, its shot and its milk stay as they were.
-- **It must stop before water reaches the puck.** A fresh puck may be in there, and then a stop that's too late ruins it. This has to be
-  [measured on a real machine](/design/open#to-try-on-a-real-machine) before it's built.
+  </Mark>
+  <Mark at="continue">
+
+Back to the milk. So is steaming, without a word to the tablet.
+
+  </Mark>
+</Screen>
+
+What counts is what was on the scale **just before** the tap, because Decaid zeroes it at the start of every shot.
+
+| On the scale                              | What Ritual does |
+| ----------------------------------------- | ---------------- |
+| The finished shot                         | Stops it         |
+| Nothing, or a weight below 0              | Stops it         |
+| The pitcher, once it's zeroed or has milk | Stops it         |
+| Something else heavy, which can be a cup  | Lets it pour     |
+| Nobody knows, because there's no scale    | Lets it pour     |
+
+- **An empty pitcher that wasn't zeroed looks like another cup**, so then it pours. And a cup that somebody zeroed looks like the pitcher, so then it's stopped.
+- **One more tap always brews**, also without pressing anything on the tablet. Nobody taps by mistake twice.
+- **A flush is never stopped.** Many people do one while the milk waits.
+- **It has to stop before water reaches the puck**, or a fresh one is ruined. In 40 shots on a DE1XL there was no pressure in the first 1.9 seconds, and most prepared for 4 or more. How fast the
+  machine obeys still has to be [tried](/design/open#to-try-on-a-real-machine).
 
 ### A time for one drink, or for all
 

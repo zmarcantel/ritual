@@ -192,6 +192,52 @@ export function weighAgain(before: Weighing, weight: number | undefined): Weighi
   return { type: "waiting", empty: emptyScale(before), seen, ignores };
 }
 
+/** The scale was zeroed with whatever is on it, when it said `was`. That changes what it says, and nothing else. */
+export function afterZero(weighing: Weighing, was: number): Weighing {
+  switch (weighing.type) {
+    case "waiting": {
+      const { empty, ignores } = weighing;
+      return { ...weighing, empty: empty - was, ignores: ignores && { ...ignores, at: ignores.at - was } };
+    }
+    case "pitcher":
+      return { ...weighing, empty: weighing.empty - was, at: weighing.at - was };
+    case "pouring":
+    case "weighed":
+      return { ...weighing, zero: weighing.zero - was };
+    case "lifted":
+      return { ...weighing, empty: weighing.empty - was };
+    case "zeroing":
+      return weighing;
+  }
+}
+
+/** What's under the spout while a drink waits for its milk. */
+export type UnderSpout =
+  | "finishedShot"
+  /** Or its milk. */
+  | "pitcher"
+  | "nothing"
+  /** Something that nobody knows, and it could well be another cup. */
+  | "other";
+
+/** `weight` is what the scale says. A negative one is most often a scale that was zeroed with the cup that's gone now. */
+export function underSpout(weighing: Weighing, weight: number): UnderSpout {
+  switch (weighing.type) {
+    case "pouring":
+    case "weighed":
+    case "zeroing":
+      return "pitcher";
+    // It's heavy, and that's all that anybody knows.
+    case "pitcher":
+      return "other";
+    case "waiting":
+    case "lifted": {
+      if (isShotThere(weighing)) return "finishedShot";
+      return weight - weighing.empty < PITCHER ? "nothing" : "other";
+    }
+  }
+}
+
 /** Whether the finished shot is still on the scale, or back on it. */
 export const isShotThere = (weighing: Weighing): boolean =>
   weighing.type === "waiting" && weighing.ignores?.what === "cup";

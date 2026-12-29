@@ -7,6 +7,8 @@ import { isMaking } from "./machine-state.ts";
 
 /** Why Ritual stopped a shot. */
 export type StopReason =
+  /** Somebody most likely tapped Espresso by mistake, as `stopsMistakes` was told. */
+  | "mistake"
   /** Decaid was still busy with the shot before, so it missed the start of this one, and wouldn't stop it at its weight. */
   | "lastShotSettling"
   /** There was no scale when it started. */
@@ -45,6 +47,8 @@ export interface Guard {
   readonly isLastShotSettling: boolean;
   /** Until somebody says so, a shot is stopped. */
   whenNothingLands(way: NothingLands): void;
+  /** Asked once for each shot, at its start, whether it's a mistake. Then it's stopped, and it isn't one of the `Shots`. */
+  stopsMistakes(isMistake: () => boolean): void;
 }
 
 /** From here on, a scale that's silent during a shot is worth a warning. */
@@ -116,6 +120,7 @@ interface Watched {
   /** Decaid stopped looking at the weight. That's for the rest of the shot, also when the scale is back. */
   isAlone: boolean;
   stoppedAt: number | undefined;
+  readonly isMistake: boolean;
 }
 
 /** Without a scale, or without Decaid to zero it, there's no weight to go by. Somebody can switch these off, to brew without one. */
@@ -132,6 +137,7 @@ export function createGuard(around: Around) {
   let shot: Watched | undefined;
   let hasSeenRest = false;
   let nothingLands: NothingLands = "stop";
+  let isMistake = () => false;
 
   function stop(at: number, reason?: StopReason): void {
     if (!shot || (HAS_NO_WEIGHT.includes(reason) && !around.isOn())) return;
@@ -205,6 +211,13 @@ export function createGuard(around: Around) {
     whenNothingLands(way: NothingLands): void {
       nothingLands = way;
     },
+    stopsMistakes(asks: () => boolean): void {
+      isMistake = asks;
+    },
+    /** The shot that runs was a mistake. Up to date at once. */
+    get isStoppingMistake(): boolean {
+      return shot?.isMistake === true;
+    },
     onReadings({ state, flow }: Readings, at: number): void {
       if (state.type !== "espresso" || !isMaking(state) || !around.isForDrinking()) {
         shot = undefined;
@@ -229,7 +242,11 @@ export function createGuard(around: Around) {
           isTared: false,
           isAlone: false,
           stoppedAt: undefined,
+          // One that ran already when Ritual was opened may be nearly done.
+          isMistake: hasSeenRest && isMistake(),
         };
+        // Without waiting for another reading, because a fresh puck has to stay dry.
+        if (shot.isMistake) stop(at, "mistake");
       }
       shot.readings++;
       const hasWater = state.phase !== "preparing";

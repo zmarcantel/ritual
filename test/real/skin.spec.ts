@@ -74,6 +74,35 @@ test("a shot is followed, stops at its weight, and is saved", LONG, async ({ pag
     });
 });
 
+test(
+  "an espresso that starts while the milk waits is stopped and not saved, and can be brewed after all",
+  LONG,
+  async ({ page }) => {
+    await page.goto(process.env.SKIN_URL!);
+    await page.getByRole("button", { name: /^Drink: / }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Flat White(?! is)/ })
+      .click();
+    await startShot(page);
+    await press(page, "Next: Milk");
+    await isSettled();
+    const before = await shotIds();
+    await ask("PUT", "/machine/state/espresso");
+    const popup = page.getByRole("dialog", { name: "Espresso stopped" });
+    await expect(popup).toContainText("its espresso is still on the scale");
+    await expect(bar(page)).toContainText("Ready");
+    await isSettled();
+    expect(await shotIds()).toEqual(before);
+    // This machine starts from the screen.
+    await press(page, "Brew it");
+    await expect(bar(page)).toContainText("Pouring");
+    await expect(popup).toHaveCount(0);
+    await press(page, "Stop");
+    await isSettled();
+  },
+);
+
 test("a shot can be stopped, and the scale tared", LONG, async ({ page }) => {
   await page.goto(process.env.SKIN_URL!);
   await startShot(page);

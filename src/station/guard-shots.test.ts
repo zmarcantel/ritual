@@ -111,3 +111,21 @@ test("the switch is Decaid's own", async () => {
   expect(decaid.settings.service.state.blockOnNoScale).toBe(true);
   expect(station.safety.isOn).toBe(true);
 });
+
+test("a shot that's a mistake is stopped before there's water, isn't one of the shots, and is asked about once", async () => {
+  const decaid = await start("normalShot");
+  const isMistake = vi.fn<() => boolean>().mockReturnValueOnce(true).mockReturnValue(false);
+  station.guard.stopsMistakes(isMistake);
+  decaid.machine.service.tapGroupHead("flush");
+  await reach(mock, () => state() === "flush");
+  await reach(mock, () => state() === "ready");
+  expect(isMistake).not.toHaveBeenCalled();
+  decaid.machine.service.tapGroupHead("espresso");
+  await reach(mock, () => station.guard.stopped === "mistake");
+  await reach(mock, () => state() === "ready");
+  expect(isMistake).toHaveBeenCalledOnce();
+  expect([station.shots.latest, decaid.scale.service.state.load]).toEqual([undefined, 0]);
+  await shoot(decaid);
+  expect(station.guard.stopped).toBeUndefined();
+  expect(station.shots.latest?.number).toBe(1);
+});

@@ -17,7 +17,7 @@ interface Props extends ParentProps {
   readonly actions?: ParentProps["children"];
 }
 
-/** For choosing from a list, and small forms, over a darkened page. Only a tap opens one, never Ritual by itself. */
+/** For choosing from a list, and small forms, over a darkened page. Only a tap opens one, on the tablet or on the machine, never Ritual by itself. */
 export function Sheet(props: Props) {
   // Reading a prop with elements in it makes them, so it's only read once.
   const actions = children(() => props.actions);
