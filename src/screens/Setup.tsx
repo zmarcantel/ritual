@@ -28,6 +28,8 @@ import { ProfileSheet } from "./ProfileSheet.tsx";
 import { createStay } from "../theme/motion.ts";
 import { StyleButton } from "./StyleButton.tsx";
 import styles from "./Setup.module.css";
+import { useSharing } from "../drink/sharing.ts";
+import { SettleDrink } from "./SettleDrink.tsx";
 import { SettleGrinder } from "./SettleGrinder.tsx";
 import { doseFit } from "../drink/dose.ts";
 import { WeighingRing } from "./WeighingRing.tsx";
@@ -50,6 +52,7 @@ function CoffeeSetup() {
   const { recipe } = drink;
   const shelf = useShelf();
   const tasting = useTasting();
+  const sharing = useSharing();
   const [isChoosing, setIsChoosing] = createSignal(false);
   const [hasNewBag, setHasNewBag] = createSignal(false);
   const offer = createStay(() => drink.isSpareShotFresh);
@@ -91,7 +94,14 @@ function CoffeeSetup() {
           <>
             <DrinkSteps />
             <div class={styles.strip}>
-              <Show when={shelf.unsettled} fallback={tasting.asksNow && <RateLast canWait />}>
+              <Show
+                when={shelf.unsettled}
+                fallback={
+                  <Show when={sharing.changed} fallback={tasting.asksNow && <RateLast canWait />}>
+                    <SettleDrink />
+                  </Show>
+                }
+              >
                 <SettleGrinder />
               </Show>
             </div>

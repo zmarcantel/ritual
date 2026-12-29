@@ -51,6 +51,8 @@ export interface Shelf {
   makeAgain(): void;
   /** With the one in use first. */
   bagsOf(coffee: Coffee): readonly Bag[];
+  /** What a shot is kept with, whether anybody has seen it or not. */
+  bagFor(coffee: Coffee): Bag | undefined;
   /** What's left in the bag in use, if that's less than a dose. */
   readonly tooLittle: number | undefined;
   /** Whether nobody has made a shot from the bag in use yet, so that the grind may be off. */
@@ -96,7 +98,7 @@ export interface Shelf {
    * From now on, the coffee in the drink is made like this. In a drink with its own shot, that's only for that drink. What it gives back
    * puts the old recipe back.
    */
-  saveRecipe(recipe: CoffeeRecipe, kind: DrinkKind): () => void;
+  saveRecipe(recipe: CoffeeRecipe, kind: DrinkKind, coffee?: CoffeeId): () => void;
   /** Brews with another profile. The yield stays the coffee's, and so does the temperature if it's the profile of its recipe. */
   useProfile(profile: SavedProfile): Promise<CommandResult>;
   /** After a break. */
@@ -121,7 +123,6 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     const first = bags.find((bag) => bag.id === notes.now.bagInUse[id]) ?? bags[0];
     return first ? [first, ...bags.filter((bag) => bag !== first)] : [];
   }
-  /** What a shot is kept with, whether anybody has seen it or not. */
   const bagFor = (coffee: Coffee): Bag | undefined => bagsOf(coffee)[0] ?? unseenOf(coffee);
   const see = (id: CoffeeId) =>
     notes.change((now) => {
@@ -437,6 +438,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     recipeFor,
     makeAgain: () => setAgain((times) => times + 1),
     bagsOf,
+    bagFor,
     get tooLittle() {
       const now = chosen();
       const left = now && bagsOf(now)[0]?.left;
@@ -609,9 +611,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     get current() {
       return current();
     },
-    saveRecipe(recipe, kind) {
+    saveRecipe(recipe, kind, coffee) {
       const { id, key, under } = untrack(() => {
-        const { chosen: id } = notes.now;
+        const id = coffee ?? notes.now.chosen;
         const its = id && recipeOf(id);
         return { id, key: grindKey(), under: its && hasOwn(kind) ? withOwnShot(its, ownShot(kind)) : undefined };
       });

@@ -17,6 +17,7 @@ import { createChime } from "./drink/chime.ts";
 import { createPlainSteam, PlainSteamContext } from "./drink/adjusted.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
+import { createSharing, SharingContext } from "./drink/sharing.ts";
 import { createShelf, ShelfContext } from "./drink/shelf.ts";
 import { createTasting, TastingContext } from "./drink/tasting.ts";
 import { createUnsaved, UnsavedContext } from "./drink/unsaved.ts";
@@ -66,6 +67,7 @@ function Screen() {
   const shelf = createShelf(station, kitchen, drink);
   const tasting = createTasting(station, kitchen, shelf, drink);
   const unsaved = createUnsaved(kitchen, drink, tasting);
+  const sharing = createSharing(station, kitchen, shelf, drink);
   const steam = createPlainSteam(kitchen);
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
@@ -117,17 +119,19 @@ function Screen() {
               <ShelfContext value={shelf}>
                 <TastingContext value={tasting}>
                   <UnsavedContext value={unsaved}>
-                    <PlainSteamContext value={steam}>
-                      <CleaningContext value={cleaning}>
-                        <CalibratingContext value={calibrating}>
-                          <WakeUpsContext value={wakeUps}>
-                            <GatheringsContext value={gatherings}>
-                              <Ready sleeping={sleeping} />
-                            </GatheringsContext>
-                          </WakeUpsContext>
-                        </CalibratingContext>
-                      </CleaningContext>
-                    </PlainSteamContext>
+                    <SharingContext value={sharing}>
+                      <PlainSteamContext value={steam}>
+                        <CleaningContext value={cleaning}>
+                          <CalibratingContext value={calibrating}>
+                            <WakeUpsContext value={wakeUps}>
+                              <GatheringsContext value={gatherings}>
+                                <Ready sleeping={sleeping} />
+                              </GatheringsContext>
+                            </WakeUpsContext>
+                          </CalibratingContext>
+                        </CleaningContext>
+                      </PlainSteamContext>
+                    </SharingContext>
                   </UnsavedContext>
                 </TastingContext>
               </ShelfContext>

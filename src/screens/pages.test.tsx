@@ -7,6 +7,7 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { CalibratingContext, createCalibrating } from "../drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
+import { createSharing, SharingContext } from "../drink/sharing.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTasting, TastingContext } from "../drink/tasting.ts";
 import { createUnsaved, UnsavedContext } from "../drink/unsaved.ts";
@@ -39,11 +40,13 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
               <DrinkContext value={drink}>
                 <ShelfContext value={shelf}>
                   <TastingContext value={tasting}>
-                    <UnsavedContext value={createUnsaved(kitchen, drink, tasting)}>
-                      <PageWidthContext value={() => 861}>
-                        <Page />
-                      </PageWidthContext>
-                    </UnsavedContext>
+                    <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                      <UnsavedContext value={createUnsaved(kitchen, drink, tasting)}>
+                        <PageWidthContext value={() => 861}>
+                          <Page />
+                        </PageWidthContext>
+                      </UnsavedContext>
+                    </SharingContext>
                   </TastingContext>
                 </ShelfContext>
               </DrinkContext>

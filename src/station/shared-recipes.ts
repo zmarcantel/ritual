@@ -311,6 +311,22 @@ function hashOf(values: RecipeValues, adds: Addition | undefined): string {
   return fnv1a(JSON.stringify(plain(what)));
 }
 
+/** Whether saving it would change nothing. */
+export function isSameRecipe(old: SharedRecipe, { name, values, ritual }: RecipeToShare): boolean {
+  return (
+    !old.isChangedElsewhere &&
+    old.name === name &&
+    old.values.coffee?.bagId === values.coffee?.bagId &&
+    isSameValue(old.ritual, ritual) &&
+    hashOf(old.values, ritual.adds) === hashOf(values, ritual.adds)
+  );
+}
+/** Whether two are the same once they're rounded, also if one is text. */
+export const isSameValue = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(plain(asNumber(a))) === JSON.stringify(plain(asNumber(b)));
+const asNumber = (value: unknown) =>
+  typeof value === "string" && value !== "" && !Number.isNaN(Number(value)) ? Number(value) : value;
+
 /** The machine only goes by these. */
 function plainStep(step: DecaidStep) {
   const { name: _, ...rest } = step;

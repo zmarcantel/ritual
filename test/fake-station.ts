@@ -84,6 +84,7 @@ const DEFAULTS = {
   curves: { all: undefined },
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
+  recipes: {},
   history: { of: {}, ratings: {}, brewedLately: undefined },
   grinder: {
     connected: undefined,
@@ -115,6 +116,9 @@ function createCommands() {
     addBag: vi.fn<Station["coffees"]["addBag"]>(async () => ({ type: "added", id: "new bag" as BagId })),
     changeBag: command<Parameters<Station["coffees"]["changeBag"]>>(),
     takeFrom: command<Parameters<Station["coffees"]["takeFrom"]>>(),
+    askRecipes: vi.fn<Station["recipes"]["ask"]>(async () => []),
+    saveRecipe: command<Parameters<Station["recipes"]["save"]>>(),
+    removeRecipe: command<Parameters<Station["recipes"]["remove"]>>(),
     addGrinder: vi.fn<Station["grinder"]["add"]>(async () => ({ type: "added", id: "new grinder" as GrinderRecordId })),
     changeGrinder: command<Parameters<Station["grinder"]["change"]>>(),
     removeGrinder: command<[id: GrinderRecordId]>(),
@@ -265,6 +269,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       use: useProfile,
       whole: () => undefined,
     },
+    recipes: { ask: commands.askRecipes, save: commands.saveRecipe, remove: commands.removeRecipe },
     coffees: {
       get all() {
         return coffees().all;

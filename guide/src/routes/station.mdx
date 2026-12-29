@@ -397,7 +397,7 @@ the bag and the name. Renaming a coffee is no problem, because a shot keeps both
 
 ## Recipes that skins share
 
-DYE2 has a list of recipes in its part of Decaid's store, and Streamline shows them. `shared-recipes.ts` reads and writes that list, so that nobody is locked in to Ritual. **No screen uses it yet.**
+DYE2 has a list of recipes in its part of Decaid's store, and Streamline shows them. `shared-recipes.ts` reads and writes that list, so that nobody is locked in to Ritual. [Which drinks are in it](/design/sharing) is up to `sharing.ts`.
 
 - **Every value is in a recipe twice.** `workflow` is what another skin sends to the machine, and `dashboardVariables` is what DYE2 makes that from when somebody edits it. Ritual reads the first and
   writes both. With only one of them, the two apps would brew different drinks.

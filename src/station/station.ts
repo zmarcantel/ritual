@@ -21,6 +21,7 @@ import { createRest, type Rest } from "./rest.ts";
 import { createProfiles, type Profiles } from "./profiles.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
 import { createRuns, type Runs } from "./runs.ts";
+import { createSharedRecipes, type SharedRecipes } from "./shared-recipes.ts";
 import { createShots, type Shots } from "./shots.ts";
 import { createStore as createKeptStore, type Store } from "./store.ts";
 import { textOf } from "./text-of.ts";
@@ -74,6 +75,8 @@ export interface Station {
   readonly coffees: Coffees;
   /** The shots that Decaid saved. */
   readonly history: History;
+  /** Those that every skin can make. */
+  readonly recipes: SharedRecipes;
   /** What Ritual itself remembers. */
   readonly store: Store;
   /** When the machine sleeps and wakes by itself. */
@@ -180,6 +183,7 @@ export function createStation(transport: Transport): Station {
       machine.current?.useProfile(profile, targetYield) ?? { type: "refused", reason: "There's no machine." },
   );
   const coffees = createCoffees(transport);
+  const recipes = createSharedRecipes(transport);
   const history = createHistory(transport);
   const store = createKeptStore(transport);
   const rest = createRest(transport);
@@ -351,6 +355,7 @@ export function createStation(transport: Transport): Station {
     safety,
     profiles,
     coffees,
+    recipes,
     history,
     store,
     rest,

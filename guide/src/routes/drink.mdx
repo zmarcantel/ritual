@@ -174,6 +174,15 @@ A dial gets its dot and its "was" with `{...unsaved.about("milk")}`.
 
 What belongs to the shot isn't in `turned.ts`, because the machine has it. There, `tasting.ts` compares the shot with the recipe.
 
+## Sharing
+
+`createSharing` in `sharing.ts` keeps a recipe in [the list that skins share](/station#recipes-that-skins-share) for each favorite drink. [The rules](/design/sharing) are part of the design.
+
+- **`wanted` is what the list should have.** It's a memo of the favorites, the coffee and their values, and whenever it changes, `share` compares it with the list and saves what differs. So a new place where a value can change needs nothing here.
+- **The ids are made from the drink**, such as `ritual-flatWhite`. Two tablets that share at the same moment would otherwise make two recipes.
+- **What's taken away goes by `had`**, which is kept with the favorites. If Decaid has forgotten what Ritual kept, it has forgotten both, and nothing is removed: the list may then be all that's left of somebody's drinks.
+- **`share` runs one at a time**, and also when a new drink begins or somebody comes back to the page, because Decaid doesn't say when the list changes.
+
 ## Tasting
 
 `createTasting` in `tasting.ts` is about what somebody thought of a shot, and what it's compared with. Screens get it with `useTasting()`.
