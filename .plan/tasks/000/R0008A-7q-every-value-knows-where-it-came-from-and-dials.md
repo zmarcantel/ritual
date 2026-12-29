@@ -2,8 +2,10 @@
 id: R0008A
 title: Every value knows where it came from, and dials change only this drink
 kind: task
-status: todo
+status: in-progress
 parent: R00089
+assignees: [zach]
+started: 2026-12-28
 ---
 
 # R0008A: Every value knows where it came from, and dials change only this drink

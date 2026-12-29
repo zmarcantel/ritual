@@ -2,8 +2,10 @@
 id: R00089
 title: Nothing is saved until somebody says so
 kind: task
-status: todo
+status: in-progress
 parent: R00005
+assignees: [zach]
+started: 2026-12-28
 ---
 
 # R00089: Nothing is saved until somebody says so
@@ -58,4 +60,12 @@ Three designers and four baristas (all played by agents) looked at it. Everybody
 
 Where the source can surprise somebody: a change with a style on changes that style for every drink, and a yield usually belongs to the coffee and so to every drink with it. The row says so, and leaving it unchecked is always fine.
 
-**Still open:** what the next drink starts with when something wasn't saved. Today the grind, the dose, the yield and the temperature stay as they are for the next shot with the same coffee.
+**What isn't saved, and the next drink** (@zach):
+
+- The grind, the dose, the yield and the brew temperature stay for the next drink with the same coffee and the same drink, so that somebody can dial in over a few shots and save once. They go back to what's saved after a break, or with another coffee or drink.
+- Milk, water and steam go back for every new drink.
+- "Reset" goes back to what's saved, and not to what this drink began with.
+
+**A yellow dot marks what isn't saved** (@zach), after the name of the dial, "Grind ●", and before the line that explains it, "● Grind changed from 2.4". The two always come together. The number and the words keep the text color, and the dot never blinks. It's 10px, in the yellow of a warning, because somebody else at the machine may use a value that they don't expect. In the light theme it has a thin outline in the dark yellow, or it's too weak. The summary's rows have none, because the tab says "Unsaved". For a screen reader the dial says "not saved".
+
+Rejected: the number in pink (looks wrong), in green (means on target and saved) or in gold (means coffee), and a dot in the text color (easy to miss).
