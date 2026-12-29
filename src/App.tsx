@@ -64,7 +64,7 @@ function Screen() {
     steam.forget();
   });
   const shelf = createShelf(station, kitchen, drink);
-  const tasting = createTasting(station, shelf, drink);
+  const tasting = createTasting(station, kitchen, shelf, drink);
   const unsaved = createUnsaved(kitchen, drink, tasting);
   const steam = createPlainSteam(kitchen);
   const steeping = createSteeping(createChime());

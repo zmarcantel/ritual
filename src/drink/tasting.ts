@@ -3,12 +3,14 @@
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import type { DrinkKind } from "../kitchen/drinks.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey } from "../kitchen/shelf-notes.ts";
+import { styleOf, type Style, type StyleId } from "../kitchen/tweaks.ts";
 import type { Coffee } from "../station/coffees.ts";
 import { NOT_RATED, type Rating, type SavedShot, type Taste } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
 import type { Station } from "../station/station.ts";
 import { ENOUGH, type Drink } from "./drink.ts";
 import { FIELDS, yieldFor, type RecipeField } from "./recipe.ts";
+import type { Kitchen } from "../kitchen/kitchen.ts";
 import type { Shelf } from "./shelf.ts";
 
 /** Something in the shot that isn't as its coffee's recipe says. */
@@ -38,6 +40,12 @@ export interface Tasting {
   saveRecipe(fields: readonly RecipeChange["field"][]): () => void;
   /** Which drink the shot was for. A lungo that became a latte is still a lungo's shot. */
   readonly shotFor: DrinkKind;
+  /** The style that the shot was made with, as it is now. */
+  readonly shotStyle: Style | undefined;
+  /** Says that the shot was made in a style after all, when somebody makes one of it. `undefined` takes that back. */
+  restyle(id: StyleId | undefined): void;
+  /** What its coffee would have been made with, without the style. */
+  readonly usual: CoffeeRecipe | undefined;
   readonly unrated: Unrated | undefined;
   /** Whether it can be asked about before the next shot. */
   readonly asksNow: boolean;
@@ -55,12 +63,13 @@ interface Made {
   readonly name: string;
   /** What it was when the shot began. A lungo that becomes a latte is still a lungo's shot. */
   readonly shotFor: DrinkKind;
+  readonly style: StyleId | undefined;
   readonly coffee: Coffee | undefined;
   readonly profile: CoffeeRecipe["profile"];
   readonly grindKey: GrindKey;
 }
 
-export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tasting {
+export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf: Shelf, drink: Drink): Tasting {
   const { history } = station;
   /** By the shot's number. Only this drink's and the last one's matter. */
   const [made, setMade] = createSignal<Readonly<Record<number, Made>>>({});
@@ -85,6 +94,7 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
         kind: drink.kind,
         name: drink.about.name,
         shotFor: drink.kind,
+        style: drink.turned.style?.id,
         coffee: shelf.chosen,
         profile: shelf.current.profile,
         grindKey: shelf.grindKey,
@@ -144,10 +154,15 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     return now !== undefined && earlier().every(({ id }) => id !== now.id);
   };
   const shotFor = (shot: Shot | undefined) => shot && made()[shot.number]?.shotFor;
+  const styleFor = (shot: Shot | undefined) => styleOf(drinkStyles.now, shot && made()[shot.number]?.style);
+  /** How this shot's coffee is made in the drink that it was for. */
+  const recipeWith = (style: Style | undefined) => {
+    const { chosen } = shelf;
+    return chosen && shelf.recipeFor(chosen.id, shotFor(drink.shot) ?? drink.kind, style);
+  };
   const changes = createMemo((): readonly RecipeChange[] => {
     const { shot } = drink;
-    const { chosen } = shelf;
-    const recipe = chosen && shelf.recipeFor(chosen.id, shotFor(shot) ?? drink.kind);
+    const recipe = recipeWith(styleFor(shot));
     if (!shot?.recipe || !recipe) return [];
     // Its grind would be saved for the wrong one.
     if (made()[shot.number]?.grindKey !== shelf.grindKey) return [];
@@ -164,6 +179,7 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     });
     return hasOther ? [...found, { field: "profile", from: recipe.profile?.title, to: profile }] : found;
   });
+  const shotProfile = (shot: Shot) => made()[shot.number]?.profile;
   const unrated = createMemo((): Unrated | undefined => {
     const shot = drink.lastShot;
     const id = idOf(shot);
@@ -200,25 +216,48 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
       untrack(() => {
         const { shot } = drink;
         const kind = shotFor(shot) ?? drink.kind;
-        const before = shelf.chosen && shelf.recipeFor(shelf.chosen.id, kind);
+        // Without the style, or what that changes would be the coffee's from now on.
+        const before = recipeWith(undefined);
+        const style = styleFor(shot)?.changes;
         const now = shot?.recipe;
         if (!before || !now) return () => undefined;
         const has = (field: RecipeChange["field"]) => fields.includes(field);
         const dose = (has("dose") ? now.dose : undefined) ?? before.dose;
         const hasProfile = has("profile");
+        const { dose: madeWith = dose, targetYield: made = before.targetYield } = now;
+        const asSaved = style?.dose ? yieldFor({ dose: madeWith, targetYield: made }, dose) : made;
+        const by = style?.brewTemperature;
+        /** Another profile's own. Under a style that sets it, nobody knows. */
+        const profiles = by?.type === "to" ? undefined : (now.temperature ?? 0) - (by?.value ?? 0);
         return shelf.saveRecipe(
           {
             dose,
-            targetYield: (has("targetYield") ? now.targetYield : undefined) ?? yieldFor(before, dose),
+            targetYield: has("targetYield") ? asSaved : yieldFor(before, dose),
             grind: (has("grind") ? now.grind : undefined) ?? before.grind,
-            temperature: (hasProfile || has("temperature") ? now.temperature : undefined) ?? before.temperature,
-            profile: (hasProfile && shot ? made()[shot.number]?.profile : undefined) ?? before.profile,
+            temperature:
+              hasProfile && now.temperature !== undefined
+                ? profiles
+                : ((has("temperature") ? now.temperature : undefined) ?? before.temperature),
+            profile: (hasProfile && shot ? shotProfile(shot) : undefined) ?? before.profile,
           },
           kind,
         );
       }),
     get shotFor() {
       return shotFor(drink.shot) ?? drink.kind;
+    },
+    get shotStyle() {
+      return styleFor(drink.shot);
+    },
+    restyle(style) {
+      const number = untrack(() => drink.shot?.number);
+      setMade((before) => {
+        const mine = number === undefined ? undefined : before[number];
+        return mine && number !== undefined ? { ...before, [number]: { ...mine, style } } : before;
+      });
+    },
+    get usual() {
+      return recipeWith(undefined);
     },
     get unrated() {
       return unrated();

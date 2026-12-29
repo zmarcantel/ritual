@@ -3,9 +3,20 @@
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import { chocolateFor, hasOwnShot, settingsOf, withDrink, type DrinkSettings } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import { chosenMilk, paceOf, withMilk } from "../kitchen/milks.ts";
+import { chosenMilk, MILK_TARGETS, paceOf, secondsPerGram, withMilk } from "../kitchen/milks.ts";
 import { leastFor } from "../kitchen/steaming.ts";
+import {
+  styleOf,
+  withoutStyle,
+  withStyle,
+  type Style,
+  type StyleChanges,
+  type StyleKey,
+  type Tweak,
+} from "../kitchen/tweaks.ts";
+import { within } from "../components/range.ts";
 import type { Drink } from "./drink.ts";
+import { STYLE_KEY_OF, tweakFor } from "./styled.ts";
 import type { RecipeChange, Tasting } from "./tasting.ts";
 
 /** Each value comes from one of these, and goes back there. */
@@ -15,7 +26,15 @@ export type Source =
   | { readonly type: "coffeeInDrink" }
   | { readonly type: "drink" }
   | { readonly type: "milk" }
-  | { readonly type: "pitcher" };
+  | { readonly type: "pitcher" }
+  | StyleSource;
+/** `now` is what the style would have from then on. */
+interface StyleSource {
+  readonly type: "style";
+  readonly style: Pick<Style, "id" | "name">;
+  readonly key: StyleKey;
+  readonly now: Tweak;
+}
 
 /** In the order in which a drink is made, which is how they're listed. */
 const KEYS = [
@@ -26,6 +45,7 @@ const KEYS = [
   "temperature",
   "chocolate",
   "milk",
+  "milkTemperature",
   "steamTime",
   "steamFlow",
   "steamTemperature",
@@ -57,6 +77,10 @@ export interface Unsaved {
     shown?: (value: number) => number,
   ): { readonly was: number | undefined; readonly isUnsaved: boolean };
   save(keys: readonly ChangeKey[]): void;
+  /** What a new style could have of these. `undefined` if that's nothing, or if there's a style on already. */
+  asStyle(keys: readonly ChangeKey[]): StyleChanges | undefined;
+  /** Adds a style that was made of these, and turns it on. */
+  saveAsStyle(keys: readonly ChangeKey[], style: Style): void;
   /** Takes back the last save. */
   readonly undo: (() => void) | undefined;
 }
@@ -65,18 +89,62 @@ const DRINK: Source = { type: "drink" };
 const MILK: Source = { type: "milk" };
 
 export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting): Unsaved {
-  const { drinks, milks, steamOptions } = kitchen;
+  const { drinks, milks, steamOptions, drinkStyles } = kitchen;
   const { turned } = drink;
+
+  /** What a value is without any style, which "5° more" is compared with. */
+  function usualOf(key: StyleKey): number | undefined {
+    const { milk, water } = settingsOf(drinks.now, drink.kind);
+    switch (key) {
+      case "ratio":
+        return undefined;
+      case "dose":
+        return tasting.usual?.dose;
+      case "brewTemperature":
+        return tasting.usual?.temperature;
+      case "milkTemperature":
+        return chosenMilk(milks.now).target;
+      case "milk":
+        return milk;
+      case "waterTemperature":
+        return water.temperature;
+      case "water":
+        return water.amount;
+    }
+  }
+  function tweakOf(key: StyleKey, type: Tweak["type"], value: number): Tweak | undefined {
+    // The dial has the yield, and a style the ratio.
+    if (key === "ratio") return { type: "to", value: value / (drink.shot?.recipe?.dose ?? drink.recipe.dose) };
+    const usual = usualOf(key);
+    return usual === undefined ? undefined : tweakFor(key, type, usual, value);
+  }
+  /** Whatever a style changes goes back to the style, and stays an amount if it was one. */
+  function inStyle(style: Style | undefined, key: StyleKey, to: number | string): StyleSource | undefined {
+    const old = style?.changes[key];
+    const now = old && typeof to === "number" ? tweakOf(key, old.type, to) : undefined;
+    return style && now ? { type: "style", style, key, now } : undefined;
+  }
+  /** How hot the milk gets in the time that somebody turned. */
+  function targetNow(): number {
+    const { milkUsed, milk, saved } = turned;
+    const { target, start, id } = milkUsed;
+    if (milk.rate === undefined || drink.milk.usualTime === drink.milk.savedTime) return target;
+    const usual = saved.ownTimes[id] ?? secondsPerGram(milkUsed);
+    return within(MILK_TARGETS, start + (target - start) * (milk.rate / usual));
+  }
 
   const ofShot = createMemo((): readonly Change[] => {
     // A drink's own ratio is for every coffee, so what's saved for one of them doesn't change that.
     const { shot } = settingsOf(drinks.now, tasting.shotFor);
     const source: Source = { type: hasOwnShot(shot) ? "coffeeInDrink" : "coffee" };
-    return tasting.changes.map(({ field, from, to }) => ({ key: field, from, to, source }));
+    return tasting.changes.map(({ field, from, to }) => {
+      const key = field === "profile" ? undefined : STYLE_KEY_OF[field];
+      return { key: field, from, to, source: (key && inStyle(tasting.shotStyle, key, to)) ?? source };
+    });
   });
   const ofRest = createMemo((): readonly Change[] => {
     const { adds, hasCoffee } = drink.about;
-    const saved = settingsOf(drinks.now, drink.kind);
+    const { style, saved } = turned;
     const { milk, water } = turned.settings;
     const list: Change[] = [];
     const add = (key: ChangeKey, from: number, to: number, source: Source) => {
@@ -87,15 +155,23 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
       const { milk: step } = drink;
       const its = chosenMilk(milks.now);
       const { density, flow, temperature } = its;
-      add("milk", saved.milk, milk, DRINK);
-      add("steamTime", step.savedTime, step.usualTime, step.hasOwnTime ? DRINK : MILK);
+      add("milk", saved.milk, milk, inStyle(style, "milk", milk) ?? DRINK);
+      const target = targetNow();
+      const styles = inStyle(style, "milkTemperature", target);
+      if (styles) add("milkTemperature", turned.milkUsed.target, target, styles);
+      else add("steamTime", step.savedTime, step.usualTime, step.hasOwnTime ? DRINK : MILK);
       add("steamFlow", flow, turned.milkUsed.flow, MILK);
       add("steamTemperature", temperature, turned.milkUsed.temperature, MILK);
       add("leastMilk", leastFor(steamOptions.now, density), step.least, { type: "pitcher" });
     }
     if (adds === "water") {
-      add("waterAmount", saved.water.amount, water.amount, DRINK);
-      add("waterTemperature", saved.water.temperature, water.temperature, DRINK);
+      add("waterAmount", saved.water.amount, water.amount, inStyle(style, "water", water.amount) ?? DRINK);
+      add(
+        "waterTemperature",
+        saved.water.temperature,
+        water.temperature,
+        inStyle(style, "waterTemperature", water.temperature) ?? DRINK,
+      );
       add("waterFlow", saved.water.flow, water.flow, DRINK);
     }
     return list;
@@ -155,7 +231,38 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
     if (own !== undefined) backs.push(saveDrink({ ownTimes: others }));
     return () => backs.forEach((back) => back());
   }
-  function saveOne(key: Exclude<ChangeKey, RecipeChange["field"]>): () => void {
+  function saveInStyle({ style, key, now }: StyleSource): () => void {
+    const old = styleOf(drinkStyles.now, style.id)?.changes[key];
+    const change = (tweak: Tweak | undefined) =>
+      drinkStyles.change((all) => {
+        const its = styleOf(all, style.id);
+        return its ? withStyle(all, { ...its, changes: { ...its.changes, [key]: tweak } }) : all;
+      });
+    change(now);
+    return () => change(old);
+  }
+  function remember(done: readonly Change[], backs: readonly (() => void)[]): void {
+    const keys = done.map(({ key }) => key);
+    setSaved((now) => [...now.filter(({ key }) => !keys.includes(key)), ...done]);
+    // Setting a signal to a function would call it.
+    setUndo(() => () => {
+      for (const back of backs) back();
+      setSaved((now) => now.filter((change) => !done.includes(change)));
+      setUndo(undefined);
+    });
+  }
+  /** Which of these a new style can have, and as what. Milk is an amount, so that it fits every drink and every milk. */
+  function forStyle(keys: readonly ChangeKey[]): readonly { change: Change; key: StyleKey; now: Tweak }[] {
+    if (turned.style || tasting.shotStyle) return [];
+    return open().flatMap((change) => {
+      const key = keys.includes(change.key) ? AS_STYLE[change.key] : undefined;
+      if (key === undefined || typeof change.to !== "number") return [];
+      const isMilk = key === "milk" || key === "milkTemperature";
+      const now = tweakOf(key, isMilk ? "by" : "to", key === "milkTemperature" ? targetNow() : change.to);
+      return now && (now.type === "to" || now.value !== 0) ? [{ change, key, now }] : [];
+    });
+  }
+  function saveOne(key: Exclude<ChangeKey, RecipeChange["field"] | "milkTemperature">): () => void {
     const { settings, milkUsed, leastMilk } = turned;
     switch (key) {
       case "chocolate": {
@@ -194,30 +301,62 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
       return open().length;
     },
     about(key, shown = (value) => value) {
-      const from = open().find((change) => change.key === key)?.from;
+      const now = open();
+      const from = now.find((change) => change.key === key)?.from;
+      // A time that was turned under a style is saved as a temperature.
+      if (key === "steamTime" && now.some((change) => change.key === "milkTemperature")) {
+        return { was: shown(drink.milk.savedTime), isUnsaved: true };
+      }
       return { was: typeof from === "number" ? shown(from) : undefined, isUnsaved: from !== undefined };
     },
     save: (keys) =>
       untrack(() => {
         const chosen = open().filter(({ key }) => keys.includes(key));
-        const fields = chosen.map(({ key }) => key).filter(isOfShot);
-        const backs = chosen.flatMap(({ key }) => (isOfShot(key) ? [] : [saveOne(key)]));
+        const fields: RecipeChange["field"][] = [];
+        const backs = chosen.flatMap(({ key, source }) => {
+          if (source.type === "style") return [saveInStyle(source)];
+          if (key === "milkTemperature") return [];
+          if (!isOfShot(key)) return [saveOne(key)];
+          fields.push(key);
+          return [];
+        });
         // Together, because the yield depends on the dose.
         if (fields.length > 0) backs.push(tasting.saveRecipe(fields));
-        if (backs.length === 0) return;
-        setSaved((now) => [...now.filter(({ key }) => !keys.includes(key)), ...chosen]);
-        // Setting a signal to a function would call it.
-        setUndo(() => () => {
-          for (const back of backs) back();
-          setSaved((now) => now.filter((change) => !chosen.includes(change)));
-          setUndo(undefined);
+        if (backs.length > 0) remember(chosen, backs);
+      }),
+    asStyle(keys) {
+      const found = forStyle(keys);
+      return found.length > 0 ? Object.fromEntries(found.map(({ key, now }) => [key, now])) : undefined;
+    },
+    saveAsStyle: (keys, style) =>
+      untrack(() => {
+        // Somebody may have left one of them out after all, and that's still unsaved.
+        const done = forStyle(keys).flatMap(({ change, key }) => {
+          const now = style.changes[key];
+          return now ? [{ ...change, source: { type: "style", style, key, now } as const }] : [];
         });
+        drinkStyles.change((all) => ({ ...withStyle(all, style), chosen: style.id }));
+        tasting.restyle(style.id);
+        const back = () => {
+          drinkStyles.change((all) => withoutStyle(all, style.id));
+          tasting.restyle(undefined);
+        };
+        remember(done, [back]);
       }),
     get undo() {
       return undo();
     },
   };
 }
+
+/** What a style can change, by what a drink calls it. */
+const AS_STYLE: Readonly<Partial<Record<ChangeKey, StyleKey>>> = {
+  ...STYLE_KEY_OF,
+  milk: "milk",
+  steamTime: "milkTemperature",
+  waterAmount: "water",
+  waterTemperature: "waterTemperature",
+};
 
 const OF_SHOT: readonly ChangeKey[] = ["profile", "dose", "grind", "targetYield", "temperature"];
 const isOfShot = (key: ChangeKey): key is RecipeChange["field"] => OF_SHOT.includes(key);

@@ -172,7 +172,12 @@ export function createMilk(
     if (own === undefined) milks.change((now) => withMilk(now, id, { pace: paceOf(rate, untrack(milk)) }));
     else {
       const which = untrack(kind);
-      drinks.change((now) => withDrink(now, which, { ownTimes: { ...settingsOf(now, which).ownTimes, [id]: rate } }));
+      drinks.change((now) => {
+        const { ownTimes } = settingsOf(now, which);
+        // A style can make it longer, and what's saved is without that.
+        const usual = (rate * (ownTimes[id] ?? own)) / own;
+        return withDrink(now, which, { ownTimes: { ...ownTimes, [id]: usual } });
+      });
     }
   }
   const habit = createMemo((): StopHabit | undefined => {

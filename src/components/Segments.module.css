@@ -9,7 +9,7 @@
 .segments button {
   min-width: var(--touch);
   height: var(--touch);
-  padding: 0 15px;
+  padding: 0 var(--segment-side, 15px);
   border-radius: var(--round-full);
   color: var(--dim);
   font-size: var(--text-small);

@@ -3,7 +3,7 @@ import { ChoiceRow } from "../components/ChoiceRow.tsx";
 import { CupPicture } from "../components/CupPicture.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber } from "../components/quantity.ts";
-import { within, type Range } from "../components/range.ts";
+import { within } from "../components/range.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -11,6 +11,7 @@ import { TextField } from "../components/TextField.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES } from "../drink/recipe.ts";
 import { useShelf } from "../drink/shelf.ts";
+import { RATIOS } from "../drink/styled.ts";
 import {
   aboutDrink,
   aboutOwn,
@@ -39,8 +40,6 @@ import styles from "./DrinkForm.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 
-/** How many times the dose is in the cup. */
-const RATIOS: Range = { min: 1, max: 6, step: 0.1 };
 const USUAL_TEMPERATURE = 93;
 
 interface Props {

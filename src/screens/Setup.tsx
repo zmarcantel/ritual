@@ -26,6 +26,7 @@ import { RateLast } from "./Rating.tsx";
 import { RinseFirst } from "./WhatsNext.tsx";
 import { ProfileSheet } from "./ProfileSheet.tsx";
 import { createStay } from "../theme/motion.ts";
+import { StyleButton } from "./StyleButton.tsx";
 import styles from "./Setup.module.css";
 import { SettleGrinder } from "./SettleGrinder.tsx";
 import { doseFit } from "../drink/dose.ts";
@@ -150,6 +151,7 @@ function CoffeeSetup() {
           </div>
           <div class={styles.choices}>
             <DrinkButton />
+            <StyleButton />
             <CoffeeButton />
             <ChoiceButton
               label="Profile"
@@ -217,6 +219,7 @@ function ChocolateSetup() {
         </div>
         <div class={styles.choices}>
           <DrinkButton />
+          <StyleButton />
           <MilkButton />
         </div>
         <div class={styles.column}>

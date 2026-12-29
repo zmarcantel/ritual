@@ -68,6 +68,10 @@ function About(props: Props) {
   const drink = useDrink();
   const width = usePageWidth();
   const habit = useHabit();
+  const detail = () => {
+    const made = shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile;
+    return [drink.turned.style?.name, made].filter((each) => each !== undefined).join(", ");
+  };
   /** The same number of this shot and of the last, in words. */
   const compared = (of: (shot: Compared) => number | undefined, unit: Unit) => {
     const now = of(props.shot);
@@ -90,7 +94,7 @@ function About(props: Props) {
   return (
     <>
       <div class={styles.panels}>
-        <SummaryBox name={drink.about.name} detail={shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile}>
+        <SummaryBox name={drink.about.name} detail={detail()}>
           <div class={styles.stats}>
             <Stat
               label="In the cup"
@@ -202,7 +206,7 @@ function Chocolate() {
   const habit = useHabit();
   return (
     <>
-      <SummaryBox name={drink.about.name}>
+      <SummaryBox name={drink.about.name} detail={drink.turned.style?.name}>
         <div class={styles.stats}>
           <Stat label="Chocolate" number={settledNumber(drink.chocolate)} unit="g" note="" />
           <AddedStats />

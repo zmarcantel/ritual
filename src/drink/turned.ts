@@ -4,7 +4,9 @@ import { createMemo, createSignal, untrack } from "solid-js";
 import { settingsOf, type AddedWater, type DrinkKind, type DrinkSettings } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { chosenMilk, type Milk } from "../kitchen/milks.ts";
+import { chosenStyle, type Style } from "../kitchen/tweaks.ts";
 import type { Grams } from "../kitchen/units.ts";
+import { styledMilk, styledSettings } from "./styled.ts";
 
 /** Of the drink itself, so another drink has nothing to do with it. */
 interface OfDrink {
@@ -28,7 +30,11 @@ export interface Turned {
   readonly milk: OfMilk;
   /** As `leastMilk` is kept, which is for a milk of the usual density. */
   readonly leastMilk: Grams | undefined;
-  /** What this drink takes: what's saved, with what was turned on top. */
+  /** The one that's on. */
+  readonly style: Style | undefined;
+  /** What this drink would take if nobody had turned anything: what's saved, with the style on top. */
+  readonly saved: DrinkSettings;
+  /** What this drink takes: the same, with what was turned on top. */
   readonly settings: DrinkSettings;
   /** The milk that's in it, likewise. */
   readonly milkUsed: Milk;
@@ -41,13 +47,15 @@ export interface Turned {
 
 const NOTHING: OfDrink & OfMilk = {};
 
-export function createTurned({ drinks, milks }: Kitchen, kind: () => DrinkKind): Turned {
+export function createTurned({ drinks, milks, drinkStyles }: Kitchen, kind: () => DrinkKind): Turned {
   const [ofDrink, setOfDrink] = createSignal<{ readonly kind: DrinkKind; readonly part: OfDrink }>();
   const [ofMilk, setOfMilk] = createSignal<{ readonly id: string; readonly kind: DrinkKind; readonly part: OfMilk }>();
   // Up to date at once, because Solid applies a change a moment later.
   let latestMilk: ReturnType<typeof ofMilk>;
   const [leastMilk, setLeastMilk] = createSignal<Grams>();
-  const savedMilk = createMemo(() => chosenMilk(milks.now));
+  const style = createMemo(() => chosenStyle(drinkStyles.now));
+  const savedMilk = createMemo(() => styledMilk(chosenMilk(milks.now), style()));
+  const saved = createMemo(() => styledSettings(settingsOf(drinks.now, kind()), style(), milks.now));
   const drink = createMemo((): OfDrink => {
     const now = ofDrink();
     return now?.kind === kind() ? now.part : NOTHING;
@@ -62,14 +70,14 @@ export function createTurned({ drinks, milks }: Kitchen, kind: () => DrinkKind):
     return now.kind === kind() || isShared ? now.part : steam;
   });
   const settings = createMemo((): DrinkSettings => {
-    const saved = settingsOf(drinks.now, kind());
-    const { milk = saved.milk, water } = drink();
-    return { ...saved, milk, water: { ...saved.water, ...water } };
+    const before = saved();
+    const { milk = before.milk, water } = drink();
+    return { ...before, milk, water: { ...before.water, ...water } };
   });
   const milkUsed = createMemo((): Milk => {
-    const saved = savedMilk();
-    const { flow = saved.flow, temperature = saved.temperature } = milk();
-    return { ...saved, flow, temperature };
+    const before = savedMilk();
+    const { flow = before.flow, temperature = before.temperature } = milk();
+    return { ...before, flow, temperature };
   });
   return {
     get drink() {
@@ -80,6 +88,12 @@ export function createTurned({ drinks, milks }: Kitchen, kind: () => DrinkKind):
     },
     get leastMilk() {
       return leastMilk();
+    },
+    get style() {
+      return style();
+    },
+    get saved() {
+      return saved();
     },
     get settings() {
       return settings();

@@ -1,0 +1,35 @@
+.rows {
+  /* Smaller than elsewhere, or there's no room for the names. */
+  --step: var(--touch);
+  --between: 66px;
+  --segment-side: 10px;
+
+  display: grid;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+}
+
+.row > :first-child {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.usual {
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.clear {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: var(--touch);
+  margin-right: -8px;
+  color: var(--dim);
+}

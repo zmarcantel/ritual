@@ -334,11 +334,11 @@ test("a lungo has its own ratio with every coffee, and what's saved for it leave
   const better = { ...shelf.current, targetYield: 48, grind: "2.8" };
   await act(() => shelf.saveRecipe(better, "lungo"));
   expect(shelf.recipeOf(HUILA.id)).toMatchObject({ targetYield: 36, grind: "2.4" });
-  expect(shelf.recipeFor(HUILA.id, "lungo")).toMatchObject({ targetYield: 48, grind: "2.8" });
+  expect(shelf.recipeFor(HUILA.id, "lungo", undefined)).toMatchObject({ targetYield: 48, grind: "2.8" });
   await act(() => shelf.choose(KIENI.id));
   // It has no recipe yet, so it's made like the last coffee, but not like its lungo.
   expect(shelf.recipeOf(KIENI.id)).toMatchObject({ targetYield: 36 });
-  expect(shelf.recipeFor(KIENI.id, "lungo")).toMatchObject({ targetYield: 54 });
+  expect(shelf.recipeFor(KIENI.id, "lungo", undefined)).toMatchObject({ targetYield: 54 });
   await act(() => shelf.choose(HUILA.id));
   await act(() => drink.become("flatWhite"));
   expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ targetYield: 36, grind: "2.4" }));

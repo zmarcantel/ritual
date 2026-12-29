@@ -6,6 +6,7 @@ import type { BagId, CoffeeId } from "../station/coffees.ts";
 import type { BurrsId, GrinderRecordId } from "../station/grinder.ts";
 import { readOwnShot, type DrinkKind, type OwnShot } from "./drinks.ts";
 import { isParts, type Parts } from "./kept.ts";
+import type { StyleId } from "./tweaks.ts";
 
 /** How somebody makes a coffee. It only changes when they say so. */
 export interface CoffeeRecipe {
@@ -43,7 +44,9 @@ export interface ShelfNotes {
   readonly inDrinks: Readonly<Record<CoffeeId, { readonly [Kind in DrinkKind]?: InDrink }>>;
   /** Which drink the recipe in the machine is for. */
   readonly madeFor: DrinkKind | undefined;
-  /** Without a coffee, what to go back to after a drink with its own shot. */
+  /** Which style is in that recipe, if one changes the shot. */
+  readonly madeWith: StyleId | undefined;
+  /** Without a coffee, what to go back to after a drink with its own shot, or a style. */
   readonly plain: CoffeeRecipe | undefined;
   /** The one that somebody uses. */
   readonly grinder: GrinderRecordId | undefined;
@@ -64,6 +67,7 @@ export const EMPTY_SHELF: ShelfNotes = {
   grinds: {},
   inDrinks: {},
   madeFor: undefined,
+  madeWith: undefined,
   plain: undefined,
   grinder: undefined,
   bagInUse: {},
@@ -93,6 +97,7 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
       Object.entries(isParts(kept.inDrinks) ? kept.inDrinks : {}).map(([coffee, raw]) => [coffee, readInDrinks(raw)]),
     ),
     madeFor: id<DrinkKind>(kept.madeFor),
+    madeWith: id<StyleId>(kept.madeWith),
     plain: readPlain(kept.plain),
     grinder: id<GrinderRecordId>(kept.grinder),
     bagInUse: Object.fromEntries(inUse) as ShelfNotes["bagInUse"],

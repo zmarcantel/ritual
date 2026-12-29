@@ -5,6 +5,7 @@ import { within } from "../components/range.ts";
 import { hasOwnShot, settingsOf, type DrinkKind } from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey, type ShelfNotes } from "../kitchen/shelf-notes.ts";
+import { changesShot, chosenStyle, styleOf, type Style } from "../kitchen/tweaks.ts";
 import type { Added } from "../station/added.ts";
 import type { Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
@@ -23,7 +24,8 @@ import { byRoaster, isSame, mostOf } from "./coffee-order.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
-import { FIELDS, YIELDS } from "./recipe.ts";
+import { FIELDS, YIELDS, type RecipeField } from "./recipe.ts";
+import { STYLE_KEY_OF, styledShot, tweaked } from "./styled.ts";
 import { createTelling } from "./tell-machine.ts";
 
 export interface Undo {
@@ -43,9 +45,9 @@ export interface Shelf {
   /** With the roaster too if another coffee has the same name: "Huila, Harbor". */
   nameOf(coffee: Coffee): string;
   recipeOf(id: CoffeeId): CoffeeRecipe | undefined;
-  /** The same, as this drink needs it: a lungo has a ratio of its own. */
-  recipeFor(id: CoffeeId, kind: DrinkKind): CoffeeRecipe | undefined;
-  /** Makes the next shot as the drink says, after somebody changed what it has of its own. */
+  /** The same, as this drink needs it: a lungo has a ratio of its own. And with a style on top, if there's one. */
+  recipeFor(id: CoffeeId, kind: DrinkKind, style: Style | undefined): CoffeeRecipe | undefined;
+  /** Makes the next shot as the drink and its style say, after somebody changed what those have of their own. */
   makeAgain(): void;
   /** With the one in use first. */
   bagsOf(coffee: Coffee): readonly Bag[];
@@ -125,15 +127,24 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   };
   const ownShot = (kind: DrinkKind) => settingsOf(kitchen.drinks.now, kind).shot;
   const hasOwn = (kind: DrinkKind | undefined) => kind !== undefined && hasOwnShot(ownShot(kind));
-  function forDrink(recipe: CoffeeRecipe, kind: DrinkKind, id?: CoffeeId): CoffeeRecipe {
+  /** Only one that changes the shot. The rest is nothing to the machine until the milk or the water. */
+  const shotStyle = createMemo(() => {
+    const style = chosenStyle(kitchen.drinkStyles.now);
+    return style && changesShot(style) ? style : undefined;
+  });
+  /** Whether what's in the machine isn't simply the coffee's. */
+  const isMadeOtherwise = () => hasOwn(notes.now.madeFor) || notes.now.madeWith !== undefined;
+  const forDrink = (recipe: CoffeeRecipe, kind: DrinkKind, style: Style | undefined, id?: CoffeeId): CoffeeRecipe =>
+    styledShot(ofDrink(recipe, kind, id), style);
+  function ofDrink(recipe: CoffeeRecipe, kind: DrinkKind, id: CoffeeId | undefined): CoffeeRecipe {
     if (!hasOwn(kind)) return recipe;
     const saved = id && notes.now.inDrinks[id]?.[kind];
     const made = withOwnShot(recipe, mergedShot(ownShot(kind), saved ? saved.shot : undefined));
     return { ...made, grind: (saved ? saved.grinds[grindKey()] : undefined) ?? recipe.grind };
   }
-  const recipeFor = (id: CoffeeId, kind: DrinkKind) => {
+  const recipeFor = (id: CoffeeId, kind: DrinkKind, style: Style | undefined) => {
     const recipe = recipeOf(id);
-    return recipe && forDrink(recipe, kind, id);
+    return recipe && forDrink(recipe, kind, style, id);
   };
   const withRecipe = (all: ShelfNotes, id: CoffeeId, { grind, ...recipe }: CoffeeRecipe, key: GrindKey) => ({
     ...all,
@@ -150,29 +161,33 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     return { dose, targetYield, grind, temperature, profile: before?.profile };
   };
 
-  /** What's set now, without what the drink has of its own. */
+  /** What's set now, without what the drink and its style have of their own. */
   function plain(): CoffeeRecipe {
-    const { madeFor, plain: before, chosen: id } = notes.now;
-    if (!hasOwn(madeFor) && !before) return current();
+    const { plain: before, chosen: id } = notes.now;
+    if (!isMadeOtherwise() && !before) return current();
     return (id && recipeOf(id)) || before || current();
   }
   /** Puts it into the drink, made as its recipe says. */
-  async function apply(id: CoffeeId): Promise<void> {
+  async function apply(id: CoffeeId, style: Style | undefined): Promise<void> {
     const recipe = recipeOf(id);
     const key = grindKey();
     const { kind } = drink;
     // One from another skin has none yet, so it's made like the last one.
     if (!recipe) {
       const now = plain();
-      const isMadeSo = !hasOwn(kind) && !hasOwn(notes.now.madeFor);
+      const isMadeSo = !hasOwn(kind) && !style && !isMadeOtherwise();
       notes.change((all) => ({ ...withRecipe(all, id, now, key), chosen: id, next: undefined }));
-      return isMadeSo ? undefined : make(forDrink(now, kind, id), now.grind, kind);
+      return isMadeSo ? undefined : make(forDrink(now, kind, style, id), now.grind, kind, style);
     }
     note({ chosen: id, next: undefined });
     // The last coffee's grind would be wrong for sure.
-    return make(forDrink(recipe, kind, id), guess(id), kind);
+    return make(forDrink(recipe, kind, style, id), guess(id), kind, style);
   }
+  /** What the machine was last asked to make, so that nothing asks for the same again. */
+  let asked: string | undefined;
+  const keyFor = (kind: DrinkKind, style: Style | undefined) => `${kind} ${style?.id ?? ""}`;
   async function make(...what: Parameters<typeof tellToMake>): Promise<void> {
+    asked = keyFor(what[2], what[3]);
     setMakes((now) => now + 1);
     try {
       await tellToMake(...what);
@@ -180,13 +195,20 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       setMakes((now) => now - 1);
     }
   }
-  async function tellToMake(recipe: CoffeeRecipe, otherwise: string | undefined, kind: DrinkKind): Promise<void> {
+  async function tellToMake(
+    recipe: CoffeeRecipe,
+    otherwise: string | undefined,
+    kind: DrinkKind,
+    style: Style | undefined,
+  ): Promise<void> {
+    const made = { madeFor: kind, madeWith: style?.id };
+    const isOtherwise = hasOwn(kind) || style !== undefined;
     const { dose, targetYield, temperature, profile } = recipe;
     const grind = recipe.grind ?? otherwise ?? null;
     if (profile && station.machine?.profile?.isForDrinking === false) {
       // The cleaning's own profile has to stay until it's done. This is what comes after it.
       kitchen.cleanings.change((now) => ({ ...now, recipe: { profile, targetYield, dose, grind } }));
-      note({ madeFor: kind });
+      note(made);
       return;
     }
     let result = profile
@@ -197,12 +219,12 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
           ...(temperature === undefined ? {} : { temperature }),
           grind,
         });
-    // The profile comes with a temperature. One that the drink has of its own moves it.
-    if (result?.type === "done" && profile && temperature !== undefined && hasOwn(kind)) {
+    // The profile comes with a temperature. One that the drink or its style has of its own moves it.
+    if (result?.type === "done" && profile && temperature !== undefined && isOtherwise) {
       result = await station.machine?.changeRecipe({ temperature });
     }
     if (result?.type === "done") {
-      note({ madeFor: kind, ...(hasOwn(kind) ? {} : { plain: undefined }) });
+      note({ ...made, ...(isOtherwise ? {} : { plain: undefined }) });
       drink.recipe.settle();
     } else console.error("The machine didn't take the coffee's recipe:", result);
   }
@@ -212,7 +234,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   createEffect(
     createMemo(() => {
       const { chosen: id } = notes.now;
-      const recipe = makes() === 0 && id ? recipeFor(id, drink.kind) : undefined;
+      const recipe = makes() === 0 && id ? recipeFor(id, drink.kind, shotStyle()) : undefined;
       if (!recipe) return undefined;
       const { dose, targetYield, grind, profile } = recipe;
       // Every profile has its own temperature, so nobody turned that either.
@@ -224,34 +246,56 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const isChanged = () => FIELDS.some((field) => drink.recipe.was(field) !== undefined);
 
   /** For the drink that's chosen now, if its shot or the last one's isn't simply the coffee's. */
-  function makeForDrink(): void {
+  async function makeForDrink(): Promise<void> {
     const { kind } = drink;
-    const { chosen: id, madeFor } = notes.now;
-    if (id && recipeOf(id)) return void apply(id);
+    const { chosen: id } = notes.now;
+    if (id && recipeOf(id)) return apply(id, shotStyle());
     const recipe = plain();
     // Kept, because the way back has to be there after a restart too.
-    if (!hasOwn(madeFor)) note({ plain: recipe });
-    void make(forDrink(recipe, kind), recipe.grind, kind);
+    if (!isMadeOtherwise()) note({ plain: recipe });
+    const style = shotStyle();
+    return make(forDrink(recipe, kind, style), recipe.grind, kind, style);
   }
+  /** The same, for another style. What somebody turned lies on top of any style, so it stays, unless one of them changes that too. */
+  async function makeForStyle(): Promise<void> {
+    const { recipe } = drink;
+    const { madeWith } = notes.now;
+    const before = styleOf(kitchen.drinkStyles.now, madeWith);
+    // Nobody knows any more what a removed one had changed, so then it can have been all that a style can change.
+    const isGone = madeWith !== undefined && !before;
+    const isTouched = (field: RecipeField) => {
+      const key = STYLE_KEY_OF[field];
+      return key !== undefined && (isGone || [shotStyle(), before].some((style) => style?.changes[key] !== undefined));
+    };
+    const kept = Object.fromEntries(
+      FIELDS.filter((field) => recipe.was(field) !== undefined && !isTouched(field)).map((f) => [f, recipe[f]]),
+    );
+    await makeForDrink();
+    if (Object.keys(kept).length > 0) recipe.change(kept);
+  }
+  const needsOther = () => {
+    const { madeFor } = notes.now;
+    return drink.kind !== madeFor && (hasOwn(drink.kind) || hasOwn(madeFor));
+  };
   const [again, setAgain] = createSignal(0);
   // An effect, because Solid applies what somebody just changed a moment later.
   createEffect(
     again,
     () => {
-      if (untrack(() => drink.shot) === undefined) untrack(makeForDrink);
+      if (untrack(() => drink.shot) === undefined) void untrack(makeForDrink);
     },
     { defer: true },
   );
   createEffect(
     createMemo(() => {
-      const { kind } = drink;
-      const { madeFor } = notes.now;
       const isBefore = drink.stage === "setup" || drink.stage === "brew";
       const isKnown = station.store.all !== undefined && station.machine?.recipe !== undefined;
-      return isBefore && isKnown && kind !== madeFor && (hasOwn(kind) || hasOwn(madeFor)) ? kind : undefined;
+      const isOtherStyle = shotStyle()?.id !== notes.now.madeWith;
+      return isBefore && isKnown && (needsOther() || isOtherStyle) ? keyFor(drink.kind, shotStyle()) : undefined;
     }),
-    (kind) => {
-      if (kind !== undefined) untrack(makeForDrink);
+    (wanted) => {
+      if (wanted === undefined) asked = undefined;
+      else if (wanted !== asked) void untrack(() => (needsOther() ? makeForDrink() : makeForStyle()));
     },
   );
   // What nobody saved stays for more of the same drink, so that one can dial in. Another drink begins with what's saved.
@@ -261,14 +305,14 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       if (!became) return;
       untrack(() => {
         // Those with their own shot are made again anyway.
-        if (drink.shot === undefined && isChanged() && !hasOwn(drink.kind) && !hasOwn(became.from)) makeForDrink();
+        if (drink.shot === undefined && isChanged() && !hasOwn(drink.kind) && !hasOwn(became.from)) void makeForDrink();
       });
     },
   );
   createEffect(
     () => (drink.shot === undefined ? notes.now.next : undefined),
     (next) => {
-      if (next) untrack(() => void apply(next));
+      if (next) untrack(() => void apply(next, shotStyle()));
     },
   );
   /** Without one, what Decaid has may be another skin's, so that stays. Only one that was removed here has to go. */
@@ -435,7 +479,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     countBags: (countsBags) => note({ countsBags }),
     choose: (id) =>
       untrack(() => {
-        if (drink.shot === undefined) void apply(id);
+        if (drink.shot === undefined) void apply(id, shotStyle());
         else note({ next: id === notes.now.chosen ? undefined : id });
       }),
     makeUsual: (usual) => note({ usual }),
@@ -454,7 +498,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
         if (itsBag.type !== "added") console.error("The coffee's bag wasn't added:", itsBag);
       }
       // There's nothing else to make a drink with.
-      if (untrack(() => chosen()) === undefined) untrack(() => void apply(id));
+      if (untrack(() => chosen()) === undefined) untrack(() => void apply(id, shotStyle()));
       return added;
     },
     rename: (id, names) => coffees.change(id, names),
@@ -542,19 +586,28 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       });
       return putBack;
     },
-    async useProfile({ id, title }) {
+    async useProfile({ id, title, temperature: itsTemperature }) {
       const result = await station.profiles.use(id);
       if (result.type !== "done") return result;
-      const { recipe, dose } = untrack(() => {
+      const { recipe, dose, brewsAt } = untrack(() => {
         const { chosen: coffee } = notes.now;
-        return { recipe: coffee && recipeFor(coffee, drink.kind), dose: drink.recipe.dose };
+        const style = shotStyle();
+        return {
+          recipe: coffee && recipeFor(coffee, drink.kind, style),
+          dose: drink.recipe.dose,
+          brewsAt: style?.changes.brewTemperature,
+        };
       });
       // Every profile comes with a yield and a temperature, which are only somebody's guess at any coffee.
       if (recipe) {
         const isItsOwn = recipe.profile?.title === title && recipe.temperature !== undefined;
+        // A style is on top of any profile.
+        const styled =
+          brewsAt && itsTemperature !== undefined ? tweaked("brewTemperature", itsTemperature, brewsAt) : undefined;
+        const temperature = isItsOwn ? recipe.temperature : styled;
         const itsYield = (await untrack(() => station.machine)?.changeRecipe({
           targetYield: within(YIELDS, dose * (recipe.targetYield / recipe.dose)),
-          ...(isItsOwn ? { temperature: recipe.temperature } : {}),
+          ...(temperature === undefined ? {} : { temperature }),
         })) ?? { type: "unreachable" };
         if (itsYield.type !== "done") return itsYield;
       }
@@ -565,11 +618,14 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       untrack(() => {
         const usual = find(notes.now.usual)?.id;
         const { chosen: now, next } = notes.now;
+        const hadStyle = shotStyle() !== undefined;
+        kitchen.drinkStyles.change((styles) => ({ ...styles, chosen: undefined }));
         if (usual) note({ next: undefined });
         else if (next) return;
         const id = usual ?? now;
         // What nobody saved is gone after a break.
-        if (id && (id !== now || isChanged())) void apply(id);
+        // Said here, because Solid takes the style off a moment later.
+        if (id && (id !== now || hadStyle || isChanged())) void apply(id, undefined);
       });
     },
   };

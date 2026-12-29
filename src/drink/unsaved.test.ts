@@ -41,7 +41,7 @@ beforeEach(async () => {
     kitchen = createKitchen(station);
     drink = createDrink(station, kitchen);
     shelf = createShelf(station, kitchen, drink);
-    unsaved = createUnsaved(kitchen, drink, createTasting(station, shelf, drink));
+    unsaved = createUnsaved(kitchen, drink, createTasting(station, kitchen, shelf, drink));
   });
   await act(() => shelf.choose(HUILA.id));
 });
@@ -169,12 +169,12 @@ test("what the shot was made with goes to the coffee, and in a lungo to that cof
   expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.3");
   await act(() => drink.startNew());
   await become("lungo");
-  const lungo = shelf.recipeFor(HUILA.id, "lungo")!;
+  const lungo = shelf.recipeFor(HUILA.id, "lungo", undefined)!;
   await pull(2, { ...RECIPE, targetYield: lungo.targetYield, grind: "2.8" });
   expect(rows()).toEqual([["grind", "2.3", "2.8", "coffeeInDrink", false]]);
   await save("grind");
   expect(shelf.recipeOf(HUILA.id)?.grind).toBe("2.3");
-  expect(shelf.recipeFor(HUILA.id, "lungo")?.grind).toBe("2.8");
+  expect(shelf.recipeFor(HUILA.id, "lungo", undefined)?.grind).toBe("2.8");
 });
 
 test("what's dialed in stays for more of the same drink, and goes with a break or another drink", async () => {

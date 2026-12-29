@@ -60,6 +60,8 @@ struct Style {                          // None = as usual
 
 **With a style on**, a value that it touches is saved back to it.
 
+**Styles are built** (2026-12-29), as described above. The design guide has them on the page about drinks, and saving with one on is on the page about saving. The button on Setup is always there, and says "As Usual" with none on. The form got a cross that isn't in the drawing, to make a value as usual again. What's left here is a saved drink: the drawing of "Save this drink" on the summary comes first. DYE2 gets a style's final numbers together with sharing recipes.
+
 ## Links
 
 - Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md)

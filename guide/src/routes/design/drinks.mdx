@@ -62,7 +62,7 @@ What a shot is made with is laid down in layers. Each one goes over those before
 | 2. The coffee                | Its recipe: dose, yield, temperature, and the grind for each grinder          |
 | 3. The drink                 | Ratio, dose, temperature and profile, if it doesn't use the coffee's settings |
 | 4. This coffee in this drink | What was saved after making one, such as this coffee as a lungo               |
-| 5. The style                 | What's different about "Extra Hot" or "Light Milk". **This isn't built yet**  |
+| 5. The style                 | What's different about "Extra Hot" or "Longer Shot": [see below](#a-style)    |
 | 6. Changes for this drink    | What somebody has just set. It's only kept when they save it                  |
 
 - **The profile is always at the bottom**, also when it's chosen last. Choosing one only swaps that layer, so the coffee's yield stays. It once put its own yield over the coffee's, and nothing said so.
@@ -72,6 +72,30 @@ What a shot is made with is laid down in layers. Each one goes over those before
 - **There's no grind.** Every coffee needs its own, so a number for all of them would be wrong for most. It starts at the coffee's.
 - **[Saving](/design/saving) a grind** after a lungo is for that coffee as a lungo, with its grind. The coffee's own recipe stays. After a drink that uses the coffee's settings, it's the coffee's recipe that's
   saved, as before.
+
+## A style
+
+"Extra Hot", "Light Milk" or "Longer Shot": **what's different this time, for any drink and for whoever wants it**. On Setup its button is below the drink. "As Usual" means that none is on.
+
+A style only holds what's different. Each value is one of two things, and never both:
+
+| Kind      | Such as      | Means                                                                   |
+| --------- | ------------ | ----------------------------------------------------------------------- |
+| Change by | Milk +5°     | 5° hotter than this milk usually is: 65° for whole milk, 58° for almond |
+| Set to    | Water at 85° | Exactly that, whatever the drink usually has                            |
+
+- **It can change** the ratio, the dose, the brew temperature, how much milk or water, and how hot those are. **It can't hold a grind, a profile or a kind of milk.** Every coffee needs its own grind, and the other two have buttons of
+  their own.
+- **Milk and water change by a percentage.** 20g less is half of a cortado's milk, and a ninth of a latte's.
+- **The ratio is only ever set.** It follows the dose already, and "1:2.5" is how people say it.
+- **"Set" starts with what fits most often**: an amount for milk, for brew temperature and for how much water, and a value for dose and water temperature.
+- **It never goes past Ritual's limits**, so +5° doesn't take milk over 70°.
+- **Hotter milk is only a longer time.** The machine doesn't measure the milk, so the steam time follows the temperature.
+- **It stays on for the next drink**, as the drink does. After a break it's "As Usual" again, together with the usual coffee and milk.
+- **What somebody dialed in stays** when a style is turned on or off, unless the style changes that very value.
+- **A cross takes a value out again.** Edit is only there for the style that's on, or every row would need a button.
+
+[Saving](/design/saving#with-a-style-on) says what happens to a change while one is on.
 
 ## A drink of one's own
 

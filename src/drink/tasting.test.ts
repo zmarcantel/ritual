@@ -48,7 +48,7 @@ beforeEach(async () => {
     kitchen = createKitchen(station);
     drink = createDrink(station, kitchen);
     shelf = createShelf(station, kitchen, drink);
-    tasting = createTasting(station, shelf, drink);
+    tasting = createTasting(station, kitchen, shelf, drink);
   });
   await act(() => shelf.choose(HUILA.id));
 });

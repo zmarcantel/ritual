@@ -1,0 +1,5 @@
+.tools {
+  display: flex;
+  min-width: 0;
+  gap: 10px;
+}

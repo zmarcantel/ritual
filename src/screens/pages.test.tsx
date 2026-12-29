@@ -30,7 +30,7 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
     const kitchen = createKitchen(station);
     const drink = createDrink(station, kitchen);
     const shelf = createShelf(station, kitchen, drink);
-    const tasting = createTasting(station, shelf, drink);
+    const tasting = createTasting(station, kitchen, shelf, drink);
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>

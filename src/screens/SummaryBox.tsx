@@ -11,6 +11,8 @@ import { useUnsaved, type Change, type ChangeKey, type Source, type UnsavedRow }
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { milliliters } from "../kitchen/units.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
+import { StyleForm } from "./StyleForm.tsx";
+import { tweakInWords } from "./style-words.ts";
 import styles from "./SummaryBox.module.css";
 
 type Tab = "unsaved" | "summary";
@@ -26,6 +28,8 @@ export function SummaryBox(props: Props) {
   const unsaved = useUnsaved();
   // It opens first, or nobody would know that there's something to save.
   const [tab, setTab] = createSignal<Tab>("unsaved");
+  /** What a new style is being made of. */
+  const [naming, setNaming] = createSignal<readonly ChangeKey[]>();
   const hasTabs = () => unsaved.rows.length > 0;
   const isUnsaved = () => hasTabs() && tab() === "unsaved";
   const choices = () => [
@@ -33,32 +37,48 @@ export function SummaryBox(props: Props) {
     { value: "unsaved" as const, name: unsaved.count > 0 ? `Unsaved ${unsaved.count}` : "Saved" },
   ];
   return (
-    <section class={styles.box} aria-label={props.name} data-tabs={hasTabs()}>
-      <header>
-        <h1>
-          {props.name} <small>{props.detail}</small>
-        </h1>
-        <Show when={hasTabs()}>
-          <Segments label="What to show" isFilled choices={choices()} chosen={tab()} onChoose={setTab} />
-        </Show>
-      </header>
-      {/* Both have the same place, so the box is as large as the summary whichever is open. */}
-      <div class={styles.body}>
-        <div class={styles.summary} data-hidden={isUnsaved()}>
-          {props.children}
+    <>
+      <section class={styles.box} aria-label={props.name} data-tabs={hasTabs()}>
+        <header>
+          <h1>
+            {props.name} <small>{props.detail}</small>
+          </h1>
+          <Show when={hasTabs()}>
+            <Segments label="What to show" isFilled choices={choices()} chosen={tab()} onChoose={setTab} />
+          </Show>
+        </header>
+        {/* Both have the same place, so the box is as large as the summary whichever is open. */}
+        <div class={styles.body}>
+          <div class={styles.summary} data-hidden={isUnsaved()}>
+            {props.children}
+          </div>
+          <Show when={isUnsaved()}>
+            <UnsavedList onNewStyle={setNaming} />
+          </Show>
         </div>
-        <Show when={isUnsaved()}>
-          <UnsavedList />
-        </Show>
-      </div>
-    </section>
+      </section>
+      {/* Not in the box, or it would only cover that. */}
+      <Show when={naming()}>
+        {(keys) => (
+          <StyleForm
+            style={undefined}
+            changes={unsaved.asStyle(keys())}
+            onBack={() => setNaming(undefined)}
+            onSave={(style) => {
+              unsaved.saveAsStyle(keys(), style);
+              setNaming(undefined);
+            }}
+          />
+        )}
+      </Show>
+    </>
   );
 }
 
 /** How high a row is, in px. */
 const ROW = 44;
 
-function UnsavedList() {
+function UnsavedList(props: { readonly onNewStyle: (keys: readonly ChangeKey[]) => void }) {
   const unsaved = useUnsaved();
   const nameOf = useSourceName();
   const [checked, setChecked] = createSignal<readonly ChangeKey[]>([]);
@@ -71,6 +91,8 @@ function UnsavedList() {
   };
   const toggle = (key: ChangeKey) =>
     setChecked((now) => (now.includes(key) ? now.filter((each) => each !== key) : [...now, key]));
+  /** What's checked, as somebody could have it in any drink. */
+  const asStyle = () => unsaved.asStyle(toSave());
   /** How many rows are below what fits. Nothing else would say that the list goes on. */
   const [below, setBelow] = createSignal(0);
   let list!: HTMLDivElement;
@@ -107,6 +129,9 @@ function UnsavedList() {
             {(one) => <>Save to {nameOf(one().source)}</>}
           </Show>
         </Pill>
+        <Show when={asStyle()}>
+          <Pill onPress={() => props.onNewStyle(toSave())}>+ New style</Pill>
+        </Show>
         <Show when={unsaved.undo}>{(undo) => <Pill onPress={() => undo()()}>Undo</Pill>}</Show>
         <Show when={below() > 0}>
           <span class={styles.below}>{below()} more below</span>
@@ -186,6 +211,7 @@ const NAMES: Readonly<Record<ChangeKey, { readonly name: string; readonly unit: 
   temperature: { name: "Brew temp", unit: "°" },
   chocolate: { name: "Chocolate", unit: "g" },
   milk: { name: "Milk", unit: "g" },
+  milkTemperature: { name: "Milk temp", unit: "°" },
   steamTime: { name: "Steam time", unit: "s" },
   steamFlow: { name: "Steam flow", unit: "ml/s" },
   steamTemperature: { name: "Steam temp", unit: "°" },
@@ -210,7 +236,7 @@ function useSourceName(): (source: Source) => string {
   const drink = useDrink();
   const shelf = useShelf();
   const tasting = useTasting();
-  const { drinks } = useKitchen();
+  const { drinks, preferences } = useKitchen();
   const coffee = () => (shelf.chosen ? shelf.nameOf(shelf.chosen) : "this coffee");
   return (source) => {
     switch (source.type) {
@@ -225,6 +251,8 @@ function useSourceName(): (source: Source) => string {
         return `${drink.milk.milk.name} Milk`;
       case "pitcher":
         return "Pitcher";
+      case "style":
+        return `${source.style.name}, now ${tweakInWords(source.key, source.now, preferences.now.volumeUnit)}`;
     }
   };
 }

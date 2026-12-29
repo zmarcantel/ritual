@@ -128,8 +128,11 @@ values over a recipe, and `differenceFrom` finds what's different in one that so
 - `madeFor` is the drink that the recipe in the machine is for. When that isn't the drink that's chosen, and one of the two has its own shot, the machine gets a new recipe. Between two drinks that use the
   coffee's settings, nothing is sent, so what somebody changed stays.
 - `recipeOf` is the coffee's recipe, and `recipeFor` the same for one drink. A recipe for a new coffee is never taken from what's in the machine while that's a lungo's.
+- **A style goes on top.** `styled.ts` has it for the shot, the milk and the water, as plain functions, and `tweaks.ts` in the kitchen has the types. A `Tweak` is a union of "to" and "by", as a Rust enum would be. `madeWith` is the style in
+  the machine's recipe, and there only if it changes the shot: "Light Milk" tells the machine nothing.
+- **`recipeFor` wants to know which style.** It has to be said, also when it's `undefined`. Whatever is saved to the coffee is compared with the recipe without one, or the style would become the coffee's.
 - `plain` is the recipe to go back to when there's no coffee. It's kept, because Ritual may restart in between.
-- **A shot stays what it was pulled as.** An espresso that becomes a lungo after the shot is still judged as an espresso, so `tasting.ts` remembers `shotFor`.
+- **A shot stays what it was pulled as.** An espresso that becomes a lungo after the shot is still judged as an espresso, so `tasting.ts` remembers `shotFor`, and the style.
 
 Without a coffee, Ritual leaves the names that Decaid has alone, because another skin may have set them.
 
@@ -154,9 +157,11 @@ doing something. After that a strip on Setup stays until it's settled.
 
 [The rules](/design/saving) are part of the design. Two files have them:
 
-- **`turned.ts` lies on top of what's saved.** A dial for the milk, the water, the chocolate or the steam only changes this. `drink.turned.settings` and `milkUsed` are both together, so read those, and **never `settingsOf(drinks.now, …)`**, which is
-  only what's saved.
+- **`turned.ts` lies on top of what's saved.** A dial for the milk, the water, the chocolate or the steam only changes this. `drink.turned.settings` and `milkUsed` are both together, with the style between them, so read those, and **never
+  `settingsOf(drinks.now, …)`**, which is only what's saved. `turned.saved` is without what was turned, and with the style.
 - **`unsaved.ts` compares the two.** Each `Change` has a `Source`, a union of every place that a value can come from. A new kind of value has to be a `ChangeKey`, and then the compiler asks for its name on the summary and for how it's saved.
+
+A value that the style changes has the style as its source, with the `Tweak` that it would have from then on. `asStyle` turns changes into a new style, and `tweakFor` works out which tweak gives a value.
 
 A dial gets its dot and its "was" with `{...unsaved.about("milk")}`.
 

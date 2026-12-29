@@ -18,6 +18,19 @@ A drink's values come from [layers that cover each other](/design/drinks#its-own
 | Steam time                                    | The milk, or the drink if it's "Only Flat White"                     |
 | Steam flow and temperature                    | The milk                                                             |
 | The minimum to steam                          | The pitcher, so every drink with milk                                |
+| Anything that the style changes               | [The style](#with-a-style-on)                                        |
+
+### With a style on
+
+A value that the [style](/design/drinks#a-style) changes goes back to the style, and everything else to where it always goes. The row says what the style would be from then on: **"Extra Hot, now +8°"**. That's important, because it's then
+so in every drink. An amount stays an amount, and never becomes "always 68°".
+
+**The steam time is saved as a temperature then**, because that's what the style has.
+
+### A new style from what's changed
+
+With no style on, **+ New style** makes one of what's checked. It's only there if a style can hold any of it. The form opens filled in, so only a name is missing. Milk becomes an amount, "Milk −19%", and so does a longer steam time. The
+rest is set. The style is on from then on, because that's what was just made.
 
 ## A yellow dot
 
