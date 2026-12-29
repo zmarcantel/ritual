@@ -105,6 +105,10 @@ rules are in `vite.config.ts`.
 ## Install it in Decaid
 
 `npm run build` writes `build/ritual-v<version>.zip`. In Decaid, open **Launcher → Skins**, then the cogwheel menu,
-then **Install skin → ZIP file**. That's the only way for now: the releases on GitHub have nothing to install yet.
+then **Install skin → ZIP file**.
+
+From the first release with a zip in it, there's a second way: **Install from GitHub Release**, with `zmarcantel/ritual` as the repository
+and nothing as the asset name. Only that one [updates by itself](https://github.com/zmarcantel/ritual/blob/main/CONTRIBUTING.md#releases).
+A skin from a ZIP file stays as it is, and so does one from a link to one version's zip.
 
 The version is in both `package.json` and `src/public/skin-manifest.json`, and the build fails if they differ.

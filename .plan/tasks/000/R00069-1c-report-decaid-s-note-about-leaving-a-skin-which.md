@@ -2,9 +2,10 @@
 id: R00069
 title: Report Decaid's note about leaving a skin, which never goes away
 kind: task
-status: todo
+status: done
 parent: R0004F
 labels: [decaid]
+finished: 2026-12-29
 ---
 
 # R00069: Report Decaid's note about leaving a skin, which never goes away
@@ -23,3 +24,7 @@ Found with Decaid 0.9.5 on an Android 13 emulator, by the test of Ritual inside 
 ## Done when
 
 - It's reported, and this links to it.
+
+## Notes
+
+Somebody else reported it on 2026-12-28, with the same cause and a fix: [the dashboard tip never closes and hides other messages](https://github.com/decentespresso/decaid/issues/1508). It's still there in 0.9.6-beta.2, by its source. So there's nothing for us to post.

@@ -1,6 +1,7 @@
 name: Release
 
-# On a tag such as v0.2.0, makes a release on GitHub. Its notes are the tag's message, as `npm run release:tag` makes it.
+# On a tag such as v0.6.0, makes a release on GitHub, with the skin for Decaid to install. Its notes are the tag's message, as
+# `npm run release:tag` makes it.
 on:
   push:
     tags: ["v*"]
@@ -9,8 +10,32 @@ permissions:
   contents: read
 
 jobs:
+  # Apart from the release, because what's installed here runs code of its own, and that shouldn't be able to write to the repository.
+  skin:
+    name: Skin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run decaid:sync
+      - run: npm run build
+      # The same name in every release. Decaid remembers the name, if somebody gives it one, and looks for it in the next release.
+      - run: mv "build/ritual-$GITHUB_REF_NAME.zip" build/ritual.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skin
+          path: build/ritual.zip
+          if-no-files-found: error
+
   release:
     name: GitHub release
+    needs: skin
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -27,8 +52,14 @@ jobs:
         run: |
           git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           node scripts/release.ts notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
-      # A pre-release, because there's nothing in it to install. That comes with R00039 in the plan.
+      - uses: actions/download-artifact@v8
+        with:
+          name: skin
+          path: ${{ runner.temp }}
+      # Decaid installs and updates from the latest release that isn't a pre-release, and takes the first zip in it. So there's only one.
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "Ritual ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/ritual.zip" --verify-tag \
+            --title "Ritual ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
