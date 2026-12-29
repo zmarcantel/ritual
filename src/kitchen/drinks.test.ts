@@ -56,3 +56,9 @@ test("without a drink that was chosen, it's the one that it was made from", () =
   expect(without).toMatchObject({ chosen: "latte", own: [], favorites: [], lately: [] });
   expect(settingsOf(without, MINE)).toEqual(FIRST_DRINKS.of.espresso);
 });
+
+test("every drink that was made is remembered once, the latest first", () => {
+  const all = [...STANDARD_DRINKS, "espresso" as const].reduce(madeLately, FIRST_DRINKS);
+  expect(all.lately).toHaveLength(STANDARD_DRINKS.length);
+  expect(all.lately.slice(0, 2)).toEqual(["espresso", "hotChocolate"]);
+});

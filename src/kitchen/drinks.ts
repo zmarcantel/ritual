@@ -141,7 +141,7 @@ export interface Drinks {
   readonly of: Readonly<Record<StandardDrink, DrinkSettings>>;
   readonly own: readonly OwnDrink[];
   readonly favorites: readonly DrinkKind[];
-  /** Those that were made last, the latest first. */
+  /** Every one that has been made, the latest first. */
   readonly lately: readonly DrinkKind[];
   /** For each gram of milk. */
   readonly chocolate: number;
@@ -229,11 +229,9 @@ export function withDrink(drinks: Drinks, kind: DrinkKind, part: Partial<DrinkSe
   return { ...drinks, own: drinks.own.map((own) => (own.id === kind ? { ...own, ...part } : own)) };
 }
 
-/** How many are remembered. One of them can be a favorite too, and isn't shown twice then. */
-const LATELY = 10;
 export const madeLately = (drinks: Drinks, kind: DrinkKind): Drinks => ({
   ...drinks,
-  lately: [kind, ...drinks.lately.filter((other) => other !== kind)].slice(0, LATELY),
+  lately: [kind, ...drinks.lately.filter((other) => other !== kind)],
 });
 export const likeOrNot = (drinks: Drinks, kind: DrinkKind): Drinks => ({
   ...drinks,

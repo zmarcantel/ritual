@@ -6,11 +6,9 @@ import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { createDraft } from "../drink/draft.ts";
 import { useTea } from "../drink/hot-water.ts";
-import { useShelf } from "../drink/shelf.ts";
 import { useTank } from "../drink/tank.ts";
-import { aboutDrink, allDrinks, type DrinkKind } from "../kitchen/drinks.ts";
+import { aboutDrink, type DrinkKind } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { chosenMilk } from "../kitchen/milks.ts";
 import { milliliters } from "../kitchen/units.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
 import { BLOCK_LEVELS, WARN_LEVELS, waterFor } from "../kitchen/water.ts";
@@ -88,26 +86,24 @@ interface Row {
   readonly name: string;
   /** What it was worked out for. */
   readonly of: string;
-  readonly mm: number | undefined;
+  readonly mm: number;
 }
 
-/** Everything that takes water, to help with choosing the two levels. */
+/** Everything that has been made and measured, to help with choosing the two levels. */
 function Estimates() {
   const station = useStation();
   const kitchen = useKitchen();
   const tank = useTank();
-  const shelf = useShelf();
   const { hotWater } = useTea();
   const cleaning = useCleaning();
   const unit = () => kitchen.preferences.now.volumeUnit;
   const gramsOf = (value: number) => written({ value, unit: "g" });
-  function ofDrink(kind: DrinkKind): Row {
-    const { dose, targetYield, milk, added, mm } = tank.ofDrink(kind);
+  function ofDrink(kind: DrinkKind) {
+    const { dose, targetYield, steam, added, mm } = tank.ofDrink(kind);
     const parts = [
       dose !== undefined && `${gramsOf(dose)} in`,
       targetYield !== undefined && `${gramsOf(targetYield)} out`,
-      milk && `${gramsOf(milk.grams)} milk`,
-      milk && secondsOf(milk.seconds),
+      steam !== undefined && `${secondsOf(steam)} steam`,
       added !== undefined && `${writtenVolume(milliliters(added), unit())} water`,
     ];
     return { name: aboutDrink(kitchen.drinks.now, kind).name, of: parts.filter(Boolean).join(", "), mm };
@@ -116,7 +112,7 @@ function Estimates() {
     const use = kitchen.waterUse.now;
     const flush = station.machine?.settings?.flush;
     return [
-      ...allDrinks(kitchen.drinks.now).map(ofDrink),
+      ...kitchen.drinks.now.lately.map(ofDrink),
       {
         name: "Hot Water",
         of: `Each ${writtenVolume(hotWater.full, unit())}`,
@@ -132,31 +128,31 @@ function Estimates() {
         of: "A cleaning",
         mm: waterFor(use.cleanings[title], 1),
       })),
-    ];
+    ]
+      .filter((row): row is Row => row.mm !== undefined)
+      .sort((one, other) => one.name.localeCompare(other.name, "en", { sensitivity: "base", numeric: true }));
   });
-  const madeWith = () => {
-    const names = [shelf.chosen?.name, `${chosenMilk(kitchen.milks.now).name} Milk`].filter(Boolean);
-    return `From what you've made, with ${names.join(" and ")} as they're set now`;
-  };
   return (
     <div class={styles.estimates}>
-      <Part title="What drinks take, estimated">
-        <p class={styles.about}>{madeWith()}</p>
-        <ul class={styles.rows}>
-          <For each={rows()} keyed={({ name }) => name}>
-            {(row) => (
-              <li>
-                <span>
-                  <b>{row().name}</b>
-                  <small>{row().of}</small>
-                </span>
-                <Show when={row().mm} fallback={<small class={styles.takes}>Not measured yet</small>}>
-                  {(mm) => <span class={styles.takes}>about {settledNumber(mm())}mm</span>}
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
+      <Part title="Estimated water required">
+        <Show
+          when={rows().length > 0}
+          fallback={<p class={styles.about}>Nothing measured yet. Drinks show up here once you've made a few.</p>}
+        >
+          <ul class={styles.rows}>
+            <For each={rows()} keyed={({ name }) => name}>
+              {(row) => (
+                <li>
+                  <span>
+                    <b>{row().name}</b>
+                    <small>{row().of}</small>
+                  </span>
+                  <span class={styles.takes}>about {settledNumber(row().mm)}mm</span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
       </Part>
     </div>
   );

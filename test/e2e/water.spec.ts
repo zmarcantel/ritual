@@ -1,5 +1,6 @@
 // The water in the tank: when it's low, and when there isn't enough for the drink.
 
+import { STANDARD_DRINKS } from "../../src/kitchen/drinks.ts";
 import { millimeters } from "../mock/server/units.ts";
 import { attach, chooseDrink, cutOff, expect, test } from "./fixtures.ts";
 
@@ -30,13 +31,14 @@ test("a drink that would end below the limit asks for water before the beans are
 });
 
 test("Block at gets to the machine, and three flushes tell what one takes", async ({ page, tablet }, info) => {
-  const { machine } = await tablet.open("normalShot");
+  const { machine, store } = await tablet.open("normalShot");
   await tablet.press("Settings");
   await tablet.press("Water");
   await tablet.press("More block at");
   await tablet.reachMock(() => machine.service.state.refillLevel === 6);
   const flush = page.getByRole("listitem").filter({ hasText: "Flush10s" });
-  await expect(flush).toContainText("Not measured yet");
+  await expect(page.getByText("Nothing measured yet")).toBeVisible();
+  await expect(flush).toHaveCount(0);
   await tablet.press("Done");
   // The level has to be still before the first one, too.
   await tablet.pass(5);
@@ -48,5 +50,21 @@ test("Block at gets to the machine, and three flushes tell what one takes", asyn
   await tablet.press("Water");
   await expect(flush).toContainText(/about [\d.]+mm/);
   expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "what a flush takes");
+  store.service.state.kept.ritual = {
+    drinks: { lately: STANDARD_DRINKS },
+    waterUse: { espresso: measured(2, 54), steam: measured(1, 20), hotWater: measured(3, 150), flush: measured(1, 3) },
+  };
+  await tablet.reload();
+  await tablet.press("Settings");
+  await tablet.press("Water");
+  await expect(page.getByRole("listitem").filter({ hasText: "Flat White" })).toContainText(/steamabout [\d.]+mm/);
+  expect(await cutOff(page)).toEqual([]);
   await attach(page, info, "what everything takes");
+  // The list is long, so the page scrolls.
+  const last = page.getByRole("listitem").filter({ hasText: "Ristretto" });
+  await expect(last).not.toBeInViewport({ ratio: 0.99 });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
+  await attach(page, info, "the end of the list");
 });

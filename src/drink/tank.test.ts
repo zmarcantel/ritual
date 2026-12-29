@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
 import type { DrinkKind } from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
-import { grams } from "../kitchen/units.ts";
 import type { Shot } from "../station/shots.ts";
 import { createPlainSteam } from "./adjusted.ts";
 import { createDrink, type Drink } from "./drink.ts";
@@ -107,10 +106,10 @@ test("the settings say what any drink takes, and with what", () => {
   expect(made).toEqual({
     dose: 18,
     targetYield: 36,
-    milk: { grams: grams(130), seconds: expect.any(Number) },
+    steam: expect.any(Number),
     added: undefined,
   });
   expect(mm).toBeGreaterThan(5.4);
   expect(tank.ofDrink("lungo").targetYield).toBe(54);
-  expect(tank.ofDrink("americano")).toMatchObject({ added: 150, milk: undefined, mm: expect.closeTo(5.4 + 15) });
+  expect(tank.ofDrink("americano")).toMatchObject({ added: 150, steam: undefined, mm: expect.closeTo(5.4 + 15) });
 });

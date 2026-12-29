@@ -27,8 +27,8 @@ export interface Shortage {
 export interface DrinkWater {
   readonly dose: number | undefined;
   readonly targetYield: number | undefined;
-  /** In g and seconds. */
-  readonly milk: { readonly grams: number; readonly seconds: number } | undefined;
+  /** In seconds. */
+  readonly steam: number | undefined;
   /** In ml. */
   readonly added: number | undefined;
   readonly mm: number | undefined;
@@ -139,7 +139,7 @@ export function createTank(
       return {
         dose: hasCoffee ? dose : undefined,
         targetYield: hasCoffee ? targetYield : undefined,
-        milk: adds === "milk" ? { grams: settings.milk, seconds } : undefined,
+        steam: adds === "milk" ? seconds : undefined,
         added: adds === "water" ? settings.water.amount : undefined,
         mm: sum(hasCoffee ? ofShot(dose, targetYield) : 0, added),
       };

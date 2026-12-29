@@ -369,10 +369,25 @@ test("Block at is the machine's own refill level, and Warn at is never below it"
   expect(group("Warn at").getByText("11mm")).toBeVisible();
 });
 
-test("what drinks take is an estimate, and says when nobody has measured it", async () => {
-  await show({ store: { all: { waterUse: { espresso: { mm: 2, size: 54, times: 3 } } } } });
+test("the water list has everything that was made and measured, by name", async () => {
+  const measured = { mm: 2, size: 54, times: 3 };
+  const lately = ["lungo", "flatWhite", "espresso"];
+  await show({
+    store: { all: { drinks: { lately }, waterUse: { espresso: measured, flush: { ...measured, size: 3 } } } },
+  });
   await press("Water");
-  const row = (name: string) => screen.getByText(name).closest("li");
-  expect(row("Espresso")).toHaveTextContent("Espresso18g in, 36g outabout 2mm");
-  expect(row("Flat White")).toHaveTextContent("Not measured yet");
+  const part = within(screen.getByRole("heading", { name: "Estimated water required" }).closest("section")!);
+  // The steam of a Flat White hasn't been measured, and nobody has made a Ristretto.
+  expect(part.getAllByRole("listitem").map((row) => row.querySelector("b")?.textContent)).toEqual([
+    "Espresso",
+    "Flush",
+    "Lungo",
+  ]);
+  expect(part.getByText("Espresso").closest("li")).toHaveTextContent("Espresso18g in, 36g outabout 2mm");
+});
+
+test("the water list says why it's empty", async () => {
+  await show({ store: { all: { drinks: { lately: ["espresso"] } } } });
+  await press("Water");
+  expect(screen.getByText(/^Nothing measured yet/)).toBeVisible();
 });
