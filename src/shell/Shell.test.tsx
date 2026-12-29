@@ -433,7 +433,7 @@ test("a drink's steam is on Drinks, and its summary stays there", () => {
   expect([title(), drink.stage]).toEqual(["Drinks", "done"]);
 });
 
-test("tapping Drinks on the summary begins the next drink, and coming back to it doesn't", () => {
+test.each([undefined, "Clean"] as const)("Drinks begins the next one after a drink, coming from %s", (from) => {
   const station = show();
   drink.become("hotChocolate");
   flush();
@@ -444,9 +444,8 @@ test("tapping Drinks on the summary begins the next drink, and coming back to it
     runs: { latest: steaming("running") },
   });
   station.change({ machine: { readings: { state: { type: "ready" } } }, runs: { latest: steaming("over") } });
-  press("Clean");
-  press("Drinks");
   expect([title(), drink.stage]).toEqual(["Drinks", "done"]);
+  if (from) press(from);
   press("Drinks");
   expect([title(), drink.stage, drink.kind]).toEqual(["Drinks", "setup", "hotChocolate"]);
 });
