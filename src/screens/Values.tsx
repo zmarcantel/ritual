@@ -2,9 +2,7 @@
 
 import { type ParentProps } from "solid-js";
 import { GrindField } from "../components/GrindField.tsx";
-import type { Unit } from "../components/quantity.ts";
-import type { Range } from "../components/range.ts";
-import { Stepper } from "../components/Stepper.tsx";
+import { Stepper, type Setting } from "../components/Stepper.tsx";
 import { GRINDS } from "../drink/recipe.ts";
 import { useShelf } from "../drink/shelf.ts";
 import styles from "./Values.module.css";
@@ -21,16 +19,22 @@ interface Props<T> {
   readonly onChange: (value: T) => void;
 }
 
-export function NumberValue(props: Props<number> & { readonly unit: Unit; readonly range: Range }) {
+interface NumberProps extends Props<number>, Pick<Setting, "unit" | "range" | "write"> {
+  /** In full, where there's only room for a short name. */
+  readonly label?: string;
+}
+
+export function NumberValue(props: NumberProps) {
   return (
     <div class={styles.value}>
       <span>{props.name}</span>
       <Stepper
-        label={props.name}
+        label={props.label ?? props.name}
         value={props.value}
         was={props.was}
         unit={props.unit}
         range={props.range}
+        write={props.write}
         showsValue
         onChange={(value) => props.onChange(value)}
       />

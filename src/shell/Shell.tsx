@@ -112,10 +112,10 @@ export function Shell(props: Props) {
         return;
       }
       setIsPanelOpen(false);
+      // Its sheet stays over whatever was there, which can be the settings.
+      if (what === "steam" && untrack(() => calibrating.milk) !== undefined) return;
       setAreSettingsOpen(false);
       setAreGrindersOpen(false);
-      // Its sheet stays over whatever was there.
-      if (what === "steam" && untrack(() => calibrating.milk) !== undefined) return;
       calibrating.close();
       // Cleaning runs as an espresso.
       const isCleaning = untrack(() => what === "espresso" && station.machine?.profile?.isForDrinking === false);

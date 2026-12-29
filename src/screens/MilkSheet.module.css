@@ -21,3 +21,20 @@
   color: var(--dim);
   font-size: var(--text-caption);
 }
+
+/* The name, and whether it's the usual one. */
+.first {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: end;
+}
+
+.first > :last-child {
+  justify-self: start;
+  margin-bottom: 4px;
+}
+
+.first small {
+  color: var(--dim);
+}

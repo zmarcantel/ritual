@@ -1,48 +1,93 @@
-import { Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import { Part } from "../components/Part.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { written } from "../components/quantity.ts";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
+import type { Milk } from "../kitchen/milks.ts";
 import { EXTRA_TIMES, extraTime, type SteamOptions } from "../kitchen/steaming.ts";
+import { AddMilk, EditMilk } from "./MilkSheet.tsx";
 import { Option } from "./Settings.tsx";
 
-/** What's the same for every milk. A milk's own flow, temperature and minimum are on Steam. */
+/** The milks, and then what's the same for all of them. */
 export function MilkSettings() {
   const { steam, steamOptions } = useKitchen();
   const change = (part: Partial<SteamOptions>) => steamOptions.change((now) => ({ ...now, ...part }));
   return (
     <>
-      <Option name="Weigh the milk" about="The time follows what's really in the pitcher">
-        <Switch
-          label="Weigh the milk"
-          hidesLabel
-          isOn={steamOptions.now.weighsMilk}
-          onChange={(weighsMilk) => change({ weighsMilk })}
-        />
-      </Option>
-      <Option
-        name="Stop automatically"
-        about={steamOptions.now.stopsItself ? "" : "You stop it, at the machine or here"}
-      >
-        <Switch
-          label="Stop automatically"
-          hidesLabel
-          isOn={steamOptions.now.stopsItself}
-          onChange={(stopsItself) => change({ stopsItself })}
-        />
-      </Option>
-      <Show when={steamOptions.now.stopsItself}>
-        {/* It's kept as a part of the time, and nobody thinks in those. */}
-        <Option name="Extra time" about={`After ${steam.now.seconds}s of steam, and more after a longer one`}>
-          <Stepper
-            label="Extra time"
-            value={extraTime(steam.now.seconds, steamOptions.now)}
-            unit="s"
-            range={EXTRA_TIMES}
-            showsValue
-            onChange={(seconds) => change({ extraPart: seconds / steam.now.seconds })}
+      <Milks />
+      <Part title="For every milk">
+        <Option name="Weigh the milk" about="The time follows what's really in the pitcher">
+          <Switch
+            label="Weigh the milk"
+            hidesLabel
+            isOn={steamOptions.now.weighsMilk}
+            onChange={(weighsMilk) => change({ weighsMilk })}
           />
         </Option>
+        <Option
+          name="Stop automatically"
+          about={steamOptions.now.stopsItself ? "" : "You stop it, at the machine or here"}
+        >
+          <Switch
+            label="Stop automatically"
+            hidesLabel
+            isOn={steamOptions.now.stopsItself}
+            onChange={(stopsItself) => change({ stopsItself })}
+          />
+        </Option>
+        <Show when={steamOptions.now.stopsItself}>
+          {/* It's kept as a part of the time, and nobody thinks in those. */}
+          <Option name="Extra time" about={`After ${steam.now.seconds}s of steam, and more after a longer one`}>
+            <Stepper
+              label="Extra time"
+              value={extraTime(steam.now.seconds, steamOptions.now)}
+              unit="s"
+              range={EXTRA_TIMES}
+              showsValue
+              onChange={(seconds) => change({ extraPart: seconds / steam.now.seconds })}
+            />
+          </Option>
+        </Show>
+      </Part>
+    </>
+  );
+}
+
+type Open = { readonly type: "new" } | { readonly type: "edit"; readonly milk: Milk };
+
+/** Also without making a drink with it. */
+function Milks() {
+  const { milks } = useKitchen();
+  const [open, setOpen] = createSignal<Open>();
+  const close = () => setOpen(undefined);
+  const edited = () => {
+    const now = open();
+    return now?.type === "edit" ? now.milk : undefined;
+  };
+  const about = ({ id, target, temperature, flow }: Milk) =>
+    `${id === milks.now.usual ? "Your usual. " : ""}To ${target}°, steam at ${temperature}° and ${written({ value: flow, unit: "ml/s" })}`;
+  return (
+    <>
+      <Part title="Milks">
+        <For each={milks.now.all} keyed={({ id }) => id}>
+          {(milk) => (
+            <Option name={milk().name} about={about(milk())}>
+              <Pill label={`Edit ${milk().name}`} onPress={() => setOpen({ type: "edit", milk: milk() })}>
+                Edit
+              </Pill>
+            </Option>
+          )}
+        </For>
+        <div>
+          <Pill onPress={() => setOpen({ type: "new" })}>Add a milk</Pill>
+        </div>
+      </Part>
+      <Show when={open()?.type === "new"}>
+        <AddMilk from="settings" onBack={close} onClose={close} />
       </Show>
+      <Show when={edited()}>{(milk) => <EditMilk from="settings" milk={milk()} onBack={close} onClose={close} />}</Show>
     </>
   );
 }

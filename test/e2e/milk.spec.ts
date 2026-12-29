@@ -285,7 +285,7 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
   await page.getByRole("button", { name: /less weight of 1ml/i }).tap();
   await expect(page.getByRole("dialog").getByText("1.02g")).toBeVisible();
   await look("1 edit");
-  await page.getByRole("dialog").getByRole("button", { name: "Calibrate" }).tap();
+  await page.getByRole("dialog").getByRole("button", { name: "Save and calibrate" }).tap();
   scale.service.state.load = grams(PITCHER);
   await tablet.reach(() => page.getByRole("dialog").getByText("312g").isVisible());
   await look("2 the pitcher");
@@ -346,4 +346,52 @@ test("after 15 minutes, there's a new drink with the usual milk", async ({ page,
   await expect(page.getByRole("button", { name: /^Drink: Latte/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Milk: Whole/ })).toBeVisible();
   await attach(page, info, "after a break");
+});
+
+test("a milk's steam is changed in the settings, and it's calibrated from there", async ({ page, tablet }, info) => {
+  const { machine, scale, workflow } = await tablet.open("normalShot");
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  const sheet = page.getByRole("dialog");
+  const steam = () => workflow.service.state.current.steamSettings;
+  await tablet.reachText("Next: Brew");
+  await chooseDrink(page, "Hot Chocolate");
+  await tablet.press("Next: Milk");
+  await tablet.reachMock(() => steam().targetTemperature === 160);
+  // From there, it opens at the milks.
+  await tablet.press("Settings");
+  await look("1 milks");
+  await tablet.press("Edit Whole");
+  await sheet.getByRole("button", { name: "Less steam temperature" }).tap();
+  await look("2 edit");
+  await tablet.look("light");
+  await look("3 edit, light");
+  await tablet.look("dark");
+  await sheet.getByRole("button", { name: "Save", exact: true }).tap();
+  await expect(page.getByText("Your usual. To 60°, steam at 159° and 0.8ml/s")).toBeVisible();
+  // The drink is about to be steamed with it, so the machine has it too.
+  await tablet.reachMock(() => steam().targetTemperature === 159);
+
+  await tablet.press("Edit Skim");
+  await look("4 not the usual");
+  await sheet.getByRole("button", { name: "Calibrate" }).tap();
+  scale.service.state.load = grams(PITCHER);
+  await tablet.reach(() => sheet.getByText("312g").isVisible());
+  await tablet.press("Zero it");
+  await tablet.reachText("Add about 120g of Skim Milk");
+  scale.service.state.load = grams(PITCHER + 122);
+  await tablet.reach(() => sheet.getByText("122g").isVisible());
+  await tablet.press("Next");
+  await tablet.reachMock(() => steam().duration === 120);
+  machine.service.tapGroupHead("steam");
+  await tablet.reach(() => sheet.getByText("21s").isVisible());
+  await tablet.stop();
+  await tablet.reachText("What was the highest temperature?");
+  await tablet.press("Save");
+  await expect(sheet).toHaveCount(0);
+  // Back where it was started, for the next milk.
+  await tablet.press("Edit Skim");
+  await expect(sheet.getByText("Measured on your machine.")).toBeVisible();
 });

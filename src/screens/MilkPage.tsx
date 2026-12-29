@@ -33,7 +33,7 @@ import { isTakenOff, RingZero } from "./RingZero.tsx";
 import { ASLEEP } from "../shell/status.ts";
 import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
-import { secondsOf } from "./words.ts";
+import { calibratedElsewhere, secondsOf } from "./words.ts";
 import { grams, volumeOfWeight } from "../kitchen/units.ts";
 import { writtenBeside } from "../kitchen/volume.ts";
 import { Pitcher } from "../components/Pitcher.tsx";
@@ -374,15 +374,10 @@ function NotCalibrated() {
 /** It warns, and doesn't correct the time, because nobody has measured yet how it would have to. */
 function CalibrationOff() {
   const drink = useDrink();
-  const was = () => {
-    const { calibratedAt, flow } = drink.milk.milk;
-    if (!calibratedAt) return "";
-    return calibratedAt.flow === flow ? `${calibratedAt.temperature}°` : `${calibratedAt.flow}ml/s`;
-  };
   const calibrating = useCalibrating();
   return (
     <>
-      <span class={styles.off}>Calibrated at {was()}. The time may be off.</span>
+      <span class={styles.off}>Calibrated at {calibratedElsewhere(drink.milk.milk)}. The time may be off.</span>
       <Pill onPress={() => calibrating.begin(drink.milk.milk.id)}>Calibrate</Pill>
     </>
   );

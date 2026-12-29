@@ -5,12 +5,14 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { SEND_AFTER_MS } from "../drink/draft.ts";
 import { createPlainSteam } from "../drink/adjusted.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
-import { createDrink } from "../drink/drink.ts";
+import { CalibratingContext, createCalibrating, type Calibrating } from "../drink/calibrating.ts";
+import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createSteeping } from "../drink/steeping.ts";
 import { createTank, TankContext } from "../drink/tank.ts";
-import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
+import { createKitchen, KitchenContext, type Kitchen } from "../kitchen/kitchen.ts";
+import { withMilk } from "../kitchen/milks.ts";
 import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
 import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts";
 import { version } from "../public/skin-manifest.json";
@@ -37,11 +39,15 @@ async function showSleep(change?: Parameters<typeof createFakeStation>[0]) {
   await press("Sleep and Wake");
   return station;
 }
+let kitchen: Kitchen;
+let drink: Drink;
+let calibrating: Calibrating;
 async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameMs = 1, gatherings = createGatherings) {
   const station = createFakeStation(change);
   render(() => {
-    const kitchen = createKitchen(station);
-    const drink = createDrink(station, kitchen);
+    kitchen = createKitchen(station);
+    drink = createDrink(station, kitchen);
+    calibrating = createCalibrating(station, kitchen);
     const shelf = createShelf(station, kitchen, drink);
     const steeping = createSteeping(() => {});
     const hotWater = createHotWater(station, kitchen, steeping);
@@ -57,7 +63,11 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
                     <TeaContext value={{ hotWater, steeping }}>
                       <CleaningContext value={createCleaning(station, kitchen)}>
                         <TankContext value={tank}>
-                          <Settings startsAt="appearance" onDone={() => {}} />
+                          <DrinkContext value={drink}>
+                            <CalibratingContext value={calibrating}>
+                              <Settings startsAt="appearance" onDone={() => {}} />
+                            </CalibratingContext>
+                          </DrinkContext>
                         </TankContext>
                       </CleaningContext>
                     </TeaContext>
@@ -282,6 +292,67 @@ test("the extra time is only there when something stops by itself", async () => 
   await pass();
   expect(screen.queryByText("Extra time")).toBeNull();
   expect(screen.getByText("You stop it, at the machine or here")).toBeVisible();
+});
+
+const milkCalled = (name: string) => kitchen.milks.now.all.find((milk) => milk.name === name);
+
+test("a milk is changed without making a drink with it", async () => {
+  const station = await show();
+  await press("Milk and Steam");
+  expect(screen.getByText("Your usual. To 60°, steam at 160° and 0.8ml/s")).toBeVisible();
+  await press("Edit Skim");
+  await press("Less steam temperature");
+  await press("Less steam flow");
+  await press("Go back to 0.8ml/s");
+  await press("Cancel");
+  expect(milkCalled("Skim")?.temperature).toBe(160);
+  await press("Edit Skim");
+  await press("Less steam temperature");
+  await press("More milk temperature");
+  await press("Save");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("To 61°, steam at 159° and 0.8ml/s")).toBeVisible();
+  await pass(KEEP_AFTER_MS);
+  expect(station.commands.keep).toHaveBeenLastCalledWith("milks", kitchen.milks.now);
+  // The drink is still made with the one that was chosen for it.
+  expect(drink.milk.milk.name).toBe("Whole");
+});
+
+test("a milk that's added or removed in the settings leaves the drink's own milk alone", async () => {
+  await show();
+  await press("Milk and Steam");
+  await press("Add a milk");
+  await press("Soy");
+  await press("Add");
+  expect(drink.milk.milk.name).toBe("Whole");
+  await press("Edit Soy");
+  await press("Make it my usual");
+  expect(within(screen.getByRole("dialog")).getByText("Your usual")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  await press("Cancel");
+  await press("Edit Oat");
+  await press("Remove");
+  expect(milkCalled("Oat")).toBeUndefined();
+});
+
+test("a milk that was just changed is saved before it's calibrated, because it's measured with what's saved", async () => {
+  await show();
+  await press("Milk and Steam");
+  await press("Edit Skim");
+  expect(screen.getByRole("button", { name: "Calibrate" })).toBeVisible();
+  await press("Less steam temperature");
+  await press("Save and calibrate");
+  expect(calibrating.milk).toMatchObject({ name: "Skim", temperature: 159 });
+});
+
+test("a milk that was calibrated with other steam says so as soon as that's changed", async () => {
+  await show();
+  kitchen.milks.change((now) => withMilk(now, "whole", { calibratedAt: { flow: 0.8, temperature: 160 } }));
+  await press("Milk and Steam");
+  await press("Edit Whole");
+  expect(screen.getByText("Measured on your machine.")).toBeVisible();
+  await press("Less steam temperature");
+  expect(screen.getByText("At 160°. The time may be off.")).toBeVisible();
 });
 
 test("sizes are in ounces or milliliters everywhere", async () => {

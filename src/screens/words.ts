@@ -1,5 +1,6 @@
 // Short sentences about a shot, which more than one page has.
 
+import type { Milk } from "../kitchen/milks.ts";
 import type { Taste } from "../station/history.ts";
 import { makeOf, type RitualGrinder } from "../station/grinder.ts";
 import { settledNumber, written } from "../components/quantity.ts";
@@ -92,3 +93,10 @@ export function whatMayHelp(tastes: readonly Taste[]): string {
 
 /** "sour", or "sour and thin". */
 export const tastesInWords = (tastes: readonly Taste[]): string => tastes.join(" and ");
+
+/** What a milk's steam was at when its time was measured, if it's at something else now. */
+export function calibratedElsewhere({ calibratedAt, flow, temperature }: Milk): string | undefined {
+  if (!calibratedAt) return undefined;
+  if (calibratedAt.flow !== flow) return written({ value: calibratedAt.flow, unit: "ml/s" });
+  return calibratedAt.temperature === temperature ? undefined : `${calibratedAt.temperature}°`;
+}

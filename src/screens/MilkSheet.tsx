@@ -1,4 +1,4 @@
-import { createSignal, For, Match, Show, Switch, untrack } from "solid-js";
+import { createMemo, createSignal, For, Match, Show, Switch, untrack } from "solid-js";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
@@ -12,10 +12,11 @@ import { withoutMilk } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { MILK_TARGETS, secondsPerGram, withMilk, type Milk } from "../kitchen/milks.ts";
 import { newId } from "../kitchen/new-id.ts";
-import { STEAM_TIMES } from "../kitchen/steaming.ts";
+import { STEAM_FLOWS, STEAM_TEMPERATURES, STEAM_TIMES } from "../kitchen/steaming.ts";
 import { Form, FormCaption, FormLine, FormPanel } from "./Form.tsx";
 import styles from "./MilkSheet.module.css";
-import { secondsOf } from "./words.ts";
+import { NumberValue, Values } from "./Values.tsx";
+import { calibratedElsewhere, secondsOf } from "./words.ts";
 import { density, DENSITIES } from "../kitchen/units.ts";
 
 /** Which milk, and the way to another. */
@@ -60,10 +61,10 @@ function MilkSheet(props: { readonly onClose: () => void }) {
   return (
     <Switch>
       <Match when={open().type === "new"}>
-        <AddMilk onBack={back} onClose={() => props.onClose()} />
+        <AddMilk from="drink" onBack={back} onClose={() => props.onClose()} />
       </Match>
       <Match when={edited()}>
-        {(milk) => <EditMilk milk={milk()} onBack={back} onClose={() => props.onClose()} />}
+        {(milk) => <EditMilk from="drink" milk={milk()} onBack={back} onClose={() => props.onClose()} />}
       </Match>
       <Match when={open().type === "list"}>
         <Sheet
@@ -101,6 +102,8 @@ function MilkSheet(props: { readonly onClose: () => void }) {
 }
 
 interface FormProps {
+  /** From a drink there's a list to go back to, and a new milk is for that drink. */
+  readonly from: "drink" | "settings";
   readonly onBack: () => void;
   readonly onClose: () => void;
 }
@@ -114,7 +117,7 @@ function useIsTaken(besides?: () => string): (name: string) => boolean {
 
 const COMMON = ["Barista Oat", "Soy", "Coconut", "Lactose-Free"] as const;
 
-function AddMilk(props: FormProps) {
+export function AddMilk(props: FormProps) {
   const { milks } = useKitchen();
   const drink = useDrink();
   const [name, setName] = createSignal("");
@@ -125,8 +128,9 @@ function AddMilk(props: FormProps) {
   const isTaken = useIsTaken();
   function add(): void {
     const { calibratedAt: _, stops: __, ...settings } = start();
+    const isForDrink = props.from === "drink";
     const milk: Milk = { ...settings, id: newId(), name: name().trim(), target: target() };
-    milks.change((now) => ({ ...now, chosen: milk.id, all: [...now.all, milk] }));
+    milks.change((now) => ({ ...now, chosen: isForDrink ? milk.id : now.chosen, all: [...now.all, milk] }));
     props.onClose();
   }
   return (
@@ -135,7 +139,7 @@ function AddMilk(props: FormProps) {
       onClose={() => props.onClose()}
       actions={
         <>
-          <Pill onPress={() => props.onBack()}>Back</Pill>
+          <Leave {...props} />
           <Pill isMain isDisabled={name().trim() === "" || isTaken(name())} onPress={add}>
             Add
           </Pill>
@@ -174,26 +178,28 @@ function AddMilk(props: FormProps) {
   );
 }
 
-function EditMilk(props: FormProps & { readonly milk: Milk }) {
+/** All that's kept about a milk. */
+export function EditMilk(props: FormProps & { readonly milk: Milk }) {
   const { milks, drinks } = useKitchen();
-  const [name, setName] = createSignal(() => props.milk.name);
-  const [target, setTarget] = createSignal(() => props.milk.target);
-  const [weighs, setWeighs] = createSignal(() => props.milk.density);
-  const isTaken = useIsTaken(() => props.milk.id);
   const calibrating = useCalibrating();
+  const [part, setPart] = createSignal<Partial<Milk>>({});
+  const change = (more: Partial<Milk>) => setPart((now) => ({ ...now, ...more }));
+  const milk = createMemo(() => ({ ...props.milk, ...part() }));
+  const isTaken = useIsTaken(() => props.milk.id);
   const isUsual = () => props.milk.id === milks.now.usual;
+  const canSave = () => milk().name.trim() !== "" && !isTaken(milk().name);
+  const isChanged = () => (Object.keys(part()) as (keyof Milk)[]).some((key) => part()[key] !== props.milk[key]);
   function save(): void {
     const { id } = props.milk;
-    const part = { name: name().trim(), target: target(), density: weighs() };
-    milks.change((now) => withMilk(now, id, part));
-    props.onBack();
+    const saved = { ...part(), name: milk().name.trim() };
+    milks.change((now) => withMilk(now, id, saved));
   }
   function remove(): void {
     const { id } = props.milk;
     milks.change((now) => ({
       ...now,
       chosen: now.chosen === id ? now.usual : now.chosen,
-      all: now.all.filter((milk) => milk.id !== id),
+      all: now.all.filter((each) => each.id !== id),
     }));
     drinks.change((now) => withoutMilk(now, id));
     props.onBack();
@@ -204,53 +210,34 @@ function EditMilk(props: FormProps & { readonly milk: Milk }) {
       onClose={() => props.onClose()}
       actions={
         <>
-          <Pill onPress={() => props.onBack()}>Back</Pill>
-          <Pill isMain isDisabled={name().trim() === "" || isTaken(name())} onPress={save}>
+          <Show when={!isUsual()}>
+            <div class={styles.add}>
+              <Pill onPress={remove}>Remove</Pill>
+            </div>
+          </Show>
+          <Leave {...props} />
+          <Pill
+            isMain
+            isDisabled={!canSave()}
+            onPress={() => {
+              save();
+              props.onBack();
+            }}
+          >
             Save
           </Pill>
         </>
       }
     >
       <Form>
-        <TextField
-          label="Name"
-          value={name()}
-          onInput={setName}
-          problem={isTaken(name()) ? "There's already one with this name." : undefined}
-        />
-        <Target value={target()} onChange={setTarget} />
-        <FormLine>
-          1ml weighs
-          <Stepper
-            label="Weight of 1ml"
-            value={weighs()}
-            unit="g"
-            write={(value) => `${value.toFixed(2)}g`}
-            range={DENSITIES}
-            showsValue
-            onChange={(value) => setWeighs(density(value))}
+        <div class={styles.first}>
+          <TextField
+            label="Name"
+            value={milk().name}
+            onInput={(name) => change({ name })}
+            problem={isTaken(milk().name) ? "There's already one with this name." : undefined}
           />
-        </FormLine>
-        <FormPanel>
-          <span class={styles.calibration}>
-            <b>{props.milk.calibratedAt ? "Calibrated" : "Not calibrated"}</b>
-            <small>
-              {props.milk.calibratedAt
-                ? "The steam time was measured on your machine."
-                : "The steam time is an estimate for your machine."}
-            </small>
-          </span>
-          <Pill
-            onPress={() => {
-              props.onClose();
-              calibrating.begin(props.milk.id);
-            }}
-          >
-            Calibrate
-          </Pill>
-        </FormPanel>
-        <Show when={!isUsual()}>
-          <div class={styles.names}>
+          <Show when={!isUsual()} fallback={<small>Your usual</small>}>
             <Pill
               onPress={() => {
                 const usual = props.milk.id;
@@ -259,12 +246,82 @@ function EditMilk(props: FormProps & { readonly milk: Milk }) {
             >
               Make it my usual
             </Pill>
-            <Pill onPress={remove}>Remove</Pill>
-          </div>
-        </Show>
+          </Show>
+        </div>
+        <Values>
+          <NumberValue
+            name="Milk"
+            label="Milk temperature"
+            value={milk().target}
+            was={props.milk.target}
+            unit="°"
+            range={MILK_TARGETS}
+            onChange={(target) => change({ target })}
+          />
+          <NumberValue
+            name="1ml is"
+            label="Weight of 1ml"
+            value={milk().density}
+            was={props.milk.density}
+            unit="g"
+            write={(value) => `${value.toFixed(2)}g`}
+            range={DENSITIES}
+            onChange={(value) => change({ density: density(value) })}
+          />
+          <NumberValue
+            name="Steam"
+            label="Steam temperature"
+            value={milk().temperature}
+            was={props.milk.temperature}
+            unit="°"
+            range={STEAM_TEMPERATURES}
+            onChange={(temperature) => change({ temperature })}
+          />
+          <NumberValue
+            name="Flow"
+            label="Steam flow"
+            value={milk().flow}
+            was={props.milk.flow}
+            unit="ml/s"
+            range={STEAM_FLOWS}
+            onChange={(flow) => change({ flow })}
+          />
+        </Values>
+        <FormPanel>
+          <Calibration of={milk()} />
+          {/* It's measured with what's saved, so what was just changed has to be. */}
+          <Pill
+            isDisabled={!canSave()}
+            onPress={() => {
+              if (isChanged()) save();
+              props.onClose();
+              calibrating.begin(props.milk.id);
+            }}
+          >
+            {isChanged() ? "Save and calibrate" : "Calibrate"}
+          </Pill>
+        </FormPanel>
       </Form>
     </Sheet>
   );
+}
+
+function Calibration(props: { readonly of: Milk }) {
+  const about = () => {
+    if (!props.of.calibratedAt) return "The steam time is an estimate.";
+    const elsewhere = calibratedElsewhere(props.of);
+    return elsewhere ? `At ${elsewhere}. The time may be off.` : "Measured on your machine.";
+  };
+  return (
+    <span class={styles.calibration}>
+      <b>{props.of.calibratedAt ? "Calibrated" : "Not calibrated"}</b>
+      <small>{about()}</small>
+    </span>
+  );
+}
+
+function Leave(props: FormProps) {
+  return <Pill onPress={() => props.onBack()}>{props.from === "drink" ? "Back" : "Cancel"}</Pill>;
 }
 
 function Target(props: { readonly value: number; readonly onChange: (value: number) => void }) {
