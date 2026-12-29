@@ -24,6 +24,7 @@ import type { Station } from "../station/station.ts";
 import type { ProfileStep } from "../../.decaid/rest.ts";
 import type { Drink } from "./drink.ts";
 import { usualSteamTime } from "./milk.ts";
+import { createImporting, type Importing } from "./importing.ts";
 import type { Shelf } from "./shelf.ts";
 
 /** Changes come in bursts, from a dial or from choosing one coffee after the other. */
@@ -57,6 +58,8 @@ export interface ChangedDrink {
 export interface Sharing {
   /** The drink that's being made, if another app changed it. */
   readonly changed: ChangedDrink | undefined;
+  /** What other apps have of their own. */
+  readonly importing: Importing;
   /** Makes both have that side's. */
   use(changed: ChangedDrink, side: SharedSide): Promise<CommandResult>;
 }
@@ -148,7 +151,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
           break;
         }
         hasSaved = true;
-        notes.change((now) => (now.had.includes(kind) ? now : { had: [...now.had, kind] }));
+        notes.change((now) => (now.had.includes(kind) ? now : { ...now, had: [...now.had, kind] }));
       }
       setAll((hasSaved ? await station.recipes.ask() : undefined) ?? found);
     });
@@ -160,7 +163,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
       const result = await station.recipes.remove(idFor(kind));
       // It's tried again once Ritual is opened again.
       if (result.type !== "done") return console.error("A recipe for other apps wasn't removed:", result);
-      notes.change((now) => ({ had: now.had.filter((other) => other !== kind) }));
+      notes.change((now) => ({ ...now, had: now.had.filter((other) => other !== kind) }));
     }
   }
 
@@ -175,17 +178,19 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
       if (gone) last = last.then(() => stopSharing(JSON.parse(gone) as DrinkKind[]));
     },
   );
+  /** Before that, nobody could say which ones were seen. */
+  const isKnown = () => station.store.all !== undefined && shelf.all !== undefined;
   // Another app may have changed one meanwhile, so it's also looked at for each new drink.
   let timer: ReturnType<typeof setTimeout> | undefined;
   createEffect(
-    () => JSON.stringify([wanted(), drink.stage === "setup"]),
+    () => JSON.stringify([isKnown(), wanted(), drink.stage === "setup"]),
     () => {
       clearTimeout(timer);
-      if (untrack(wanted).length > 0) timer = setTimeout(() => void share(), SHARE_AFTER_MS);
+      if (untrack(isKnown)) timer = setTimeout(() => void share(), SHARE_AFTER_MS);
     },
   );
   const look = () => {
-    if (document.visibilityState === "visible" && untrack(wanted).length > 0) void share();
+    if (document.visibilityState === "visible" && untrack(isKnown)) void share();
   };
   document.addEventListener("visibilitychange", look);
   onCleanup(() => {
@@ -223,6 +228,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
   }
 
   return {
+    importing: createImporting(station, kitchen, shelf, drink, all),
     get changed() {
       return changed();
     },

@@ -90,6 +90,8 @@ A value from the other app goes to where Ritual keeps it, as when it's saved on 
 
 What's left is importing: recipes that Ritual didn't make. Its drawing has to change first, because a recipe becomes a coffee in a drink, and not a saved drink.
 
+**Importing is built** (2026-12-29), as in the drawing that @zach approved. Setup asks once, and the settings have it under Brewing. Steam and water stay out, because in Ritual they belong to the drink with any coffee. What is left is R0008E, which waits for a run on GitHub.
+
 ## Done when
 
 - A recipe that's made in DYE2 can be made in Ritual, and one that's saved in Ritual shows in DYE2 with the same values, on a real Decaid.

@@ -7,6 +7,7 @@ import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
 import { createPlainSteam } from "../drink/adjusted.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
+import { createSharing, SharingContext } from "../drink/sharing.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTank, TankContext } from "../drink/tank.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
@@ -44,7 +45,9 @@ function show(...change: Parameters<typeof createFakeStation>) {
                   <CalibratingContext value={createCalibrating(station, kitchen)}>
                     <ShelfContext value={shelf}>
                       <TankContext value={tank}>
-                        <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+                        <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                          <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
+                        </SharingContext>
                       </TankContext>
                     </ShelfContext>
                   </CalibratingContext>

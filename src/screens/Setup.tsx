@@ -29,6 +29,7 @@ import { createStay } from "../theme/motion.ts";
 import { StyleButton } from "./StyleButton.tsx";
 import styles from "./Setup.module.css";
 import { useSharing } from "../drink/sharing.ts";
+import { ImportOffer } from "./ImportSheet.tsx";
 import { SettleDrink } from "./SettleDrink.tsx";
 import { SettleGrinder } from "./SettleGrinder.tsx";
 import { doseFit } from "../drink/dose.ts";
@@ -98,7 +99,14 @@ function CoffeeSetup() {
               <Show
                 when={shelf.unsettled}
                 fallback={
-                  <Show when={sharing.changed} fallback={tasting.asksNow && <RateLast canWait />}>
+                  <Show
+                    when={sharing.changed}
+                    fallback={
+                      <Show when={sharing.importing.isNew} fallback={tasting.asksNow && <RateLast canWait />}>
+                        <ImportOffer />
+                      </Show>
+                    }
+                  >
                     <SettleDrink />
                   </Show>
                 }

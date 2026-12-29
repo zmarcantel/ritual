@@ -8,6 +8,7 @@ import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { CalibratingContext, createCalibrating, type Calibrating } from "../drink/calibrating.ts";
 import { createDrink, DrinkContext, type Drink } from "../drink/drink.ts";
 import { createHotWater, TeaContext } from "../drink/hot-water.ts";
+import { createSharing, SharingContext } from "../drink/sharing.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createSteeping } from "../drink/steeping.ts";
 import { createTank, TankContext } from "../drink/tank.ts";
@@ -64,7 +65,9 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
                         <TankContext value={tank}>
                           <DrinkContext value={drink}>
                             <CalibratingContext value={calibrating}>
-                              <Settings startsAt="appearance" onDone={() => {}} />
+                              <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                                <Settings startsAt="appearance" onDone={() => {}} />
+                              </SharingContext>
                             </CalibratingContext>
                           </DrinkContext>
                         </TankContext>

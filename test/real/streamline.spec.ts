@@ -215,3 +215,34 @@ test("a favorite in Ritual is brewed in Streamline, and what's changed there com
     await expect.poll(flatWhite).toBeUndefined();
   }
 });
+
+test("a recipe that was made in another app becomes how its coffee is made in a drink", async ({ page }) => {
+  // As DYE2 keeps one: numbers for its own screens, and what goes to the machine.
+  const recipe = {
+    id: "from-another-app",
+    name: "Sunday Flat White",
+    beanName: "Shared coffee",
+    beanRoaster: "Ritual",
+    capturedAt: new Date().toISOString(),
+    dashboardVariables: { dose: 19.5, drink: 41, grind: 2.7 },
+  };
+  await ask("POST", RECIPES, [recipe]);
+  await forgetKept();
+  await page.addInitScript((key) => localStorage.setItem(key, "yes"), WELCOMED_KEY);
+  await page.goto(await useSkin("ritual"));
+  await page.getByRole("button", { name: "See recipes" }).click();
+  await page.getByRole("checkbox", { name: "Sunday Flat White" }).click();
+  await page.getByRole("button", { name: "Add 1" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Coffee:/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Shared coffee/ })
+    .first()
+    .click();
+  await expect(page.getByRole("textbox", { name: "Grind" })).toHaveValue("2.7");
+  await expect
+    .poll(workflow)
+    .toMatchObject({ context: { targetDoseWeight: 19.5, targetYield: 41, grinderSetting: "2.7" } });
+  expect(await ask("GET", RECIPES)).toEqual([recipe]);
+});

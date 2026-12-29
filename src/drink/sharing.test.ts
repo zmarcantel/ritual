@@ -5,7 +5,8 @@ import { likeOrNot, settingsOf, type DrinkKind } from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import type { LoadedProfile } from "../station/machine.ts";
-import type { RecipeToShare, RecipeValues, SharedRecipe } from "../station/shared-recipes.ts";
+import type { RecipeToShare, RecipeValues, SharedRecipe, SharedRecipeId } from "../station/shared-recipes.ts";
+import { aGrinder } from "../../test/grinders.ts";
 import { createDrink, type Drink } from "./drink.ts";
 import { createSharing, SHARE_AFTER_MS, type Sharing } from "./sharing.ts";
 import { createShelf, type Shelf } from "./shelf.ts";
@@ -166,4 +167,97 @@ test("a change that Ritual has too isn't asked about", async () => {
   await lookAgain();
   expect(sharing.changed).toBeUndefined();
   expect(list[0]?.isChangedElsewhere).toBe(false);
+});
+
+/** As another app has one of its own. */
+const theirs = (name: string, savedAt: number, values: Partial<RecipeValues> = {}): SharedRecipe => ({
+  id: name as SharedRecipeId,
+  name,
+  savedAt,
+  values: {
+    coffee: { name: "Huila", roaster: "Northside", bagId: undefined },
+    grinder: undefined,
+    profile: undefined,
+    dose: 19,
+    targetYield: 44,
+    grind: "2.1",
+    steam: { temperature: 150, flow: 1, seconds: 50 },
+    water: undefined,
+    ...values,
+  },
+  ritual: undefined,
+  isChangedElsewhere: false,
+});
+const names = () => sharing.importing.recipes.map(({ name, drink: kind }) => [name, kind]);
+
+test("other apps' recipes are found, with their drink if the name says it, and asked about once", async () => {
+  list = [
+    theirs("Black Apple", 1),
+    theirs("Iced long black", 2),
+    theirs("Without a coffee", 3, { coffee: undefined }),
+    theirs("My Hot Chocolate", 4),
+  ];
+  await lookAgain();
+  expect(names()).toEqual([
+    ["My Hot Chocolate", undefined],
+    ["Iced long black", "longBlack"],
+    ["Black Apple", undefined],
+  ]);
+  expect(sharing.importing.isNew).toBe(true);
+  await act(() => sharing.importing.notNow());
+  expect(sharing.importing.isNew).toBe(false);
+  expect(names()).toHaveLength(3);
+  list = [...list, theirs("Morning Flat White", 5)];
+  await lookAgain();
+  expect(sharing.importing.isNew).toBe(true);
+  // Ritual's own aren't theirs.
+  await like("flatWhite");
+  expect(names()).toHaveLength(4);
+});
+
+test("a recipe becomes how its coffee is made in that drink, and the other app keeps it", async () => {
+  station.commands.addCoffee.mockResolvedValue({ type: "added", id: "New" as CoffeeId });
+  list = [
+    theirs("Morning Flat White", 2),
+    theirs("Lungo", 1, { coffee: { name: "New", roaster: "Else", bagId: undefined }, targetYield: 60 }),
+  ];
+  const before = structuredClone(list);
+  await lookAgain();
+  const [flatWhite, lungo] = sharing.importing.recipes;
+  const picked = [
+    { from: flatWhite!, drink: "flatWhite" },
+    { from: lungo!, drink: "lungo" },
+  ] as const;
+  expect(sharing.importing.before(picked[0])).toMatchObject({ dose: 18 });
+  const milk = settingsOf(kitchen.drinks.now, "flatWhite");
+  let result: unknown;
+  await act(async () => (result = await sharing.importing.add(picked)));
+  expect(result).toEqual({ type: "done" });
+  expect(shelf.recipeFor(HUILA.id, "flatWhite", undefined)).toEqual({
+    ...RECIPE,
+    dose: 19,
+    targetYield: 44,
+    grind: "2.1",
+  });
+  expect(station.commands.addCoffee).toHaveBeenCalledExactlyOnceWith({ name: "New", roaster: "Else" });
+  const recipeOf = (kind: DrinkKind) => shelf.recipeFor("New" as CoffeeId, kind, undefined);
+  expect(recipeOf("lungo")).toMatchObject({ dose: 19, targetYield: 60 });
+  expect(recipeOf("espresso")).toMatchObject({ dose: 19, targetYield: 38 });
+  // The steam is for every coffee, so one recipe doesn't change it.
+  expect(settingsOf(kitchen.drinks.now, "flatWhite")).toEqual(milk);
+  expect(list).toEqual(before);
+  expect(sharing.importing.isNew).toBe(false);
+});
+
+test("two that go to the same place are known, and so is a grind for another grinder", async () => {
+  const mine = aGrinder("mine", "Zero");
+  await act(() => station.change({ grinder: { records: [mine] } }));
+  await act(() => shelf.useGrinder(mine.id, mine.burrsIn!));
+  list = [theirs("A", 1, { grinder: { id: "other", name: "Else" } }), theirs("B", 2)];
+  await lookAgain();
+  const [b, a] = sharing.importing.recipes;
+  const placeOf = (from: typeof a, kind: DrinkKind) => sharing.importing.placeOf({ from: from!, drink: kind });
+  expect(placeOf(a, "espresso")).toBe(placeOf(b, "flatWhite"));
+  expect(placeOf(a, "espresso")).not.toBe(placeOf(b, "lungo"));
+  expect([a?.recipe.grind, b?.recipe.grind]).toEqual([undefined, "2.1"]);
 });

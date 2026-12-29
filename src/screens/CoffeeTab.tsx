@@ -28,7 +28,7 @@ import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
 import { CoffeeList } from "./CoffeeList.tsx";
 import styles from "./CoffeeTab.module.css";
 import { ShotList } from "./ShotList.tsx";
-import { doseAtGrind, exactDaysAgo, resultOf } from "./words.ts";
+import { shotInWords, exactDaysAgo, resultOf } from "./words.ts";
 
 type Open =
   | { readonly type: "add" }
@@ -294,10 +294,10 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
 }
 
 /** "18g at 2.4, 36g out, 93°". */
-function recipeWords({ dose, grind, targetYield, temperature }: CoffeeRecipe): string {
-  const out = `${written({ value: targetYield, unit: "g" })} out`;
-  const heat = temperature === undefined ? [] : [written({ value: temperature, unit: "°" })];
-  return [doseAtGrind(dose, grind), out, ...heat].join(", ");
+function recipeWords(recipe: CoffeeRecipe): string {
+  const { temperature } = recipe;
+  const heat = temperature === undefined ? "" : `, ${written({ value: temperature, unit: "°" })}`;
+  return shotInWords(recipe) + heat;
 }
 
 function Row(props: ParentProps<{ readonly label: string }>) {

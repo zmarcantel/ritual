@@ -1,5 +1,6 @@
 // Short sentences about a shot, which more than one page has.
 
+import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Milk } from "../kitchen/milks.ts";
 import type { Taste } from "../station/history.ts";
 import { makeOf, type RitualGrinder } from "../station/grinder.ts";
@@ -11,6 +12,10 @@ export function doseAtGrind(dose: number, grind: string | undefined): string {
   const weight = written({ value: dose, unit: "g" });
   return grind === undefined ? weight : `${weight} at ${grind}`;
 }
+
+/** "18g at 2.4, 36g out". */
+export const shotInWords = ({ dose, grind, targetYield }: CoffeeRecipe): string =>
+  `${doseAtGrind(dose, grind)}, ${written({ value: targetYield, unit: "g" })} out`;
 
 /** What its owner calls it, or else what it is. */
 export const grinderName = (grinder: RitualGrinder): string => grinder.nickname ?? makeOf(grinder);

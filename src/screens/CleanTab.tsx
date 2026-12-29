@@ -175,11 +175,11 @@ function whatToDo({ step, usesDetergent }: Cleaning, { isSpringClean }: Cleaning
       if (!usesDetergent) {
         return isSpringClean
           ? "Lock the Spring Clean in, with its port over the drip tray."
-          : "Put the blind basket in (the one without holes), and lock it in.";
+          : "Put the blind basket in, and lock it in.";
       }
       return isSpringClean
         ? "Put a little espresso machine detergent on the piston of the Spring Clean, and lock it in with its port over the drip tray."
-        : "Put the blind basket in (the one without holes), with a little espresso machine detergent, and lock it in.";
+        : "Put the blind basket in, with a little espresso machine detergent, and lock it in.";
     case "run":
       return usesDetergent ? "Two runs in all: this one cleans, and the next one rinses." : "One run, with only water.";
     case "rinse":

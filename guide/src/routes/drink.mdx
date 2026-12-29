@@ -180,6 +180,8 @@ What belongs to the shot isn't in `turned.ts`, because the machine has it. There
 
 `createSharing` in `sharing.ts` keeps a recipe in [the list that skins share](/station#recipes-that-skins-share) for each favorite drink. [The rules](/design/sharing) are part of the design.
 
+`createImporting` in `importing.ts` is the other direction: what other apps have of their own, and `add`, which saves one as its coffee's recipe in a drink. `placeOf` says where one would be kept, so the sheet can tell that two of them can't both be.
+
 - **`wanted` is what the list should have.** It's a memo of the favorites, the coffee and their values, and whenever it changes, `share` compares it with the list and saves what differs. So a new place where a value can change needs nothing here.
 - **The ids are made from the drink**, such as `ritual-flatWhite`. Two tablets that share at the same moment would otherwise make two recipes.
 - **What's taken away goes by `had`**, which is kept with the favorites. If Decaid has forgotten what Ritual kept, it has forgotten both, and nothing is removed: the list may then be all that's left of somebody's drinks.
