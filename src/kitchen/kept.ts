@@ -91,6 +91,8 @@ export function createKept<T extends object>(
       return saving();
     },
     change(update) {
+      // It has been seen, and this is another one.
+      if (untrack(saving) === "refused") setSaving("saved");
       show(untrack(() => update(latest)));
       if (hasLoaded) keep();
       else early.push(update);

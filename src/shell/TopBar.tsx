@@ -5,9 +5,11 @@ import { Contained } from "../components/Contained.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { useTank } from "../drink/tank.ts";
+import { useKitchen } from "../kitchen/kitchen.ts";
 import { useStation } from "../station/context.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import { WeightOnPageContext } from "./weight-on-page.ts";
+import { createSaveNotice } from "./save-notice.ts";
 import { concernsOf, doing, troubleOf, TROUBLES, type Concern, type Trouble } from "./status.ts";
 import { TapToPurge } from "./TapToPurge.tsx";
 import styles from "./TopBar.module.css";
@@ -30,12 +32,16 @@ export function TopBar(props: Props) {
     const now = troubleOf(station);
     return now === "noScale" && steeping.ready.length > 0 ? undefined : now;
   };
+  const saving = createSaveNotice(useKitchen());
+  /** Everything else has more need of the space, and this has gone back by itself. */
+  const isRefused = () => saving.isRefused && props.onPress !== undefined && trouble() === undefined && !isTeaReady();
+  const problem = (): Problem | undefined => trouble() ?? (isRefused() ? "notSaved" : undefined);
   return (
     <Contained what="The top bar">
       <button
         type="button"
         class={styles.bar}
-        data-trouble={trouble() !== undefined}
+        data-trouble={problem() !== undefined}
         data-ready={isTeaReady()}
         aria-expanded={props.isOpen ? "true" : "false"}
         aria-haspopup="dialog"
@@ -43,14 +49,14 @@ export function TopBar(props: Props) {
         onClick={() => props.onPress?.()}
       >
         <Show
-          when={trouble()}
+          when={problem()}
           fallback={
-            <Show when={isTeaReady()} fallback={<Readings time={props.time} />}>
+            <Show when={isTeaReady()} fallback={<Readings time={props.time} isWaiting={saving.isWaiting} />}>
               <TeaReady time={props.time} />
             </Show>
           }
         >
-          {(now) => <InTrouble trouble={now()} time={props.time} />}
+          {(now) => <InTrouble problem={now()} time={props.time} isWaiting={saving.isWaiting} />}
         </Show>
         <Show when={props.onPress}>
           <span class={styles.more}>
@@ -62,16 +68,28 @@ export function TopBar(props: Props) {
   );
 }
 
+/** What the whole bar can be about. */
+type Problem = Trouble | "notSaved";
+const PROBLEMS: Readonly<Record<Problem, string>> = { ...TROUBLES, notSaved: "Not saved. Decaid refused it." };
+const NOT_YET = "Not saved yet";
+
 /** The whole bar says what's wrong. What else needs attention is a small label in it, so that nothing hides another. */
-function InTrouble(props: { readonly trouble: Trouble; readonly time: string }) {
+function InTrouble(props: { readonly problem: Problem; readonly time: string; readonly isWaiting: boolean }) {
   const station = useStation();
   const tank = useTank();
   const has = (concern: Concern) => concernsOf(station, tank).has(concern);
-  const isScaleGone = () => props.trouble !== "noScale" && props.trouble !== "noMachine" && !station.scale?.readings;
+  const isScaleGone = () =>
+    props.problem !== "noScale" &&
+    props.problem !== "noMachine" &&
+    props.problem !== "notSaved" &&
+    !station.scale?.readings;
   return (
     <>
       <Icon name="warning" size={22} />
-      <b>{TROUBLES[props.trouble]}</b>
+      <b>{PROBLEMS[props.problem]}</b>
+      <Show when={props.isWaiting}>
+        <span class={styles.concern}>{NOT_YET}</span>
+      </Show>
       <Show when={has("purge")}>
         <TapToPurge class={styles.concern} />
       </Show>
@@ -142,7 +160,7 @@ function TeaTimer() {
   );
 }
 
-function Readings(props: { readonly time: string }) {
+function Readings(props: { readonly time: string; readonly isWaiting: boolean }) {
   const station = useStation();
   const tank = useTank();
   const { steeping } = useTea();
@@ -162,7 +180,11 @@ function Readings(props: { readonly time: string }) {
         )}
       </Show>
       <TeaTimer />
-      <Show when={(!weight.isShown || has("battery")) && station.scale?.readings}>
+      <Show when={props.isWaiting}>
+        <span class={styles.concern}>{NOT_YET}</span>
+      </Show>
+      {/* There isn't room for that and everything else. */}
+      <Show when={((!weight.isShown && !props.isWaiting) || has("battery")) && station.scale?.readings}>
         {(scale) => (
           <span class={has("battery") ? styles.concern : undefined}>
             Scale {liveNumber(scale().weight)}g

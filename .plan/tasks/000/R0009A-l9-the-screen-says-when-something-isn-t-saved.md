@@ -2,9 +2,10 @@
 id: R0009A
 title: The screen says when something isn't saved
 kind: task
-status: todo
+status: done
 parent: R00005
 labels: [design]
+finished: 2026-12-29
 ---
 
 # R0009A: The screen says when something isn't saved

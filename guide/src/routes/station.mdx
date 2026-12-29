@@ -361,6 +361,14 @@ that it can be tested without a page. Two things in it are on purpose:
 - **Decaid says no while it's still saving the shot**, so a note that's refused is sent again a few times.
 - **Decaid's ratings go to 10**, so a star is two of them. It has no place for tastes, so they're in `extras.ritual`.
 
+### Whether a shot is on Visualizer
+
+Decaid has a plugin that uploads each shot to [Visualizer](https://visualizer.coffee) by itself, so Ritual uploads nothing. `station.visualizer.latest` only says how that goes, in `visualizer.ts`.
+
+- **It asks which shot arrived last**, every 2 seconds. The plugin does announce an upload, but Decaid only passes on to skins what a plugin declares as a channel, and this isn't.
+- **It has failed when it isn't there after 30 looks**, about a minute. The plugin tries three times and then gives up, and doesn't tell anybody why. A late one still counts for ten minutes. A look without an answer doesn't count, because then nobody knows.
+- **It says nothing when nothing will be uploaded**: the plugin or its uploading is off, there's no account, or the shot is shorter than the plugin's own minimum. Ritual never sees the password, only that there is one.
+
 ## Steam, hot water and flushes
 
 `station.machine.settings` is what the next steam, hot water and flush will be, and `changeSettings` changes some of it. Three things about them
@@ -609,6 +617,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `coffees.ts`               | [Coffees and their bags](#coffees-and-bags)                                                                     |
 | `history.ts`               | [Shots that Decaid saved](#shots-from-before), and what's said about them                                       |
 | `dye2.ts`                  | Whether [DYE2 counts the bags down](#coffees-and-bags)                                                          |
+| `visualizer.ts`            | [Whether a shot is on Visualizer](#whether-a-shot-is-on-visualizer)                                             |
 | `store.ts`                 | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`              | Asks Decaid for the settings that Ritual goes by                                                                |
 | `guard.ts`                 | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |

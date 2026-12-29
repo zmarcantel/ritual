@@ -147,3 +147,17 @@ test("of a list, what can't be read is left out", () => {
   expect(readList([{}], read)).toBeUndefined();
   expect(readList("Oat", read)).toBeUndefined();
 });
+
+test("a second one that's refused says so again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  loads({ steam: { seconds: 31, flow: 1 } });
+  station.commands.keep.mockResolvedValue({ type: "refused", reason: "no" });
+  change({ seconds: 40 });
+  await wait();
+  expect(steam.saving).toBe("refused");
+  change({ seconds: 41 });
+  expect(steam.saving).toBe("saved");
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
+  flush();
+  expect([steam.now.seconds, steam.saving]).toEqual([31, "refused"]);
+});

@@ -43,7 +43,12 @@ export default {
     ],
     // The guide's page on foundations says what may move, and for how long.
     "declaration-property-value-allowed-list": [
-      { "/^(transition|animation)/": ["/^[\\w-]+ var\\(--(quick|slow)\\) var\\(--ease\\)$/"] },
+      {
+        "/^(transition|animation)/": [
+          "/^[\\w-]+ var\\(--(quick|slow)\\) var\\(--ease\\)$/",
+          "/^(?=.*\\bvar\\(--turn\\))(?=.*\\blinear\\b)(?=.*\\binfinite\\b)/",
+        ],
+      },
       { message: "Use `var(--quick)` or `var(--slow)`, and then `var(--ease)`." },
     ],
     "plugin/use-baseline": [

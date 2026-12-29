@@ -132,6 +132,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
       if (shot.phase !== "over" || shot.number <= noted) return;
       noted = shot.number;
       if (!shot.id) return;
+      void station.visualizer.follow(shot.id, shot.seconds);
       void history.note(shot.id, { seconds: Math.round(shot.seconds * 10) / 10 }).then(() => {
         if (now.coffee) void history.ask(pick(now.coffee));
       });

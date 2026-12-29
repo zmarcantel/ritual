@@ -23,6 +23,12 @@ labels: [design]
 - Whether there are enough shots of one coffee on one grinder. The search could not be tried without an account.
 - The same number is another grind on another grinder of the same model.
 
+## Notes
+
+Looked for other services on 2026-12-29. Nothing found is larger than Visualizer, which says it has 10,800 people and millions of shots. [BrewMark](https://brewmark.io/api/v1/openapi.json) has an open API without an account, with recipes for coffees and conversion between 222 grinders. It doesn't have the Mazzer Philos, and withholds settings for the two Mazzers that it has, because their zero differs between units. It had none of the last four coffees of @zach. Burrfect shows a feed of other people's shots, but no API was found.
+
+@zach tries the search on Visualizer by hand first.
+
 ## Links
 
 - https://apidocs.visualizer.coffee/

@@ -21,6 +21,7 @@ import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
 import styles from "./Summary.module.css";
 import { SummaryBox } from "./SummaryBox.tsx";
+import { UploadNote } from "./UploadNote.tsx";
 import { ratioOf } from "./words.ts";
 import { milliliters } from "../kitchen/units.ts";
 
@@ -33,6 +34,7 @@ export function Summary() {
   return (
     <>
       <Frame
+        notices={<UploadNote shot={drink.shot?.id} />}
         onward={
           <>
             <Show when={unsaved.editable.length > 0}>

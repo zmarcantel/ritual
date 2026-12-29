@@ -25,6 +25,7 @@ import { createSharedRecipes, type SharedRecipes } from "./shared-recipes.ts";
 import { createShots, type Shots } from "./shots.ts";
 import { createStore as createKeptStore, type Store } from "./store.ts";
 import { textOf } from "./text-of.ts";
+import { createVisualizer, type Visualizer } from "./visualizer.ts";
 
 /** The connection to Decaid itself, not to the machine. */
 export type Connection =
@@ -75,6 +76,8 @@ export interface Station {
   readonly coffees: Coffees;
   /** The shots that Decaid saved. */
   readonly history: History;
+  /** Whether the last shot is on visualizer.coffee, for somebody who uses that. */
+  readonly visualizer: Visualizer;
   /** Those that every skin can make. */
   readonly recipes: SharedRecipes;
   /** What Ritual itself remembers. */
@@ -185,6 +188,7 @@ export function createStation(transport: Transport): Station {
   const coffees = createCoffees(transport);
   const recipes = createSharedRecipes(transport);
   const history = createHistory(transport);
+  const visualizer = createVisualizer(transport);
   const store = createKeptStore(transport);
   const rest = createRest(transport);
   const display = createDisplay(transport);
@@ -357,6 +361,7 @@ export function createStation(transport: Transport): Station {
     coffees,
     recipes,
     history,
+    visualizer,
     store,
     rest,
     display,
@@ -369,6 +374,7 @@ export function createStation(transport: Transport): Station {
       document.removeEventListener("visibilitychange", onVisible);
       channel.close();
       scaleChannel.close();
+      visualizer.close();
       stopAsking();
       machine.put(undefined);
       scale.put(undefined);

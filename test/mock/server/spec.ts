@@ -152,7 +152,10 @@ export class Spec {
     const content = responses[documented]?.content;
     const what = `The ${status} answer to ${route}`;
     if (!content) {
-      if (body !== undefined) throw new SpecError(`${what} has a body, but the spec has none.`);
+      // Only a plugin's own answers are a `default` without a shape, because each plugin defines them.
+      if (body !== undefined && documented !== "default") {
+        throw new SpecError(`${what} has a body, but the spec has none.`);
+      }
       return;
     }
     if (!content["application/json"]) throw new SpecError(`${what} isn't JSON, which the mock can't send yet.`);

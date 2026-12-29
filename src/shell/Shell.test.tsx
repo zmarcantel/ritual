@@ -10,23 +10,26 @@ import { createHotWater, TeaContext } from "../drink/hot-water.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTank, TankContext } from "../drink/tank.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
-import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
+import { TRY_AGAIN_MS } from "../kitchen/kept.ts";
+import { createKitchen, KitchenContext, type Kitchen } from "../kitchen/kitchen.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import type { ReconnectResult } from "../station/reconnect.ts";
 import type { Shot } from "../station/shots.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
+import { SHOWN_FOR_MS } from "./save-notice.ts";
 import { Shell } from "./Shell.tsx";
 
 let steeping: Steeping;
 let drink: Drink;
+let kitchen: Kitchen;
 const chime = vi.fn<() => void>();
 function show(...change: Parameters<typeof createFakeStation>) {
   const station = createFakeStation(...change);
   render(() => {
     steeping = createSteeping(chime);
-    const kitchen = createKitchen(station);
+    kitchen = createKitchen(station);
     const hotWater = createHotWater(station, kitchen, steeping);
     drink = createDrink(station, kitchen);
     const shelf = createShelf(station, kitchen, drink);
@@ -474,4 +477,50 @@ test.each([undefined, "Clean"] as const)("Drinks begins the next one after a dri
   if (from) press(from);
   press("Drinks");
   expect([title(), drink.stage, drink.kind]).toEqual(["Drinks", "setup", "hotChocolate"]);
+});
+
+/** Changes something that Decaid keeps, and lets it answer. */
+async function changeMilk(): Promise<void> {
+  kitchen.steam.change((now) => ({ ...now, seconds: now.seconds + 1 }));
+  await vi.advanceTimersByTimeAsync(0);
+  flush();
+}
+const NOT_SAVED = /Not saved\. Decaid refused it\./;
+
+test("the bar says for a while that something wasn't saved", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const station = show();
+  station.commands.keep.mockResolvedValue({ type: "refused", reason: "no" });
+  await changeMilk();
+  expect(bar()).toHaveTextContent(NOT_SAVED);
+  await vi.advanceTimersByTimeAsync(SHOWN_FOR_MS);
+  flush();
+  expect(bar()).not.toHaveTextContent(/Not saved/);
+  expect(bar()).toHaveTextContent("Ready");
+});
+
+test("what matters more takes the place of what wasn't saved", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const station = show();
+  station.commands.keep.mockResolvedValue({ type: "refused", reason: "no" });
+  await changeMilk();
+  station.change({ scale: undefined });
+  expect(bar()).toHaveTextContent("Scale unavailable");
+  expect(bar()).not.toHaveTextContent(/Not saved/);
+});
+
+test("what isn't saved yet is a label in the bar until it is, also when something is wrong", async () => {
+  vi.useFakeTimers();
+  const station = show();
+  station.commands.keep.mockResolvedValueOnce({ type: "unreachable" });
+  await changeMilk();
+  expect(bar()).toHaveTextContent("Not saved yet");
+  expect(bar()).toHaveTextContent("Ready");
+  station.change({ scale: undefined });
+  expect(bar()).toHaveTextContent(/Scale unavailable.*Not saved yet/);
+  await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS);
+  flush();
+  expect(bar()).not.toHaveTextContent("Not saved yet");
 });

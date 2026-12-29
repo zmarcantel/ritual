@@ -1,0 +1,29 @@
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+  font-size: var(--text-small);
+}
+
+.icon {
+  display: grid;
+}
+
+.note[data-state="uploading"] .icon {
+  animation: turn var(--turn) linear infinite;
+}
+
+.note[data-state="uploaded"] .icon {
+  color: var(--good);
+}
+
+.note[data-state="failed"] .icon {
+  color: var(--warn-text);
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

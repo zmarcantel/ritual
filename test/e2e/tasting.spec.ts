@@ -126,3 +126,28 @@ test("a grind that's still being typed when the shot starts is the shot's", asyn
   await expect(page.getByRole("region", { name: "Espresso" }).getByText("2.3", { exact: true }).last()).toBeVisible();
   expect(history.service.state.shots.get("shot-1")?.workflow?.context?.grinderSetting).toBe("2.3");
 });
+
+test("the summary says whether the shot is on Visualizer", async ({ page, tablet }, info) => {
+  const decaid = await open(tablet);
+  const { visualizer } = decaid.plugins.service.state;
+  visualizer.settings = { Username: "somebody", Password: { isSet: true } };
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await tap(page, /^Coffee:/);
+  await tap(page, /^Huila/);
+  await pull(tablet, decaid);
+  const isShown = (text: string) => page.getByText(text, { exact: true }).isVisible();
+  /** Ritual looks now and then, so its own clock has to go on. */
+  const passUntil = async (text: string) => {
+    while (!(await isShown(text))) await tablet.pass(1);
+  };
+  await passUntil("Uploading to Visualizer");
+  await look("01 uploading");
+  await passUntil("Not uploaded to Visualizer");
+  await look("02 not uploaded");
+  visualizer.lastUpload = "shot-1";
+  await passUntil("Uploaded to Visualizer");
+  await look("03 uploaded");
+});

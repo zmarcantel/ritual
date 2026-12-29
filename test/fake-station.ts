@@ -86,6 +86,7 @@ const DEFAULTS = {
   coffees: { all: undefined },
   recipes: {},
   history: { of: {}, ratings: {}, brewedLately: undefined },
+  visualizer: { latest: undefined },
   grinder: {
     connected: undefined,
     records: [],
@@ -128,6 +129,7 @@ function createCommands() {
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
     askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
     note: vi.fn<Station["history"]["note"]>(async () => {}),
+    followUpload: vi.fn<Station["visualizer"]["follow"]>(async () => {}),
     load: command<[before: LoadedProfile]>(),
     switchToTracking: command(),
     addWakeUp: vi.fn<Station["rest"]["add"]>(async () => ({ type: "added", id: "new wake-up" as WakeUpId })),
@@ -298,6 +300,12 @@ export function createFakeStation(change: Change = {}): FakeStation {
       },
       ask: commands.askHistory,
       note: commands.note,
+    },
+    visualizer: {
+      get latest() {
+        return data.now.visualizer.latest;
+      },
+      follow: commands.followUpload,
     },
     safety: {
       get isOn() {

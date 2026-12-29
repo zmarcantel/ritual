@@ -88,6 +88,8 @@
   /* Motion: what answers a tap, what moves by itself, and the one curve for both. Nothing takes longer. */
   --quick: 0.2s;
   --slow: 0.3s;
+  /* Once around, for what turns while something is on its way. */
+  --turn: 1s;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -128,5 +130,6 @@
   :root {
     --quick: 0s;
     --slow: 0s;
+    --turn: 0s;
   }
 }

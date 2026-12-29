@@ -48,7 +48,7 @@ In [Decaid's storage for skins](/station#what-ritual-itself-remembers), and not 
 - **Leaving the page saves nothing.** What isn't kept by then is what nobody has saved.
 - **If Decaid refuses it, it's back to what Decaid had.** What's on screen has to be true. It used to stay there as if it was kept.
 - **Without an answer it stays, and is sent again** every 3 seconds, and once Decaid is back. Nothing is lost yet, and a short dropout shouldn't undo what somebody did.
-- `saving` says which of these it is: `saved`, `waiting` or `refused`. No screen shows it yet.
+- `saving` says which of these it is: `saved`, `waiting` or `refused`. `createSaveNotice` in `src/shell/save-notice.ts` looks at all of them, and [the top bar](/design/decisions#the-top-bar) shows it.
 
 :::warning[Two tablets at once]
 Decaid doesn't say when something in its storage changes. So another tablet's change is only seen after a restart, and if both change the same thing, the last one wins.
