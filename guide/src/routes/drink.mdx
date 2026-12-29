@@ -79,10 +79,10 @@ Decaid keeps the recipe, and other skins can change it too. `createRecipe` puts 
 tab does the same with the flush:
 
 1. A value changes on screen **at once**. A dial that waits for the network feels broken.
-2. Decaid gets it 300 ms after the last touch. Holding + goes through many values, and only the last one matters.
+2. Decaid gets the first change at once, and then at most one every 200ms, always with the latest of all the dials. `createLimited` in `src/station/limited.ts` does that, for everything that a dial changes. It used to wait until the dial was let go, so the machine only followed then.
 3. When Decaid has it, Ritual forgets its own copy and shows Decaid's again.
 
-If Decaid refuses, the old value comes back and `problem` says why. Only one request is on its way at a time, or an older one could arrive last.
+If Decaid refuses or doesn't answer, what it really has comes back, and `problem` says why. That's only for what was in that request: another dial that was turned meanwhile stays, and is sent next. Only one request is on its way at a time, or an older one could arrive last.
 
 **The yield follows the dose**, by the ratio from before the first change. If each step started from the last rounded yield, going up and back down would end
 somewhere else.

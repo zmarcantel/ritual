@@ -46,6 +46,12 @@ beforeEach(async () => {
   localStorage.clear();
   vi.useFakeTimers();
   station = createFakeStation({ coffees: { all: [HUILA, KIENI] } });
+  // As Decaid does.
+  station.commands.changeRecipe.mockImplementation(async ({ grind, ...others }) => {
+    await Promise.resolve();
+    station.change({ machine: { recipe: { ...others, ...(grind ? { grind } : {}) } } });
+    return { type: "done" };
+  });
   createRoot((end) => {
     dispose = end;
     kitchen = createKitchen(station);
@@ -198,11 +204,10 @@ test("what's dialed in stays for more of the same drink, and goes with a break o
   await become("flatWhite");
   expect(load).toHaveBeenCalledTimes(times + 1);
   expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ grind: "2.4" }));
+  await act(() => station.change({ machine: { recipe: { ...RECIPE, grind: "2.3" } } }));
   times = load.mock.calls.length;
-  // The fake machine only does what it's told by the test.
   await act(() => shelf.backToUsual());
   expect(load).toHaveBeenCalledTimes(times + 1);
-  await act(() => station.change({ machine: { recipe: RECIPE } }));
   expect(drink.recipe.was("grind")).toBeUndefined();
   await act(() => shelf.backToUsual());
   expect(load).toHaveBeenCalledTimes(times + 1);

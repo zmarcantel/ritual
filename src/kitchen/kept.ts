@@ -1,12 +1,16 @@
 import { createEffect, createSignal, untrack } from "solid-js";
+import { createLimited } from "../station/limited.ts";
 import type { Station } from "../station/station.ts";
 
-/** The first change is sent at once, and after that at most one in this time. */
-export const KEEP_EVERY_MS = 200;
+export const TRY_AGAIN_MS = 3_000;
+
+/** Whether Decaid has what's on screen. It's `waiting` while there's no answer, and `refused` after it went back to what Decaid has. */
+export type Saving = "saved" | "waiting" | "refused";
 
 /** Something of Ritual's own, which Decaid keeps. */
 export interface Kept<T extends object> {
   readonly now: T;
+  readonly saving: Saving;
   change(update: (now: T) => T): void;
 }
 
@@ -14,8 +18,7 @@ export interface Kept<T extends object> {
  * `read` makes something whole out of what was kept, however old it is, or whatever somebody else put there. Until Decaid has
  * answered, it's `initial`. A change that's made before that is made again to what Decaid had.
  *
- * A change is sent at once, because whoever pressed a button may leave right after it. A dial makes many, so those that come soon after
- * wait their turn, and then only the last is sent.
+ * If Decaid says no, it's back to what Decaid had. Without an answer nothing is lost yet, so it stays, and is sent again until there is one.
  */
 export function createKept<T extends object>(
   station: Station,
@@ -28,9 +31,11 @@ export function createKept<T extends object>(
   let hasLoaded = false;
   let early: ((now: T) => T)[] = [];
   let isUnsaved = false;
-  let isSending = false;
-  let isOutdated = false;
+  /** What Decaid has for sure. */
+  let confirmed = initial;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const [now, setNow] = createSignal<{ readonly value: T }>({ value: initial });
+  const [saving, setSaving] = createSignal<Saving>("saved");
 
   function show(value: T): void {
     latest = value;
@@ -38,24 +43,29 @@ export function createKept<T extends object>(
   }
   function keep(): void {
     isUnsaved = true;
-    isOutdated = true;
-    if (!isSending) void send();
+    send();
   }
-  async function send(): Promise<void> {
-    isSending = true;
-    // One tap can make several changes.
-    await Promise.resolve();
-    do {
-      isOutdated = false;
-      const pause = new Promise((resolve) => setTimeout(resolve, KEEP_EVERY_MS));
-      const result = await station.store.keep(name, latest);
-      isUnsaved = isOutdated || result.type !== "done";
-      // It stays on screen, and is kept once there's a connection again.
-      if (result.type !== "done") console.error(`Decaid didn't keep ${name}:`, result);
-      await pause;
-    } while (isOutdated);
-    isSending = false;
-  }
+  const send = createLimited(async () => {
+    clearTimeout(timer);
+    const sent = latest;
+    const result = await station.store.keep(name, sent);
+    const isLatest = sent === latest;
+    if (result.type === "done") {
+      confirmed = sent;
+      if (isLatest) isUnsaved = false;
+      setSaving("saved");
+    } else if (result.type === "refused") {
+      console.error(`Decaid didn't keep ${name}:`, result.reason);
+      // What was changed meanwhile is sent next, and may be all right.
+      if (!isLatest) return;
+      isUnsaved = false;
+      show(confirmed);
+      setSaving("refused");
+    } else {
+      setSaving("waiting");
+      timer = setTimeout(send, TRY_AGAIN_MS);
+    }
+  });
 
   createEffect(
     () => station.store.all,
@@ -67,6 +77,7 @@ export function createKept<T extends object>(
       const updates = early;
       early = [];
       const start = isParts(kept) ? read(kept, initial) : initial;
+      confirmed = start;
       show(updates.reduce((value, update) => update(value), start));
       if (updates.length > 0) keep();
     },
@@ -75,6 +86,9 @@ export function createKept<T extends object>(
   return {
     get now() {
       return now().value;
+    },
+    get saving() {
+      return saving();
     },
     change(update) {
       show(untrack(() => update(latest)));

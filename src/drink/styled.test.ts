@@ -1,3 +1,4 @@
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
@@ -16,7 +17,6 @@ import { grams } from "../kitchen/units.ts";
 import type { Percent } from "../kitchen/tweaks.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import type { ShotId } from "../station/history.ts";
-import { SEND_AFTER_MS } from "./draft.ts";
 import { createDrink, type Drink } from "./drink.ts";
 import { createShelf, type Shelf } from "./shelf.ts";
 import { styledShot, tweaked, tweakFor } from "./styled.ts";
@@ -122,7 +122,7 @@ describe("a style in a drink", () => {
     what();
     for (let time = 0; time < 5; time++) {
       flush();
-      await vi.advanceTimersByTimeAsync(SEND_AFTER_MS);
+      await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
     }
   }
   const put = (changes: StyleChanges, id = "a") =>

@@ -44,9 +44,11 @@ In [Decaid's storage for skins](/station#what-ritual-itself-remembers), and not 
 - **There's always a value.** Until Decaid has answered, it's the one Ritual comes with. Screens don't have to wait.
 - **A change that's made before Decaid has answered** is made again to what Decaid had. Otherwise a quick tap at the start would replace everything with the defaults.
 - **A change is sent at once.** Whoever pressed a button may switch to another skin right after it. It used to wait for half a second, and then that was lost.
-- **After that, it's at most one every 200ms**, always with the latest value, because a dial goes through many. It doesn't wait until the dial is let go: then turning it slowly would save nothing for as long as that takes. There's also only one on its way at a time.
+- **After that, it's at most one every 200ms**, always with the latest values, because a dial goes through many. `createLimited` in `src/station/limited.ts` does that, and the dials for the machine use it too. Each of these things has a limit of its own, so a mug never waits for a milk.
 - **Leaving the page saves nothing.** What isn't kept by then is what nobody has saved.
-- **What couldn't be kept stays on screen**, and is kept once Decaid is back.
+- **If Decaid refuses it, it's back to what Decaid had.** What's on screen has to be true. It used to stay there as if it was kept.
+- **Without an answer it stays, and is sent again** every 3 seconds, and once Decaid is back. Nothing is lost yet, and a short dropout shouldn't undo what somebody did.
+- `saving` says which of these it is: `saved`, `waiting` or `refused`. No screen shows it yet.
 
 :::warning[Two tablets at once]
 Decaid doesn't say when something in its storage changes. So another tablet's change is only seen after a restart, and if both change the same thing, the last one wins.

@@ -1,3 +1,4 @@
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
@@ -9,7 +10,6 @@ import type { LoadedProfile } from "../station/machine.ts";
 import type { ShotId } from "../station/history.ts";
 import type { ProfileId, SavedProfile } from "../station/profiles.ts";
 import type { Shot } from "../station/shots.ts";
-import { SEND_AFTER_MS } from "./draft.ts";
 import { createDrink, type Drink } from "./drink.ts";
 import { createShelf, type Shelf } from "./shelf.ts";
 
@@ -58,7 +58,7 @@ afterEach(() => {
 async function settle() {
   for (let time = 0; time < 4; time++) {
     flush();
-    await vi.advanceTimersByTimeAsync(SEND_AFTER_MS);
+    await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
   }
 }
 async function act(what: () => unknown) {

@@ -1,9 +1,9 @@
 import { createEffect, onCleanup, untrack } from "solid-js";
 import type { CommandResult } from "../station/command.ts";
 import type { SettingsChange } from "../station/machine.ts";
+import { createLimited } from "../station/limited.ts";
 import { isMaking } from "../station/machine-state.ts";
 import type { Station } from "../station/station.ts";
-import { SEND_AFTER_MS } from "./draft.ts";
 
 export const TRY_AGAIN_MS = 3_000;
 
@@ -29,6 +29,7 @@ export function createTelling<T extends object>(
   send: (wanted: T) => Promise<CommandResult>,
 ): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let message: string | undefined;
   let told: string | undefined;
   const isBusy = () => {
     const state = station.machine?.readings?.state;
@@ -36,20 +37,27 @@ export function createTelling<T extends object>(
   };
   createEffect(
     () => {
-      // Not while it's running. It hears of it right after.
-      const now = station.machine && !isBusy() ? wanted() : undefined;
+      // Not while it's running. It hears of it right after. And not before Ritual knows its own settings, or it would hear the first ones.
+      const now = station.machine && station.store.all && !isBusy() ? wanted() : undefined;
       return now && JSON.stringify([station.machine?.id, now]);
     },
-    (message) => {
-      clearTimeout(timer);
-      if (message !== undefined && message !== told) timer = setTimeout(() => void say(message), SEND_AFTER_MS);
+    (next) => {
+      message = next;
+      sayIt();
     },
   );
-  async function say(message: string): Promise<void> {
-    const [, now] = JSON.parse(message) as [unknown, T];
+  const sayIt = createLimited(() => {
+    clearTimeout(timer);
+    return message === undefined || message === told ? undefined : say(message);
+  });
+  async function say(saying: string): Promise<void> {
+    const [, now] = JSON.parse(saying) as [unknown, T];
     const result = await send(now);
-    if (result.type === "done") told = message;
-    else timer = setTimeout(() => void say(message), TRY_AGAIN_MS);
+    if (result.type === "done") told = saying;
+    else timer = setTimeout(sayIt, TRY_AGAIN_MS);
   }
-  onCleanup(() => clearTimeout(timer));
+  onCleanup(() => {
+    message = undefined;
+    clearTimeout(timer);
+  });
 }

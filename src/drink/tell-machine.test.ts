@@ -1,8 +1,8 @@
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { createRoot, createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
 import type { DeviceId } from "../station/devices.ts";
-import { SEND_AFTER_MS } from "./draft.ts";
 import { tellMachine, TRY_AGAIN_MS } from "./tell-machine.ts";
 
 let station: FakeStation;
@@ -23,7 +23,7 @@ afterEach(() => {
   dispose();
   vi.useRealTimers();
 });
-const wait = async (ms = SEND_AFTER_MS) => {
+const wait = async (ms = SEND_EVERY_MS) => {
   flush();
   await vi.advanceTimersByTimeAsync(ms);
   flush();
@@ -61,8 +61,21 @@ test("another skin's change stays, and another machine is told", async () => {
 });
 
 test("it tries again until it's heard", async () => {
+  await wait();
   station.commands.changeSettings.mockResolvedValueOnce({ type: "unreachable" });
+  setSeconds(30);
   await wait();
   await wait(TRY_AGAIN_MS);
-  expect(told()).toEqual([29, 29]);
+  expect(told()).toEqual([29, 30, 30]);
+});
+
+test("the machine hears nothing until Ritual knows its own settings", async () => {
+  await wait();
+  station.change({ store: { all: undefined } });
+  setSeconds(30);
+  await wait();
+  expect(told()).toEqual([29]);
+  station.change({ store: { all: {} } });
+  await wait();
+  expect(told()).toEqual([29, 30]);
 });

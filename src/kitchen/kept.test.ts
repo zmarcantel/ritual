@@ -1,7 +1,8 @@
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
-import { createKept, KEEP_EVERY_MS, readFlat, readList, type Kept } from "./kept.ts";
+import { createKept, TRY_AGAIN_MS, readFlat, readList, type Kept } from "./kept.ts";
 
 const INITIAL = { seconds: 25, flow: 0.8 };
 let station: FakeStation;
@@ -61,12 +62,12 @@ test("the first change is sent at once, and then only the latest, every so often
   // As long as a dial is turned, and not only once it's let go.
   for (let seconds = 1; seconds <= 9; seconds++) {
     change({ seconds });
-    await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS / 4);
+    await vi.advanceTimersByTimeAsync(SEND_EVERY_MS / 4);
   }
   expect(sent()).toEqual([1, 4, 8]);
-  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS);
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
   expect(sent()).toEqual([1, 4, 8, 9]);
-  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS);
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
   change({ seconds: 10 });
   await wait();
   expect(sent()).toEqual([1, 4, 8, 9, 10]);
@@ -77,9 +78,9 @@ test("while Decaid is slow to answer, nothing else is sent, and then the latest"
   let answer!: (result: { type: "done" }) => void;
   station.commands.keep.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
   change({ seconds: 26 });
-  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS * 2);
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS * 2);
   for (const seconds of [27, 28]) change({ seconds });
-  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS * 2);
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS * 2);
   expect(station.commands.keep).toHaveBeenCalledExactlyOnceWith("steam", { seconds: 26, flow: 0.8 });
   answer({ type: "done" });
   await wait();
@@ -96,8 +97,22 @@ test("a change that's made before Decaid answers doesn't lose what it had", asyn
   expect(station.commands.keep).toHaveBeenLastCalledWith("steam", { seconds: 26, flow: 2 });
 });
 
-test("what couldn't be kept stays, and is kept when Decaid is back", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
+test("without an answer it stays, and is sent again until there is one", async () => {
+  loads({});
+  station.commands.keep.mockResolvedValueOnce({ type: "unreachable" });
+  change({ seconds: 30 });
+  await wait();
+  expect([steam.now.seconds, steam.saving]).toEqual([30, "waiting"]);
+  await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS);
+  flush();
+  expect([steam.now.seconds, steam.saving]).toEqual([30, "saved"]);
+  expect(station.commands.keep.mock.calls.map(([, value]) => value)).toEqual([
+    { seconds: 30, flow: 0.8 },
+    { seconds: 30, flow: 0.8 },
+  ]);
+});
+
+test("what couldn't be kept is kept when Decaid is back, and isn't replaced by what it had", async () => {
   loads({});
   station.commands.keep.mockResolvedValueOnce({ type: "unreachable" });
   change({ seconds: 30 });
@@ -105,8 +120,25 @@ test("what couldn't be kept stays, and is kept when Decaid is back", async () =>
   loads(undefined);
   loads({ steam: INITIAL });
   expect(steam.now.seconds).toBe(30);
-  await wait();
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
+  flush();
   expect(station.commands.keep).toHaveBeenLastCalledWith("steam", { seconds: 30, flow: 0.8 });
+  expect(steam.saving).toBe("saved");
+});
+
+test("what Decaid refuses goes back to the last one that it took", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  loads({ steam: { seconds: 31, flow: 1 } });
+  change({ seconds: 32 });
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
+  station.commands.keep.mockResolvedValueOnce({ type: "refused", reason: "no" });
+  change({ seconds: 40 });
+  await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
+  flush();
+  expect([steam.now, steam.saving]).toEqual([{ seconds: 32, flow: 1 }, "refused"]);
+  change({ flow: 2 });
+  await wait();
+  expect([steam.now, steam.saving]).toEqual([{ seconds: 32, flow: 2 }, "saved"]);
 });
 
 test("of a list, what can't be read is left out", () => {

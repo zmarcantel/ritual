@@ -1,8 +1,8 @@
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
 import type { CommandResult } from "../station/command.ts";
-import { SEND_AFTER_MS } from "./draft.ts";
 import { createRecipe, type RecipeEditor } from "./recipe.ts";
 
 let station: FakeStation;
@@ -30,20 +30,20 @@ function change(...args: Parameters<RecipeEditor["change"]>) {
   flush();
 }
 const sent = () => station.commands.changeRecipe.mock.calls.map(([body]) => body);
-const wait = async (ms = SEND_AFTER_MS) => {
+const wait = async (ms = SEND_EVERY_MS) => {
   await vi.advanceTimersByTimeAsync(ms);
   flush();
 };
 
-test("a change shows at once, and Decaid only gets the last one", async () => {
+test("a change shows at once, and Decaid follows the dial", async () => {
   change({ temperature: 93.5 });
-  await wait(SEND_AFTER_MS - 1);
-  change({ temperature: 94 });
-  expect(recipe.temperature).toBe(94);
-  expect(sent()).toEqual([]);
+  await wait(0);
+  expect(sent()).toEqual([{ temperature: 93.5 }]);
+  for (const temperature of [94, 94.5, 95]) change({ temperature });
+  expect(recipe.temperature).toBe(95);
   await wait();
-  expect(sent()).toEqual([{ temperature: 94 }]);
-  expect(recipe.temperature).toBe(94);
+  expect(sent()).toEqual([{ temperature: 93.5 }, { temperature: 95 }]);
+  expect(recipe.temperature).toBe(95);
   // Now it's Decaid's own, so another skin can change it.
   station.change({ machine: { recipe: { temperature: 88 } } });
   expect(recipe.temperature).toBe(88);
@@ -98,4 +98,19 @@ test("one that Decaid doesn't take is undone, and says so", async () => {
   expect(recipe.problem).toBe("Decaid didn't allow it.");
   change({ dose: 19 });
   expect(recipe.problem).toBeUndefined();
+});
+
+test("only what Decaid doesn't take is undone, and not what was turned meanwhile", async () => {
+  let answer!: (result: CommandResult) => void;
+  station.commands.changeRecipe.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  change({ temperature: 95 });
+  await wait(0);
+  change({ grind: "2.2" });
+  answer({ type: "refused", reason: "no" });
+  await wait(0);
+  expect([recipe.temperature, recipe.grind]).toEqual([93, "2.2"]);
+  expect(recipe.problem).toBe("Decaid didn't allow it.");
+  await wait();
+  expect(sent()).toEqual([{ temperature: 95 }, { grind: "2.2" }]);
+  expect(recipe.grind).toBe("2.2");
 });

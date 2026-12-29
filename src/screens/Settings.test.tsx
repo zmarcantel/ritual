@@ -1,9 +1,8 @@
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { cleanup, fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { KEEP_EVERY_MS } from "../kitchen/kept.ts";
 import { createFakeStation } from "../../test/fake-station.ts";
-import { SEND_AFTER_MS } from "../drink/draft.ts";
 import { createPlainSteam } from "../drink/adjusted.ts";
 import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { CalibratingContext, createCalibrating, type Calibrating } from "../drink/calibrating.ts";
@@ -123,7 +122,7 @@ test("without any days it's for once, which only Ritual knows", async () => {
     staysOnFor: 60,
   });
   const at = new Date(2026, 11, 31, 6, 30).getTime();
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("once", { all: [{ id: ONE, at }] });
   expect(screen.getByRole("button", { name: /6:30/ })).toHaveTextContent("Once, tomorrow");
   // And afterward it has to go.
@@ -159,7 +158,7 @@ test("how long until it sleeps goes down to never", async () => {
   fireEvent.pointerUp(screen.getByRole("button", { name: "Less sleep after" }));
   flush();
   expect(screen.getByText("Never")).toBeVisible();
-  await pass(SEND_AFTER_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.sleepAfter).toHaveBeenCalledExactlyOnceWith(0);
 });
 
@@ -191,7 +190,7 @@ test("the screensaver has only the options that go with what it shows", async ()
   expect(screen.getByRole("group", { name: "Brightness at night" })).toHaveTextContent("Lowest");
   fireEvent.pointerDown(screen.getByRole("button", { name: "More brightness by day" }), { button: 0 });
   fireEvent.pointerUp(screen.getByRole("button", { name: "More brightness by day" }));
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("screensaver", {
     shows: "off",
     clock: "small",
@@ -216,7 +215,7 @@ test("a pattern has its own speed, and says what it's drawn from", async () => {
   expect(speed).toHaveValue("0.5");
   fireEvent.input(speed, { target: { value: "0.25" } });
   await press("Breath");
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith(
     "screensaver",
     expect.objectContaining({ shows: "pattern", pattern: "breath", patternSpeed: 65 }),
@@ -263,7 +262,7 @@ test("a shot can go on when nothing lands on the scale, whatever is set for a lo
   const isStopped = () => screen.getByRole("switch", { name });
   expect(isStopped()).toHaveAttribute("aria-checked", "true");
   fireEvent.click(isStopped());
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("brewing", { whenNothingLands: "goByWater" });
   expect(isStopped()).toHaveAttribute("aria-checked", "false");
   station.change({ safety: { isOn: false } });
@@ -283,7 +282,7 @@ test("the extra time is only there when something stops by itself", async () => 
   await press("Milk and Steam");
   expect(screen.getByText("After 30s of steam, and more after a longer one")).toBeVisible();
   await press("More extra time");
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith(
     "steamOptions",
     expect.objectContaining({ extraPart: 6 / 30 }),
@@ -313,7 +312,7 @@ test("a milk is changed without making a drink with it", async () => {
   await press("Save");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("To 61°, steam at 159° and 0.8ml/s")).toBeVisible();
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("milks", kitchen.milks.now);
   // The drink is still made with the one that was chosen for it.
   expect(drink.milk.milk.name).toBe("Whole");
@@ -360,7 +359,7 @@ test("sizes are in ounces or milliliters everywhere", async () => {
   const station = await show();
   await press("Water");
   await press("ml");
-  await pass(KEEP_EVERY_MS);
+  await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("preferences", expect.objectContaining({ volumeUnit: "ml" }));
 });
 
@@ -427,6 +426,10 @@ test("a link says whether it works", async () => {
 
 test("Block at is the machine's own refill level, and Warn at is never below it", async () => {
   const station = await show({ machine: { water: { level: 32, refillLevel: 9 } } });
+  station.commands.refillAt.mockImplementation(async (refillLevel) => {
+    station.change({ machine: { water: { refillLevel } } });
+    return { type: "done" };
+  });
   await press("Water");
   const group = (name: string) => within(screen.getByRole("group", { name }));
   expect(group("Warn at").getByText("10mm")).toBeVisible();
@@ -434,9 +437,8 @@ test("Block at is the machine's own refill level, and Warn at is never below it"
   await press("More block at");
   expect(group("Block at").getByText("11mm")).toBeVisible();
   expect(group("Warn at").getByText("11mm")).toBeVisible();
-  await pass(SEND_AFTER_MS);
-  expect(station.commands.refillAt).toHaveBeenCalledExactlyOnceWith(11);
-  station.change({ machine: { water: { refillLevel: 11 } } });
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.refillAt).toHaveBeenLastCalledWith(11);
   await press("Less warn at");
   expect(group("Warn at").getByText("11mm")).toBeVisible();
 });

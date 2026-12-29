@@ -1,5 +1,6 @@
 // Which profile a drink is brewed with, and what its coffee needs with that one.
 
+import { SEND_EVERY_MS } from "../station/limited.ts";
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
@@ -9,7 +10,6 @@ import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import type { ProfileId, SavedProfile } from "../station/profiles.ts";
 import { asOwn } from "./dial-in.ts";
-import { SEND_AFTER_MS } from "./draft.ts";
 import { createDrink, type Drink } from "./drink.ts";
 import { createShelf, type Shelf } from "./shelf.ts";
 
@@ -66,7 +66,7 @@ async function act(what: () => unknown) {
   await what();
   for (let time = 0; time < 4; time++) {
     flush();
-    await vi.advanceTimersByTimeAsync(SEND_AFTER_MS);
+    await vi.advanceTimersByTimeAsync(SEND_EVERY_MS);
   }
 }
 const loaded = () => {
