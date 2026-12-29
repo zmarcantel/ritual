@@ -5,6 +5,8 @@ kind: task
 status: in-progress
 parent: R00005
 assignees: [zach]
+requires:
+  - R00089
 started: 2026-12-28
 ---
 
@@ -53,3 +55,7 @@ struct Style {                          // None = as usual
 - DYE2 gets the final number, because it has no field for a difference. The style itself is in Ritual's part of the recipe.
 - On screen, "Set" starts on what fits most often. Milk and brew temperature, and the amounts of milk and water, start on "Change by". Water temperature and dose start on "Set to".
 - The list says which it is: "Extra Hot: milk +5°", "Cooler Water: water at 85°".
+
+## Links
+
+- Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md)
