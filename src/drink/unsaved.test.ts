@@ -1,7 +1,7 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
-import { settingsOf, type DrinkKind } from "../kitchen/drinks.ts";
+import { settingsOf, type DrinkKind, type NewDrink, type OwnDrink, type OwnDrinkId } from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import { chosenMilk } from "../kitchen/milks.ts";
 import { grams, milliliters } from "../kitchen/units.ts";
@@ -196,4 +196,56 @@ test("what's dialed in stays for more of the same drink, and goes with a break o
   expect(drink.recipe.was("grind")).toBeUndefined();
   await act(() => shelf.backToUsual());
   expect(load).toHaveBeenCalledTimes(times + 1);
+});
+
+const MADE = "made" as OwnDrinkId;
+const named = (its: NewDrink | undefined): OwnDrink => ({ ...its!, id: MADE, name: "Flatter White" });
+
+test("what's the drink's own can become a new drink, and the coffee keeps the rest", async () => {
+  await become("flatWhite");
+  await pull(1, { ...RECIPE, grind: "2.3" });
+  const before = settings("flatWhite");
+  await act(() => drink.milk.changeInDrink(grams(105)));
+  expect(unsaved.asDrink(["grind"])).toBeUndefined();
+  const found = unsaved.asDrink(["grind", "milk"]);
+  expect(found).toEqual({ ...before, like: "flatWhite", milk: 105 });
+
+  await act(() => unsaved.saveAsDrink(["grind", "milk"], named(found)));
+  expect(drink.about.name).toBe("Flatter White");
+  expect(drink.stage).not.toBe("setup");
+  expect(settings("flatWhite")).toEqual(before);
+  expect(rows()).toEqual([
+    ["grind", "2.4", "2.3", "coffee", false],
+    ["milk", before.milk, 105, "drink", true],
+  ]);
+
+  await act(() => unsaved.undo?.());
+  expect(drink.kind).toBe("flatWhite");
+  expect(kitchen.drinks.now.own).toEqual([]);
+  expect(unsaved.count).toBe(2);
+
+  await act(() => unsaved.saveAsDrink(["milk"], named(found)));
+  await act(() => drink.startNew());
+  expect(drink.kind).toBe(MADE);
+  expect(drink.milk.inDrink).toBe(105);
+});
+
+test("a new drink that's made of a lungo has its ratio with every coffee, and each coffee's grind for the lungo", async () => {
+  await become("lungo");
+  const lungo = shelf.recipeFor(HUILA.id, "lungo", undefined)!;
+  await pull(1, { ...RECIPE, targetYield: lungo.targetYield, grind: "2.8", temperature: 90 });
+  await save("grind", "temperature");
+  await act(() => drink.startNew());
+  await pull(2, { ...RECIPE, targetYield: 63, grind: "2.8", temperature: 90 });
+  expect(rows()).toEqual([["targetYield", lungo.targetYield, 63, "coffeeInDrink", false]]);
+  const found = unsaved.asDrink(["targetYield"]);
+  expect(found?.shot.ratio).toBe(3.5);
+
+  await act(() => unsaved.saveAsDrink(["targetYield"], named(found)));
+  expect(rows().map(([key, , , , isSaved]) => [key, isSaved])).toEqual([["targetYield", true]]);
+  expect(shelf.recipeFor(HUILA.id, MADE, undefined)).toMatchObject({ targetYield: 63, grind: "2.8", temperature: 90 });
+  expect(shelf.recipeFor(HUILA.id, "lungo", undefined)).toMatchObject({ targetYield: lungo.targetYield });
+  await act(() => unsaved.undo?.());
+  expect(kitchen.shelf.now.inDrinks[HUILA.id]).not.toHaveProperty(MADE);
+  expect(kitchen.shelf.now.madeFor).toBe("lungo");
 });

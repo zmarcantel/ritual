@@ -41,6 +41,8 @@ export interface Turned {
   turnDrink(part: OfDrink): void;
   turnMilk(part: OfMilk): void;
   turnLeast(leastMilk: Grams): void;
+  /** What was turned is for this one from now on, because the drink was made a new one with a name. */
+  passTo(kind: DrinkKind): void;
   /** For another drink. */
   forget(): void;
 }
@@ -115,6 +117,10 @@ export function createTurned({ drinks, milks, drinkStyles }: Kitchen, kind: () =
       setOfMilk(latestMilk);
     },
     turnLeast: (least) => void setLeastMilk(least),
+    passTo(next) {
+      setOfDrink((before) => before && { ...before, kind: next });
+      setOfMilk((latestMilk = latestMilk && { ...latestMilk, kind: next }));
+    },
     forget() {
       setOfDrink(undefined);
       setOfMilk((latestMilk = undefined));

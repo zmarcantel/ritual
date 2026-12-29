@@ -26,6 +26,7 @@ import {
   withDrink,
   withoutDrink,
   type DrinkKind,
+  type NewDrink,
   type OwnDrink,
   type OwnDrinkId,
   type OwnShot,
@@ -45,6 +46,8 @@ const USUAL_TEMPERATURE = 93;
 interface Props {
   /** Left out for a new one. */
   readonly kind: DrinkKind | undefined;
+  /** What a new one was made of already, so that it only needs a name. */
+  readonly made?: { readonly drink: NewDrink; readonly onAdd: (drink: OwnDrink) => void };
   readonly onBack: () => void;
   /** Once it's in the drink that's being made. */
   readonly onDone: () => void;
@@ -58,9 +61,10 @@ export function DrinkForm(props: Props) {
   const { drinks, preferences } = useKitchen();
   const kind = untrack(() => props.kind);
   const own = untrack(() => kind && ownDrink(drinks.now, kind));
-  const first = untrack(() => (kind ? settingsOf(drinks.now, kind) : FIRST_DRINKS.of.flatWhite));
+  const made = untrack(() => props.made);
+  const first = untrack(() => made?.drink ?? (kind ? settingsOf(drinks.now, kind) : FIRST_DRINKS.of.flatWhite));
   const [name, setName] = createSignal(own?.name ?? "");
-  const [like, setLike] = createSignal<StandardDrink>(own?.like ?? "flatWhite");
+  const [like, setLike] = createSignal<StandardDrink>(own?.like ?? made?.drink.like ?? "flatWhite");
   const [milk, setMilk] = createSignal(first.milk);
   const [water, setWater] = createSignal(first.water);
   const [shot, setShot] = createSignal<OwnShot>(first.shot);
@@ -96,8 +100,10 @@ export function DrinkForm(props: Props) {
     if (kind && !own) drinks.change((now) => withDrink(now, kind, part));
     else {
       const id = own?.id ?? (newId() as OwnDrinkId);
-      const made: OwnDrink = { ownTimes: {}, ...own, ...part, id, name: name().trim(), like: like() };
-      drinks.change((now) => ({ ...now, own: [...now.own.filter((other) => other.id !== id), made] }));
+      const { ownTimes = {} } = own ?? made?.drink ?? {};
+      const its: OwnDrink = { ...part, ownTimes, id, name: name().trim(), like: like() };
+      if (made) return made.onAdd(its);
+      drinks.change((now) => ({ ...now, own: [...now.own.filter((other) => other.id !== id), its] }));
       if (!own) {
         drink.become(id);
         return props.onDone();
@@ -131,7 +137,7 @@ export function DrinkForm(props: Props) {
       }
     >
       <Sheet
-        title={kind ? `Edit ${aboutDrink(drinks.now, kind).name}` : "Add a drink"}
+        title={kind ? `Edit ${aboutDrink(drinks.now, kind).name}` : made ? "New drink" : "Add a drink"}
         isWide
         onClose={() => props.onBack()}
         actions={
@@ -152,14 +158,14 @@ export function DrinkForm(props: Props) {
               </span>
               <TextField
                 label="Name"
-                placeholder="Morning Cortado"
+                placeholder={`Morning ${made ? aboutDrink(drinks.now, made.drink.like).name : "Cortado"}`}
                 value={name()}
                 problem={isTaken() ? "There's one with this name." : undefined}
                 onInput={setName}
               />
             </div>
           </Show>
-          <Show when={!kind}>
+          <Show when={!kind && !made}>
             <div>
               <FormCaption>Start from</FormCaption>
               <ChoiceRow

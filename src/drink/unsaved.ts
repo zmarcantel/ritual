@@ -1,9 +1,21 @@
 // What's different from what's saved, where each value comes from, and saving it there. The guide's page on saving has the rules.
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
-import { chocolateFor, hasOwnShot, settingsOf, withDrink, type DrinkSettings } from "../kitchen/drinks.ts";
+import {
+  chocolateFor,
+  hasOwnShot,
+  madeLike,
+  settingsOf,
+  withDrink,
+  withoutDrink,
+  type DrinkSettings,
+  type DrinkKind,
+  type NewDrink,
+  type OwnDrink,
+} from "../kitchen/drinks.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { chosenMilk, MILK_TARGETS, paceOf, secondsPerGram, withMilk } from "../kitchen/milks.ts";
+import { withDrinkOf, withoutDrinkOf } from "../kitchen/shelf-notes.ts";
 import { leastFor } from "../kitchen/steaming.ts";
 import {
   styleOf,
@@ -16,6 +28,7 @@ import {
 } from "../kitchen/tweaks.ts";
 import { within } from "../components/range.ts";
 import type { Drink } from "./drink.ts";
+import { mergedShot } from "./own-shot.ts";
 import { STYLE_KEY_OF, tweakFor } from "./styled.ts";
 import type { RecipeChange, Tasting } from "./tasting.ts";
 
@@ -81,6 +94,10 @@ export interface Unsaved {
   asStyle(keys: readonly ChangeKey[]): StyleChanges | undefined;
   /** Adds a style that was made of these, and turns it on. */
   saveAsStyle(keys: readonly ChangeKey[], style: Style): void;
+  /** This drink with these changes, as a new one. `undefined` if none of them is the drink's own: the coffee keeps the rest. */
+  asDrink(keys: readonly ChangeKey[]): NewDrink | undefined;
+  /** Adds a drink that was made of these. It's the one that was just made, and the old one stays as it was. */
+  saveAsDrink(keys: readonly ChangeKey[], made: OwnDrink): void;
   /** Takes back the last save. */
   readonly undo: (() => void) | undefined;
 }
@@ -262,6 +279,33 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
       return now && (now.type === "to" || now.value !== 0) ? [{ change, key, now }] : [];
     });
   }
+  /** Which of these belong to the drink. The chocolate is the same in every drink, and every coffee needs its own grind. */
+  const forDrink = (keys: readonly ChangeKey[]): readonly Change[] =>
+    open().filter(({ key, source }) => {
+      if (!keys.includes(key) || key === "chocolate" || key === "grind") return false;
+      return source.type === "drink" || (source.type === "coffeeInDrink" && tasting.shotFor === drink.kind);
+    });
+  function newDrink(keys: readonly ChangeKey[]): NewDrink | undefined {
+    const changes = forDrink(keys);
+    if (changes.length === 0) return undefined;
+    const has = (key: ChangeKey) => changes.some((change) => change.key === key);
+    const its = settingsOf(drinks.now, drink.kind);
+    const { milk, water } = turned.settings;
+    const { rate } = turned.milk;
+    const fields = changes.map(({ key }) => key).filter(isOfShot);
+    return {
+      like: madeLike(drinks.now, drink.kind),
+      milk: has("milk") ? milk : its.milk,
+      water: {
+        amount: has("waterAmount") ? water.amount : its.water.amount,
+        temperature: has("waterTemperature") ? water.temperature : its.water.temperature,
+        flow: has("waterFlow") ? water.flow : its.water.flow,
+      },
+      ownTimes:
+        has("steamTime") && rate !== undefined ? { ...its.ownTimes, [chosenMilk(milks.now).id]: rate } : its.ownTimes,
+      shot: fields.length > 0 ? mergedShot(its.shot, tasting.asOwnShot(fields)) : its.shot,
+    };
+  }
   function saveOne(key: Exclude<ChangeKey, RecipeChange["field"] | "milkTemperature">): () => void {
     const { settings, milkUsed, leastMilk } = turned;
     switch (key) {
@@ -328,6 +372,28 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
       const found = forStyle(keys);
       return found.length > 0 ? Object.fromEntries(found.map(({ key, now }) => [key, now])) : undefined;
     },
+    asDrink: newDrink,
+    saveAsDrink: (keys, made) =>
+      untrack(() => {
+        const { kind: before } = drink;
+        const wasFor = tasting.shotFor;
+        const done = forDrink(keys);
+        const shot = tasting.asOwnShot(done.map(({ key }) => key).filter(isOfShot));
+        const makeIt = (to: DrinkKind) => {
+          turned.passTo(to);
+          if (wasFor === before) tasting.makeItFor(to);
+          drinks.change((now) => ({ ...now, chosen: to }));
+        };
+        kitchen.shelf.change((now) => withDrinkOf(now, before, made.id, shot));
+        drinks.change((now) => ({ ...now, own: [...now.own, made] }));
+        makeIt(made.id);
+        const back = () => {
+          makeIt(before);
+          kitchen.shelf.change((now) => withoutDrinkOf(now, before, made.id));
+          drinks.change((now) => withoutDrink(now, made.id));
+        };
+        remember(done, [back]);
+      }),
     saveAsStyle: (keys, style) =>
       untrack(() => {
         // Somebody may have left one of them out after all, and that's still unsaved.

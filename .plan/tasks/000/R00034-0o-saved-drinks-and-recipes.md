@@ -66,6 +66,8 @@ struct Style {                          // None = as usual
 
 What comes instead is **"+ New drink"**, beside "+ New style" on the summary's Unsaved tab. It makes a drink of somebody's own, such as a Flatter White. It's only there if something of the drink itself changed: milk, water, chocolate, or the ratio of a drink with its own shot. Grind and dose go to the coffee.
 
+- "+ New drink" on the summary makes a drink of what was changed, if any of that belongs to the drink (@zach, 2026-12-29).
+
 ## Links
 
 - Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md)

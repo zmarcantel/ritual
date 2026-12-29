@@ -60,7 +60,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   const chart = page.getByRole("img", { name: "Pressure, flow and weight" });
   const place = await chart.boundingBox();
-  await expect(box.getByText("3 more below")).toBeVisible();
+  await expect(box.getByText("3 more")).toBeVisible();
   await look("05 unsaved");
   await box.getByRole("checkbox", { name: "Milk, 130g to 120g, Flat White" }).tap();
   await box.getByRole("checkbox", { name: /^Grind, 2.4 to 2.3, Huila/ }).tap();
@@ -123,4 +123,50 @@ test("water that was changed goes back for the next one", async ({ page, tablet 
   machine.service.tapGroupHead("espresso");
   await tablet.reachText("Skip Water");
   await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(0);
+});
+
+test("a Flat White with less milk becomes a drink with a name, and is made again", async ({ page, tablet }, info) => {
+  const { machine, scale } = await tablet.open("normalShot");
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  const tap = (name: string) => page.getByRole("button", { name, exact: true }).tap();
+  await tablet.reachText("Next: Brew");
+  await chooseDrink(page, "Flat White");
+  await tablet.press("Next: Brew");
+  machine.service.tapGroupHead("espresso");
+  await tablet.reach(() =>
+    page
+      .getByText(/to steam$/)
+      .first()
+      .isVisible(),
+  );
+  await tap("Less milk in the drink");
+  await page.getByRole("button", { name: /^Steam settings/ }).tap();
+  await tap("Less flow");
+  await tablet.press("Done");
+  scale.service.state.load = grams(PITCHER);
+  await tablet.pass(2);
+  machine.service.tapGroupHead("steam");
+  await tablet.reachStatus("Tap Stop to purge");
+  machine.service.tapGroupHead("steam");
+  await tablet.reachText("Next drink");
+  const box = page.getByRole("region", { name: "Flat White" });
+  const newDrink = page.getByRole("button", { name: "+ New drink" });
+  await box.getByRole("checkbox", { name: /^Steam flow/ }).tap();
+  await expect(newDrink).toHaveCount(0);
+  await box.getByRole("checkbox", { name: "Milk, 130g to 125g, Flat White" }).tap();
+  await look("01 checked");
+  await newDrink.tap();
+  await page.getByRole("textbox", { name: "Name" }).fill("Flatter White");
+  await look("02 named");
+  await tap("Add");
+  const made = page.getByRole("region", { name: "Flatter White" });
+  await expect(made.getByRole("button", { name: "Unsaved 1" })).toBeVisible();
+  await made.getByRole("checkbox", { name: /^Steam flow/ }).tap();
+  await look("03 added");
+  await tablet.press("Next drink");
+  await expect(page.getByRole("button", { name: /Flatter White/ })).toBeVisible();
+  await look("04 the next one");
 });

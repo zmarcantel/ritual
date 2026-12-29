@@ -11,11 +11,17 @@ import { useUnsaved, type Change, type ChangeKey, type Source, type UnsavedRow }
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { milliliters } from "../kitchen/units.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
+import { DrinkForm } from "./DrinkForm.tsx";
 import { StyleForm } from "./StyleForm.tsx";
 import { tweakInWords } from "./style-words.ts";
 import styles from "./SummaryBox.module.css";
 
 type Tab = "unsaved" | "summary";
+/** Something that's being made of what's checked, and that needs a name. */
+interface Naming {
+  readonly what: "style" | "drink";
+  readonly keys: readonly ChangeKey[];
+}
 
 interface Props extends ParentProps {
   readonly name: string;
@@ -28,8 +34,14 @@ export function SummaryBox(props: Props) {
   const unsaved = useUnsaved();
   // It opens first, or nobody would know that there's something to save.
   const [tab, setTab] = createSignal<Tab>("unsaved");
-  /** What a new style is being made of. */
-  const [naming, setNaming] = createSignal<readonly ChangeKey[]>();
+  const [naming, setNaming] = createSignal<Naming>();
+  const named = (what: Naming["what"]) => (naming()?.what === what ? naming()?.keys : undefined);
+  const close = () => setNaming(undefined);
+  const newDrink = () => {
+    const keys = named("drink");
+    const drink = keys && unsaved.asDrink(keys);
+    return drink && { keys, drink };
+  };
   const hasTabs = () => unsaved.rows.length > 0;
   const isUnsaved = () => hasTabs() && tab() === "unsaved";
   const choices = () => [
@@ -53,21 +65,37 @@ export function SummaryBox(props: Props) {
             {props.children}
           </div>
           <Show when={isUnsaved()}>
-            <UnsavedList onNewStyle={setNaming} />
+            <UnsavedList onName={setNaming} />
           </Show>
         </div>
       </section>
       {/* Not in the box, or it would only cover that. */}
-      <Show when={naming()}>
+      <Show when={named("style")}>
         {(keys) => (
           <StyleForm
             style={undefined}
             changes={unsaved.asStyle(keys())}
-            onBack={() => setNaming(undefined)}
+            onBack={close}
             onSave={(style) => {
               unsaved.saveAsStyle(keys(), style);
-              setNaming(undefined);
+              close();
             }}
+          />
+        )}
+      </Show>
+      <Show when={newDrink()}>
+        {(now) => (
+          <DrinkForm
+            kind={undefined}
+            made={{
+              drink: now().drink,
+              onAdd(drink) {
+                unsaved.saveAsDrink(now().keys, drink);
+                close();
+              },
+            }}
+            onBack={close}
+            onDone={close}
           />
         )}
       </Show>
@@ -78,7 +106,7 @@ export function SummaryBox(props: Props) {
 /** How high a row is, in px. */
 const ROW = 44;
 
-function UnsavedList(props: { readonly onNewStyle: (keys: readonly ChangeKey[]) => void }) {
+function UnsavedList(props: { readonly onName: (naming: Naming) => void }) {
   const unsaved = useUnsaved();
   const nameOf = useSourceName();
   const [checked, setChecked] = createSignal<readonly ChangeKey[]>([]);
@@ -93,6 +121,8 @@ function UnsavedList(props: { readonly onNewStyle: (keys: readonly ChangeKey[]) 
     setChecked((now) => (now.includes(key) ? now.filter((each) => each !== key) : [...now, key]));
   /** What's checked, as somebody could have it in any drink. */
   const asStyle = () => unsaved.asStyle(toSave());
+  const asDrink = () => unsaved.asDrink(toSave());
+  const name = (what: Naming["what"]) => props.onName({ what, keys: toSave() });
   /** How many rows are below what fits. Nothing else would say that the list goes on. */
   const [below, setBelow] = createSignal(0);
   let list!: HTMLDivElement;
@@ -130,11 +160,14 @@ function UnsavedList(props: { readonly onNewStyle: (keys: readonly ChangeKey[]) 
           </Show>
         </Pill>
         <Show when={asStyle()}>
-          <Pill onPress={() => props.onNewStyle(toSave())}>+ New style</Pill>
+          <Pill onPress={() => name("style")}>+ New style</Pill>
+        </Show>
+        <Show when={asDrink()}>
+          <Pill onPress={() => name("drink")}>+ New drink</Pill>
         </Show>
         <Show when={unsaved.undo}>{(undo) => <Pill onPress={() => undo()()}>Undo</Pill>}</Show>
         <Show when={below() > 0}>
-          <span class={styles.below}>{below()} more below</span>
+          <span class={styles.below}>{below()} more</span>
         </Show>
       </div>
     </div>

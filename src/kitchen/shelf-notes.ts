@@ -4,7 +4,7 @@ import { grindOf } from "../station/grind-of.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { BagId, CoffeeId } from "../station/coffees.ts";
 import type { BurrsId, GrinderRecordId } from "../station/grinder.ts";
-import { readOwnShot, type DrinkKind, type OwnShot } from "./drinks.ts";
+import { readOwnShot, type DrinkKind, type OwnDrinkId, type OwnShot } from "./drinks.ts";
 import { isParts, type Parts } from "./kept.ts";
 import type { StyleId } from "./tweaks.ts";
 
@@ -135,5 +135,42 @@ function readRecipe({ dose, targetYield, temperature, profile }: Parts): Omit<Co
     targetYield,
     temperature: typeof temperature === "number" ? temperature : undefined,
     profile: isProfile ? (profile as unknown as CoffeeRecipe["profile"]) : undefined,
+  };
+}
+
+/**
+ * A new drink that was made of another one, which is in the machine now. What each coffee has of its own in the old one comes along,
+ * but not in place of what the new one was made for.
+ */
+export function withDrinkOf(notes: ShelfNotes, from: DrinkKind, id: OwnDrinkId, its: OwnShot): ShelfNotes {
+  const without = ({ shot, grinds }: InDrink): InDrink => ({
+    shot: {
+      dose: its.dose === undefined ? shot.dose : undefined,
+      ratio: its.ratio === undefined ? shot.ratio : undefined,
+      temperature: its.temperature === undefined && !its.profile ? shot.temperature : undefined,
+      profile: its.profile ? undefined : shot.profile,
+    },
+    grinds,
+  });
+  const inDrinks = Object.entries(notes.inDrinks).map(([coffee, all]) => {
+    const old = all[from];
+    return [coffee, old ? { ...all, [id]: without(old) } : all];
+  });
+  return {
+    ...notes,
+    inDrinks: Object.fromEntries(inDrinks) as ShelfNotes["inDrinks"],
+    madeFor: notes.madeFor === from ? id : notes.madeFor,
+  };
+}
+/** Takes that back. */
+export function withoutDrinkOf(notes: ShelfNotes, from: DrinkKind, id: OwnDrinkId): ShelfNotes {
+  const inDrinks = Object.entries(notes.inDrinks).map(([coffee, all]) => [
+    coffee,
+    Object.fromEntries(Object.entries(all).filter(([kind]) => kind !== id)),
+  ]);
+  return {
+    ...notes,
+    inDrinks: Object.fromEntries(inDrinks) as ShelfNotes["inDrinks"],
+    madeFor: notes.madeFor === id ? from : notes.madeFor,
   };
 }

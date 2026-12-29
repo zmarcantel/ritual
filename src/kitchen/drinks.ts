@@ -189,6 +189,11 @@ export const allDrinks = (drinks: Drinks): readonly DrinkKind[] => [
   ...STANDARD_DRINKS,
   ...drinks.own.map(({ id }) => id),
 ];
+/** What it's called and what's in it, before it has a name. */
+export type NewDrink = Omit<OwnDrink, "id" | "name">;
+/** The one that it was made from, or itself. */
+export const madeLike = (drinks: Drinks, kind: DrinkKind): StandardDrink =>
+  ownOf(drinks, kind)?.like ?? standardOf(kind);
 export const ownDrink = ownOf;
 export const settingsOf = (drinks: Drinks, kind: DrinkKind): DrinkSettings =>
   ownOf(drinks, kind) ?? drinks.of[standardOf(kind)];

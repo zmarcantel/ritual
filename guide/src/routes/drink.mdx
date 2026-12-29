@@ -160,6 +160,7 @@ doing something. After that a strip on Setup stays until it's settled. What it s
 - **`turned.ts` lies on top of what's saved.** A dial for the milk, the water, the chocolate or the steam only changes this. `drink.turned.settings` and `milkUsed` are both together, with the style between them, so read those, and **never
   `settingsOf(drinks.now, …)`**, which is only what's saved. `turned.saved` is without what was turned, and with the style.
 - **`unsaved.ts` compares the two.** Each `Change` has a `Source`, a union of every place that a value can come from. A new kind of value has to be a `ChangeKey`, and then the compiler asks for its name on the summary and for how it's saved.
+- **A new drink that's made on the summary takes the place of the old one in what was just made.** `saveAsDrink` moves everything that's kept by drink: what was turned, which drink the shot was for, and what each coffee has of its own in it. Whatever else gets kept by drink one day has to move there too, or it's lost.
 
 A value that the style changes has the style as its source, with the `Tweak` that it would have from then on. `asStyle` turns changes into a new style, and `tweakFor` works out which tweak gives a value.
 

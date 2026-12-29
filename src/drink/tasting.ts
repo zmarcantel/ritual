@@ -1,7 +1,7 @@
 // What somebody thought of a shot, and what came before it with the same coffee.
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
-import type { DrinkKind } from "../kitchen/drinks.ts";
+import type { DrinkKind, OwnShot } from "../kitchen/drinks.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey } from "../kitchen/shelf-notes.ts";
 import { styleOf, type Style, type StyleId } from "../kitchen/tweaks.ts";
 import type { Coffee } from "../station/coffees.ts";
@@ -44,6 +44,10 @@ export interface Tasting {
   readonly shotStyle: Style | undefined;
   /** Says that the shot was made in a style after all, when somebody makes one of it. `undefined` takes that back. */
   restyle(id: StyleId | undefined): void;
+  /** Says that the shot was for this drink after all, when somebody makes a new one of it. */
+  makeItFor(kind: DrinkKind): void;
+  /** What a drink has to have of its own, so that its shot is like this one in these. */
+  asOwnShot(fields: readonly RecipeChange["field"][]): OwnShot;
   /** What its coffee would have been made with, without the style. */
   readonly usual: CoffeeRecipe | undefined;
   readonly unrated: Unrated | undefined;
@@ -180,6 +184,20 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     return hasOther ? [...found, { field: "profile", from: recipe.profile?.title, to: profile }] : found;
   });
   const shotProfile = (shot: Shot) => made()[shot.number]?.profile;
+  /** What the shot's profile brews at without the style. Under one that sets it, nobody knows. */
+  function profilesOwn(shot: Shot): number | undefined {
+    const by = styleFor(shot)?.changes.brewTemperature;
+    const now = shot.recipe?.temperature;
+    return by?.type === "to" || now === undefined ? undefined : now - (by?.value ?? 0);
+  }
+  /** Changes what's known about the shot of this drink. */
+  function correct(part: Partial<Pick<Made, "style" | "shotFor">>): void {
+    const number = untrack(() => drink.shot?.number);
+    setMade((before) => {
+      const mine = number === undefined ? undefined : before[number];
+      return mine && number !== undefined ? { ...before, [number]: { ...mine, ...part } } : before;
+    });
+  }
   const unrated = createMemo((): Unrated | undefined => {
     const shot = drink.lastShot;
     const id = idOf(shot);
@@ -226,9 +244,6 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
         const hasProfile = has("profile");
         const { dose: madeWith = dose, targetYield: made = before.targetYield } = now;
         const asSaved = style?.dose ? yieldFor({ dose: madeWith, targetYield: made }, dose) : made;
-        const by = style?.brewTemperature;
-        /** Another profile's own. Under a style that sets it, nobody knows. */
-        const profiles = by?.type === "to" ? undefined : (now.temperature ?? 0) - (by?.value ?? 0);
         return shelf.saveRecipe(
           {
             dose,
@@ -236,7 +251,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
             grind: (has("grind") ? now.grind : undefined) ?? before.grind,
             temperature:
               hasProfile && now.temperature !== undefined
-                ? profiles
+                ? profilesOwn(shot)
                 : ((has("temperature") ? now.temperature : undefined) ?? before.temperature),
             profile: (hasProfile && shot ? shotProfile(shot) : undefined) ?? before.profile,
           },
@@ -249,12 +264,20 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     get shotStyle() {
       return styleFor(drink.shot);
     },
-    restyle(style) {
-      const number = untrack(() => drink.shot?.number);
-      setMade((before) => {
-        const mine = number === undefined ? undefined : before[number];
-        return mine && number !== undefined ? { ...before, [number]: { ...mine, style } } : before;
-      });
+    restyle: (style) => correct({ style }),
+    makeItFor: (kind) => correct({ shotFor: kind }),
+    asOwnShot(fields) {
+      const { shot } = drink;
+      const now = shot?.recipe;
+      if (!now) return {};
+      const has = (field: RecipeChange["field"]) => fields.includes(field);
+      const profile = has("profile") ? shotProfile(shot) : undefined;
+      return {
+        dose: has("dose") ? now.dose : undefined,
+        ratio: has("targetYield") && now.dose && now.targetYield ? now.targetYield / now.dose : undefined,
+        temperature: has("temperature") ? now.temperature : undefined,
+        profile: profile && { profile, temperature: profilesOwn(shot) },
+      };
     },
     get usual() {
       return recipeWith(undefined);

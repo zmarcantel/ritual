@@ -66,7 +66,7 @@
 
 .heading {
   flex: none;
-  padding-left: 264px;
+  padding-left: 286px;
   color: var(--dim);
   font-size: var(--text-caption);
   line-height: 18px;
@@ -123,7 +123,7 @@
 .values {
   overflow: hidden;
   flex: none;
-  width: 128px;
+  width: 150px;
   color: var(--dim);
   text-overflow: ellipsis;
 }
