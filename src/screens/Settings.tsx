@@ -1,3 +1,4 @@
+import { Scrolls } from "../components/Scrolls.tsx";
 import { createSignal, For, Match, Switch, untrack, type ParentProps } from "solid-js";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
@@ -65,7 +66,7 @@ export function Settings(props: { readonly startsAt: SettingsPage; readonly onDo
           )}
         </For>
       </nav>
-      <section class={styles.group}>
+      <Scrolls class={styles.group}>
         <Switch>
           <Match when={open() === "appearance"}>
             <AppearanceSettings />
@@ -89,7 +90,7 @@ export function Settings(props: { readonly startsAt: SettingsPage; readonly onDo
             <AboutSettings />
           </Match>
         </Switch>
-      </section>
+      </Scrolls>
       <div class={styles.done}>
         <Pill isMain onPress={() => props.onDone()}>
           Done

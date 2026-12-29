@@ -18,6 +18,7 @@ const WORKS_IN_OURS = {
     "paint-order": ["/^.+$/"], // The rule goes by HTML, where it's newer. On SVG text, every browser has had it since 2015.
     "color-scheme": ["/^.+$/"], // Firefox was last. This is for its values too.
     "user-select": ["/^.+$/"], // The build adds the name that Safari knows it by.
+    "mask-image": ["/^.+$/"], // The same, for the name that Chrome knew it by until 120.
   },
 };
 

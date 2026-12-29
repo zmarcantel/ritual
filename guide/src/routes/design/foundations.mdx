@@ -168,6 +168,15 @@ Round things are controls, and flat things are places.
 There are **no shadows**. Three surfaces make the depth: behind, page and raised. **What's chosen gets an outline** in the
 color of text, 1.5 or 2 thick, not a fill.
 
+### What scrolls fades out
+
+**While there's more below, the last 40px fade out.** Without that, a row can end exactly at the edge, and then nothing says that there's more. The fade gets shorter
+toward the end and is gone there, so the last row is always clear.
+
+Use `Scrolls` (`src/components/Scrolls.tsx`) for everything that scrolls down. It fades the content itself instead of drawing a color over it, so it's right on any
+background and in both themes. That's why the background belongs to what's around it: otherwise that would fade too. CSS alone could do all of this in new browsers, but
+not in the oldest ones that Ritual runs in, so a few lines of JavaScript look at how much is left.
+
 ## Icons and drawings
 
 Icons are drawn for Ritual, on a 24 grid, with a 1.6 line, round ends and no fill. A drink's cup is the one filled drawing: it

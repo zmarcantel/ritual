@@ -9,6 +9,15 @@ import { WebSocket } from "ws";
 // Event is. This one works the same way for whoever uses it.
 if ("jsdom" in globalThis) globalThis.WebSocket = WebSocket as unknown as typeof globalThis.WebSocket;
 
+// jsdom doesn't lay anything out, so nothing in it ever has a size to watch.
+if ("jsdom" in globalThis) {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 // The testing library only does this by itself when Vitest's test functions are globals, and we import them instead.
 // Without it, what one test renders is still on the page, and still running, in the next.
 afterEach(cleanup);

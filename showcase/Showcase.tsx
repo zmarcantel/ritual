@@ -29,6 +29,7 @@ import { Slider } from "../src/components/Slider.tsx";
 import { Stepper } from "../src/components/Stepper.tsx";
 import { UnsavedDot } from "../src/components/UnsavedDot.tsx";
 import { Steps } from "../src/components/Steps.tsx";
+import { Scrolls } from "../src/components/Scrolls.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
 import { TextField } from "../src/components/TextField.tsx";
@@ -59,6 +60,11 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       <Words />
       <Parts />
       <Sheets />
+      <Shown name="What scrolls">
+        <Scrolls class="scrolling">
+          <For each={ICON_NAMES}>{(name) => <div>{name}</div>}</For>
+        </Scrolls>
+      </Shown>
       <Shown name="Icons">
         <Beside>
           <For each={ICON_NAMES}>{(name) => <Icon name={name} />}</For>

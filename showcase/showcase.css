@@ -45,3 +45,7 @@
   position: relative;
   height: 560px;
 }
+
+.scrolling {
+  height: 160px;
+}

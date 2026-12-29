@@ -15,15 +15,19 @@
   left: 50%;
   width: 620px;
   max-width: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
   max-height: 640px;
   margin: 0 auto;
-  padding: 6px 26px;
   border-radius: var(--round-page);
   background: var(--page);
   box-shadow: 0 0 0 1px var(--line);
   font-size: var(--text);
-  overflow-y: auto;
   transform: translateX(-50%);
+}
+
+.inside {
+  padding: 6px 26px;
 }
 
 .panel:focus {

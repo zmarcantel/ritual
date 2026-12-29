@@ -1,3 +1,4 @@
+import { Scrolls } from "../components/Scrolls.tsx";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
@@ -89,7 +90,7 @@ export function ProfileSheet(props: Props) {
     >
       <Show when={station.profiles.all} fallback={<p class={styles.none}>Looking for profiles…</p>}>
         <div class={styles.columns}>
-          <div class={styles.list}>
+          <Scrolls>
             <Show
               when={found()}
               fallback={
@@ -120,7 +121,7 @@ export function ProfileSheet(props: Props) {
                 </section>
               )}
             </Show>
-          </div>
+          </Scrolls>
           <Show when={chosen()}>
             {(profile) => (
               <Preview
@@ -184,35 +185,37 @@ function Preview(props: {
   return (
     <div class={styles.choice}>
       <article class={styles.preview} aria-label={props.profile.title}>
-        <h3>{props.profile.title}</h3>
-        <div class={styles.line}>
-          <span class={styles.author}>{props.profile.author}</span>
-          <Show when={curve().pressure}>
-            <span class={styles.pressureName}>Pressure</span>
-          </Show>
-          <Show when={curve().flow}>
-            <span class={styles.flowName}>Flow</span>
-          </Show>
-        </div>
-        <svg
-          class={styles.curve}
-          viewBox={`0 -4 ${CURVE.width} ${CURVE.height + 8}`}
-          role="img"
-          aria-label="Planned pressure and flow"
-        >
-          <path class={styles.pressure} d={curve().pressure} />
-          <path class={styles.flow} d={curve().flow} />
-        </svg>
-        <dl class={styles.facts}>
-          <Show when={props.profile.temperature}>
-            {(temperature) => <Fact name="Temperature" value={`${settledNumber(temperature())}°`} />}
-          </Show>
-          <Show when={props.profile.targetYield}>
-            {(amount) => <Fact name="Yield" value={`${settledNumber(amount())}g`} />}
-          </Show>
-          <Fact name="Steps" value={String(props.profile.steps.length)} />
-        </dl>
-        <p class={styles.notes}>{props.profile.notes}</p>
+        <Scrolls class={styles.inside}>
+          <h3>{props.profile.title}</h3>
+          <div class={styles.line}>
+            <span class={styles.author}>{props.profile.author}</span>
+            <Show when={curve().pressure}>
+              <span class={styles.pressureName}>Pressure</span>
+            </Show>
+            <Show when={curve().flow}>
+              <span class={styles.flowName}>Flow</span>
+            </Show>
+          </div>
+          <svg
+            class={styles.curve}
+            viewBox={`0 -4 ${CURVE.width} ${CURVE.height + 8}`}
+            role="img"
+            aria-label="Planned pressure and flow"
+          >
+            <path class={styles.pressure} d={curve().pressure} />
+            <path class={styles.flow} d={curve().flow} />
+          </svg>
+          <dl class={styles.facts}>
+            <Show when={props.profile.temperature}>
+              {(temperature) => <Fact name="Temperature" value={`${settledNumber(temperature())}°`} />}
+            </Show>
+            <Show when={props.profile.targetYield}>
+              {(amount) => <Fact name="Yield" value={`${settledNumber(amount())}g`} />}
+            </Show>
+            <Fact name="Steps" value={String(props.profile.steps.length)} />
+          </dl>
+          <p class={styles.notes}>{props.profile.notes}</p>
+        </Scrolls>
       </article>
       <Show when={command.problem()}>
         {(problem) => (

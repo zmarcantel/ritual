@@ -31,6 +31,11 @@ const TRANSLATIONS: Readonly<Record<string, Translation>> = {
     value: "rgb(255, 255, 255)",
     todaysValue: "lab(100 0 0)",
   },
+  masks: {
+    css: "b { mask-image: linear-gradient(rgb(0, 0, 0), rgb(255, 255, 255)) }",
+    property: "-webkit-mask-image",
+    value: "linear-gradient(rgb(0, 0, 0), rgb(255, 255, 255))",
+  },
   "ranges in media queries": { css: "@media (width >= 600px) { b { width: 7px } }", property: "width", value: "7px" },
 };
 

@@ -1,3 +1,4 @@
+import { Scrolls } from "../components/Scrolls.tsx";
 import {
   createEffect,
   createMemo,
@@ -69,13 +70,13 @@ export function CoffeeTab() {
           {(now) => (
             <div class={styles.columns}>
               <div class={styles.list}>
-                <div class={styles.coffees}>
+                <Scrolls class={styles.coffees}>
                   <CoffeeList>
                     {(each) => (
                       <Card coffee={each()} isChosen={each().id === now().id} onPress={() => setLooking(each().id)} />
                     )}
                   </CoffeeList>
-                </div>
+                </Scrolls>
                 <MainButton isAdding onPress={() => setOpen({ type: "add" })}>
                   Add a coffee
                 </MainButton>
@@ -178,7 +179,7 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
   const canChoose = () => props.coffee.id !== (shelf.next ?? shelf.chosen)?.id;
   return (
     <section class={styles.about} aria-label={props.coffee.name}>
-      <div class={styles.scrolls}>
+      <Scrolls class={styles.scrolls}>
         <header>
           <h1>{props.coffee.name}</h1>
           <Pill onPress={() => props.onOpen({ type: "edit" })}>Edit</Pill>
@@ -254,7 +255,7 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
             </Show>
           </Row>
         </Show>
-      </div>
+      </Scrolls>
       <Undo />
       <div class={styles.next}>
         <Show

@@ -1,3 +1,4 @@
+import { Scrolls } from "../components/Scrolls.tsx";
 import { For, Show, type ParentProps } from "solid-js";
 import { Battery } from "../components/Battery.tsx";
 import { createCommand, describeResult } from "../components/command.ts";
@@ -49,21 +50,23 @@ export function DevicePanel(props: Props) {
         }}
         {...overlay}
       >
-        <For each={devices()} keyed={(device) => device.id} fallback={<p class={styles.none}>No devices found.</p>}>
-          {(device) => (
-            <Contained what={device().name}>
-              <Show
-                when={device().state === "connected"}
-                // The button is about to go away, and the focus has to stay in the panel.
-                fallback={<GoneDevice device={device()} onReconnect={() => panel.focus()} />}
-              >
-                <ConnectedDevice device={device()} />
-              </Show>
-            </Contained>
-          )}
-        </For>
-        <Grinders onOpen={() => props.onGrinders()} />
-        <Teas />
+        <Scrolls class={styles.inside}>
+          <For each={devices()} keyed={(device) => device.id} fallback={<p class={styles.none}>No devices found.</p>}>
+            {(device) => (
+              <Contained what={device().name}>
+                <Show
+                  when={device().state === "connected"}
+                  // The button is about to go away, and the focus has to stay in the panel.
+                  fallback={<GoneDevice device={device()} onReconnect={() => panel.focus()} />}
+                >
+                  <ConnectedDevice device={device()} />
+                </Show>
+              </Contained>
+            )}
+          </For>
+          <Grinders onOpen={() => props.onGrinders()} />
+          <Teas />
+        </Scrolls>
       </div>
     </div>
   );

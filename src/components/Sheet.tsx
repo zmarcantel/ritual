@@ -1,3 +1,4 @@
+import { Scrolls } from "./Scrolls.tsx";
 import { children, Show, type ParentProps } from "solid-js";
 import { Icon } from "./Icon.tsx";
 import { createOverlay } from "./overlay.ts";
@@ -37,7 +38,7 @@ export function Sheet(props: Props) {
             </button>
           </Show>
         </header>
-        <div class={styles.body}>{props.children}</div>
+        <Scrolls class={styles.body}>{props.children}</Scrolls>
         <Show when={actions()}>
           <footer>{actions()}</footer>
         </Show>

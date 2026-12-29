@@ -6,10 +6,6 @@
   height: 540px;
 }
 
-.list {
-  overflow-y: auto;
-}
-
 .row,
 .folder {
   display: flex;
@@ -111,10 +107,14 @@
 .preview {
   flex: 1;
   min-height: 0;
-  padding: 18px 26px;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--round-panel);
   background: var(--bg);
-  overflow-y: auto;
+}
+
+.inside {
+  padding: 18px 26px;
 }
 
 .preview h3 {

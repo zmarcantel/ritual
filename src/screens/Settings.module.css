@@ -58,7 +58,6 @@
   margin: -5px;
   padding: 5px;
   font-size: var(--text);
-  overflow-y: auto;
 }
 
 .done {

@@ -61,10 +61,13 @@ test("Block at gets to the machine, and three flushes tell what one takes", asyn
   await expect(page.getByRole("listitem").filter({ hasText: "Flat White" })).toContainText(/steamabout [\d.]+mm/);
   expect(await cutOff(page)).toEqual([]);
   await attach(page, info, "what everything takes");
-  // The list is long, so the page scrolls.
+  // The list is long, so the page scrolls, and fades out where it goes on.
+  const fades = page.locator("[data-more]");
+  await expect(fades).toHaveCount(1);
   const last = page.getByRole("listitem").filter({ hasText: "Ristretto" });
   await expect(last).not.toBeInViewport({ ratio: 0.99 });
-  await last.scrollIntoViewIfNeeded();
+  await fades.evaluate((element) => element.scrollTo(0, element.scrollHeight));
   await expect(last).toBeInViewport({ ratio: 0.99 });
+  await expect(fades).toHaveCount(0);
   await attach(page, info, "the end of the list");
 });

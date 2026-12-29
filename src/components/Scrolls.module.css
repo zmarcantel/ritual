@@ -1,0 +1,9 @@
+.scrolls {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* It hides the content itself, instead of drawing something over it, so it fits any background and theme. */
+.scrolls[data-more] {
+  mask-image: linear-gradient(to top, transparent, #000 var(--fade));
+}

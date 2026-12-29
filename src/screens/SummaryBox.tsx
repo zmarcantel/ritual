@@ -1,3 +1,4 @@
+import { Scrolls } from "../components/Scrolls.tsx";
 import { createEffect, createSignal, For, Match, Show, Switch, type ParentProps } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
@@ -141,7 +142,7 @@ function UnsavedList(props: { readonly onName: (naming: Naming) => void }) {
           Save to
         </div>
       </Show>
-      <div class={styles.rows} ref={list} onScroll={look}>
+      <Scrolls class={styles.rows} ref={(element) => (list = element)} onScroll={look}>
         <For each={unsaved.rows} keyed={({ key }) => key}>
           {(row) => (
             <Row
@@ -152,7 +153,7 @@ function UnsavedList(props: { readonly onName: (naming: Naming) => void }) {
             />
           )}
         </For>
-      </div>
+      </Scrolls>
       <div class={styles.buttons}>
         <Pill isDisabled={toSave().length === 0} onPress={save}>
           <Show when={only()} fallback="Save">
