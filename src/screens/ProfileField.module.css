@@ -1,0 +1,15 @@
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.choice > :first-child {
+  flex: 1;
+  min-width: 0;
+}

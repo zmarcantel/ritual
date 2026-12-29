@@ -1,7 +1,7 @@
 // What somebody thought of a shot, and what came before it with the same coffee.
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
-import type { DrinkKind, OwnShot } from "../kitchen/drinks.ts";
+import type { DrinkKind, OwnProfile, OwnShot } from "../kitchen/drinks.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey } from "../kitchen/shelf-notes.ts";
 import { styleOf, type Style, type StyleId } from "../kitchen/tweaks.ts";
 import type { Coffee } from "../station/coffees.ts";
@@ -181,10 +181,22 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
   };
   const shotFor = (shot: Shot | undefined) => shot && made()[shot.number]?.shotFor;
   const styleFor = (shot: Shot | undefined) => styleOf(drinkStyles.now, shot && made()[shot.number]?.style);
-  /** How this shot's coffee is made in the drink that it was for. */
-  const recipeWith = (style: Style | undefined) => {
+  const profileUsed = (shot: Shot | undefined) => shot && made()[shot.number]?.profile;
+  const savedRecipe = (style: Style | undefined, using?: OwnProfile) => {
     const { chosen } = shelf;
-    return chosen && shelf.recipeFor(chosen.id, shotFor(drink.shot) ?? drink.kind, style);
+    return chosen && shelf.recipeFor(chosen.id, shotFor(drink.shot) ?? drink.kind, style, using);
+  };
+  /** The shot's profile, if its coffee is saved with another one. */
+  const otherProfile = () => {
+    const profile = profileUsed(drink.shot);
+    const saved = savedRecipe(undefined)?.profile;
+    return profile && saved && profile.title !== saved.title ? { profile, saved } : undefined;
+  };
+  /** How this shot's coffee is made in the drink that it was for, with the shot's profile. */
+  const recipeWith = (style: Style | undefined) => {
+    const other = otherProfile();
+    // How hot it brews is the profile's own until somebody has dialed it in.
+    return savedRecipe(style, other && { profile: other.profile, temperature: undefined });
   };
   const compared = createMemo(() => {
     const { shot } = drink;
@@ -193,16 +205,16 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     if (!shot || !now || !recipe) return undefined;
     // Its grind would be saved for the wrong one.
     if (made()[shot.number]?.grindKey !== shelf.grindKey) return undefined;
-    const profile = made()[shot.number]?.profile?.title;
-    const hasOther = profile !== undefined && recipe.profile !== undefined && profile !== recipe.profile.title;
-    // The yield follows the dose, and nobody turned it for that. And the temperature came with the profile.
+    const other = otherProfile();
+    // The yield follows the dose, and nobody turned it for that.
     const before = { ...recipe, targetYield: yieldFor(recipe, now.dose ?? recipe.dose) };
     const values = FIELDS.flatMap((field): readonly ShotValue[] =>
-      field === "temperature" && (hasOther || before.temperature === undefined)
+      field === "temperature" && before.temperature === undefined
         ? []
         : [{ field, from: before[field], to: now[field] }],
     );
-    return { values, other: hasOther ? { from: recipe.profile?.title, to: profile } : undefined };
+    const { title } = other?.profile ?? {};
+    return { values, other: title ? { from: other?.saved.title ?? undefined, to: title } : undefined };
   });
   const changes = createMemo((): readonly RecipeChange[] => {
     const { values = [], other } = compared() ?? {};
@@ -211,7 +223,6 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     );
     return other ? [...found, { field: "profile", ...other }] : found;
   });
-  const shotProfile = (shot: Shot) => made()[shot.number]?.profile;
   /** What the shot's profile brews at without the style. Under one that sets it, nobody knows. */
   function profilesOwn(shot: Shot): number | undefined {
     const by = styleFor(shot)?.changes.brewTemperature;
@@ -284,7 +295,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
         if (!before || !now) return () => undefined;
         const has = (field: RecipeChange["field"]) => fields.includes(field);
         const dose = (has("dose") ? now.dose : undefined) ?? before.dose;
-        const hasProfile = has("profile");
+        const other = otherProfile();
         const { dose: madeWith = dose, targetYield: made = before.targetYield } = now;
         const asSaved = style?.dose ? yieldFor({ dose: madeWith, targetYield: made }, dose) : made;
         return shelf.saveRecipe(
@@ -293,12 +304,14 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
             targetYield: has("targetYield") ? asSaved : yieldFor(before, dose),
             grind: (has("grind") ? now.grind : undefined) ?? before.grind,
             temperature:
-              hasProfile && shot && now.temperature !== undefined
-                ? profilesOwn(shot)
-                : ((has("temperature") ? now.temperature : undefined) ?? before.temperature),
-            profile: (hasProfile && shot ? shotProfile(shot) : undefined) ?? before.profile,
+              (has("temperature") ? now.temperature : undefined) ??
+              before.temperature ??
+              (other && shot && profilesOwn(shot)),
+            profile: has("profile") || !other ? before.profile : other.saved,
           },
           kind,
+          // Also when the profile itself isn't saved. What was found with it would be wrong with the coffee's.
+          { dialedWith: before.profile?.title ?? undefined },
         );
       }),
     get shotFor() {
@@ -314,7 +327,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
       const now = wanted();
       if (!shot || !now) return {};
       const has = (field: RecipeChange["field"]) => fields.includes(field);
-      const profile = has("profile") ? shotProfile(shot) : undefined;
+      const profile = has("profile") ? profileUsed(shot) : undefined;
       return {
         dose: has("dose") ? now.dose : undefined,
         ratio: has("targetYield") && now.dose && now.targetYield ? now.targetYield / now.dose : undefined,

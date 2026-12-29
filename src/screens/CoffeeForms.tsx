@@ -10,14 +10,16 @@ import { Sheet } from "../components/Sheet.tsx";
 import { TextField } from "../components/TextField.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
+import { asOwn } from "../drink/dial-in.ts";
 import { useShelf } from "../drink/shelf.ts";
+import { profileOf, type OwnProfile } from "../kitchen/drinks.ts";
+import { useKitchen } from "../kitchen/kitchen.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
-import { useStation } from "../station/context.ts";
 import type { Bag, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
 import styles from "./CoffeeForms.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
-import { ProfileSheet } from "./ProfileSheet.tsx";
+import { ProfileField } from "./ProfileField.tsx";
 import { GrindValue, NumberValue, Values } from "./Values.tsx";
 import { dateText, dayIn, gramsIn } from "./grams.ts";
 
@@ -161,26 +163,46 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
 
 /** Its names, and how it's made. Save changes both. */
 export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
-  const station = useStation();
   const shelf = useShelf();
+  const drink = useDrink();
+  const { drinks } = useKitchen();
   const [names, setNames] = createSignal<CoffeeNames>(
     untrack(() => ({ roaster: props.coffee.roaster, name: props.coffee.name })),
   );
+  const drinksOwn = () => profileOf(drinks.now, drink.kind);
+  const { id } = untrack(() => props.coffee);
+  const its = untrack(() => shelf.ownProfileOf(id));
+  const [own, setOwn] = createSignal<OwnProfile | undefined>(its && asOwn(its));
   /** One that was never brewed begins as what's set now, but the grind is another coffee's. */
-  const before = untrack(() => shelf.recipeOf(props.coffee.id) ?? { ...shelf.current, grind: undefined });
-  const [recipe, setRecipe] = createSignal<CoffeeRecipe>(before);
+  const savedWith = (using: OwnProfile | undefined): CoffeeRecipe =>
+    shelf.recipeOf(id, using) ?? {
+      ...shelf.current,
+      grind: undefined,
+      ...(using ? { profile: using.profile, temperature: using.temperature } : {}),
+    };
+  const [before, setBefore] = createSignal(untrack(() => savedWith(own() ?? drinksOwn())));
+  const [recipe, setRecipe] = createSignal<CoffeeRecipe>(untrack(before));
   const [isChanged, setIsChanged] = createSignal(false);
-  const [isChoosing, setIsChoosing] = createSignal(false);
   function change(part: Partial<CoffeeRecipe>): void {
     setIsChanged(true);
     setRecipe((now) => ({ ...now, ...part }));
+  }
+  /** What it needs with that one comes along. */
+  function changeProfile(next: OwnProfile | undefined): void {
+    const saved = savedWith(next ?? drinksOwn());
+    setIsChanged(true);
+    setOwn(next);
+    setBefore(saved);
+    setRecipe(saved);
   }
   const isTaken = () => shelf.isTaken(names(), props.coffee.id);
   const close = () => props.onClose();
   const saving = createSaving(async () => {
     const result = await shelf.rename(props.coffee.id, trimmed(names()));
     // Otherwise a coffee that nobody has brewed would have a recipe because its name was corrected.
-    if (result.type === "done" && untrack(isChanged)) shelf.changeRecipe(props.coffee.id, untrack(recipe));
+    if (result.type === "done" && untrack(isChanged)) {
+      shelf.changeRecipe(id, untrack(recipe), untrack(own) ? "coffee" : "drink");
+    }
     return result;
   }, close);
   const removing = createSaving(() => shelf.remove(props.coffee), close);
@@ -208,20 +230,25 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
       >
         <Form>
           <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+          <ProfileField
+            value={own()}
+            otherwise={{ same: "Same as the drink", use: "Use drink's profile", profile: drinksOwn() }}
+            onChange={changeProfile}
+          />
           <Values>
             <NumberValue
               name="Dose"
               value={recipe().dose}
-              was={before.dose}
+              was={before().dose}
               unit="g"
               range={DOSES}
               onChange={(dose) => change({ dose, targetYield: yieldFor(recipe(), dose) })}
             />
-            <GrindValue value={recipe().grind} was={before.grind} onChange={(grind) => change({ grind })} />
+            <GrindValue value={recipe().grind} was={before().grind} onChange={(grind) => change({ grind })} />
             <NumberValue
               name="Yield"
               value={recipe().targetYield}
-              was={yieldFor(before, recipe().dose)}
+              was={yieldFor(before(), recipe().dose)}
               unit="g"
               range={YIELDS}
               onChange={(targetYield) => change({ targetYield })}
@@ -230,39 +257,15 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
               <NumberValue
                 name="Temp"
                 value={recipe().temperature ?? 0}
-                was={before.temperature ?? recipe().temperature ?? 0}
+                was={before().temperature ?? recipe().temperature ?? 0}
                 unit="°"
                 range={TEMPERATURES}
                 onChange={(temperature) => change({ temperature })}
               />
             </Show>
           </Values>
-          <div class={styles.like}>
-            <FormCaption>Profile</FormCaption>
-            <ChoiceButton
-              isField
-              label="Profile"
-              name={recipe().profile?.title ?? "Choose a profile"}
-              icon="brew"
-              onPress={() => setIsChoosing(true)}
-            />
-          </div>
         </Form>
       </Sheet>
-      <Show when={isChoosing()}>
-        <ProfileSheet
-          onClose={() => setIsChoosing(false)}
-          pick={{
-            chosen: recipe().profile?.title ?? undefined,
-            onPick({ id, temperature }) {
-              const profile = station.profiles.whole(id);
-              // The old temperature was for the old profile.
-              if (profile) change({ profile, temperature: temperature ?? recipe().temperature });
-              setIsChoosing(false);
-            },
-          }}
-        />
-      </Show>
     </>
   );
 }

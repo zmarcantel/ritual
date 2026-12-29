@@ -413,6 +413,7 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
     const { milk, water } = turned.settings;
     const { rate } = turned.milk;
     const fields = changes.map(({ key }) => key).filter(isOfShot);
+    const { profile, ...shot } = fields.length > 0 ? mergedShot(its.shot, tasting.asOwnShot(fields)) : its.shot;
     return {
       like: madeLike(drinks.now, drink.kind),
       milk: has("milk") ? milk : its.milk,
@@ -423,7 +424,8 @@ export function createUnsaved(kitchen: Kitchen, drink: Drink, tasting: Tasting):
       },
       ownTimes:
         has("steamTime") && rate !== undefined ? { ...its.ownTimes, [chosenMilk(milks.now).id]: rate } : its.ownTimes,
-      shot: fields.length > 0 ? mergedShot(its.shot, tasting.asOwnShot(fields)) : its.shot,
+      shot,
+      profile: profile ?? its.profile,
     };
   }
   function saveOne(key: Exclude<ChangeKey, RecipeChange["field"] | "milkTemperature">): () => void {

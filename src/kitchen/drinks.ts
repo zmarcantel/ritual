@@ -103,16 +103,17 @@ export interface AddedWater {
   readonly flow: number;
 }
 
-/** What a drink's shot has of its own. The rest is as its coffee is made. */
+/** What a drink's shot has of its own, or one coffee's in that drink. The rest is as its coffee is made. */
 export interface OwnShot {
   /** How many times the dose, instead of a yield, so that it still fits another dose. */
   readonly ratio?: number | undefined;
   readonly dose?: number | undefined;
   readonly temperature?: number | undefined;
-  /** All of it, so that it still works when the profile is changed or removed in Decaid. */
+  /** Only one coffee's. A drink has it in its settings. */
   readonly profile?: OwnProfile | undefined;
 }
 export interface OwnProfile {
+  /** All of it, so that it still works when the profile is changed or removed in Decaid. */
   readonly profile: LoadedProfile["profile"];
   /** What it brews at by itself. */
   readonly temperature: number | undefined;
@@ -126,6 +127,8 @@ export interface DrinkSettings {
   readonly ownTimes: Readonly<Record<string, number>>;
   readonly water: AddedWater;
   readonly shot: OwnShot;
+  /** Without one, it's the espresso's. A coffee can have its own, and that one counts. */
+  readonly profile?: OwnProfile | undefined;
 }
 
 /** One that somebody added. */
@@ -197,6 +200,10 @@ export const madeLike = (drinks: Drinks, kind: DrinkKind): StandardDrink =>
 export const ownDrink = ownOf;
 export const settingsOf = (drinks: Drinks, kind: DrinkKind): DrinkSettings =>
   ownOf(drinks, kind) ?? drinks.of[standardOf(kind)];
+
+/** What a drink is brewed with, unless its coffee has its own. Every other drink begins with an espresso. */
+export const profileOf = (drinks: Drinks, kind: DrinkKind): OwnProfile | undefined =>
+  settingsOf(drinks, kind).profile ?? drinks.of.espresso.profile;
 
 export function aboutDrink(drinks: Drinks, kind: DrinkKind): About {
   const own = ownOf(drinks, kind);
@@ -305,6 +312,7 @@ function readSettings(kept: unknown, first: DrinkSettings): DrinkSettings {
   if (!isParts(kept)) return first;
   const water = isParts(kept.water) ? kept.water : {};
   const times = isParts(kept.ownTimes) ? kept.ownTimes : {};
+  const shot = isParts(kept.shot) ? readOwnShot(kept.shot) : first.shot;
   return {
     milk: grams(positive(kept.milk, first.milk)),
     ownTimes: Object.fromEntries(
@@ -315,6 +323,8 @@ function readSettings(kept: unknown, first: DrinkSettings): DrinkSettings {
       temperature: positive(water.temperature, first.water.temperature),
       flow: positive(water.flow, first.water.flow),
     },
-    shot: isParts(kept.shot) ? readOwnShot(kept.shot) : first.shot,
+    shot: { ...shot, profile: undefined },
+    // Until 0.5, it was a part of the shot.
+    profile: readProfile(kept.profile) ?? shot.profile,
   };
 }

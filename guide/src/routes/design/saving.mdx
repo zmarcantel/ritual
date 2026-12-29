@@ -11,14 +11,15 @@ already waited for a tap. Now everything does.
 
 A drink's values come from [layers that cover each other](/design/drinks#its-own-shot). What's used comes from exactly one of them, and **a change is saved back to that one**. So nobody has to choose a place.
 
-| What                                          | Where it's saved                                                     |
-| --------------------------------------------- | -------------------------------------------------------------------- |
-| Dose, grind, yield, brew temperature, profile | The coffee. For a drink with its own shot, this coffee in that drink |
-| Milk, chocolate, water                        | The drink                                                            |
-| Steam time                                    | The milk, or the drink if it's "Only Flat White"                     |
-| Steam flow and temperature                    | The milk                                                             |
-| The minimum to steam                          | The pitcher, so every drink with milk                                |
-| Anything that the style changes               | [The style](#with-a-style-on)                                        |
+| What                                 | Where it's saved                                                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Dose, grind, yield, brew temperature | The coffee, [with that profile](/design/drinks#the-profile). For a drink with its own shot, this coffee in that drink |
+| Profile                              | The coffee, in place of the drink's                                                                                   |
+| Milk, chocolate, water               | The drink                                                                                                             |
+| Steam time                           | The milk, or the drink if it's "Only Flat White"                                                                      |
+| Steam flow and temperature           | The milk                                                                                                              |
+| The minimum to steam                 | The pitcher, so every drink with milk                                                                                 |
+| Anything that the style changes      | [The style](#with-a-style-on)                                                                                         |
 
 ### With a style on
 

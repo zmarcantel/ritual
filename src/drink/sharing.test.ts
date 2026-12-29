@@ -58,7 +58,7 @@ beforeEach(async () => {
   });
   await act(() => shelf.choose(HUILA.id));
   await act(() => shelf.saveRecipe(RECIPE, "espresso"));
-  await act(() => shelf.saveRecipe({ ...RECIPE, dose: 20, targetYield: 40 }, "espresso", KIENI.id));
+  await act(() => shelf.saveRecipe({ ...RECIPE, dose: 20, targetYield: 40 }, "espresso", { coffee: KIENI.id }));
 });
 afterEach(() => {
   dispose();

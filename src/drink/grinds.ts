@@ -27,11 +27,17 @@ export function copyGrinds(
   notes: ShelfNotes,
   from: GrindKey,
   to: GrindKey,
-): Pick<ShelfNotes, "grinds" | "grinderAt" | "inDrinks"> {
+): Pick<ShelfNotes, "grinds" | "grinderAt" | "dialIns" | "inDrinks"> {
   const copied = (grinds: Grinds): Grinds => (grinds[from] === undefined ? grinds : { ...grinds, [to]: grinds[from] });
   return {
     grinds: Object.fromEntries(Object.entries(notes.grinds).map(([coffee, grinds]) => [coffee, copied(grinds)])),
     grinderAt: copied(notes.grinderAt),
+    dialIns: Object.fromEntries(
+      Object.entries(notes.dialIns).map(([coffee, all]) => [
+        coffee,
+        Object.fromEntries(Object.entries(all).map(([title, one]) => [title, { ...one, grinds: copied(one.grinds) }])),
+      ]),
+    ),
     inDrinks: Object.fromEntries(
       Object.entries(notes.inDrinks).map(([coffee, drinks]) => [
         coffee,

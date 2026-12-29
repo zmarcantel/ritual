@@ -204,7 +204,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
       temperature: profile?.steps[0]?.temperature ?? old?.temperature,
       profile: has("profile") ? profile : (old?.profile ?? profile),
     };
-    shelf.saveRecipe(recipe, kind, coffee.id);
+    shelf.saveRecipe(recipe, kind, { coffee: coffee.id });
     const { steam, water } = values;
     const milk = chosenMilk(milks.now);
     if (steam && has("steamTime")) {

@@ -414,20 +414,20 @@ test("a coffee's recipe can be changed without making it, and the next drink wit
   const recipe = shelf.recipeOf(HUILA.id)!;
   // Turned for this drink, so it has nothing to do with the grind.
   await act(() => drink.recipe.change({ dose: 19 }));
-  await act(() => shelf.changeRecipe(HUILA.id, { ...recipe, grind: "31" }));
+  await act(() => shelf.changeRecipe(HUILA.id, { ...recipe, grind: "31" }, "drink"));
   expect(shelf.recipeOf(HUILA.id)).toEqual({ ...recipe, grind: "31" });
   expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ grind: "31" }));
   expect(station.commands.changeRecipe).toHaveBeenLastCalledWith(expect.objectContaining({ dose: 19 }));
 
   // One that isn't in use changes nothing in the machine.
   const times = station.commands.load.mock.calls.length;
-  await act(() => shelf.changeRecipe(KIENI.id, { ...recipe, grind: "12" }));
+  await act(() => shelf.changeRecipe(KIENI.id, { ...recipe, grind: "12" }, "drink"));
   expect(shelf.recipeOf(KIENI.id)?.grind).toBe("12");
   expect(station.commands.load).toHaveBeenCalledTimes(times);
 
   // With a shot in the cup, it waits for the next drink.
   await pull();
-  await act(() => shelf.changeRecipe(HUILA.id, { ...recipe, grind: "30" }));
+  await act(() => shelf.changeRecipe(HUILA.id, { ...recipe, grind: "30" }, "drink"));
   expect(station.commands.load).toHaveBeenCalledTimes(times);
   await act(() => drink.startNew());
   expect(station.commands.load).toHaveBeenLastCalledWith(expect.objectContaining({ grind: "30" }));

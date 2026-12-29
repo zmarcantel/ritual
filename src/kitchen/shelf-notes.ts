@@ -17,6 +17,19 @@ export interface CoffeeRecipe {
   /** All of it, so that it still works when the profile is changed or removed in Decaid. */
   readonly profile: LoadedProfile["profile"] | undefined;
 }
+/** The title of the profile that something was dialed in with. A grind that's right for one is wrong for another. */
+export type ProfileTitle = string;
+/** What a coffee needs with one profile. */
+export type DialIn = Omit<CoffeeRecipe, "grind" | "profile">;
+export interface SavedRecipe extends DialIn {
+  /** Its own, in place of the drink's. */
+  readonly profile: CoffeeRecipe["profile"];
+  /** The first profile that it was dialed in with. For the others, see `dialIns`. */
+  readonly dialedWith?: ProfileTitle | undefined;
+}
+export interface OtherDialIn extends DialIn {
+  readonly grinds: Grinds;
+}
 
 /** For whoever never said what grinds their coffee. */
 export const WITHOUT_GRINDER = "without";
@@ -28,6 +41,7 @@ export type Grinds = { readonly [Key in GrindKey]?: string };
 export interface InDrink {
   readonly shot: OwnShot;
   readonly grinds: Grinds;
+  readonly dialedWith?: ProfileTitle | undefined;
 }
 
 export interface ShelfNotes {
@@ -37,9 +51,11 @@ export interface ShelfNotes {
   readonly next: CoffeeId | undefined;
   /** What a drink starts with after a break. */
   readonly usual: CoffeeId | undefined;
-  readonly recipes: Readonly<Record<CoffeeId, Omit<CoffeeRecipe, "grind">>>;
+  readonly recipes: Readonly<Record<CoffeeId, SavedRecipe>>;
   /** The rest of each recipe. */
   readonly grinds: Readonly<Record<CoffeeId, Grinds>>;
+  /** The same with other profiles than the first. */
+  readonly dialIns: Readonly<Record<CoffeeId, Readonly<Record<ProfileTitle, OtherDialIn>>>>;
   /** For drinks whose shot isn't the coffee's, such as a lungo. Saving one of those leaves the coffee's recipe as it is. */
   readonly inDrinks: Readonly<Record<CoffeeId, { readonly [Kind in DrinkKind]?: InDrink }>>;
   /** Which drink the recipe in the machine is for. */
@@ -70,6 +86,7 @@ export const EMPTY_SHELF: ShelfNotes = {
   usual: undefined,
   recipes: {},
   grinds: {},
+  dialIns: {},
   inDrinks: {},
   madeFor: undefined,
   madeWith: undefined,
@@ -86,7 +103,10 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
   const id = <Id extends string>(value: unknown) => (typeof value === "string" ? (value as Id) : undefined);
   const recipes = Object.entries(isParts(kept.recipes) ? kept.recipes : {}).flatMap(([coffee, raw]) => {
     const recipe = isParts(raw) ? readRecipe(raw) : undefined;
-    return recipe ? [[coffee, recipe] as const] : [];
+    if (!recipe || !isParts(raw)) return [];
+    // Until 0.5, every coffee had a profile.
+    const dialedWith = textOrNone(raw.dialedWith) ?? recipe.profile?.title ?? undefined;
+    return [[coffee, { ...recipe, dialedWith }] as const];
   });
   return {
     chosen: id<CoffeeId>(kept.chosen),
@@ -95,6 +115,9 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
     recipes: Object.fromEntries(recipes),
     grinds: Object.fromEntries(
       Object.entries(isParts(kept.grinds) ? kept.grinds : {}).map(([coffee, raw]) => [coffee, readGrinds(raw)]),
+    ),
+    dialIns: Object.fromEntries(
+      Object.entries(isParts(kept.dialIns) ? kept.dialIns : {}).map(([coffee, raw]) => [coffee, readDialIns(raw)]),
     ),
     inDrinks: Object.fromEntries(
       Object.entries(isParts(kept.inDrinks) ? kept.inDrinks : {}).map(([coffee, raw]) => [coffee, readInDrinks(raw)]),
@@ -116,11 +139,30 @@ const readBags = (raw: unknown) =>
     Record<CoffeeId, BagId>
   >;
 
+const textOrNone = (value: unknown) => (typeof value === "string" ? value : undefined);
+const readDialIns = (raw: unknown): ShelfNotes["dialIns"][CoffeeId] =>
+  Object.fromEntries(
+    Object.entries(isParts(raw) ? raw : {}).flatMap(([title, one]) => {
+      const recipe = isParts(one) ? readRecipe(one) : undefined;
+      if (!recipe || !isParts(one)) return [];
+      const { dose, targetYield, temperature } = recipe;
+      return [[title, { dose, targetYield, temperature, grinds: readGrinds(one.grinds) }]];
+    }),
+  );
 const readInDrinks = (raw: unknown): ShelfNotes["inDrinks"][CoffeeId] =>
   Object.fromEntries(
     Object.entries(isParts(raw) ? raw : {}).flatMap(([kind, one]) =>
       isParts(one)
-        ? [[kind, { shot: readOwnShot(isParts(one.shot) ? one.shot : {}), grinds: readGrinds(one.grinds) }]]
+        ? [
+            [
+              kind,
+              {
+                shot: readOwnShot(isParts(one.shot) ? one.shot : {}),
+                grinds: readGrinds(one.grinds),
+                dialedWith: textOrNone(one.dialedWith),
+              },
+            ],
+          ]
         : [],
     ),
   );
@@ -152,7 +194,7 @@ function readRecipe({ dose, targetYield, temperature, profile }: Parts): Omit<Co
  * but not in place of what the new one was made for.
  */
 export function withDrinkOf(notes: ShelfNotes, from: DrinkKind, id: OwnDrinkId, its: OwnShot): ShelfNotes {
-  const without = ({ shot, grinds }: InDrink): InDrink => ({
+  const without = ({ shot, grinds, dialedWith }: InDrink): InDrink => ({
     shot: {
       dose: its.dose === undefined ? shot.dose : undefined,
       ratio: its.ratio === undefined ? shot.ratio : undefined,
@@ -160,6 +202,7 @@ export function withDrinkOf(notes: ShelfNotes, from: DrinkKind, id: OwnDrinkId, 
       profile: its.profile ? undefined : shot.profile,
     },
     grinds,
+    dialedWith,
   });
   const inDrinks = Object.entries(notes.inDrinks).map(([coffee, all]) => {
     const old = all[from];

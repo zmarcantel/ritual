@@ -31,9 +31,10 @@ test("a drink of one's own is made with its own shot, and the next one with its 
   await page.getByRole("group", { name: "Start from" }).getByRole("button", { name: "Cortado" }).tap();
   await look("02 a new one");
   await page.getByRole("switch", { name: "Use the coffee's settings" }).tap();
-  for (const own of ["Ratio", "Temperature", "Profile"]) {
+  for (const own of ["Ratio", "Temperature"]) {
     await page.getByRole("group", { name: own }).getByRole("button", { name: "Set" }).tap();
   }
+  await tap("Profile: Same as Espresso. Change");
   await tablet.press("Use this profile");
   await page.getByRole("group", { name: "Ratio" }).getByRole("button", { name: /^More/ }).tap();
   await look("03 its own shot");

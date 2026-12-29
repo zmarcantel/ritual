@@ -58,3 +58,65 @@ test("a grind that was too fine is changed after tasting, or on the coffee's pag
     () => made().context.grinderSetting === "30.9" && made().profile?.steps?.[0]?.temperature === 90.5,
   );
 });
+
+test("a coffee has the drink's profile until it gets its own, and each brings back its grind", async ({
+  page,
+  tablet,
+}, info) => {
+  const { coffees, machine, workflow } = await tablet.open("normalShot");
+  coffees.service.add({ roaster: "Proud Mary", name: "Ghost Rider" }, { weight: 250 });
+  Object.assign(workflow.service.state.current.context, { grinderSetting: "29" });
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  const tap = (name: string | RegExp) => page.getByRole("button", { name, exact: true }).tap();
+  const grind = page.getByRole("dialog").getByRole("textbox", { name: "Grind" });
+  const has = (profile: string, setting: string) =>
+    tablet.reachMock(
+      () =>
+        machine.service.state.profile.title === profile &&
+        workflow.service.state.current.context.grinderSetting === setting,
+    );
+  const edit = () =>
+    page.getByRole("region", { name: "Ghost Rider" }).getByRole("button", { name: "Edit" }).first().tap();
+  const useLight = async () => {
+    await page.getByRole("button", { name: /^Lever/ }).tap();
+    await page.getByRole("button", { name: /^Light/ }).tap();
+    await tablet.press("Use this profile");
+  };
+  await tablet.reload();
+  await tablet.reachText("Next: Brew");
+  const drinks = machine.service.state.profile.title;
+  await tap(/^Coffee:/);
+  await tap(/^Ghost Rider/);
+  await tap("Coffee");
+  await edit();
+  await look("01 same as the drink");
+  await tap("Profile: Same as the drink. Change");
+  await useLight();
+  await grind.fill("26");
+  await grind.blur();
+  await look("02 its own");
+  await tap("Save");
+  await has("Lever / Light", "26");
+
+  await edit();
+  await expect(grind).toHaveValue("26");
+  await tap("Use drink's profile");
+  await expect(grind).toHaveValue("29");
+  await tap("Save");
+  await has(drinks, "29");
+
+  // Another drink's profile brings its own grind too.
+  await tablet.press("Go to Drinks");
+  await chooseDrink(page, "Latte");
+  await tap(/^Drink: /);
+  await tap("Edit Latte");
+  await look("03 a drink");
+  await tap("Profile: Same as Espresso. Change");
+  await useLight();
+  await look("04 a drink with its own");
+  await tap("Save");
+  await has("Lever / Light", "26");
+});
