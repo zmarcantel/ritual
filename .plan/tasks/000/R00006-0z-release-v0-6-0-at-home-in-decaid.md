@@ -19,6 +19,10 @@ Only the obvious work is listed here; it is refined as earlier releases land.
 
 Ritual installs from a release URL and survives a week of daily use.
 
+## Notes
+
+**The order** (@zach, 2026-12-29): cleanup first, and the summary of earlier drinks (R00091) last, right before the release.
+
 ## Links
 
 - Requires: [R00005: Release: v0.5.0 (Memory)](R00005-h6-release-v0-5-0-memory.md),

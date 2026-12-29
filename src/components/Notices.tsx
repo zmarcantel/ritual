@@ -13,7 +13,7 @@ interface Props {
   readonly isBeside?: boolean | undefined;
 }
 
-/** Two lines above the next thing to do. They always take the same height, so that nothing moves when one comes or goes. */
+/** Two lines above the next thing to do. They always take the same height, so that nothing around them moves when one comes or goes. */
 export function Notices(props: Props) {
   return (
     <div class={styles.notices} data-beside={props.isBeside}>

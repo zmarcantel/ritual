@@ -23,6 +23,8 @@ Tapping Drinks after a drink goes to Setup for the next one, so its summary is g
 - Decaid keeps each shot with its chart. It doesn't keep the milk or the water that went into the drink. Ritual would have to, as for totals over time (R0006F).
 - Whether something that wasn't saved can still be saved from there is open. The coffee's values may have changed since.
 
+**Important, and the last thing before 0.6 is released** (@zach, 2026-12-29). It needs a good bit of design, so the cleanup comes first.
+
 ## Done when
 
 It's designed and approved, and the summary of any earlier shot can be opened.

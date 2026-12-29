@@ -103,6 +103,8 @@ export function SummaryBox(props: Props) {
 
 /** How high a row is, in px. */
 const ROW = 44;
+/** How much of a row can be out of sight before it counts. */
+const CAN_BE_CUT = 0.2;
 
 function UnsavedList(props: { readonly onName: (naming: Naming) => void }) {
   const unsaved = useUnsaved();
@@ -121,11 +123,11 @@ function UnsavedList(props: { readonly onName: (naming: Naming) => void }) {
   const asStyle = () => unsaved.asStyle(toSave());
   const asDrink = () => unsaved.asDrink(toSave());
   const name = (what: Naming["what"]) => props.onName({ what, keys: toSave() });
-  /** How many rows are below what fits. Nothing else would say that the list goes on. */
+  /** How many rows are below what fits, with one that's cut off. Nothing else would say that the list goes on. */
   const [below, setBelow] = createSignal(0);
   let list!: HTMLDivElement;
   const look = () => {
-    setBelow(Math.round((list.scrollHeight - list.clientHeight - list.scrollTop) / ROW));
+    setBelow(Math.ceil((list.scrollHeight - list.clientHeight - list.scrollTop) / ROW - CAN_BE_CUT));
   };
   createEffect(() => unsaved.rows.length, look);
   function save(): void {

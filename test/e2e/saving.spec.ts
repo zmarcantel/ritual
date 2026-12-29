@@ -61,7 +61,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   const chart = page.getByRole("img", { name: "Pressure, flow and weight" });
   const place = await chart.boundingBox();
-  await expect(box.getByText("3 more")).toBeVisible();
+  await expect(box.getByText("4 more")).toBeVisible();
   await look("05 unsaved");
   await box.getByRole("checkbox", { name: "Milk, 130g to 120g, Flat White" }).tap();
   await box.getByRole("checkbox", { name: /^Grind, 2.4 to 2.3, Huila/ }).tap();
@@ -171,4 +171,33 @@ test("a Flat White with less milk becomes a drink with a name, and is made again
   await tablet.press("Next drink");
   await expect(page.getByRole("button", { name: /Flatter White/ })).toBeVisible();
   await look("04 the next one");
+});
+
+test("a row that's cut off counts as one more", async ({ page, tablet }, info) => {
+  const { coffees, machine, workflow } = await tablet.open("normalShot");
+  coffees.service.add({ roaster: "Northside", name: "Huila" }, { weight: 250 });
+  Object.assign(workflow.service.state.current.context, { grinderSetting: "2.4" });
+  const tap = (name: string | RegExp) => page.getByRole("button", { name, exact: true }).tap();
+  await tablet.reload();
+  await tablet.reachText("Next: Brew");
+  await chooseDrink(page, "Espresso");
+  await tap(/^Coffee:/);
+  await tap(/^Huila/);
+  const grind = page.getByRole("textbox", { name: "Grind" });
+  await grind.fill("2.3");
+  await grind.blur();
+  await tap("Less dose");
+  await tablet.press("Next: Brew");
+  await tap("More yield");
+  await tap("More temperature");
+  await tablet.reachMock(() => workflow.service.state.current.context?.targetYield === 37);
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachText("Next drink");
+  const rows = page.getByRole("region", { name: "Espresso" }).getByRole("checkbox");
+  await expect(rows).toHaveCount(4);
+  await attach(page, info, "four changes");
+  // The third is cut off, and the fourth is out of sight.
+  await expect(page.getByText("2 more", { exact: true })).toBeVisible();
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(page.getByText(/^\d more$/)).toHaveCount(0);
 });

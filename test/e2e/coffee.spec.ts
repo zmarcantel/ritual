@@ -1,6 +1,6 @@
 // Coffees and their bags: the Coffee tab, and choosing one for a drink.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { Simulation } from "../mock/simulate.ts";
 import { attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
 
@@ -90,6 +90,12 @@ test("bags are added, corrected and finished, and that can be undone", async ({ 
   await page.getByRole("button", { name: /^Coffee:/ }).tap();
   await page.getByRole("button", { name: /Decaf/ }).tap();
   await tablet.reachText("Only 14g left in this bag.");
+  const middle = async (place: Locator) => {
+    const { y, height } = (await place.boundingBox())!;
+    return y + height / 2;
+  };
+  const line = await middle(page.getByText("Only 14g left in this bag."));
+  expect(Math.abs(line - (await middle(page.getByRole("button", { name: "New bag" }))))).toBeLessThan(2);
   await look("01 low bag");
   await tablet.press("New bag");
   await page.getByLabel("Roasted on, if you know").fill(daysBefore(7).slice(0, 10));

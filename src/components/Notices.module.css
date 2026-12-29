@@ -64,3 +64,8 @@
   min-width: 0;
   text-align: left;
 }
+
+/* A line by itself is level with the button beside it. */
+.notices[data-beside] .lines p:empty {
+  display: none;
+}
