@@ -121,12 +121,3 @@
   border-radius: 7px;
   vertical-align: middle;
 }
-
-.prototype {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1133 / 836;
-  border: 0;
-  border-radius: 10px;
-  background: black;
-}

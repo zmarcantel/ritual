@@ -1,11 +1,11 @@
-// The colors in the app are those of the design guide, which measured them on the prototype.
+// The colors in the app are those of the design guide.
 
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import measured from "../../guide/src/design/measured.json";
 
 const css = readFileSync(`${import.meta.dirname}/tokens.css`, "utf8");
-/** The guide has these by the names that the prototype gave them. */
+/** The guide has these by shorter names. */
 const RENAMED: Readonly<Record<string, string>> = { p: "pressure", f: "flow", w: "weight" };
 
 /** The custom properties in the rule with this selector. */
