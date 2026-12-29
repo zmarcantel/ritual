@@ -80,7 +80,7 @@ type.
 
 ## On GitHub
 
-Every push and pull request starts three workflows, side by side:
+Every push and pull request starts four workflows, side by side:
 
 - `.github/workflows/ci.yml` runs the same checks, the long tests, the build, and this guide's build. Each is a separate step, so you
   can see at once which one failed.
@@ -88,8 +88,9 @@ Every push and pull request starts three workflows, side by side:
   only something changed that those tests can't notice, such as the plan or this guide.
 - `.github/workflows/recipes.yml` checks that Ritual and DYE2 [still agree about recipes](/testing#recipes-in-a-real-decaid), in a real Decaid. The nightly tests would be too
   late for that: GitHub only runs those on `main`, so a branch wouldn't hear of a break until it's merged.
+- `.github/workflows/real-decaid.yml` runs the [tests against a real Decaid](/testing#against-a-real-decaid): the quick ones, and then the long ones if those passed. It also runs every night.
 
-The last two have a list of what to **leave out**, not of what to test. If you add a folder and forget the list, the tests run once too
+The last three have a list of what to **leave out**, not of what to test. If you add a folder and forget the list, the tests run once too
 often. The other way around, they'd be skipped, and nobody would know.
 
 If you add a check to `npm run check`, add it to the workflow too.
@@ -97,5 +98,4 @@ If you add a check to `npm run check`, add it to the workflow too.
 `.github/workflows/android.yml` runs [inside Decaid's own window](/testing#inside-decaids-own-window), only when something changed that could break
 that.
 
-Two more run every night: the [tests against a real Decaid](/testing#against-a-real-decaid), and the
-[search for a newer one](/decaid#move-to-another-release).
+Every night there's also a [search for a newer Decaid](/decaid#move-to-another-release).

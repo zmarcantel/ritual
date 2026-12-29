@@ -1,7 +1,7 @@
 // Ritual, installed in a real Decaid. The readings are Decaid's own, so this is what tells us that our mock is right.
 
 import { expect, test, type Page } from "@playwright/test";
-import { ask, forgetKept, connectSimulatedDevices, hear, OLD_PHOTO, shotIds } from "./decaid.ts";
+import { ask, forgetKept, connectSimulatedDevices, hear, LONG, OLD_PHOTO, shotIds } from "./decaid.ts";
 import { weightOn } from "./weight-on.ts";
 import type { Profile } from "../../.decaid/rest.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
@@ -47,7 +47,7 @@ test("asks for tracking mode, and switches to it", async ({ page }) => {
   expect(await ask("GET", "/settings")).toMatchObject({ gatewayMode: "tracking" });
 });
 
-test("a shot is followed, stops at its weight, and is saved", async ({ page }) => {
+test("a shot is followed, stops at its weight, and is saved", LONG, async ({ page }) => {
   const before = await shotIds();
   await page.goto(process.env.SKIN_URL!);
   await startShot(page);
@@ -74,7 +74,7 @@ test("a shot is followed, stops at its weight, and is saved", async ({ page }) =
     });
 });
 
-test("a shot can be stopped, and the scale tared", async ({ page }) => {
+test("a shot can be stopped, and the scale tared", LONG, async ({ page }) => {
   await page.goto(process.env.SKIN_URL!);
   await startShot(page);
   // Until then, the scale has the weight of the shot before.
@@ -114,18 +114,22 @@ test("a scale that's gone is brought back", async ({ page }) => {
   await expect(panel).toContainText("Serial number");
 });
 
-test("a shot that starts while the last one is settling is stopped, because Decaid misses it", async ({ page }) => {
-  const before = await shotIds();
-  await page.goto(process.env.SKIN_URL!);
-  await startShot(page);
-  await hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "stopping");
-  // As a tap on the group head would.
-  await ask("PUT", "/machine/state/espresso");
-  await isSettled();
-  await expect(bar(page)).toContainText("Ready");
-  expect(await weightOn(page)).toBeLessThan(TARGET * 1.5);
-  expect(await shotIds()).toHaveLength(before.length + 1);
-});
+test(
+  "a shot that starts while the last one is settling is stopped, because Decaid misses it",
+  LONG,
+  async ({ page }) => {
+    const before = await shotIds();
+    await page.goto(process.env.SKIN_URL!);
+    await startShot(page);
+    await hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "stopping");
+    // As a tap on the group head would.
+    await ask("PUT", "/machine/state/espresso");
+    await isSettled();
+    await expect(bar(page)).toContainText("Ready");
+    expect(await weightOn(page)).toBeLessThan(TARGET * 1.5);
+    expect(await shotIds()).toHaveLength(before.length + 1);
+  },
+);
 
 test("a profile that's chosen is what Decaid brews with, at the temperature that's set", async ({ page }) => {
   const before = await ask<object>("GET", "/workflow");
@@ -150,7 +154,7 @@ test("a profile that's chosen is what Decaid brews with, at the temperature that
   await ask("PUT", "/workflow", before);
 });
 
-test("a cleaning runs without a scale, and the recipe comes back", async ({ page }) => {
+test("a cleaning runs without a scale, and the recipe comes back", LONG, async ({ page }) => {
   test.setTimeout(300_000);
   const inDecaid = async () => {
     const { profile, context } = (await ask("GET", "/workflow")) as {
@@ -232,7 +236,7 @@ test("a grinder is saved whole, goes with the shots, and can be read by other sk
   }
 });
 
-test("a shot takes its dose out of the bag once, with DYE2 and without it", async ({ page }) => {
+test("a shot takes its dose out of the bag once, with DYE2 and without it", LONG, async ({ page }) => {
   const DYE2 = "dye2.reaplugin";
   const turn = (how: "enable" | "disable") => ask("POST", `/plugins/${DYE2}/${how}`);
   // Somebody may have turned it off in this Decaid.

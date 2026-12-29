@@ -10,6 +10,9 @@ import type { DeviceInfo } from "../../.decaid/websocket-schemas.ts";
 
 export const HOST = "localhost:8080";
 
+/** For a test that waits for the simulated machine, which is as slow as a real one. `npm run real` leaves these out. */
+export const LONG = { tag: "@long" } as const;
+
 export interface Reply {
   readonly status: number;
   readonly body: unknown;

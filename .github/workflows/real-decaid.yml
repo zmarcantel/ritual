@@ -1,17 +1,38 @@
 name: Real Decaid
 
-# Runs the skin in the Decaid that decaid.lock.json pins, with simulated devices. It takes minutes of real time, so it isn't
-# part of every push. Start it by hand before a release.
+# Runs the skin in the Decaid that decaid.lock.json pins, with simulated devices. The long tests wait for shots in real time, so they
+# only run once the quick ones have passed.
 on:
+  push: &when
+    paths-ignore:
+      - .plan/**
+      - guide/**
+      - "*.md"
+      - test/e2e/**
+      - test/recipes/**
+      - test/android/**
+      - .vscode/**
+      - .github/workflows/android.yml
+      - .github/workflows/ci.yml
+      - .github/workflows/decaid-update.yml
+      - .github/workflows/e2e.yml
+      - .github/workflows/recipes.yml
+  pull_request: *when
+  # Streamline and DYE2 update themselves.
   schedule:
     - cron: "23 9 * * *"
   workflow_dispatch:
+    inputs:
+      long:
+        description: Also the long tests, which wait for shots
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: real-decaid-${{ github.ref }}
+  group: real-decaid-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,8 +64,12 @@ jobs:
           sudo apt-get install -y xvfb libgtk-3-0t64 libsecret-1-0 libegl1 libgles2 libsqlite3-dev
       - name: Install a browser
         run: npx playwright install --with-deps chromium
-      - name: Tests
+      - name: Quick tests
         run: xvfb-run --auto-servernum npm run real
+      # A step only runs if those before it passed.
+      - name: Long tests
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.long }}
+        run: xvfb-run --auto-servernum npm run real:long
 
       - name: Save the report, and what Decaid said
         if: ${{ failure() }}

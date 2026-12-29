@@ -6,11 +6,11 @@ import { expect, test } from "@playwright/test";
 import { MockDecaid } from "../mock/server/server.ts";
 import { startRecording, writeRecording, type Recording } from "../mock/recording.ts";
 import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
-import { ask, connectSimulatedDevices, hear, HOST } from "./decaid.ts";
+import { ask, connectSimulatedDevices, hear, HOST, LONG } from "./decaid.ts";
 
 const isIn = (state: string) => hear<ShotStateEvent>("ws/v1/machine/shotState", (event) => event.state === state);
 
-test("everything that Decaid sends during a shot is as the mock expects", async () => {
+test("everything that Decaid sends during a shot is as the mock expects", LONG, async () => {
   await connectSimulatedDevices();
   await ask("PUT", "/machine/state/idle");
   await isIn("idle");
