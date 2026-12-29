@@ -13,7 +13,7 @@ export interface Step<T extends string> {
   readonly result: string;
   /** Whether it can be opened, to look back at or to go ahead to. */
   readonly canOpen: boolean;
-  /** The color of its circle, if it's about something else than the page. */
+  /** The color of its outline, if it's about something else than the page. */
   readonly tone?: Tone;
 }
 
@@ -29,7 +29,7 @@ export function Steps<T extends string>(props: Props<T>) {
   return (
     <ol class={styles.steps}>
       <For each={props.steps} keyed={(step) => step.value}>
-        {(step, index) => (
+        {(step) => (
           <li
             style={toneOf(step().tone)}
             data-state={step().state}
@@ -41,13 +41,11 @@ export function Steps<T extends string>(props: Props<T>) {
               aria-pressed={step().value === props.open ? "true" : "false"}
               onClick={() => props.onOpen(step().value)}
             >
-              <span class={styles.circle} aria-hidden="true">
-                {symbol(step().state, index())}
-              </span>
               <span class={styles.name}>
+                <Show when={SYMBOLS[step().state]}>{(symbol) => <i aria-hidden="true">{symbol()}</i>}</Show>
                 {step().name}
-                <Show when={step().result}>{(result) => <small> {result()}</small>}</Show>
               </span>
+              <Show when={step().result}>{(result) => <small> {result()}</small>}</Show>
             </button>
           </li>
         )}
@@ -58,16 +56,11 @@ export function Steps<T extends string>(props: Props<T>) {
 
 const toneOf = (tone: Tone | undefined) => (tone ? toned(tone) : undefined);
 
-function symbol(state: StepState, index: number): string {
-  switch (state) {
-    case "ahead":
-    case "now":
-      return String(index + 1);
-    case "done":
-      return "✓";
-    case "untouched":
-      return "=";
-    case "skipped":
-      return "–";
-  }
-}
+/** Before the name. The line between them already says in which order they come, so there are no numbers. */
+const SYMBOLS: Readonly<Record<StepState, string | undefined>> = {
+  ahead: undefined,
+  now: undefined,
+  done: "✓",
+  untouched: "=",
+  skipped: "–",
+};

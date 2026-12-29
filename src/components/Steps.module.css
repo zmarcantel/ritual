@@ -1,4 +1,5 @@
 .steps {
+  isolation: isolate;
   display: flex;
   padding: 0;
   list-style: none;
@@ -13,13 +14,14 @@
   text-align: center;
 }
 
-/* From the circle before it to its own. */
+/* From the middle of the step before it to its own. It goes behind both names. */
 .steps li + li::before {
+  z-index: -1;
   content: "";
   position: absolute;
   top: 15px;
-  left: calc(-50% + 22px);
-  width: calc(100% - 44px);
+  left: -50%;
+  width: 100%;
   height: 2px;
   background: var(--line);
 }
@@ -43,39 +45,51 @@
   cursor: default;
 }
 
-.circle {
-  display: grid;
-  place-content: center;
-  width: 32px;
+/* The ring in the color of the page keeps the line away from it. */
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
   height: 32px;
   margin: 0 auto 6px;
-  border-radius: 50%;
+  padding: 0 16px;
+  border-radius: 16px;
   background: var(--page);
-  box-shadow: inset 0 0 0 2px var(--line);
+  box-shadow:
+    inset 0 0 0 2px var(--line),
+    0 0 0 6px var(--page);
 }
 
-.steps [data-state="done"] .circle {
-  background: var(--dim);
-  box-shadow: none;
-  color: var(--page);
+.name i {
+  font-style: normal;
 }
 
-.steps [data-state="now"] .circle {
-  box-shadow: inset 0 0 0 2px var(--tone, var(--home));
+.steps [data-state="done"] .name {
+  background: var(--raise);
+  box-shadow: 0 0 0 6px var(--page);
+}
+
+.steps [data-state="done"] i {
+  color: var(--good);
+}
+
+.steps [data-state="now"] .name {
+  box-shadow:
+    inset 0 0 0 2px var(--tone, var(--home)),
+    0 0 0 6px var(--page);
   color: var(--tone, var(--home));
 }
 
-.name {
+.steps small {
   padding-bottom: 3px;
-}
-
-/* The one on screen, which can be another than the one under way. */
-.steps [aria-pressed="true"] .name {
-  border-bottom: 2px solid var(--ink);
-}
-
-.name small {
   color: var(--dim);
   font-size: var(--text-small);
   font-weight: 400;
+}
+
+/* The one on screen, which can be another than the one under way. */
+.steps [aria-pressed="true"] small {
+  border-bottom: 2px solid var(--ink);
 }

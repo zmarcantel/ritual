@@ -8,7 +8,7 @@ import { useKitchen } from "../kitchen/kitchen.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
 import { DrinkButton } from "./DrinkButton.tsx";
 import styles from "./DrinkSteps.module.css";
-import { doseAtGrind, resultOf, secondsOf } from "./words.ts";
+import { doseAtGrind, ratioOf, resultOf, secondsOf } from "./words.ts";
 
 /** Which drink it is, and where you are in it. */
 export function DrinkSteps() {
@@ -45,7 +45,9 @@ export function DrinkSteps() {
       name: "Brew",
       state,
       result:
-        state === "done" && drink.shot ? resultOf(drink.shot) : written({ value: drink.recipe.targetYield, unit: "g" }),
+        state === "done" && drink.shot
+          ? resultOf(drink.shot)
+          : `${written({ value: drink.recipe.targetYield, unit: "g" })} (${ratioOf(drink.recipe.dose, drink.recipe.targetYield)})`,
       canOpen: isByHand(),
     };
   };
@@ -58,7 +60,7 @@ export function DrinkSteps() {
       name: isMilk ? "Milk" : "Water",
       state: now() === adds ? "now" : "ahead",
       result: isMilk
-        ? `${written({ value: drink.milk.inDrink, unit: "g" })}, ${secondsOf(drink.milk.time)}`
+        ? `${drink.milk.milk.name}, ${written({ value: drink.milk.inDrink, unit: "g" })} (${secondsOf(drink.milk.time)})`
         : writtenVolume(drink.turned.settings.water.amount, preferences.now.volumeUnit),
       // Without coffee, there's nothing before it that has to be done.
       canOpen: isByHand() && (drink.waitsFor !== undefined || drink.spareShot !== undefined || !about().hasCoffee),

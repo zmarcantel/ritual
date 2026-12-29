@@ -90,19 +90,21 @@ One row for teas and cleaning, and for what [a new drink](/design/drinks) starts
 
 ## Steps
 
-<Screen name="part-path" alt="Setup and Brew are done, and Milk is step 3. Start over is at the right" />
+<Screen name="part-path" alt="Setup and Brew are done, and Milk is next. Start over is at the right" />
 
-Where you are in the drink. Each step has a circle, its name, and what it came to.
+Where you are in the drink. Each step has its name in an outline, and under it what it came to.
 
-| Circle                      | Means                                          |
-| --------------------------- | ---------------------------------------------- |
-| A number, with a gray ring  | Still to come                                  |
-| A number, with a color ring | Now                                            |
-| ✓, filled                   | Done                                           |
-| =                           | Passed without being touched, so it's as usual |
-| –                           | Skipped                                        |
+| The name          | Means                                          |
+| ----------------- | ---------------------------------------------- |
+| A gray outline    | Still to come                                  |
+| A colored outline | Now                                            |
+| ✓, filled         | Done                                           |
+| =                 | Passed without being touched, so it's as usual |
+| –                 | Skipped                                        |
 
-- Beside each name is **what's planned, and then what happened**: "Brew 36g" becomes "Brew 36.3g in 28s".
+- **There are no numbers.** The line between the names says in which order they come. The name used to be under a circle with a number, and then it shared its line with everything else: "Milk Whole, 130g" is nothing that anybody says.
+- Below each name is **what's planned, and then what happened**: "36g (1:2)" becomes "36.3g in 28s", and milk is "Whole, 130g (30s)". The ratio is there while it can still be changed.
+- The line under those words marks **the step on screen**, which can be another than the one under way.
 - Tap a step to look back at it, or ahead to Brew. Not while the machine runs.
 - **Start over** is at the right once there's something to start over from. It becomes **Undo** just after.
 
