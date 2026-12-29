@@ -116,6 +116,44 @@ test("from detergent to clean, and then the recipe comes back", async () => {
   expect(kitchen.cleanings.now.recipe).toBeUndefined();
 });
 
+/** Chosen, and about to run. */
+async function ready(usesDetergent: boolean) {
+  await act(() => cleaning.choose(FORWARD.title));
+  await act(() => cleaning.useDetergent(usesDetergent));
+  await act(() => cleaning.open("run"));
+  await act(() => void cleaning.show());
+  await load(CLEANS);
+}
+
+test("without detergent it's one run, and coffee is never in the way", async () => {
+  await ready(false);
+  await run(1, 3);
+  expect(cleaning).toMatchObject({ step: "run", hasDetergent: false, wasStopped: true });
+  await run(2, 10);
+  expect(cleaning).toMatchObject({ step: "done", hasDetergent: false, wasStopped: false });
+  expect(cleaning.job?.lastDone).toBe(TODAY.getTime());
+  // The next one has detergent again.
+  await act(() => cleaning.choose(FORWARD.title));
+  expect(cleaning.usesDetergent).toBe(true);
+});
+
+test("whoever knows that there's no detergent can skip the rinse, and gets the recipe back", async () => {
+  await ready(true);
+  await run(2, 10);
+  await act(() => cleaning.useDetergent(false));
+  expect(cleaning).toMatchObject({ usesDetergent: true, hasDetergent: true });
+  await act(() => cleaning.skipRinse());
+  expect(cleaning).toMatchObject({ step: "done", hasDetergent: false });
+  expect(cleaning.job?.lastDone).toBe(TODAY.getTime());
+  expect(station.commands.load).toHaveBeenCalledWith(RECIPE);
+  await load(COFFEE);
+
+  await ready(true);
+  await run(1, 3);
+  await act(() => cleaning.skipRinse());
+  expect(cleaning).toMatchObject({ job: undefined, hasDetergent: false });
+});
+
 test("a run that was stopped doesn't count, also in its last step", async () => {
   await act(() => cleaning.choose(FORWARD.title));
   await act(() => cleaning.open("run"));

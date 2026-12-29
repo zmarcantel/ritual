@@ -182,6 +182,7 @@ test("the grind can be typed, with a comma too, and an empty one changes nothing
   const station = show(DrinksTab, { machine: { recipe: { grind: undefined } } });
   const field = screen.getByRole("textbox", { name: "Grind" });
   const type = (text: string) => {
+    fireEvent.focus(field);
     fireEvent.input(field, { target: { value: text } });
     fireEvent.blur(field);
     flush();

@@ -36,3 +36,23 @@
   left: 22px;
   background: var(--on);
 }
+
+.switch[data-large] {
+  gap: 16px;
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.switch[data-large] .groove {
+  width: 64px;
+  height: 38px;
+}
+
+.switch[data-large] .groove::after {
+  width: 30px;
+  height: 30px;
+}
+
+.switch[data-large][aria-checked="true"] .groove::after {
+  left: 30px;
+}

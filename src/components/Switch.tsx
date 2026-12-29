@@ -5,6 +5,8 @@ interface Props {
   readonly label: string;
   /** When the words beside it already say it. A screen reader still gets it. */
   readonly hidesLabel?: boolean;
+  /** When it decides what the rest of the page says. */
+  readonly isLarge?: boolean;
   readonly isOn: boolean;
   readonly onChange: (isOn: boolean) => void;
 }
@@ -16,6 +18,7 @@ export function Switch(props: Props) {
       type="button"
       class={styles.switch}
       role="switch"
+      data-large={props.isLarge}
       aria-label={props.hidesLabel ? props.label : undefined}
       aria-checked={props.isOn ? "true" : "false"}
       onClick={() => props.onChange(!props.isOn)}

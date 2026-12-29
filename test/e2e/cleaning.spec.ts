@@ -90,3 +90,47 @@ test("stopped early, there's no coffee until it's rinsed", async ({ page, tablet
   await page.getByRole("button", { name: "Drinks", exact: true }).tap();
   await tablet.reachText("Next: Brew");
 });
+
+test("without detergent it's one run, and a warning that's wrong can be ignored", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  const { title } = JOBS[0];
+  const before = loaded(decaid).profile.title;
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  const clean = async () => {
+    await tablet.press("Next: Run");
+    await tablet.reachMock(() => loaded(decaid).profile.title === title);
+    await tablet.reach(() => page.getByText("on the group head").isVisible());
+    decaid.machine.service.tapGroupHead("espresso");
+    await tablet.reachStatus("Cleaning");
+    await tablet.reachStatus("Ready");
+  };
+  await page.getByRole("button", { name: "Clean", exact: true }).tap();
+  await page.getByRole("button", { name: /^Forward Flush\s*Not/ }).tap();
+  const detergent = page.getByRole("switch", { name: "Detergent" });
+  await expect(detergent).toBeChecked();
+  await look("detergent");
+  await detergent.tap();
+  const steps = page.getByRole("button", { name: /^(Setup|Detergent|Run|Rinse|Water Only)$/ });
+  await expect(steps).toHaveText(["Setup", "Run"]);
+  await look("no detergent");
+  await clean();
+  await tablet.reachMock(() => loaded(decaid).profile.title === before);
+  await tablet.press("Done");
+
+  await page.getByRole("button", { name: /^Forward Flush\s*Last done today/ }).tap();
+  await expect(detergent).toBeChecked();
+  await clean();
+  await tablet.reachText("Skip rinse");
+  await look("skip rinse");
+  await page.getByRole("button", { name: "Drinks", exact: true }).tap();
+  await tablet.reachText("Detergent inside: rinse first");
+  await look("ignore");
+  await tablet.look("light");
+  await look("ignore, light");
+  await tablet.press("Ignore");
+  await tablet.reachMock(() => loaded(decaid).profile.title === before);
+  await tablet.reachText("Next: Brew");
+});

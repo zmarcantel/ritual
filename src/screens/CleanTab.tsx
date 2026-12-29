@@ -2,9 +2,11 @@ import { Match, onSettled, Show, Switch } from "solid-js";
 import { ChoiceRow } from "../components/ChoiceRow.tsx";
 import type { Choice } from "../components/choices.ts";
 import { InTheWay, MainButton } from "../components/NextThing.tsx";
+import { Pill } from "../components/Pill.tsx";
+import { Switch as Toggle } from "../components/Switch.tsx";
 import { Steps, type Step } from "../components/Steps.tsx";
 import { useCleaning, type Cleaning, type CleaningJob } from "../drink/cleaning.ts";
-import { CLEANING_STEPS, type CleaningStep } from "../kitchen/cleanings.ts";
+import { CLEANING_STEPS, STEPS_WITHOUT_DETERGENT, type CleaningStep } from "../kitchen/cleanings.ts";
 import { useStation } from "../station/context.ts";
 import type { Run } from "../station/runs.ts";
 import styles from "./CleanTab.module.css";
@@ -75,10 +77,12 @@ function Top(props: { readonly isRunning?: boolean }) {
   const cleaning = useCleaning();
   const steps = (): readonly Step<CleaningStep>[] => {
     const { step } = cleaning;
-    const at = step === "done" ? CLEANING_STEPS.length : CLEANING_STEPS.indexOf(step);
-    return CLEANING_STEPS.map((value, index) => ({
+    const all = cleaning.usesDetergent ? CLEANING_STEPS : STEPS_WITHOUT_DETERGENT;
+    const at = step === "done" ? all.length : all.indexOf(step);
+    return all.map((value, index) => ({
       value,
-      name: NAMES[value],
+      // As in a drink, because there's none to name it after.
+      name: value === "detergent" && !cleaning.usesDetergent ? "Setup" : NAMES[value],
       state: index < at ? "done" : index === at ? "now" : "ahead",
       result: "",
       canOpen: !props.isRunning && canGoTo(value, cleaning),
@@ -113,6 +117,13 @@ function ByHand(props: { readonly job: CleaningJob }) {
     <Frame
       top={<Top />}
       next={<RunNext />}
+      notices={
+        <Show when={cleaning.hasDetergent}>
+          <Pill isRisky onPress={() => cleaning.skipRinse()}>
+            Skip rinse
+          </Pill>
+        </Show>
+      }
       onward={
         isRun() ? undefined : (
           <MainButton goesOn onPress={() => cleaning.open(after())}>
@@ -122,14 +133,25 @@ function ByHand(props: { readonly job: CleaningJob }) {
       }
     >
       <div class={styles.words}>
+        <Show when={cleaning.step === "detergent"}>
+          <div class={styles.detergent}>
+            <Toggle
+              isLarge
+              label="Detergent"
+              isOn={cleaning.usesDetergent}
+              onChange={(isOn) => cleaning.useDetergent(isOn)}
+            />
+          </div>
+        </Show>
         <p class={styles.what}>
           <Show when={cleaning.wasStopped}>
-            <b>Stopped early. There may still be detergent inside.</b>{" "}
+            <b>Stopped early.{cleaning.hasDetergent ? " There may still be detergent inside." : ""}</b>{" "}
           </Show>
-          {whatToDo(cleaning.step, props.job)}
+          {whatToDo(cleaning, props.job)}
         </p>
         <p class={styles.about}>
-          {props.job.name}, {lengthOf(props.job)} for each run
+          {props.job.name}, {lengthOf(props.job)}
+          {cleaning.usesDetergent ? " for each run" : ""}
         </p>
       </div>
     </Frame>
@@ -147,14 +169,19 @@ function RunNext() {
   );
 }
 
-function whatToDo(step: Cleaning["step"], { isSpringClean }: CleaningJob): string {
+function whatToDo({ step, usesDetergent }: Cleaning, { isSpringClean }: CleaningJob): string {
   switch (step) {
     case "detergent":
+      if (!usesDetergent) {
+        return isSpringClean
+          ? "Lock the Spring Clean in, with its port over the drip tray."
+          : "Put the blind basket in (the one without holes), and lock it in.";
+      }
       return isSpringClean
         ? "Put a little espresso machine detergent on the piston of the Spring Clean, and lock it in with its port over the drip tray."
         : "Put the blind basket in (the one without holes), with a little espresso machine detergent, and lock it in.";
     case "run":
-      return "Two runs in all: this one cleans, and the next one rinses.";
+      return usesDetergent ? "Two runs in all: this one cleans, and the next one rinses." : "One run, with only water.";
     case "rinse":
       return isSpringClean
         ? "Once the pressure is gone, take the Spring Clean out, rinse it, and lock it in again without detergent."

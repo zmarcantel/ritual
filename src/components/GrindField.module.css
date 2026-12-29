@@ -12,7 +12,7 @@
   text-align: center;
 }
 
-.grind[data-long] {
+.grind[data-long]:not(:focus) {
   font-size: 26px;
 }
 

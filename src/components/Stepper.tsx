@@ -3,6 +3,8 @@ import { createHold } from "./hold.ts";
 import { written, type Unit } from "./quantity.ts";
 import { stepped, type Range } from "./range.ts";
 import styles from "./Stepper.module.css";
+import { Typable } from "./Typable.tsx";
+import type { TypedAs } from "./typed.ts";
 import { UnsavedDot } from "./UnsavedDot.tsx";
 
 export interface Setting {
@@ -12,6 +14,8 @@ export interface Setting {
   readonly unit: Unit;
   readonly range: Range;
   readonly onChange: (value: number) => void;
+  /** How it's typed, if that isn't as a number. */
+  readonly typedAs?: TypedAs | undefined;
   /** How it's written, if that isn't simply the number: "2:00". */
   readonly write?: ((value: number) => string) | undefined;
   /** What it was, if it's been changed. */
@@ -19,6 +23,9 @@ export interface Setting {
   /** Whether it was changed and isn't saved, which a yellow dot shows. */
   readonly isUnsaved?: boolean | undefined;
 }
+
+/** In px. */
+const NUMBER = 20;
 
 interface Props extends ParentProps<Setting> {
   /** Whether the number is between the buttons. Leave it out where a dial already shows it. */
@@ -63,23 +70,25 @@ function Between(props: Props) {
     <span class={styles.between}>
       <Switch>
         <Match when={props.showsValue && isChanged()}>
-          <button type="button" class={styles.changed} aria-label={backTo()} onClick={goBack}>
+          <Typable {...props} size={NUMBER}>
             <b>{text(props.value)}</b>
-            <small>
-              <Show when={props.isUnsaved}>
-                <UnsavedDot />
-              </Show>
-              was {text(props.was ?? 0)}
-            </small>
-          </button>
-        </Match>
-        <Match when={props.showsValue}>
-          <b>
-            {text(props.value)}
+          </Typable>
+          <button type="button" class={styles.back} aria-label={backTo()} onClick={goBack}>
             <Show when={props.isUnsaved}>
               <UnsavedDot />
             </Show>
-          </b>
+            was {text(props.was ?? 0)}
+          </button>
+        </Match>
+        <Match when={props.showsValue}>
+          <Typable {...props} size={NUMBER}>
+            <b>
+              {text(props.value)}
+              <Show when={props.isUnsaved}>
+                <UnsavedDot />
+              </Show>
+            </b>
+          </Typable>
           <Show when={props.note}>{(note) => <small>{note()}</small>}</Show>
         </Match>
         <Match when={isChanged()}>

@@ -61,18 +61,16 @@
   text-underline-offset: 3px;
 }
 
-.changed {
-  display: grid;
-  place-content: center;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-}
-
-.changed small {
+/* Below the number, which can be typed. */
+.back {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  color: var(--ink);
+  justify-content: center;
+  width: 100%;
+  min-height: 26px;
+  font-size: var(--text-caption);
   text-decoration: underline;
   text-decoration-color: var(--track);
   text-underline-offset: 3px;

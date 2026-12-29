@@ -8,6 +8,8 @@ interface Props extends ParentProps {
   readonly isMain?: boolean;
   /** For something that can't wait to be noticed but belongs to no kind of work, such as reconnecting the scale. */
   readonly isUrgent?: boolean;
+  /** It goes past a warning, and is wrong for nearly everybody. */
+  readonly isRisky?: boolean;
   /**
    * What it's about: something of another kind that it goes to, such as Milk, or the dials beside it that it saves. If it isn't the main
    * one, only its edge has the color.
@@ -25,7 +27,9 @@ export function Pill(props: Props) {
       type="button"
       class={styles.pill}
       style={props.tone && toned(props.tone)}
-      data-look={props.isUrgent ? "urgent" : props.isMain ? "main" : props.tone ? "edged" : undefined}
+      data-look={
+        props.isUrgent ? "urgent" : props.isRisky ? "risky" : props.isMain ? "main" : props.tone ? "edged" : undefined
+      }
       aria-label={props.label}
       disabled={props.isDisabled}
       onClick={() => props.onPress()}

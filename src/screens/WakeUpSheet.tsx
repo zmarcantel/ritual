@@ -3,6 +3,7 @@ import { createCommand } from "../components/command.ts";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { Typable } from "../components/Typable.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { dayInWords, daysInWords, longDay, nextAt, shortDay } from "../kitchen/wake-ups.ts";
 import { createMinutes, timeOnClock } from "../shell/clock.ts";
@@ -88,7 +89,16 @@ export function WakeUpSheet(props: Props) {
     >
       <Form>
         <Stepper label="Time" value={form().at} unit="none" range={TIMES} isLarge onChange={(at) => change({ at })}>
-          <b class={styles.time}>{timeOnClock(form().at)}</b>
+          <Typable
+            label="Time"
+            value={form().at}
+            range={TIMES}
+            typedAs="timeOfDay"
+            size={40}
+            onChange={(at) => change({ at })}
+          >
+            <b class={styles.time}>{timeOnClock(form().at)}</b>
+          </Typable>
         </Stepper>
         <div class={styles.days} role="group" aria-label="Days">
           <For each={WEEKDAYS}>

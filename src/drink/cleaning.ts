@@ -12,6 +12,7 @@ import type { Station } from "../station/station.ts";
 const TRY_AGAIN_MS = 3_000;
 /** The machine reports a few times a second, and its steps end a moment after they should. */
 const ROUGHLY_S = 1;
+const FRESH = { usesDetergent: true, hasDetergent: false, wasStopped: false } as const;
 
 export interface CleaningJob {
   /** The title of its profile, which stays the same when Decaid has a new version of it. */
@@ -34,6 +35,12 @@ export interface Cleaning {
   choose(title: string | undefined): void;
   readonly step: CleaningStep | "done";
   open(step: CleaningStep): void;
+  /** Whether there's any in this one, which there is until somebody says otherwise. */
+  readonly usesDetergent: boolean;
+  /** Before the first run. After that, `skipRinse` is how to say that there was none. */
+  useDetergent(uses: boolean): void;
+  /** Somebody knows that there's no detergent inside. It counts as done if the run got to its end. */
+  skipRinse(): void;
   /** Then no coffee can be made, and a tap on Espresso rinses. */
   readonly hasDetergent: boolean;
   readonly wasStopped: boolean;
@@ -88,7 +95,7 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
     if (!now || !current || now.seconds === 0 || now.number <= lastRun) return;
     const { step } = current;
     if (now.phase !== "over") {
-      if (step === "run" && !current.hasDetergent) goOn({ hasDetergent: true });
+      if (step === "run" && current.usesDetergent && !current.hasDetergent) goOn({ hasDetergent: true });
       return;
     }
     lastRun = now.number;
@@ -97,11 +104,16 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
     if (isWhole) {
       cleanings.change((all) => ({ ...all, took: { ...all.took, [current.title]: Math.round(now.seconds) } }));
     }
-    if (step === "run") return goOn({ step: "rinse", hasDetergent: true, wasStopped: !isWhole });
+    if (step === "run" && current.usesDetergent) {
+      return goOn({ step: "rinse", hasDetergent: true, wasStopped: !isWhole });
+    }
     if (!isWhole) return goOn({ wasStopped: true });
-    goOn({ step: "done", hasDetergent: false, wasStopped: false });
-    cleanings.change((all) => ({ ...all, done: { ...all.done, [current.title]: Date.now() } }));
+    finish(current.title);
   });
+  function finish(title: string): void {
+    goOn({ step: "done", hasDetergent: false, wasStopped: false });
+    cleanings.change((all) => ({ ...all, done: { ...all.done, [title]: Date.now() } }));
+  }
 
   /**
    * What the machine should clean with. Until there's detergent inside, only while somebody looks at the page that says to tap
@@ -174,14 +186,26 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
     },
     choose(title) {
       if (untrack(underway)?.hasDetergent) return;
-      const next: Underway | undefined =
-        title === undefined ? undefined : { title, step: "detergent", hasDetergent: false, wasStopped: false };
+      const next: Underway | undefined = title === undefined ? undefined : { title, step: "detergent", ...FRESH };
       cleanings.change((now) => ({ ...now, underway: next }));
     },
     get step() {
       return underway()?.step ?? "detergent";
     },
     open: (step) => goOn({ step }),
+    get usesDetergent() {
+      return underway()?.usesDetergent ?? true;
+    },
+    useDetergent(uses) {
+      if (!untrack(underway)?.hasDetergent) goOn({ usesDetergent: uses });
+    },
+    skipRinse() {
+      const now = untrack(underway);
+      if (!now?.hasDetergent) return;
+      // What was stopped wasn't a cleaning, so there's nothing to be done with.
+      if (now.wasStopped) cleanings.change((all) => ({ ...all, underway: undefined }));
+      else finish(now.title);
+    },
     get hasDetergent() {
       return underway()?.hasDetergent ?? false;
     },

@@ -5,6 +5,7 @@ import { settledNumber, type Unit } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { UnsavedDot } from "../components/UnsavedDot.tsx";
+import { Typable } from "../components/Typable.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useShelf } from "../drink/shelf.ts";
@@ -137,7 +138,9 @@ function Setting(props: {
           <UnsavedDot />
         </Show>
       </small>
-      <Figure number={props.text ?? settledNumber(props.value)} unit={props.unit} size={38} />
+      <Typable {...props} size={38}>
+        <Figure number={props.text ?? settledNumber(props.value)} unit={props.unit} size={38} />
+      </Typable>
       <Stepper
         label={props.label}
         value={props.value}

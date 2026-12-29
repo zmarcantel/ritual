@@ -80,13 +80,19 @@ export function useWaterProblem(): () => string | undefined {
 
 /** After a cleaning that was stopped, there's no coffee until it's rinsed. */
 export function RinseFirst() {
+  const cleaning = useCleaning();
   const openTab = useContext(OpenTabContext);
   return (
     <InTheWay
       action={
-        <Pill isUrgent onPress={() => openTab("clean")}>
-          Rinse
-        </Pill>
+        <>
+          <Pill isUrgent onPress={() => openTab("clean")}>
+            Rinse
+          </Pill>
+          <Pill isRisky onPress={() => cleaning.skipRinse()}>
+            Ignore
+          </Pill>
+        </>
       }
     >
       Detergent inside: rinse first

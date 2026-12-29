@@ -6,6 +6,7 @@ import { partOf, stepped, valueAt } from "./range.ts";
 import { partToward, pointAt } from "./ring-shape.ts";
 import { Ring } from "./Ring.tsx";
 import { Stepper, type Setting } from "./Stepper.tsx";
+import { Typable } from "./Typable.tsx";
 import { UnsavedDot } from "./UnsavedDot.tsx";
 
 interface FaceProps extends Setting {
@@ -73,11 +74,13 @@ export function DialFace(props: ParentProps<FaceProps>) {
         markAt={props.usual === undefined ? undefined : partOf(props.range, props.usual)}
       >
         {props.children ?? (
-          <Figure
-            number={props.write?.(props.value) ?? settledNumber(props.value)}
-            unit={props.unit}
-            size={numberSize(props.size, props.value)}
-          />
+          <Typable {...props} size={numberSize(props.size, props.value)}>
+            <Figure
+              number={props.write?.(props.value) ?? settledNumber(props.value)}
+              unit={props.unit}
+              size={numberSize(props.size, props.value)}
+            />
+          </Typable>
         )}
       </Ring>
       <div

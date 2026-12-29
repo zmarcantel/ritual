@@ -1,0 +1,39 @@
+.typable {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.shown {
+  display: grid;
+  place-items: center;
+}
+
+.typable:focus-within .shown {
+  visibility: hidden;
+}
+
+/* At least as large as a finger, also over a small number. */
+.field {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 78px);
+  height: max(100%, var(--touch));
+  padding: 0;
+  border: 0;
+  border-radius: var(--round-field);
+  background: var(--raise);
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 600;
+  text-align: center;
+  /* The middle of a dial leaves taps to what's around it. */
+  pointer-events: auto;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.field:focus {
+  opacity: 1;
+}

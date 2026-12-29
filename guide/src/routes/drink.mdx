@@ -225,6 +225,9 @@ them. Ritual knows the three that come with Decaid by their titles, for a shorte
 - Before there's detergent inside, only while the page that says to tap Espresso is on screen. If you go and look at another tab, the recipe is loaded again.
 - From the first water with detergent on, always, until it's rinsed. Whoever taps Espresso then rinses, whatever is on screen.
 
+**Without detergent**, `usesDetergent` is off and so `hasDetergent` never comes on: a whole run is done, and one that was stopped can be run again. `skipRinse` is for after the fact. It counts the cleaning as done if its run
+got to the end.
+
 The recipe from before is kept in Decaid, like how far the cleaning is. So both survive if Ritual is closed halfway.
 
 **The machine doesn't say whether a run was stopped.** `gotToTheEnd` works it out: a run is whole if it got to its last step, and that step took its time or may

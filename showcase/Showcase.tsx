@@ -15,7 +15,9 @@ import { CupPicture } from "../src/components/CupPicture.tsx";
 import { aboutDrink, FIRST_DRINKS, STANDARD_DRINKS } from "../src/kitchen/drinks.ts";
 import { MugPicture } from "../src/components/MugPicture.tsx";
 import { Notices } from "../src/components/Notices.tsx";
+import { Typable } from "../src/components/Typable.tsx";
 import { Pitcher } from "../src/components/Pitcher.tsx";
+import { settledNumber } from "../src/components/quantity.ts";
 import { Part } from "../src/components/Part.tsx";
 import { Pill } from "../src/components/Pill.tsx";
 import { Ring } from "../src/components/Ring.tsx";
@@ -231,6 +233,9 @@ function Steppers() {
           onChange={(value) => setDose(value / 5)}
         />
         <GrindField value={typed()} range={{ min: 0, max: 99, step: 0.1 }} onChange={setTyped} />
+        <Typable label="Typed" value={dose()} range={{ min: 0, max: 40, step: 0.1 }} size={38} onChange={setDose}>
+          <Figure number={settledNumber(dose())} unit="g" size={38} />
+        </Typable>
       </Beside>
     </Shown>
   );
@@ -249,12 +254,17 @@ function NextThings() {
       <TapPrompt what="espresso" />
       <InTheWay
         action={
-          <Pill isUrgent onPress={nothing}>
-            Reconnect
-          </Pill>
+          <>
+            <Pill isUrgent onPress={nothing}>
+              Rinse
+            </Pill>
+            <Pill isRisky onPress={nothing}>
+              Ignore
+            </Pill>
+          </>
         }
       >
-        Scale unavailable
+        Detergent inside: rinse first
       </InTheWay>
       <StopButton command={refuse} />
     </Shown>
