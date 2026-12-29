@@ -62,6 +62,10 @@ struct Style {                          // None = as usual
 
 **Styles are built** (2026-12-29), as described above. The design guide has them on the page about drinks, and saving with one on is on the page about saving. The button on Setup is always there, and says "As Usual" with none on. The form got a cross that isn't in the drawing, to make a value as usual again. What's left here is a saved drink: the drawing of "Save this drink" on the summary comes first. DYE2 gets a style's final numbers together with sharing recipes.
 
+**There are no saved drinks** (@zach, 2026-12-29). A drink fits any coffee, and a coffee only overrides values in it. A drink that's saved together with one coffee is the inversion of that, so "Save this drink", "Save as a recipe" and a "Saved" row in the drink menu aren't built. This replaces what's said above about saved drinks.
+
+What comes instead is **"+ New drink"**, beside "+ New style" on the summary's Unsaved tab. It makes a drink of somebody's own, such as a Flatter White. It's only there if something of the drink itself changed: milk, water, chocolate, or the ratio of a drink with its own shot. Grind and dose go to the coffee.
+
 ## Links
 
 - Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md)

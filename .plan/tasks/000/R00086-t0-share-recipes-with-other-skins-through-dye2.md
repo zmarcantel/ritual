@@ -82,6 +82,8 @@ That's fixed (@zach, 2026-12-29): the note says beside which name it was written
 
 Built so far (2026-12-29): reading and writing the shared recipes, with the hash, in `shared-recipes.ts`, which no screen uses yet. The comparison, for now for a grinder. The Milk step says "130g, 30s", and a strip on Setup doesn't move the dials. Next is importing, which makes a saved drink, so that has to be drawn first.
 
+**Saved drinks are gone** (@zach, 2026-12-29), so what's said above about sharing and importing those has to change. DYE2's recipe is only a format to translate to. Proposed, and not decided: one recipe for each favorite drink, always with the coffee that's in use, and what's changed there becomes that coffee's override in that drink.
+
 ## Done when
 
 - A recipe that's made in DYE2 can be made in Ritual, and one that's saved in Ritual shows in DYE2 with the same values, on a real Decaid.
