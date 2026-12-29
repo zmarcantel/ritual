@@ -347,12 +347,16 @@ export function createMachine(
         context.coffeeName = coffee?.name ?? null;
         context.coffeeRoaster = coffee?.roaster ?? null;
         ritual.coffeeId = coffee?.id ?? null;
+        // Another app that changes the coffee leaves the id as it is, and this tells.
+        ritual.coffeeName = coffee?.name ?? null;
       }
       if (grinder !== undefined) {
         context.grinderId = grinder?.id ?? null;
         context.grinderModel = grinder?.name ?? null;
         context.grinderBurrs = grinder?.burrs || null;
         ritual.burrsId = grinder?.burrsId ?? null;
+        ritual.grinderModel = grinder?.name ?? null;
+        ritual.grinderBurrs = grinder?.burrs || null;
       }
       return changeWorkflow({ context: { ...context, extras: { ritual } } });
     },

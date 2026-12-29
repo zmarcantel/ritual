@@ -392,6 +392,9 @@ same ones. Some things about them aren't obvious:
 `machine.brewWith` says which coffee is in the drink, and which grinder, and Decaid saves that with each shot. Decaid has a place for the bag and for the coffee's name, but not for the
 coffee itself, so Ritual adds its id in `extras`. Otherwise the shots of a coffee without a bag couldn't be found once its name changes.
 
+**That note can be left behind.** Another app that changes the coffee writes the new name, and doesn't know about Ritual's id. So the note also says which name was beside it. If that's not the shot's name any more, `history.ts` ignores the id and goes by
+the bag and the name. Renaming a coffee is no problem, because a shot keeps both as they were. The burrs have the same, with the grinder's name and burrs.
+
 ## What Ritual itself remembers
 
 `station.store` is Decaid's storage for skins, under the name `ritual`. It's read as a whole when there's a connection. Screens don't use it: they use

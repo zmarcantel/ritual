@@ -55,6 +55,36 @@ test("a coffee's shots are found by its bags and its name, but not another coffe
   expect(station.history.of[coffee.id]?.map(({ id }) => id)).toEqual(["ours", "by name", "by bag"]);
 });
 
+test("a note about the coffee that another app left behind doesn't count, and a renamed coffee keeps its shots", async () => {
+  const [huila, kieni] = ["Huila", "Kieni"].map((name) =>
+    decaid.coffees.service.add({ roaster: "Northside", name }, { weight: 250 }),
+  );
+  const [bag] = decaid.coffees.service.state.batches.keys();
+  const ritual = { coffeeId: huila!.id, coffeeName: "Huila" };
+  // Another app chose Kieni, and knows nothing about the note. This one left the bag too.
+  add("switched", 1, context({ beanBatchId: bag, coffeeName: "Kieni", extras: { ritual } }));
+  add("before the new name", 2, context({ extras: { ritual } }));
+  const ask = async (id: string, name: string) => {
+    const coffee = { id: id as CoffeeId, name, roaster: "Northside" };
+    await station.history.ask(coffee);
+    await reach(mock, () => station.history.of[coffee.id] !== undefined);
+    return station.history.of[coffee.id]?.map((shot) => shot.id);
+  };
+  expect(await ask(kieni!.id, "Kieni")).toEqual(["switched"]);
+  expect(await ask(huila!.id, "Huila")).toEqual(["before the new name"]);
+});
+
+test("a note about the burrs only counts for the grinder that it was written for", async () => {
+  const grinder = { grinderModel: "Niche Zero", grinderBurrs: "63mm conical" };
+  const ritual = { burrsId: "stock", ...grinder };
+  add("ours", 1, context({ ...grinder, extras: { ritual } }));
+  add("other grinder", 2, context({ ...grinder, grinderModel: "DF 64", extras: { ritual } }));
+  add("older", 3, context({ ...grinder, extras: { ritual: { burrsId: "stock" } } }));
+  await station.history.ask(COFFEE);
+  await reach(mock, () => ids()?.length === 3);
+  expect(station.history.of[COFFEE.id]?.map(({ grinder }) => grinder?.burrs)).toEqual(["stock", undefined, "stock"]);
+});
+
 test("a shot has what it was made with, and what was said about it", async () => {
   const about = context({ targetDoseWeight: 18, targetYield: 36, grinderSetting: "2.4" });
   const ritual = { seconds: 28.1, tastes: ["thin", "sour", "salty"] };

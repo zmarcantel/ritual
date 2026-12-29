@@ -223,8 +223,8 @@ async function askShots(
     for (const raw of body.items.filter(isRaw)) {
       const shot = toSaved(raw);
       const coffee = coffeeIn(raw);
-      // A new coffee can have the name of an old one.
-      if (shot && (coffee === undefined || coffee === id)) found.set(shot.id, shot);
+      // A new coffee can have the name of an old one. And with a note that was left behind, it's any coffee but that one.
+      if (shot && (coffee === undefined || (coffee.id === id) === coffee.isRight)) found.set(shot.id, shot);
     }
   }
   return [...found.values()].sort((a, b) => b.madeAt - a.madeAt).slice(0, HOW_MANY);
@@ -249,7 +249,8 @@ async function askLately(transport: Transport): Promise<readonly BrewedCoffee[] 
 
 function toBrewed(raw: Raw): BrewedCoffee | undefined {
   const { coffeeName, coffeeRoaster } = partOf(raw.workflow, "context");
-  const id = coffeeIn(raw) as CoffeeId | undefined;
+  const noted = coffeeIn(raw);
+  const id = noted?.isRight ? noted.id : undefined;
   const name = textOf(coffeeName);
   return id === undefined && name === undefined
     ? undefined
@@ -263,7 +264,19 @@ const partOf = (value: unknown, name: string): Raw => {
 };
 /** What Ritual said that a shot was made with. */
 const ritualIn = ({ workflow }: Raw) => partOf(partOf(partOf(workflow, "context"), "extras"), "ritual");
-const coffeeIn = (raw: Raw) => textOf(ritualIn(raw).coffeeId);
+/**
+ * An app that changes the coffee doesn't know about Ritual's note, so the old one stays. The note says beside which values it was
+ * written, and only counts as long as they're still there. An older one doesn't say.
+ */
+const isStillRight = (raw: Raw, fields: readonly ("coffeeName" | "grinderModel" | "grinderBurrs")[]): boolean => {
+  const context = partOf(raw.workflow, "context");
+  const noted = ritualIn(raw);
+  return fields.every((field) => !(field in noted) || textOf(noted[field]) === textOf(context[field]));
+};
+function coffeeIn(raw: Raw): { readonly id: CoffeeId; readonly isRight: boolean } | undefined {
+  const id = textOf(ritualIn(raw).coffeeId) as CoffeeId | undefined;
+  return id && { id, isRight: isStillRight(raw, ["coffeeName"]) };
+}
 
 function toSaved(raw: Raw): SavedShot | undefined {
   const { id, timestamp, workflow, annotations } = raw;
@@ -272,7 +285,8 @@ function toSaved(raw: Raw): SavedShot | undefined {
   const notes = isRaw(annotations) ? annotations : {};
   const { seconds, tastes } = partOf(partOf(annotations, "extras"), "ritual");
   const grinder = textOf(partOf(workflow, "context").grinderModel);
-  const burrs = textOf(ritualIn(raw).burrsId) as BurrsId | undefined;
+  const isOnThese = isStillRight(raw, ["grinderModel", "grinderBurrs"]);
+  const burrs = isOnThese ? (textOf(ritualIn(raw).burrsId) as BurrsId | undefined) : undefined;
   return {
     id: id as ShotId,
     madeAt,

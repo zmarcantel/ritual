@@ -8,6 +8,9 @@ import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 
 const TARGET = 36;
+/** Takes out what Ritual noted, so that the next test begins without it. */
+const NO_COFFEE = { coffeeId: null, coffeeName: null };
+const NO_GRINDER = { burrsId: null, grinderModel: null, grinderBurrs: null };
 const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "idle");
 /** The top bar, which begins with what the machine is doing. */
 const bar = (page: Page) => page.locator("header button[aria-expanded]");
@@ -225,7 +228,7 @@ test("a grinder is saved whole, goes with the shots, and can be read by other sk
     expect(await added()).toMatchObject([{ burrSize: 64, extras: { ritual: { burrs: [{ size: 64 }] } } }]);
   } finally {
     for (const { id } of await added()) await ask("DELETE", `/grinders/${id}`);
-    const none = { grinderId: null, grinderModel: null, grinderBurrs: null, extras: { ritual: { burrsId: null } } };
+    const none = { grinderId: null, grinderModel: null, grinderBurrs: null, extras: { ritual: NO_GRINDER } };
     await ask("PUT", "/workflow", { context: none });
   }
 });
@@ -265,7 +268,7 @@ test("a shot takes its dose out of the bag once, with DYE2 and without it", asyn
   } finally {
     await turn(wasOn ? "enable" : "disable");
     await ask("DELETE", `/beans/${id}`);
-    const none = { beanBatchId: null, coffeeName: null, coffeeRoaster: null, extras: { ritual: { coffeeId: null } } };
+    const none = { beanBatchId: null, coffeeName: null, coffeeRoaster: null, extras: { ritual: NO_COFFEE } };
     await ask("PUT", "/workflow", { context: none });
   }
 });
