@@ -6,6 +6,7 @@ import { partOf, stepped, valueAt } from "./range.ts";
 import { partToward, pointAt } from "./ring-shape.ts";
 import { Ring } from "./Ring.tsx";
 import { Stepper, type Setting } from "./Stepper.tsx";
+import { UnsavedDot } from "./UnsavedDot.tsx";
 
 interface FaceProps extends Setting {
   readonly size: number;
@@ -107,7 +108,12 @@ export function Dial(props: Props) {
   const face = () => <DialFace {...props} />;
   return (
     <div class={styles.dial}>
-      <div class={styles.title}>{props.title ?? props.label}</div>
+      <div class={styles.title}>
+        {props.title ?? props.label}
+        <Show when={props.isUnsaved}>
+          <UnsavedDot />
+        </Show>
+      </div>
       <Show
         when={props.steps === "beside"}
         fallback={

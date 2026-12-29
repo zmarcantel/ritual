@@ -3,6 +3,7 @@ import { createHold } from "./hold.ts";
 import { written, type Unit } from "./quantity.ts";
 import { stepped, type Range } from "./range.ts";
 import styles from "./Stepper.module.css";
+import { UnsavedDot } from "./UnsavedDot.tsx";
 
 export interface Setting {
   /** What it is, such as "Dose". */
@@ -15,6 +16,8 @@ export interface Setting {
   readonly write?: ((value: number) => string) | undefined;
   /** What it was, if it's been changed. */
   readonly was?: number | undefined;
+  /** Whether it was changed and isn't saved, which a yellow dot shows. */
+  readonly isUnsaved?: boolean | undefined;
 }
 
 interface Props extends ParentProps<Setting> {
@@ -52,21 +55,35 @@ export function Stepper(props: Props) {
 }
 
 function Between(props: Props) {
+  const isChanged = () => props.was !== undefined && props.was !== props.value;
+  const goBack = () => props.onChange(props.was ?? props.value);
+  const backTo = () => `Go back to ${text(props.was ?? 0)}`;
   const text = (value: number) => props.write?.(value) ?? written({ value, unit: props.unit });
   return (
     <span class={styles.between}>
       <Switch>
+        <Match when={props.showsValue && isChanged()}>
+          <button type="button" class={styles.changed} aria-label={backTo()} onClick={goBack}>
+            <b>{text(props.value)}</b>
+            <small>
+              <Show when={props.isUnsaved}>
+                <UnsavedDot />
+              </Show>
+              was {text(props.was ?? 0)}
+            </small>
+          </button>
+        </Match>
         <Match when={props.showsValue}>
-          <b>{text(props.value)}</b>
+          <b>
+            {text(props.value)}
+            <Show when={props.isUnsaved}>
+              <UnsavedDot />
+            </Show>
+          </b>
           <Show when={props.note}>{(note) => <small>{note()}</small>}</Show>
         </Match>
-        <Match when={props.was !== undefined && props.was !== props.value}>
-          <button
-            type="button"
-            class={styles.was}
-            aria-label={`Go back to ${text(props.was ?? 0)}`}
-            onClick={() => props.onChange(props.was ?? props.value)}
-          >
+        <Match when={isChanged()}>
+          <button type="button" class={styles.was} aria-label={backTo()} onClick={goBack}>
             was {text(props.was ?? 0)}
           </button>
         </Match>

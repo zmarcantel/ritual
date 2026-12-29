@@ -5,14 +5,15 @@ import { MainButton } from "../components/NextThing.tsx";
 import { Figure } from "../components/Figure.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber } from "../components/quantity.ts";
+import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useTasting } from "../drink/tasting.ts";
+import { useUnsaved } from "../drink/unsaved.ts";
 import { DOSES, GRINDS } from "../drink/recipe.ts";
-import { chocolateFor, CHOCOLATE_AMOUNTS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
+import { CHOCOLATE_AMOUNTS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { DrinkButton } from "./DrinkButton.tsx";
 import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
@@ -143,6 +144,7 @@ function CoffeeSetup() {
               unit="g"
               range={DOSES}
               showsValue
+              isUnsaved={recipe.was("dose") !== undefined}
               onChange={(dose) => recipe.change({ dose })}
             />
           </div>
@@ -162,7 +164,12 @@ function CoffeeSetup() {
             </Show>
           </div>
           <div class={styles.column}>
-            <div class={styles.label}>Grind</div>
+            <div class={styles.label}>
+              Grind
+              <Show when={recipe.was("grind") !== undefined}>
+                <UnsavedDot />
+              </Show>
+            </div>
             <GrindField
               value={recipe.grind}
               range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
@@ -185,8 +192,7 @@ function CoffeeSetup() {
 /** The chocolate takes the place of the coffee, and the milk that of the grind. */
 function ChocolateSetup() {
   const drink = useDrink();
-  const { drinks } = useKitchen();
-  const chocolate = () => chocolateFor(drinks.now, drink.kind);
+  const unsaved = useUnsaved();
   return (
     <Frame
       top={<DrinkSteps />}
@@ -198,14 +204,15 @@ function ChocolateSetup() {
     >
       <div class={styles.columns}>
         <div class={styles.column}>
-          <WeighingRing label="Chocolate" target={chocolate()} />
+          <WeighingRing label="Chocolate" target={drink.chocolate} />
           <Stepper
             label="Chocolate"
-            value={chocolate()}
+            value={drink.chocolate}
             unit="g"
             range={CHOCOLATE_AMOUNTS}
             showsValue
-            onChange={(grams) => drinks.change((now) => ({ ...now, chocolate: grams / now.of.hotChocolate.milk }))}
+            {...unsaved.about("chocolate")}
+            onChange={(value) => drink.changeChocolate(value)}
           />
         </div>
         <div class={styles.choices}>
@@ -220,6 +227,7 @@ function ChocolateSetup() {
             unit="g"
             range={MILK_AMOUNTS}
             showsValue
+            {...unsaved.about("milk")}
             onChange={(value) => drink.milk.changeInDrink(grams(value))}
           />
         </div>

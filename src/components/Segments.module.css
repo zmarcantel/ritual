@@ -22,3 +22,13 @@
   box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
 }
+
+.segments[data-filled] {
+  background: var(--page);
+}
+
+.segments[data-filled] button[aria-pressed="true"] {
+  background: var(--tone);
+  box-shadow: none;
+  color: var(--on);
+}

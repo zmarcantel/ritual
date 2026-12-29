@@ -1,6 +1,7 @@
 import { createMemo, Match, Show, Switch } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { useDrink } from "../drink/drink.ts";
+import { useUnsaved } from "../drink/unsaved.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import {
   extraTime,
@@ -48,11 +49,14 @@ const SIZE = 206;
 
 function Ready() {
   const drink = useDrink();
+  const unsaved = useUnsaved();
   const { steam, steamOptions } = useKitchen();
   const isForDrink = () => drink.waitsFor === "milk";
   const now = () => (isForDrink() ? drink.milk.steam : steam.now);
   const change = (part: Partial<Steam>) =>
     isForDrink() ? drink.milk.changeSteam(part) : steam.change((before) => ({ ...before, ...part }));
+  // The steam that belongs to no drink still saves itself.
+  const about = (key: "steamTime" | "steamFlow" | "steamTemperature") => (isForDrink() ? unsaved.about(key) : {});
   return (
     <Frame
       top={
@@ -72,6 +76,7 @@ function Ready() {
           unit="s"
           range={STEAM_TIMES}
           extra={steamOptions.now.stopsItself ? extraTime(now().seconds, steamOptions.now) : undefined}
+          {...about("steamTime")}
           onChange={(seconds) => change({ seconds })}
         />
         <Dial
@@ -80,6 +85,7 @@ function Ready() {
           value={now().flow}
           unit="ml/s"
           range={STEAM_FLOWS}
+          {...about("steamFlow")}
           onChange={(flow) => change({ flow })}
         />
         <Dial
@@ -88,6 +94,7 @@ function Ready() {
           value={now().temperature}
           unit="°"
           range={STEAM_TEMPERATURES}
+          {...about("steamTemperature")}
           onChange={(temperature) => change({ temperature })}
         />
       </Dials>

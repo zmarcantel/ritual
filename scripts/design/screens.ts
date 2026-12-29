@@ -642,14 +642,6 @@ export const screens = {
     },
     marks: { "what may help": ".sum .panel:nth-child(2) > p" },
   },
-  "summary-save": {
-    go: async (d) => {
-      await d.tap("less:grind");
-      await finishFlatWhite(d);
-      await d.tap("star:5");
-    },
-    marks: { "save as my recipe": ".saverec" },
-  },
   "summary-learn": {
     go: async (d) => {
       await toMilk(d);

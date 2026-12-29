@@ -84,13 +84,13 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 | When                               | Coffee and milk        | Dose, grind and so on | The drink under way         |
 | ---------------------------------- | ---------------------- | --------------------- | --------------------------- |
 | Going to another tab               | Stay                   | Stay                  | Stays                       |
-| Changing the drink                 | Stay                   | Stay                  | Keeps its shot and its milk |
-| Another drink                      | **The last ones stay** | The last ones stay    | A new one                   |
+| Changing the drink                 | Stay                   | **What's saved**      | Keeps its shot and its milk |
+| Another one of the same drink      | **The last ones stay** | The last ones stay    | A new one                   |
 | A coffee chosen for the next drink | That one               | That coffee's         | A new one                   |
 | After a guest                      | Yours                  | Yours                 | A new one                   |
-| 15 minutes without use             | **Your usual**         | Stay                  | Ends, and asks to be rated  |
+| 15 minutes without use             | **Your usual**         | **What's saved**      | Ends, and asks to be rated  |
 
-- "Last" is what was really used. What you changed stays changed for the next shot, but **the saved recipe only changes when you say so**.
+- "Last" is what was really used. What you changed stays changed for the next shot, but **[nothing is saved until you say so](/design/saving)**.
 - Another milk after some steaming starts from 0, with an empty pitcher.
 
 ## Grinders
@@ -121,7 +121,7 @@ remembers what the cup weighs, as soon as that's lifted. A weight that turns out
 
 | What                               | How to take it back                                  |
 | ---------------------------------- | ---------------------------------------------------- |
-| A changed value                    | Reset, or "was 2.4", until the next shot             |
+| A changed value                    | Reset, or "was 130g"                                 |
 | Starting over                      | Undo, in the same place, until you do something else |
 | Changing the drink after a shot    | Undo, in the same place                              |
 | Finishing a bag, removing a coffee | Undo below it, until the next shot or bag change     |

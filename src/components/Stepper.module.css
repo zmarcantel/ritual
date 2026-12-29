@@ -60,3 +60,20 @@
   text-decoration-color: var(--track);
   text-underline-offset: 3px;
 }
+
+.changed {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.changed small {
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--track);
+  text-underline-offset: 3px;
+}

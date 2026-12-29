@@ -4,11 +4,11 @@ import { createContext, createEffect, createMemo, createSignal, untrack, useCont
 import type { DrinkKind } from "../kitchen/drinks.ts";
 import { WITHOUT_GRINDER, type CoffeeRecipe, type GrindKey } from "../kitchen/shelf-notes.ts";
 import type { Coffee } from "../station/coffees.ts";
-import { NOT_RATED, type Rating, type SavedShot, type ShotId, type Taste } from "../station/history.ts";
+import { NOT_RATED, type Rating, type SavedShot, type Taste } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
 import type { Station } from "../station/station.ts";
 import { ENOUGH, type Drink } from "./drink.ts";
-import { FIELDS, type RecipeField } from "./recipe.ts";
+import { FIELDS, yieldFor, type RecipeField } from "./recipe.ts";
 import type { Shelf } from "./shelf.ts";
 
 /** Something in the shot that isn't as its coffee's recipe says. */
@@ -32,11 +32,12 @@ export interface Tasting {
   /** The same, to draw behind this one. Only since Ritual was opened. */
   readonly behind: Shot | undefined;
   readonly lastTastes: readonly Taste[];
-  /** What `saveRecipe` would change. Empty unless the shot was good enough to offer it. */
+  /** What was different in this drink's shot, and isn't saved. */
   readonly changes: readonly RecipeChange[];
-  saveRecipe(): void;
-  /** Whether that was done for this drink's shot. */
-  readonly isSaved: boolean;
+  /** Saves these of them. What it gives back undoes that. */
+  saveRecipe(fields: readonly RecipeChange["field"][]): () => void;
+  /** Which drink the shot was for. A lungo that became a latte is still a lungo's shot. */
+  readonly shotFor: DrinkKind;
   readonly unrated: Unrated | undefined;
   /** Whether it can be asked about before the next shot. */
   readonly asksNow: boolean;
@@ -63,7 +64,6 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
   const { history } = station;
   /** By the shot's number. Only this drink's and the last one's matter. */
   const [made, setMade] = createSignal<Readonly<Record<number, Made>>>({});
-  const [saved, setSaved] = createSignal<ShotId>();
   const [later, setLater] = createSignal<number>();
   const [dismissed, setDismissed] = createSignal<number>();
   const idOf = (shot: Shot | undefined) => (shot?.phase === "over" ? shot.id : undefined);
@@ -147,24 +147,22 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
   const changes = createMemo((): readonly RecipeChange[] => {
     const { shot } = drink;
     const { chosen } = shelf;
-    const stars = rating()?.stars;
     const recipe = chosen && shelf.recipeFor(chosen.id, shotFor(shot) ?? drink.kind);
-    if (!shot?.recipe || !recipe || stars === undefined) return [];
-    const others = earlier().flatMap((one) => one.rating.stars ?? []);
-    const average = others.reduce((sum, one) => sum + one, 0) / Math.max(1, others.length);
-    if (stars < average) return [];
+    if (!shot?.recipe || !recipe) return [];
     // Its grind would be saved for the wrong one.
     if (made()[shot.number]?.grindKey !== shelf.grindKey) return [];
     const now = shot.recipe;
+    const profile = made()[shot.number]?.profile?.title;
+    const hasOther = profile !== undefined && recipe.profile !== undefined && profile !== recipe.profile.title;
+    // The yield follows the dose, and nobody turned it for that. And the temperature came with the profile.
+    const before = { ...recipe, targetYield: yieldFor(recipe, now.dose ?? recipe.dose) };
     const found: RecipeChange[] = FIELDS.flatMap((field) => {
       const to = now[field];
-      return to === undefined || to === recipe[field] ? [] : [{ field, from: recipe[field], to }];
+      if (to === undefined || to === before[field]) return [];
+      if (field === "temperature" && (hasOther || before.temperature === undefined)) return [];
+      return [{ field, from: before[field], to }];
     });
-    const profile = made()[shot.number]?.profile?.title;
-    if (profile && profile !== recipe.profile?.title) {
-      found.push({ field: "profile", from: recipe.profile?.title, to: profile });
-    }
-    return found;
+    return hasOther ? [...found, { field: "profile", from: recipe.profile?.title, to: profile }] : found;
   });
   const unrated = createMemo((): Unrated | undefined => {
     const shot = drink.lastShot;
@@ -198,20 +196,29 @@ export function createTasting(station: Station, shelf: Shelf, drink: Drink): Tas
     get changes() {
       return changes();
     },
-    saveRecipe() {
-      const { shot, profile, set, kind } = untrack(() => ({
-        shot: drink.shot,
-        profile: drink.shot && made()[drink.shot.number]?.profile,
-        set: shelf.current,
-        kind: shotFor(drink.shot) ?? drink.kind,
-      }));
-      if (!shot?.recipe) return;
-      const { dose = set.dose, targetYield = set.targetYield, grind, temperature } = shot.recipe;
-      shelf.saveRecipe({ dose, targetYield, grind, temperature, profile }, kind);
-      setSaved(shot.id);
-    },
-    get isSaved() {
-      return saved() !== undefined && saved() === drink.shot?.id;
+    saveRecipe: (fields) =>
+      untrack(() => {
+        const { shot } = drink;
+        const kind = shotFor(shot) ?? drink.kind;
+        const before = shelf.chosen && shelf.recipeFor(shelf.chosen.id, kind);
+        const now = shot?.recipe;
+        if (!before || !now) return () => undefined;
+        const has = (field: RecipeChange["field"]) => fields.includes(field);
+        const dose = (has("dose") ? now.dose : undefined) ?? before.dose;
+        const hasProfile = has("profile");
+        return shelf.saveRecipe(
+          {
+            dose,
+            targetYield: (has("targetYield") ? now.targetYield : undefined) ?? yieldFor(before, dose),
+            grind: (has("grind") ? now.grind : undefined) ?? before.grind,
+            temperature: (hasProfile || has("temperature") ? now.temperature : undefined) ?? before.temperature,
+            profile: (hasProfile && shot ? made()[shot.number]?.profile : undefined) ?? before.profile,
+          },
+          kind,
+        );
+      }),
+    get shotFor() {
+      return shotFor(drink.shot) ?? drink.kind;
     },
     get unrated() {
       return unrated();

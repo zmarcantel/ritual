@@ -87,8 +87,8 @@ If Decaid refuses, the old value comes back and `problem` says why. Only one req
 **The yield follows the dose**, by the ratio from before the first change. If each step started from the last rounded yield, going up and back down would end
 somewhere else.
 
-`was(field)` is what a value was before this drink. That's what "Dose changed from 18g" is made of. `settle()` makes the current values the normal ones, and
-happens when the next drink begins.
+`was(field)` is what's saved, if the value is something else. That's what "Dose changed from 18g" is made of. The shelf says what's saved, through `compareWith`. Without a coffee nothing is, so then it's what the value
+was before this drink, and `settle()` makes the current values the normal ones when the next drink begins.
 
 **The temperature is in every step of a profile**, not in one place. Changing it moves all of them by the same amount, so a profile that cools down still
 does. See `atTemperature` in `src/station/machine.ts`.
@@ -144,11 +144,25 @@ never has to know. In the kitchen they're apart: `recipes`, and `grinds` by coff
   because that's what they were for.
 - **A coffee that was never on this grinder has no grind.** `guessGrind` in `grinds.ts` works one out from the coffees that were on both, and Setup says that
   it's a guess. Without one, the grind is empty, because the other grinder's number would be wrong for sure.
-- **The first shot there becomes its grind.** After that, only "Save as my recipe" changes it.
+- **The first shot there becomes its grind.** After that, only [saving](#whats-turned-and-whats-saved) changes it.
 - **Shots from another grinder aren't compared with.**
 
 `SettleGrinder` is for a record that another app changed. It's the only sheet that opens by itself, once for each change, and never while the machine is
 doing something. After that a strip on Setup stays until it's settled.
+
+## What's turned, and what's saved
+
+[The rules](/design/saving) are part of the design. Two files have them:
+
+- **`turned.ts` lies on top of what's saved.** A dial for the milk, the water, the chocolate or the steam only changes this. `drink.turned.settings` and `milkUsed` are both together, so read those, and **never `settingsOf(drinks.now, …)`**, which is
+  only what's saved.
+- **`unsaved.ts` compares the two.** Each `Change` has a `Source`, a union of every place that a value can come from. A new kind of value has to be a `ChangeKey`, and then the compiler asks for its name on the summary and for how it's saved.
+
+A dial gets its dot and its "was" with `{...unsaved.about("milk")}`.
+
+**Nothing is cleared when it's saved.** What was turned is then the same as what's saved, so it isn't a change any more. That's why Undo only has to put the old value back, and the change is there again.
+
+What belongs to the shot isn't in `turned.ts`, because the machine has it. There, `tasting.ts` compares the shot with the recipe.
 
 ## Tasting
 
@@ -156,7 +170,7 @@ doing something. After that a strip on Setup stays until it's settled.
 
 - **A shot is compared with the last one of the same coffee** that wasn't stopped early. Another coffee's shot says nothing about this one.
 - **Decaid's list is a moment behind.** Until it has the last shot, the one in memory counts. Otherwise Setup would repeat what was said about an older one.
-- **Saving a recipe is offered** when something isn't as the recipe says, and the shot got at least the average of this coffee's earlier ratings.
+- **`changes` is what isn't as the recipe says.** A yield that only followed the dose isn't one, and neither is a temperature that came with another profile.
 - **What it was made with is remembered when the shot begins**, with the coffee and the profile, because somebody may turn a dial before they rate it.
 - **A drink that nobody rated is asked about once more**, on Setup. "Later" moves that to while the next shot pours, when there's nothing else to do.
 

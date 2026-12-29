@@ -2,10 +2,11 @@
 id: R0008B
 title: "\"Unsaved\" on the summary: what changed, and where it's saved"
 kind: task
-status: todo
+status: done
 parent: R00089
 requires:
   - R0008A
+finished: 2026-12-28
 ---
 
 # R0008B: "Unsaved" on the summary: what changed, and where it's saved

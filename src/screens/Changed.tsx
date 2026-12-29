@@ -2,6 +2,7 @@ import { Show, type ParentProps } from "solid-js";
 import { Notices } from "../components/Notices.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber, unitText, type Unit } from "../components/quantity.ts";
+import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { useDrink } from "../drink/drink.ts";
 import type { RecipeField } from "../drink/recipe.ts";
 
@@ -32,9 +33,14 @@ export function Changed(props: Props) {
   const { recipe } = useDrink();
   const line = (field: RecipeField) => {
     const was = recipe.was(field);
-    if (was === undefined) return "";
+    if (was === undefined) return undefined;
     const { name, unit } = NAMES[field];
-    return `${name} changed from ${typeof was === "number" ? settledNumber(was) : was}${unitText(unit)}`;
+    return (
+      <span>
+        <UnsavedDot />
+        {`${name} changed from ${typeof was === "number" ? settledNumber(was) : was}${unitText(unit)}`}
+      </span>
+    );
   };
   const isAnyChanged = () => props.fields.some((field) => recipe.was(field) !== undefined);
   return (
@@ -44,7 +50,7 @@ export function Changed(props: Props) {
       lines={[
         <Show
           when={recipe.problem ?? props.first}
-          fallback={line(props.fields[0]) || (isAnyChanged() ? "" : props.otherwise)}
+          fallback={line(props.fields[0]) ?? (isAnyChanged() ? "" : props.otherwise)}
         >
           {(text) => <b data-leaving={props.isLeaving}>{text()}</b>}
         </Show>,

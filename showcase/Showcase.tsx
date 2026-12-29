@@ -26,6 +26,7 @@ import type { StarCount } from "../src/station/history.ts";
 import { Stat } from "../src/components/Stat.tsx";
 import { Slider } from "../src/components/Slider.tsx";
 import { Stepper } from "../src/components/Stepper.tsx";
+import { UnsavedDot } from "../src/components/UnsavedDot.tsx";
 import { Steps } from "../src/components/Steps.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
@@ -211,6 +212,9 @@ function Steppers() {
           onChange={setGrind}
           was={2.4}
         />
+        <span>
+          Not saved <UnsavedDot />
+        </span>
         <Slider
           label="Speed"
           value={dose() * 5}

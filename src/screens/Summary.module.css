@@ -7,28 +7,6 @@
   margin: 14px 0;
 }
 
-.panel {
-  display: grid;
-  flex: none;
-  grid-auto-rows: min-content;
-  gap: 14px;
-  padding: 18px 24px 12px;
-  border-radius: var(--round-panel);
-  background: var(--raise);
-}
-
-.panel h1 {
-  font-size: var(--text-title);
-  font-weight: 600;
-}
-
-.panel h1 small {
-  padding-left: 8px;
-  color: var(--dim);
-  font-size: var(--text-control);
-  font-weight: 400;
-}
-
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

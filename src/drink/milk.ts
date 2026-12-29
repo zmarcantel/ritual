@@ -2,12 +2,13 @@ import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { within } from "../components/range.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { settingsOf, steamedFor, withDrink, type DrinkKind } from "../kitchen/drinks.ts";
-import { chosenMilk, isEstimate, paceOf, secondsPerGram, STOPS_KEPT, withMilk, type Milk } from "../kitchen/milks.ts";
+import { isEstimate, paceOf, secondsPerGram, STOPS_KEPT, withMilk, type Milk } from "../kitchen/milks.ts";
 import { asLeast, extraTime, leastFor, STEAM_TIMES, stopsAt, type SteamSettings } from "../kitchen/steaming.ts";
 import { grams as inGrams, type Grams } from "../kitchen/units.ts";
 import type { CommandResult } from "../station/command.ts";
 import type { SettingsChange } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
+import type { Turned } from "./turned.ts";
 import { begin, createSteady, emptyScale, milkIn, WAITING, weigh, weighAgain, type Weighing } from "./weighing.ts";
 
 const LOOK_EVERY_MS = 100;
@@ -46,6 +47,8 @@ export interface MilkStep {
   /** The least of this milk that steams well. */
   readonly least: Grams;
   changeLeast(grams: Grams): void;
+  /** Saves it at once, for a button that says what it saves. */
+  makeLeast(grams: Grams): void;
   /** What's in the pitcher, or what will be, is less than it takes to steam well. */
   readonly isTooLittle: boolean;
   readonly weighing: Weighing;
@@ -58,7 +61,11 @@ export interface MilkStep {
   readonly time: number;
   /** For the target. It's different from `time` when that follows what was weighed. */
   readonly usualTime: number;
+  /** The same, as it's saved. */
+  readonly savedTime: number;
+  /** What it would be if nobody had turned it, if they did. */
   readonly was: number | undefined;
+  /** For this drink, until it's saved. The same goes for everything else that's changed here. */
   changeTime(seconds: number): void;
   readonly isFitted: boolean;
   readonly extra: number;
@@ -84,6 +91,7 @@ export function createMilk(
   station: Station,
   kitchen: Kitchen,
   kind: () => DrinkKind,
+  turned: Turned,
   isWaiting: () => boolean,
   shotWeight: () => number | undefined,
 ) {
@@ -94,16 +102,19 @@ export function createMilk(
   const show = (next: Weighing) => {
     if (next !== latest) setWeighing((latest = next));
   };
-  /** Of the steam before this time was changed for this drink, in seconds for each gram. */
-  const [before, setBefore] = createSignal<number>();
   /** What has been steamed of this milk already, before it was stopped. */
   const [steamed, setSteamed] = createSignal(0);
 
-  const milk = createMemo(() => chosenMilk(milks.now));
-  const settings = createMemo(() => settingsOf(drinks.now, kind()));
+  const milk = () => turned.milkUsed;
+  const settings = () => turned.settings;
   const ownTime = createMemo(() => settings().ownTimes[milk().id]);
-  const perGram = createMemo(() => ownTime() ?? secondsPerGram(milk()));
-  const least = createMemo(() => leastFor(steamOptions.now, milk().density));
+  const savedRate = createMemo(() => ownTime() ?? secondsPerGram(milk()));
+  const perGram = createMemo(() => turned.milk.rate ?? savedRate());
+  const hasOwnTime = () => turned.milk.isOwnTime ?? ownTime() !== undefined;
+  const least = createMemo(() => {
+    const { leastMilk = steamOptions.now.leastMilk } = turned;
+    return leastFor({ ...steamOptions.now, leastMilk }, milk().density);
+  });
   /** What somebody wants to steam this time, whatever the drink and the pitcher need. */
   const [chosen, setChosen] = createSignal<{ readonly kind: DrinkKind; readonly grams: Grams }>();
   const target = createMemo(() => {
@@ -155,22 +166,13 @@ export function createMilk(
   /** Steam shakes the machine, and what's on the scale then isn't milk. */
   const isRunning = () => station.runs.latest !== undefined && station.runs.latest.phase !== "over";
 
-  function setOwnTime(isOwn: boolean): void {
-    const { id, rate, own } = untrack(() => ({ id: milk().id, rate: perGram(), own: settings().ownTimes }));
-    if (isOwn === id in own) return;
-    const { [id]: _, ...others } = own;
-    drinks.change((now) => withDrink(now, untrack(kind), { ownTimes: isOwn ? { ...others, [id]: rate } : others }));
-    // It becomes everybody's, so nothing changes for this drink.
-    if (!isOwn) milks.change((now) => withMilk(now, id, { pace: paceOf(rate, untrack(milk)) }));
-  }
-
-  /** For everybody who shares this time, `rate` is seconds for each gram. */
+  /** Saves it for everybody who shares this time. `rate` is seconds for each gram. */
   function setRate(rate: number): void {
     const { own, id } = untrack(() => ({ own: ownTime(), id: milk().id }));
     if (own === undefined) milks.change((now) => withMilk(now, id, { pace: paceOf(rate, untrack(milk)) }));
     else {
-      const change = { ownTimes: { ...untrack(settings).ownTimes, [id]: rate } };
-      drinks.change((now) => withDrink(now, untrack(kind), change));
+      const which = untrack(kind);
+      drinks.change((now) => withDrink(now, which, { ownTimes: { ...settingsOf(now, which).ownTimes, [id]: rate } }));
     }
   }
   const habit = createMemo((): StopHabit | undefined => {
@@ -201,10 +203,9 @@ export function createMilk(
       return inDrink();
     },
     changeInDrink(grams) {
-      const which = untrack(kind);
       // There can't be more in the drink than what's steamed.
       setChosen((now) => now && { ...now, grams: now.grams > grams ? now.grams : grams });
-      drinks.change((now) => withDrink(now, which, { milk: grams }));
+      turned.turnDrink({ milk: grams });
     },
     get inPitcher() {
       return inPitcher();
@@ -219,7 +220,13 @@ export function createMilk(
     },
     changeLeast(grams) {
       const { density } = untrack(milk);
-      steamOptions.change((now) => ({ ...now, leastMilk: asLeast(grams, density) }));
+      turned.turnLeast(asLeast(grams, density));
+    },
+    makeLeast(grams) {
+      const { density } = untrack(milk);
+      const leastMilk = asLeast(grams, density);
+      turned.turnLeast(leastMilk);
+      steamOptions.change((now) => ({ ...now, leastMilk }));
     },
     get isTooLittle() {
       return inPitcher() < least() * (1 - NEAR);
@@ -253,15 +260,15 @@ export function createMilk(
     get usualTime() {
       return secondsFor(target());
     },
+    get savedTime() {
+      return secondsFor(target(), savedRate());
+    },
     get was() {
-      const rate = before();
-      const was = rate === undefined ? undefined : secondsFor(timedFor(), rate);
+      const was = secondsFor(timedFor(), savedRate());
       return was === time() ? undefined : was;
     },
     changeTime(seconds) {
-      const { rate, amount } = untrack(() => ({ rate: perGram(), amount: timedFor() }));
-      setBefore((was) => was ?? rate);
-      setRate(seconds / amount);
+      untrack(() => turned.turnMilk({ rate: seconds / timedFor(), isOwnTime: hasOwnTime() }));
     },
     get isFitted() {
       return timedFor() !== target();
@@ -273,19 +280,19 @@ export function createMilk(
       return end();
     },
     get hasOwnTime() {
-      return ownTime() !== undefined;
+      return hasOwnTime();
     },
-    setOwnTime,
+    setOwnTime: (isOwnTime) => turned.turnMilk({ isOwnTime, rate: untrack(perGram) }),
     get steam() {
       const { flow, temperature } = milk();
       return { seconds: time(), flow, temperature };
     },
     changeSteam({ seconds, ...part }) {
       if (seconds !== undefined) step.changeTime(seconds);
-      if (Object.keys(part).length > 0) milks.change((now) => withMilk(now, untrack(milk).id, part));
+      if (Object.keys(part).length > 0) turned.turnMilk(part);
     },
     get isEstimate() {
-      return ownTime() === undefined && isEstimate(milk());
+      return ownTime() === undefined && turned.milk.rate === undefined && isEstimate(milk());
     },
     get isCalibrationOff() {
       const { calibratedAt, flow, temperature } = milk();
@@ -296,7 +303,11 @@ export function createMilk(
     },
     answerHabit(isRight) {
       const { next, amount, id } = untrack(() => ({ next: habit(), amount: target(), id: milk().id }));
-      if (isRight && next) setRate(next.seconds / amount);
+      if (isRight && next) {
+        const rate = next.seconds / amount;
+        setRate(rate);
+        turned.turnMilk({ rate, isOwnTime: untrack(hasOwnTime) });
+      }
       milks.change((now) => withMilk(now, id, { stops: [] }));
     },
   };
@@ -317,7 +328,6 @@ export function createMilk(
     },
     /** For another drink. */
     forget(): void {
-      setBefore(undefined);
       setChosen(undefined);
       setSteamed(0);
       show(WAITING);

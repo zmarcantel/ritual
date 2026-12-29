@@ -46,7 +46,7 @@ async function pull(tablet: Tablet, { machine }: Simulation) {
   await tablet.reachText("How was it?");
 }
 
-test("a shot is rated, and what was changed becomes the recipe", async ({ page, tablet }, info) => {
+test("a shot is rated, and what was changed is saved to the coffee", async ({ page, tablet }, info) => {
   const decaid = await open(tablet);
   const look = async (name: string) => {
     await attach(page, info, name);
@@ -60,6 +60,7 @@ test("a shot is rated, and what was changed becomes the recipe", async ({ page, 
   await page.getByRole("textbox", { name: "Grind" }).blur();
   await tablet.reachMock(() => decaid.workflow.service.state.current.context.grinderSetting === "2.3");
   await pull(tablet, decaid);
+  await tablet.press("Summary");
   await tablet.reachText("last 24s");
   await look("02 how was it");
   await tap(page, "3 stars");
@@ -68,10 +69,10 @@ test("a shot is rated, and what was changed becomes the recipe", async ({ page, 
   await tap(page, "5 stars");
   await tap(page, "Sour");
   await page.getByRole("textbox", { name: "Notes" }).fill("Sweet, cocoa");
-  await tablet.reachText("grind 2.4 → 2.3");
+  await tablet.press("Unsaved 1");
   await look("04 save");
-  await tablet.press("Save as my recipe");
-  await tablet.reachText("Saved as your recipe.");
+  await tablet.press("Save to Huila");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   const saved = () => decaid.history.service.state.shots.get("shot-1")?.annotations;
   await tablet.reachMock(() => saved()?.enjoyment === 10 && saved()?.espressoNotes === "Sweet, cocoa");
 
@@ -119,6 +120,6 @@ test("a grind that's still being typed when the shot starts is the shot's", asyn
   await tablet.reachStatus("Pouring");
   await page.clock.runFor(1_000);
   await tablet.reachText("How was it?");
-  await expect(page.getByRole("region", { name: "Espresso" }).getByText("2.3", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Espresso" }).getByText("2.3", { exact: true }).last()).toBeVisible();
   expect(history.service.state.shots.get("shot-1")?.workflow?.context?.grinderSetting).toBe("2.3");
 });

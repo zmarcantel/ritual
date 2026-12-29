@@ -1,7 +1,7 @@
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import { hasOverlay } from "../components/overlay.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import { aboutDrink, madeLately, settingsOf, type About, type Addition, type DrinkKind } from "../kitchen/drinks.ts";
+import { aboutDrink, chocolateFor, madeLately, type About, type Addition, type DrinkKind } from "../kitchen/drinks.ts";
 import type { SettingsChange } from "../station/machine.ts";
 import { isMaking } from "../station/machine-state.ts";
 import type { Run } from "../station/runs.ts";
@@ -12,6 +12,7 @@ import { limitFor } from "./hot-water.ts";
 import { waterIn } from "./hot-water.ts";
 import { createMilk, PURGE, type MilkStep } from "./milk.ts";
 import { createRecipe, FIELDS, type RecipeEditor } from "./recipe.ts";
+import { createTurned, type Turned } from "./turned.ts";
 import { createSteady } from "./weighing.ts";
 
 /** What somebody does by hand before the machine does its part. */
@@ -52,6 +53,13 @@ export interface Drink {
   /** What it still needs, once everything before that is done. */
   readonly waitsFor: Addition | undefined;
   readonly milk: MilkStep;
+  /** What it was before somebody made it another drink. A new object each time. */
+  readonly became: { readonly from: DrinkKind } | undefined;
+  /** What somebody turned for it. That's only for this one, until it's saved. */
+  readonly turned: Turned;
+  /** How much chocolate a hot chocolate takes, in g. */
+  readonly chocolate: number;
+  changeChocolate(grams: number): void;
   /** The steam or water that's running for this drink. */
   readonly run: Run | undefined;
   /** What's been added so far: seconds of steam, or ml of water. */
@@ -152,14 +160,16 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     if (addition() === "stopped") return "steamStopped";
     return waitsFor() ?? "done";
   }
+  const turned = createTurned(kitchen, kind);
   const milk = createMilk(
     station,
     kitchen,
     kind,
+    turned,
     () => waitsFor() === "milk" && !isElsewhere(),
     () => shot()?.weight,
   );
-  const waterFor = () => settingsOf(kitchen.drinks.now, kind()).water;
+  const waterFor = () => turned.settings.water;
 
   const stage = createMemo((): Stage => {
     const mine = shot();
@@ -176,6 +186,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     setAddition("waiting");
     setWater(0);
     milk.forget();
+    turned.forget();
   }
   /** What has just run, up to its end. */
   function runIsOver(over: Run): void {
@@ -304,9 +315,11 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   );
 
   const hasCoffee = (which: DrinkKind) => untrack(() => aboutDrink(kitchen.drinks.now, which).hasCoffee);
+  const [became, setBecame] = createSignal<{ readonly from: DrinkKind }>();
   function become(next: DrinkKind): void {
     const before = untrack(kind);
     if (next === before) return;
+    setBecame({ from: before });
     const { isDone, hasShot } = untrack(() => ({ isDone: stage() === "done", hasShot: shot() !== undefined }));
     setUndo(undefined);
     setLooksAt(undefined);
@@ -341,6 +354,15 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       return waitsFor();
     },
     milk: milk.step,
+    get became() {
+      return became();
+    },
+    turned,
+    get chocolate() {
+      const rate = turned.drink.chocolate ?? kitchen.drinks.now.chocolate;
+      return chocolateFor(turned.settings.milk, rate);
+    },
+    changeChocolate: (grams) => turned.turnDrink({ chocolate: grams / untrack(() => turned.settings.milk) }),
     get run() {
       return run();
     },

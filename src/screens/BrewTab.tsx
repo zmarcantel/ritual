@@ -4,6 +4,7 @@ import { Figure } from "../components/Figure.tsx";
 import { settledNumber, type Unit } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
+import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useShelf } from "../drink/shelf.ts";
@@ -72,6 +73,7 @@ function Ready() {
             unit="g"
             range={DOSES}
             was={recipe.was("dose")}
+            isUnsaved={recipe.was("dose") !== undefined}
             onChange={(dose) => recipe.change({ dose })}
           />
           <Setting
@@ -80,6 +82,7 @@ function Ready() {
             text={recipe.grind ?? "–"}
             unit="none"
             range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
+            isUnsaved={recipe.was("grind") !== undefined}
             onChange={(value) => recipe.change({ grind: String(value) })}
           />
           <Setting
@@ -89,6 +92,7 @@ function Ready() {
             unit="g"
             range={YIELDS}
             was={recipe.was("targetYield")}
+            isUnsaved={recipe.was("targetYield") !== undefined}
             onChange={(targetYield) => recipe.change({ targetYield })}
           />
           <Show when={recipe.temperature}>
@@ -99,6 +103,7 @@ function Ready() {
                 unit="°"
                 range={TEMPERATURES}
                 was={recipe.was("temperature")}
+                isUnsaved={recipe.was("temperature") !== undefined}
                 onChange={(value) => recipe.change({ temperature: value })}
               />
             )}
@@ -121,11 +126,17 @@ function Setting(props: {
   readonly unit: Unit;
   readonly range: Range;
   readonly was?: number | undefined;
+  readonly isUnsaved: boolean;
   readonly onChange: (value: number) => void;
 }) {
   return (
     <div class={styles.setting}>
-      <small>{props.title ?? props.label}</small>
+      <small>
+        {props.title ?? props.label}
+        <Show when={props.isUnsaved}>
+          <UnsavedDot />
+        </Show>
+      </small>
       <Figure number={props.text ?? settledNumber(props.value)} unit={props.unit} size={38} />
       <Stepper
         label={props.label}

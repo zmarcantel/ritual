@@ -109,19 +109,29 @@ test("it's compared with the last whole shot of the same coffee", async () => {
   expect(tasting.last).toBeUndefined();
 });
 
-test("a change is offered for the recipe when the shot is at least as good as the average", async () => {
-  const before = [saved("a", { stars: 5 }), saved("b", { stars: 3 }), saved("c")];
-  await act(() => station.change({ history: { of: { [HUILA.id]: before } } }));
+test("what was different can be saved, whatever somebody thought of the shot", async () => {
   await pull(1, { ...RECIPE, grind: "2.3" });
-  expect(tasting.changes).toEqual([]);
-  await act(() => station.change({ history: { ratings: rated(1, { stars: 3 }) } }));
-  expect(tasting.changes).toEqual([]);
-  await act(() => station.change({ history: { ratings: rated(1, { stars: 4 }) } }));
   expect(tasting.changes).toEqual([{ field: "grind", from: "2.4", to: "2.3" }]);
-  await act(() => tasting.saveRecipe());
+  let putBack = () => {};
+  await act(() => (putBack = tasting.saveRecipe(["grind"])));
   expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 18, grind: "2.3" });
   expect(tasting.changes).toEqual([]);
-  expect(tasting.isSaved).toBe(true);
+  await act(() => putBack());
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ grind: "2.4" });
+  expect(tasting.changes).toHaveLength(1);
+});
+
+test("a yield that follows the dose isn't a change of its own, and one that doesn't is", async () => {
+  await pull(1, { ...RECIPE, dose: 20, targetYield: 40 });
+  expect(tasting.changes).toEqual([{ field: "dose", from: 18, to: 20 }]);
+  await act(() => void tasting.saveRecipe(["dose"]));
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 20, targetYield: 40 });
+  await act(() => drink.startNew());
+  await pull(2, { ...RECIPE, dose: 18, targetYield: 40 });
+  expect(tasting.changes.map(({ field }) => field)).toEqual(["dose", "targetYield"]);
+  // Only what's saved changes.
+  await act(() => void tasting.saveRecipe(["targetYield"]));
+  expect(shelf.recipeOf(HUILA.id)).toMatchObject({ dose: 20, targetYield: 40 });
 });
 
 test("without a change there's nothing to offer", async () => {

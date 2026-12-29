@@ -4,7 +4,8 @@ import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { liveNumber } from "../components/quantity.ts";
 import { useDrink } from "../drink/drink.ts";
-import { settingsOf, WATER_IN_DRINK, withDrink, type AddedWater } from "../kitchen/drinks.ts";
+import { useUnsaved } from "../drink/unsaved.ts";
+import { WATER_IN_DRINK, type AddedWater } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { WATER_FLOWS, WATER_TEMPERATURES } from "../kitchen/teas.ts";
 import { toMl, volumeOf, volumeRange, writtenVolume } from "../kitchen/volume.ts";
@@ -19,12 +20,12 @@ import { milliliters } from "../kitchen/units.ts";
 /** The Water step of an americano. */
 export function WaterPage() {
   const drink = useDrink();
-  const { drinks, preferences } = useKitchen();
+  const unsaved = useUnsaved();
+  const { preferences } = useKitchen();
   const [isInSettings, setIsInSettings] = createSignal(false);
   const unit = () => preferences.now.volumeUnit;
-  const water = () => settingsOf(drinks.now, drink.kind).water;
-  const change = (part: Partial<AddedWater>) =>
-    drinks.change((now) => withDrink(now, drink.kind, { water: { ...settingsOf(now, drink.kind).water, ...part } }));
+  const water = () => drink.turned.settings.water;
+  const change = (water: Partial<AddedWater>) => drink.turned.turnDrink({ water });
   const live = () => {
     const { value } = volumeOf(milliliters(drink.added), unit());
     return unit() === "oz" ? liveNumber(value) : String(value);
@@ -36,6 +37,7 @@ export function WaterPage() {
       value={volumeOf(water().amount, unit()).value}
       unit={unit()}
       range={volumeRange(WATER_IN_DRINK.min, WATER_IN_DRINK.max, unit())}
+      {...unsaved.about("waterAmount", (amount) => volumeOf(milliliters(amount), unit()).value)}
       onChange={(value) => change({ amount: toMl(value, unit()) })}
     />
   );
@@ -95,6 +97,7 @@ export function WaterPage() {
               value={water().temperature}
               unit="°"
               range={WATER_TEMPERATURES}
+              {...unsaved.about("waterTemperature")}
               onChange={(temperature) => change({ temperature })}
             />
             <Dial
@@ -103,6 +106,7 @@ export function WaterPage() {
               value={water().flow}
               unit="ml/s"
               range={WATER_FLOWS}
+              {...unsaved.about("waterFlow")}
               onChange={(flow) => change({ flow })}
             />
           </Dials>

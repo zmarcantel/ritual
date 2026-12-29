@@ -4,7 +4,6 @@ import { written } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { Steps, type Step, type StepState } from "../components/Steps.tsx";
 import { useDrink, type StepName } from "../drink/drink.ts";
-import { chocolateFor, settingsOf } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { writtenVolume } from "../kitchen/volume.ts";
 import { DrinkButton } from "./DrinkButton.tsx";
@@ -14,7 +13,7 @@ import { doseAtGrind, resultOf, secondsOf } from "./words.ts";
 /** Which drink it is, and where you are in it. */
 export function DrinkSteps() {
   const drink = useDrink();
-  const { drinks, preferences } = useKitchen();
+  const { preferences } = useKitchen();
   const [isAsking, setIsAsking] = createSignal(false);
   const about = () => drink.about;
   /** Setup and Brew have it in the middle. */
@@ -36,7 +35,7 @@ export function DrinkSteps() {
     state: now() === "setup" ? "now" : about().hasCoffee && !drink.shot && isUntouched() ? "untouched" : "done",
     result: about().hasCoffee
       ? doseAtGrind(drink.recipe.dose, drink.recipe.grind)
-      : written({ value: chocolateFor(drinks.now, drink.kind), unit: "g" }),
+      : written({ value: drink.chocolate, unit: "g" }),
     canOpen: isByHand(),
   });
   const brew = (): Step<StepName> => {
@@ -60,7 +59,7 @@ export function DrinkSteps() {
       state: now() === adds ? "now" : "ahead",
       result: isMilk
         ? `${drink.milk.milk.name}, ${secondsOf(drink.milk.time)}`
-        : writtenVolume(settingsOf(drinks.now, drink.kind).water.amount, preferences.now.volumeUnit),
+        : writtenVolume(drink.turned.settings.water.amount, preferences.now.volumeUnit),
       // Without coffee, there's nothing before it that has to be done.
       canOpen: isByHand() && (drink.waitsFor !== undefined || drink.spareShot !== undefined || !about().hasCoffee),
       tone: isMilk ? "steam" : "water",

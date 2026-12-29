@@ -13,7 +13,6 @@ import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
-import { chocolateFor, settingsOf } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { volumeOf } from "../kitchen/volume.ts";
 import { StopOffer } from "./StopOffer.tsx";
@@ -21,6 +20,7 @@ import { DrinkMenu } from "./DrinkMenu.tsx";
 import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
 import styles from "./Summary.module.css";
+import { SummaryBox } from "./SummaryBox.tsx";
 import { ratioOf } from "./words.ts";
 import { milliliters } from "../kitchen/units.ts";
 
@@ -90,10 +90,7 @@ function About(props: Props) {
   return (
     <>
       <div class={styles.panels}>
-        <section class={styles.panel} aria-label={drink.about.name}>
-          <h1>
-            {drink.about.name} <small>{shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile}</small>
-          </h1>
+        <SummaryBox name={drink.about.name} detail={shelf.chosen ? shelf.nameOf(shelf.chosen) : cleaning.coffeeProfile}>
           <div class={styles.stats}>
             <Stat
               label="In the cup"
@@ -135,7 +132,7 @@ function About(props: Props) {
           <Show when={station.guard.isScaleFlaky}>
             <p class={styles.flaky}>The scale fell silent. Weak battery?</p>
           </Show>
-        </section>
+        </SummaryBox>
         <Show when={tasting.rating}>{(rating) => <Rating rating={rating()} />}</Show>
       </div>
       <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
@@ -153,7 +150,7 @@ function About(props: Props) {
 /** The milk or water that went in, if any did. */
 function AddedStats() {
   const drink = useDrink();
-  const { drinks, preferences } = useKitchen();
+  const { preferences } = useKitchen();
   const water = () => volumeOf(milliliters(drink.added), preferences.now.volumeUnit);
   return (
     <Show when={drink.added > 0}>
@@ -164,7 +161,7 @@ function AddedStats() {
             label="Water"
             number={settledNumber(water().value)}
             unit={water().unit}
-            note={`${settingsOf(drinks.now, drink.kind).water.temperature}°`}
+            note={`${drink.turned.settings.water.temperature}°`}
           />
         }
       >
@@ -202,18 +199,16 @@ function useHabit(): () => StopHabit | undefined {
 
 function Chocolate() {
   const drink = useDrink();
-  const { drinks } = useKitchen();
   const habit = useHabit();
   return (
     <>
-      <section class={styles.panel} aria-label={drink.about.name}>
-        <h1>{drink.about.name}</h1>
+      <SummaryBox name={drink.about.name}>
         <div class={styles.stats}>
-          <Stat label="Chocolate" number={settledNumber(chocolateFor(drinks.now, drink.kind))} unit="g" note="" />
+          <Stat label="Chocolate" number={settledNumber(drink.chocolate)} unit="g" note="" />
           <AddedStats />
         </div>
         <FillTheCup />
-      </section>
+      </SummaryBox>
       <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
     </>
   );

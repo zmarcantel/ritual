@@ -90,6 +90,7 @@ export default defineConfig({
                 { title: "Milk and water", link: "/design/milk" },
                 { title: "Calibrating a milk", link: "/design/calibration" },
                 { title: "The summary", link: "/design/summary" },
+                { title: "What's saved, and when", link: "/design/saving" },
                 { title: "The guide for guests", link: "/design/guided" },
               ],
             },

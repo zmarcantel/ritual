@@ -32,6 +32,10 @@
   white-space: nowrap;
 }
 
+.lines span {
+  color: var(--ink);
+}
+
 .lines b {
   color: var(--ink);
   font-weight: 600;

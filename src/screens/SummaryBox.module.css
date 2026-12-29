@@ -1,0 +1,154 @@
+.box {
+  display: grid;
+  flex: none;
+  grid-template-rows: min-content 1fr;
+  gap: 14px;
+  padding: 18px 24px 12px;
+  border-radius: var(--round-panel);
+  background: var(--raise);
+}
+
+.box header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.box h1 {
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--text-title);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box h1 small {
+  padding-left: 8px;
+  color: var(--dim);
+  font-size: var(--text-control);
+  font-weight: 400;
+}
+
+/* Beside the tabs there's no room for both. */
+.box[data-tabs] h1 small {
+  display: block;
+  overflow: hidden;
+  padding-left: 0;
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+}
+
+.body {
+  position: relative;
+}
+
+.box[data-tabs] .body {
+  min-height: 178px;
+}
+
+.summary {
+  display: grid;
+  align-content: flex-start;
+  gap: 14px;
+}
+
+.summary[data-hidden] {
+  visibility: hidden;
+}
+
+.unsaved {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+}
+
+.heading {
+  flex: none;
+  padding-left: 264px;
+  color: var(--dim);
+  font-size: var(--text-caption);
+  line-height: 18px;
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--touch);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-small);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.check,
+.saved {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 12px;
+}
+
+.check {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--track);
+}
+
+.row[aria-checked="true"] .check {
+  background: var(--tone);
+  box-shadow: none;
+  color: var(--on);
+}
+
+.saved {
+  color: var(--good);
+}
+
+.name {
+  flex: none;
+  width: 100px;
+  color: var(--dim);
+}
+
+.values {
+  overflow: hidden;
+  flex: none;
+  width: 128px;
+  color: var(--dim);
+  text-overflow: ellipsis;
+}
+
+.values b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.source {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.buttons {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.below {
+  margin-left: auto;
+  align-self: center;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}

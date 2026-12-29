@@ -8,7 +8,7 @@ import { TextField } from "../components/TextField.tsx";
 import { within } from "../components/range.ts";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
-import { settingsOf, withoutMilk } from "../kitchen/drinks.ts";
+import { withoutMilk } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { MILK_TARGETS, secondsPerGram, withMilk, type Milk } from "../kitchen/milks.ts";
 import { newId } from "../kitchen/new-id.ts";
@@ -44,7 +44,7 @@ type Open = { readonly type: "list" } | { readonly type: "new" } | { readonly ty
 
 function MilkSheet(props: { readonly onClose: () => void }) {
   const drink = useDrink();
-  const { milks, drinks } = useKitchen();
+  const { milks } = useKitchen();
   const [open, setOpen] = createSignal<Open>({ type: "list" });
   const back = () => setOpen({ type: "list" });
   const edited = () => {
@@ -53,7 +53,8 @@ function MilkSheet(props: { readonly onClose: () => void }) {
   };
   /** For this drink, as it's usually made. */
   const time = (milk: Milk) => {
-    const { milk: grams, ownTimes } = settingsOf(drinks.now, drink.kind);
+    if (milk.id === drink.milk.milk.id) return drink.milk.usualTime;
+    const { milk: grams, ownTimes } = drink.turned.settings;
     return within(STEAM_TIMES, (ownTimes[milk.id] ?? secondsPerGram(milk)) * grams);
   };
   return (

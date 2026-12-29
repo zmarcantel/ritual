@@ -62,6 +62,7 @@ export function Brew() {
                 value={temperature()}
                 unit="°"
                 range={TEMPERATURES}
+                isUnsaved={recipe.was("temperature") !== undefined}
                 onChange={(value) => recipe.change({ temperature: value })}
               />
             )}
@@ -74,6 +75,7 @@ export function Brew() {
             value={recipe.targetYield}
             unit="g"
             range={YIELDS}
+            isUnsaved={recipe.was("targetYield") !== undefined}
             onChange={(targetYield) => recipe.change({ targetYield })}
           />
         </div>

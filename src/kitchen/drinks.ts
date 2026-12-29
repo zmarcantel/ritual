@@ -215,8 +215,8 @@ function cupOf({ adds, growsTo }: About, amount: number): Cup {
 export const steamedFor = ({ milk }: DrinkSettings, least: Grams): Grams => (milk > least ? milk : least);
 
 /** How much chocolate a hot chocolate takes, in g. */
-export const chocolateFor = (drinks: Drinks, kind: DrinkKind): number =>
-  within(CHOCOLATE_AMOUNTS, settingsOf(drinks, kind).milk * drinks.chocolate);
+/** `rate` is how much each gram of milk takes. */
+export const chocolateFor = (milk: number, rate: number): number => within(CHOCOLATE_AMOUNTS, milk * rate);
 
 /** With one of them changed. */
 export function withDrink(drinks: Drinks, kind: DrinkKind, part: Partial<DrinkSettings>): Drinks {

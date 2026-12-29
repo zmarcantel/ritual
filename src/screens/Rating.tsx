@@ -1,10 +1,9 @@
 import { createSignal, For, Show } from "solid-js";
 import { Pill } from "../components/Pill.tsx";
-import { written, type Unit } from "../components/quantity.ts";
 import { Stars } from "../components/Stars.tsx";
 import { Strip } from "../components/Strip.tsx";
 import { TextField } from "../components/TextField.tsx";
-import { useTasting, type RecipeChange } from "../drink/tasting.ts";
+import { useTasting } from "../drink/tasting.ts";
 import { TASTES, type Rating as Said, type Taste } from "../station/history.ts";
 import styles from "./Rating.module.css";
 import { resultOf, tasteName, whatMayHelp } from "./words.ts";
@@ -45,34 +44,10 @@ export function Rating(props: { readonly rating: Said }) {
         }}
       />
       <div class={styles.after} role="status">
-        <Show
-          when={tasting.changes.length > 0}
-          fallback={tasting.isSaved ? "Saved as your recipe." : whatMayHelp(props.rating.tastes)}
-        >
-          <Pill isMain onPress={() => tasting.saveRecipe()}>
-            Save as my recipe
-          </Pill>
-          <span class={styles.changes}>{tasting.changes.map(changeWords).join(", ")}</span>
-        </Show>
+        {whatMayHelp(props.rating.tastes)}
       </div>
     </section>
   );
-}
-
-const FIELD_NAMES: Readonly<Record<RecipeChange["field"], readonly [name: string, unit: Unit]>> = {
-  dose: ["dose", "g"],
-  targetYield: ["yield", "g"],
-  grind: ["grind", "none"],
-  temperature: ["temperature", "°"],
-  profile: ["profile", "none"],
-};
-
-/** "grind 2.4 → 2.3". */
-function changeWords({ field, from, to }: RecipeChange): string {
-  const [name, unit] = FIELD_NAMES[field];
-  const text = (value: string | number | undefined) =>
-    typeof value === "number" ? written({ value, unit }) : (value ?? "–");
-  return field === "profile" ? `${name} ${text(to)}` : `${name} ${text(from)} → ${text(to)}`;
 }
 
 /** Asks once more about a drink that wasn't rated. */

@@ -18,6 +18,7 @@ import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
 import { createShelf, ShelfContext } from "./drink/shelf.ts";
 import { createTasting, TastingContext } from "./drink/tasting.ts";
+import { createUnsaved, UnsavedContext } from "./drink/unsaved.ts";
 import { tellMachine } from "./drink/tell-machine.ts";
 import { createKitchen, KitchenContext, useKitchen } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
@@ -60,6 +61,7 @@ function Screen() {
   });
   const shelf = createShelf(station, kitchen, drink);
   const tasting = createTasting(station, shelf, drink);
+  const unsaved = createUnsaved(kitchen, drink, tasting);
   const steeping = createSteeping(createChime());
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   tellMachine(station, () => {
@@ -109,15 +111,17 @@ function Screen() {
             <TeaContext value={{ hotWater, steeping }}>
               <ShelfContext value={shelf}>
                 <TastingContext value={tasting}>
-                  <CleaningContext value={cleaning}>
-                    <CalibratingContext value={calibrating}>
-                      <WakeUpsContext value={wakeUps}>
-                        <GatheringsContext value={gatherings}>
-                          <Ready sleeping={sleeping} />
-                        </GatheringsContext>
-                      </WakeUpsContext>
-                    </CalibratingContext>
-                  </CleaningContext>
+                  <UnsavedContext value={unsaved}>
+                    <CleaningContext value={cleaning}>
+                      <CalibratingContext value={calibrating}>
+                        <WakeUpsContext value={wakeUps}>
+                          <GatheringsContext value={gatherings}>
+                            <Ready sleeping={sleeping} />
+                          </GatheringsContext>
+                        </WakeUpsContext>
+                      </CalibratingContext>
+                    </CleaningContext>
+                  </UnsavedContext>
                 </TastingContext>
               </ShelfContext>
             </TeaContext>

@@ -1,0 +1,57 @@
+---
+title: What's saved, and when
+---
+
+# What's saved, and when
+
+**Nothing that's changed while making a drink is saved until somebody says so.** Turning the milk to 105g once used to change every Flat White from then on, and nothing said so. The grind
+already waited for a tap. Now everything does.
+
+## Every value has one source
+
+A drink's values come from [layers that cover each other](/design/drinks#its-own-shot). What's used comes from exactly one of them, and **a change is saved back to that one**. So nobody has to choose a place.
+
+| What                                          | Where it's saved                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------- |
+| Dose, grind, yield, brew temperature, profile | The coffee. For a drink with its own shot, this coffee in that drink |
+| Milk, chocolate, water                        | The drink                                                            |
+| Steam time                                    | The milk, or the drink if it's "Only Flat White"                     |
+| Steam flow and temperature                    | The milk                                                             |
+| The minimum to steam                          | The pitcher, so every drink with milk                                |
+
+## A yellow dot
+
+It marks what isn't saved: after the name of a dial, and before the line that says what it was. **Never beside a number that moves by itself**, such as the weight on the scale. The words are in the color of text, so
+the dot is all that's yellow. In light it has an outline, because yellow on white is hard to see. A screen reader says "not saved".
+
+It's yellow because it warns: the next shot uses a value that may not be the expected one. Pink and green were tried. Pink looks like something is wrong, and green like something is right.
+
+## How long it stays
+
+| What                                 | Until                                                    |
+| ------------------------------------ | -------------------------------------------------------- |
+| Dose, grind, yield, brew temperature | Another coffee, another drink, or 15 minutes without use |
+| Milk, chocolate, water, steam        | The next drink                                           |
+
+Dialing in takes a few shots, so what belongs to the shot stays, and can be saved once at the end. More milk is usually for one cup.
+
+**Reset** and "was 130g" go back to what's saved, and not to what this drink began with.
+
+## On the summary
+
+If something isn't saved, the box with the numbers has two tabs, and **Unsaved is the open one**. Behind the other tab, nobody would find it. Without changes there are no tabs.
+
+- **One change** has only a button: "Save to Huila".
+- **Several** have a checkbox each, and one Save. **Nothing is checked at first**, or a one-off would be saved out of habit. The whole row can be tapped.
+- **After saving**, a green check takes the place of the box. **Undo** takes back the last save, until the page is left. It's beside Save, so a double tap can't undo.
+- **More than three** scroll, and "2 more below" says so. The box is as large as without tabs, so the chart never moves.
+- **Only what somebody changed is listed.** A yield that follows the dose isn't.
+- **A milk is "Whole Milk"** there. "Whole" alone reads as the whole drink.
+- **It doesn't depend on the stars.** What changed is a fact, and not an opinion.
+
+## What's saved right away
+
+- **Everything in Settings, and in the form of a drink, a milk or a coffee.** Somebody went there to change it.
+- **A button that says what it saves**, such as "Make 170g the minimum".
+- **What was picked last**: the drink, the coffee and the milk. That changes no recipe.
+- **The dials on the Steam and Hot Water tabs**, for now. They're to get a Save of their own.

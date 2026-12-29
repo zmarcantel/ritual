@@ -49,13 +49,6 @@
   font-size: var(--text-small);
 }
 
-.changes {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .which {
   padding-left: 6px;
   color: var(--dim);

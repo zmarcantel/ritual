@@ -1,6 +1,6 @@
 import type { ParentProps } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
-import { Stepper } from "../components/Stepper.tsx";
+import { Stepper, type Setting as Changeable } from "../components/Stepper.tsx";
 import { STEAM_FLOWS, STEAM_TEMPERATURES, type SteamSettings as Steam } from "../kitchen/steaming.ts";
 import { Frame } from "./Frame.tsx";
 import styles from "./SteamSettings.module.css";
@@ -10,6 +10,8 @@ interface Props extends ParentProps {
   /** Whose steam it is, such as "Whole Milk". */
   readonly name: string;
   readonly steam: Steam;
+  /** What of it isn't saved, for the dots. */
+  readonly about?: (key: "flow" | "temperature") => Pick<Changeable, "was" | "isUnsaved">;
   readonly onChange: (part: Partial<Steam>) => void;
   readonly onDone: () => void;
 }
@@ -38,6 +40,7 @@ export function SteamSettings(props: Props) {
               unit="ml/s"
               range={STEAM_FLOWS}
               showsValue
+              {...props.about?.("flow")}
               onChange={(flow) => props.onChange({ flow })}
             />
           </Setting>
@@ -48,6 +51,7 @@ export function SteamSettings(props: Props) {
               unit="°"
               range={STEAM_TEMPERATURES}
               showsValue
+              {...props.about?.("temperature")}
               onChange={(temperature) => props.onChange({ temperature })}
             />
           </Setting>

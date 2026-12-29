@@ -13,8 +13,9 @@ import { Switch } from "../components/Switch.tsx";
 import { TimerRing } from "../components/TimerRing.tsx";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
+import { useUnsaved } from "../drink/unsaved.ts";
 import { NEAR } from "../drink/milk.ts";
-import { MILK_AMOUNTS, steamedFor, settingsOf } from "../kitchen/drinks.ts";
+import { MILK_AMOUNTS, steamedFor } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { LEAST_MILKS, STEAM_TIMES } from "../kitchen/steaming.ts";
 import { isShotThere } from "../drink/weighing.ts";
@@ -138,6 +139,7 @@ const RING = 172;
 type Amount = "tooLittle" | "right" | "tooMuch";
 
 function HowMuch() {
+  const unsaved = useUnsaved();
   const station = useStation();
   const drink = useDrink();
   const lostScale = useLostScale();
@@ -219,6 +221,7 @@ function HowMuch() {
             range={MILK_AMOUNTS}
             showsValue
             note="for the drink"
+            {...unsaved.about("milk")}
             onChange={(value) => step.changeInDrink(grams(value))}
           />
           <Show when={step.weighing.type === "pitcher" && readings()} fallback={<WhichMilk />}>
@@ -305,6 +308,7 @@ function HowLong() {
             unit="s"
             range={STEAM_TIMES}
             was={step.was}
+            isUnsaved={step.was !== undefined}
             onChange={(seconds) => step.changeTime(seconds)}
           />
           <Show when={weighs()} fallback={<WhichMilk />}>
@@ -460,11 +464,13 @@ function Stopped() {
 
 function Settings(props: { readonly onDone: () => void }) {
   const step = useDrink().milk;
+  const unsaved = useUnsaved();
   return (
     <SteamSettings
       top={<DrinkSteps />}
       name={`${step.milk.name} Milk`}
       steam={step.steam}
+      about={(key) => unsaved.about(key === "flow" ? "steamFlow" : "steamTemperature")}
       onChange={(part) => step.changeSteam(part)}
       onDone={() => props.onDone()}
     >
@@ -476,6 +482,7 @@ function Settings(props: { readonly onDone: () => void }) {
             unit="g"
             range={LEAST_MILKS}
             showsValue
+            {...unsaved.about("leastMilk")}
             onChange={(value) => step.changeLeast(grams(value))}
           />
         </Setting>
@@ -500,9 +507,8 @@ function Settings(props: { readonly onDone: () => void }) {
 /** What a higher minimum costs. Of the plan, because what was poured this time is only this time. */
 function LeftOver() {
   const drink = useDrink();
-  const { drinks } = useKitchen();
   const amount = () => {
-    const settings = settingsOf(drinks.now, drink.kind);
+    const { settings } = drink.turned;
     return Math.round(steamedFor(settings, drink.milk.least) - settings.milk);
   };
   return (
@@ -528,7 +534,7 @@ function MakeItTheLeast() {
   };
   return (
     <Show when={offered()}>
-      {(weight) => <Pill onPress={() => step.changeLeast(grams(weight()))}>Make {weight()}g the minimum</Pill>}
+      {(weight) => <Pill onPress={() => step.makeLeast(grams(weight()))}>Make {weight()}g the minimum</Pill>}
     </Show>
   );
 }

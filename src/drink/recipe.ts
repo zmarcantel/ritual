@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, untrack } from "solid-js";
 import { within, type Range } from "../components/range.ts";
 import type { RecipeChange } from "../station/machine.ts";
 import type { Station } from "../station/station.ts";
@@ -29,17 +29,30 @@ const FIRST: Making = { dose: 18, targetYield: 36, grind: undefined, temperature
 export interface RecipeEditor extends Making {
   /** Shows at once, and Decaid hears of it a moment later. */
   change(change: RecipeChange): void;
-  /** What a value was before it was changed for this drink. `undefined` if it wasn't. */
+  /** What a value is when it isn't changed: what's saved, or without that, what it was before. `undefined` if it's still that. */
   was<Field extends RecipeField>(field: Field): RecipeChange[Field];
-  /** Puts back what was changed for this drink. */
+  /** Puts back what was changed. */
   reset(fields: readonly RecipeField[]): void;
   /** From now on, these values count as unchanged, whatever they are. Without fields, that's all of them. */
   settle(fields?: readonly RecipeField[]): void;
+  /** What's saved for this drink, so that a change shows for as long as it isn't saved, over several drinks too. */
+  compareWith(saved: Partial<Making> | undefined): void;
   /** Why a change didn't get to Decaid. The old value is back then. */
   readonly problem: string | undefined;
 }
 
 /** The recipe in Decaid, with what's being changed on top of it, so that a dial doesn't wait for an answer. */
+/** What `recipe` makes of another dose. The yield follows it. */
+export const yieldFor = ({ dose, targetYield }: Pick<Making, "dose" | "targetYield">, other: number): number =>
+  other === dose ? targetYield : within(YIELDS, other * (targetYield / dose));
+
+/** What's saved, with this dose. So a yield that only followed the dose isn't a change of its own. */
+function savedAs(saved: Partial<Making>, dose: number): Partial<Making> {
+  const { dose: usual, targetYield } = saved;
+  if (usual === undefined || targetYield === undefined) return saved;
+  return { ...saved, targetYield: yieldFor({ dose: usual, targetYield }, dose) };
+}
+
 export function createRecipe(station: Station): RecipeEditor {
   const draft = createDraft<RecipeChange>(
     async (changes) => (await station.machine?.changeRecipe(changes)) ?? { type: "unreachable" },
@@ -47,6 +60,9 @@ export function createRecipe(station: Station): RecipeEditor {
   let before: RecipeChange = {};
   /** Kept as it was, or rounding the yield to whole grams would slowly change it. */
   let ratio: number | undefined;
+  // What's saved, up to date at once, and as a signal.
+  let latestSaved: Partial<Making> = {};
+  const [saved, setSaved] = createSignal<Partial<Making>>({});
   const [changedFrom, setChangedFrom] = createSignal<RecipeChange>({});
   const now = createMemo(() => combine(draft.shown));
 
@@ -88,11 +104,19 @@ export function createRecipe(station: Station): RecipeEditor {
     },
     change,
     was(field) {
-      const old = changedFrom()[field];
+      const old = savedAs(saved(), now().dose)[field] ?? changedFrom()[field];
       return old === now()[field] ? undefined : old;
     },
     reset(fields) {
-      const wanted = Object.fromEntries(Object.entries(before).filter(([field]) => isOneOfThese(fields, field)));
+      const latest = untrack(() => combine(draft.latest));
+      const dose = fields.includes("dose") ? (latestSaved.dose ?? latest.dose) : latest.dose;
+      const known = savedAs(latestSaved, dose);
+      const wanted = Object.fromEntries(
+        fields.flatMap((field) => {
+          const old = known[field] ?? before[field];
+          return old === undefined || old === latest[field] ? [] : [[field, old]];
+        }),
+      );
       if (Object.keys(wanted).length > 0) change(wanted);
       ratio = undefined;
     },
@@ -102,6 +126,7 @@ export function createRecipe(station: Station): RecipeEditor {
       ratio = undefined;
       setChangedFrom(before);
     },
+    compareWith: (saved = {}) => void setSaved((latestSaved = saved)),
     get problem() {
       return draft.problem;
     },

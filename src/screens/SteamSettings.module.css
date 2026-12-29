@@ -6,7 +6,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 112px 284px 1fr;
+  grid-template-columns: 112px 300px 1fr;
   align-items: center;
   gap: 24px;
   min-height: 88px;
@@ -30,11 +30,10 @@
 }
 
 .setting > span {
-  white-space: nowrap;
   color: var(--dim);
   font-size: var(--text-control);
 }
 
-.setting button {
+.setting [role="group"] > button {
   background: var(--track);
 }

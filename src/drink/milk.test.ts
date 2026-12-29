@@ -5,11 +5,13 @@ import type { DrinkKind } from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import { createMilk } from "./milk.ts";
 import { density, grams, USUAL_MILK } from "../kitchen/units.ts";
+import { createTurned, type Turned } from "./turned.ts";
 import { withMilk } from "../kitchen/milks.ts";
 
 const PITCHER = 312;
 let station: FakeStation;
 let kitchen: Kitchen;
+let turned: Turned;
 let milk: ReturnType<typeof createMilk>;
 let become: (kind: DrinkKind) => void;
 let dispose: () => void;
@@ -24,10 +26,12 @@ beforeEach(() => {
       setKind(next);
       flush();
     };
+    turned = createTurned(kitchen, kind);
     milk = createMilk(
       station,
       kitchen,
       kind,
+      turned,
       () => true,
       () => undefined,
     );
@@ -49,7 +53,7 @@ function act(what: () => void) {
   what();
   flush();
 }
-const setLeast = (least: number) => act(() => step().changeLeast(grams(least)));
+const setLeast = (least: number) => act(() => step().makeLeast(grams(least)));
 const pour = (grams: number) => {
   on(PITCHER);
   on(PITCHER + grams);
@@ -86,6 +90,10 @@ test("a changed time is for every drink with this milk", () => {
   expect(step().time).toBe(37);
   act(() => step().changeTime(34));
   become("flatWhite");
+  expect([step().time, step().was]).toEqual([25, undefined]);
+  // And none of it is saved.
+  act(() => step().changeTime(27));
+  act(() => turned.forget());
   expect([step().time, step().was]).toEqual([25, undefined]);
 });
 

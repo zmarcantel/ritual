@@ -9,6 +9,7 @@ import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
 import { createDrink, DrinkContext } from "../drink/drink.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTasting, TastingContext } from "../drink/tasting.ts";
+import { createUnsaved, UnsavedContext } from "../drink/unsaved.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PageWidthContext } from "../shell/page-width.ts";
 import { StationContext } from "../station/context.ts";
@@ -29,6 +30,7 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
     const kitchen = createKitchen(station);
     const drink = createDrink(station, kitchen);
     const shelf = createShelf(station, kitchen, drink);
+    const tasting = createTasting(station, shelf, drink);
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
@@ -36,10 +38,12 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
             <CalibratingContext value={createCalibrating(station, kitchen)}>
               <DrinkContext value={drink}>
                 <ShelfContext value={shelf}>
-                  <TastingContext value={createTasting(station, shelf, drink)}>
-                    <PageWidthContext value={() => 861}>
-                      <Page />
-                    </PageWidthContext>
+                  <TastingContext value={tasting}>
+                    <UnsavedContext value={createUnsaved(kitchen, drink, tasting)}>
+                      <PageWidthContext value={() => 861}>
+                        <Page />
+                      </PageWidthContext>
+                    </UnsavedContext>
                   </TastingContext>
                 </ShelfContext>
               </DrinkContext>
