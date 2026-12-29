@@ -2,7 +2,7 @@
 id: R0009C
 title: Report that the Visualizer plugin logs the password
 kind: task
-status: todo
+status: dropped
 parent: R0004F
 labels: [decaid]
 ---
@@ -42,3 +42,7 @@ Found by reading version 1.5.11 of the plugin, on Decaid's `main` at `8756ab9` (
 ## Done when
 
 - It's reported, and this links to it.
+
+## Notes
+
+Dropped on 2026-12-29: The password only reaches the log when Decaid's log level is FINEST or ALL. @zach decided on 2026-12-29 that this is too unusual to report.
