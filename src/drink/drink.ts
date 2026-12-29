@@ -25,6 +25,8 @@ export type Stage =
   | "pouring"
   /** The last drops are still falling. */
   | "settling"
+  /** It's done, and the milk is next, but the cup is still under the spout. */
+  | "dripping"
   /** It's far from what it was meant to weigh. */
   | "stoppedEarly"
   /** From the tap on, and while the wand is purged. */
@@ -111,6 +113,8 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const [shotsBefore, setShotsBefore] = createSignal(untrack(() => station.shots.latest?.number ?? 0));
   /** The number of the shot that somebody took as it is. */
   const [accepted, setAccepted] = createSignal<number>();
+  /** The number of the shot that the milk has opened for. It doesn't go back, also when the cup does. */
+  const [movedOn, setMovedOn] = createSignal<number>();
   const [lastShot, setLastShot] = createSignal<Shot>();
   const [undo, setUndo] = createSignal<() => void>();
   const kind = () => kitchen.drinks.now.chosen;
@@ -160,13 +164,20 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     if (addition() === "stopped") return "steamStopped";
     return waitsFor() ?? "done";
   }
+  /** Only for milk: that needs the scale, and the cup has to make way for the pitcher anyway. */
+  const isCupThere = createMemo(() => {
+    const mine = shot();
+    if (mine?.phase !== "over" || waitsFor() !== "milk" || movedOn() === mine.number) return false;
+    return !station.shots.isCupLifted && station.scale?.readings !== undefined && !run();
+  });
+
   const turned = createTurned(kitchen, kind);
   const milk = createMilk(
     station,
     kitchen,
     kind,
     turned,
-    () => waitsFor() === "milk" && !isElsewhere(),
+    () => waitsFor() === "milk" && !isElsewhere() && !isCupThere(),
     () => shot()?.weight,
   );
   const waterFor = () => turned.settings.water;
@@ -179,8 +190,16 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       return about().hasCoffee ? step() : step() === "milk" ? (waitsFor() ? additionStage() : "done") : "setup";
     if (mine.phase === "settling") return "settling";
     if (outcome() === "stoppedEarly") return "stoppedEarly";
+    if (isCupThere()) return "dripping";
     return waitsFor() ? additionStage() : "done";
   });
+  // Once the cup, the scale or the wait for steam is gone, that's it for this shot.
+  createEffect(
+    createMemo(() => (waitsFor() === "milk" && !isCupThere() ? shot()?.number : undefined)),
+    (number) => {
+      if (number !== undefined) setMovedOn(number);
+    },
+  );
   function startAddition(): void {
     countRuns();
     setAddition("waiting");
@@ -226,6 +245,8 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     if (!spare) return;
     setSpareShot(undefined);
     setShotsBefore(spare.number - 1);
+    // They want its milk now.
+    setMovedOn(spare.number);
   }
 
   createEffect(
@@ -413,10 +434,18 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       // Somebody who pulled an espresso and wants milk in it after all.
       const { adds, hasCoffee } = untrack(about);
       if (next === adds && hasCoffee && untrack(() => !shot())) return useSpareShot();
-      if (untrack(waitsFor) && untrack(shot)) setLooksAt(next === "setup" || next === "brew" ? next : undefined);
-      else setStep(next);
+      if (next === "milk") setMovedOn(untrack(shot)?.number);
+      if (untrack(waitsFor) && untrack(shot)) {
+        // While it drips, Brew is where they are.
+        const isHere = next === "brew" && untrack(stage) === "dripping";
+        setLooksAt((next === "setup" || next === "brew") && !isHere ? next : undefined);
+      } else setStep(next);
     },
-    accept: () => setAccepted(shot()?.number),
+    accept() {
+      const number = untrack(() => shot()?.number);
+      setAccepted(number);
+      setMovedOn(number);
+    },
     startNew,
     startOver() {
       const { dose, targetYield, grind, temperature } = recipe;

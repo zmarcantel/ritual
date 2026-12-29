@@ -45,6 +45,7 @@ test("a drink of one's own is made with its own shot, and the next one with its 
   await tablet.press("Next: Brew");
   await look("05 brew");
   machine.service.tapGroupHead("espresso");
+  await tablet.goOnToMilk();
   await tablet.reachText("Skip Milk");
   await look("06 milk");
   await tablet.press("Skip Milk");

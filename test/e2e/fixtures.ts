@@ -83,6 +83,12 @@ export class Tablet {
     return this.reach(() => this.#page.getByText(text, { exact: true }).isVisible());
   }
 
+  /** From a shot that still runs to its milk, with the cup left where it is. */
+  async goOnToMilk(): Promise<void> {
+    await this.reachText("Next: Milk");
+    await this.press("Next: Milk");
+  }
+
   /** Moves Ritual's own clock on until the mock has heard something that it only says a moment later. */
   async reachMock(hasHeard: () => boolean): Promise<void> {
     while (!hasHeard()) await this.#page.clock.runFor(100);

@@ -282,3 +282,60 @@ test("how long somebody really steams is remembered, also over two goes", () => 
   expect(drink.stage).toBe("done");
   expect(kitchen.milks.now.all[0]?.stops).toEqual([20 / 30]);
 });
+
+/** A flat white's shot, with its cup still under the spout. */
+function dripping() {
+  act(() => drink.become("flatWhite"));
+  station.change({ shots: { isCupLifted: false } });
+  brew(1);
+}
+
+test("the milk opens when the cup is lifted, and stays when it comes back", () => {
+  dripping();
+  // The machine already knows, because somebody may steam first.
+  expect([drink.stage, drink.waitsFor, steamFor()]).toEqual(["dripping", "milk", 35]);
+  station.change({ shots: { isCupLifted: true } });
+  expect(drink.stage).toBe("milk");
+  station.change({ shots: { isCupLifted: false } });
+  expect(drink.stage).toBe("milk");
+});
+
+test("the milk also opens with a tap, with steam, and without a scale", () => {
+  dripping();
+  act(() => drink.open("setup"));
+  expect(drink.looksAt).toBe("setup");
+  act(() => drink.open("brew"));
+  expect([drink.stage, drink.looksAt]).toEqual(["dripping", undefined]);
+  act(() => drink.open("milk"));
+  expect(drink.stage).toBe("milk");
+  brew(2);
+  expect(drink.stage).toBe("dripping");
+  run(1, "steam", 2, "running");
+  expect(drink.stage).toBe("steaming");
+  run(1, "steam", 4);
+  // Only a purge, but they're at the milk.
+  expect(drink.stage).toBe("milk");
+  brew(3);
+  expect(drink.stage).toBe("dripping");
+  station.change({ scale: undefined });
+  expect(drink.stage).toBe("milk");
+  station.change({ scale: {} });
+  expect(drink.stage).toBe("milk");
+});
+
+test("only milk waits for the cup, and not the milk of a shot that was taken as it was", () => {
+  station.change({ shots: { isCupLifted: false } });
+  brew(1);
+  expect(drink.stage).toBe("done");
+  act(() => drink.become("latte"));
+  act(() => drink.useSpareShot());
+  expect(drink.stage).toBe("milk");
+  act(() => drink.become("americano"));
+  brew(2);
+  expect(drink.stage).toBe("water");
+  act(() => drink.become("latte"));
+  brew(3, 20);
+  expect(drink.stage).toBe("stoppedEarly");
+  act(() => drink.accept());
+  expect(drink.stage).toBe("milk");
+});

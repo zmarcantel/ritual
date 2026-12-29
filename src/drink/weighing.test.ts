@@ -119,6 +119,16 @@ test("the cup that comes back isn't the pitcher, and then the pitcher is", () =>
   });
 });
 
+test("the cup that was lifted to get here isn't the pitcher either, when it comes back", () => {
+  // The hand still has some of it when the milk begins.
+  const start = begin(12, 44.2);
+  expect(isShotThere(start)).toBe(false);
+  const off = play(start, [-120, 0.2], [-261, 2]);
+  expect(isShotThere(off)).toBe(false);
+  expect(isShotThere(play(off, [44, 2]))).toBe(true);
+  expect(play(off, [51, 1])).toMatchObject({ type: "pitcher", pitcher: 312 });
+});
+
 test("something else that was zeroed first doesn't count twice", () => {
   // Whatever weighs 305g was taken for the pitcher, and zeroed.
   const wrong = play({ type: "zeroing", pitcher: 305, from: 44 }, [0, 1], [-305, 2], [-104, 2]);

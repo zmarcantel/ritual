@@ -112,13 +112,14 @@ test("what's noted counts at once, is sent as one, and keeps what others wrote",
   void station.history.note(id, { tastes: ["sour"] });
   void station.history.note(id, { notes: "Co" });
   void station.history.note(id, { notes: "Cocoa" });
+  void station.history.note(id, { weight: 36.8 });
   await reach(mock, () => station.history.of[COFFEE.id]![0]!.rating.notes === "Cocoa");
   expect(station.history.of[COFFEE.id]![0]!.rating).toEqual({ stars: 4, tastes: ["sour"], notes: "Cocoa" });
   const saved = () => decaid.history.service.state.shots.get("a")?.annotations;
   expect(saved()?.enjoyment).toBeUndefined();
   await wait(KEEP_NOTE_AFTER_MS, () => saved()?.enjoyment === 8);
   expect(saved()).toEqual({
-    actualYield: 36,
+    actualYield: 36.8,
     enjoyment: 8,
     espressoNotes: "Cocoa",
     extras: { theirs: 1, ritual: { version: 1, tastes: ["sour"] } },

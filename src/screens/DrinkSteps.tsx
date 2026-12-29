@@ -25,7 +25,7 @@ export function DrinkSteps() {
     if (stage === "milk" || stage === "steaming" || stage === "steamStopped") return "milk";
     return stage === "water" || stage === "pouringWater" ? "water" : "brew";
   };
-  const isByHand = () => ["setup", "brew", "milk", "water"].includes(drink.stage);
+  const isByHand = () => ["setup", "brew", "dripping", "milk", "water"].includes(drink.stage);
   const isUntouched = () =>
     !drink.isWeighed && drink.recipe.was("dose") === undefined && drink.recipe.was("grind") === undefined;
 
@@ -69,7 +69,7 @@ export function DrinkSteps() {
   };
   const steps = () =>
     [setup(), about().hasCoffee ? brew() : undefined, addition()].filter((step) => step !== undefined);
-  const canStartOver = () => ["brew", "milk", "water"].includes(drink.stage);
+  const canStartOver = () => ["brew", "dripping", "milk", "water"].includes(drink.stage);
   return (
     <>
       <div class={styles.row}>

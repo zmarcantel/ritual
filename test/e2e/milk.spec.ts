@@ -66,6 +66,11 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await chooseDrink(page, "Flat White");
   await look("01 setup");
   await brew(tablet, decaid, async () => {
+    await tablet.pass(3);
+    await expect(page.getByText("Lift the cup when it's done dripping")).toBeVisible();
+    await look("01 dripping");
+    // Somebody can go on before the cup is off, such as to steam first.
+    await tablet.press("Next: Milk");
     // The coffee isn't milk, and isn't the pitcher.
     await tablet.reachText("Swap the cup for the empty pitcher");
     await tablet.pass(2);
@@ -199,12 +204,13 @@ test("the cup is put back before the milk, and the scale is still right", async 
   await tablet.press("Zero");
   await tablet.reach(async () => (await tablet.weight()) === 0);
   machine.service.tapGroupHead("espresso");
-  await tablet.reachText("Swap the cup for the empty pitcher");
+  await tablet.reachText("Next: Milk");
   await tablet.pass(1);
   const full = scale.service.state.load;
 
   // Off for a moment, such as to fill the tank, and back again.
   await place(0);
+  await expect(page.getByText("Empty pitcher on the scale")).toBeVisible();
   await look("1 cup off");
   await place(full);
   await expect(page.getByText("Swap the cup for the empty pitcher")).toBeVisible();

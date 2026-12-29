@@ -1,5 +1,7 @@
 // What's on the scale while milk is weighed, worked out from its readings alone. The guide's page on how it behaves has the rules.
 
+import { isCupGone } from "../station/cup.ts";
+
 /** Something at least this heavy is a pitcher, in g. */
 const PITCHER = 20;
 /** At least this much is milk that somebody poured. Less could be a drip, or a spoon. */
@@ -23,7 +25,8 @@ const LIFTED_MS = 1_000;
 
 /** What was on the scale before, and doesn't count until it changes. `at` is what the scale said. */
 interface Ignored {
-  readonly what: "cup" | "other";
+  /** The cup may have been lifted just now, and then `at` is what the scale said with it. */
+  readonly what: "cup" | "liftedCup" | "other";
   readonly at: number;
 }
 
@@ -144,7 +147,8 @@ function waiting(before: Weighing & { type: "waiting" }, weight: number, forMs: 
   if (isZeroed(empty, weight) && !isSeen) return { type: "waiting", empty: 0, seen: lifted, cup: before.cup };
   if (forMs < LANDED_MS) return before;
   if (isSeen) return { type: "pouring", zero: weight, pitcher: seen.pitcher };
-  const cup = ignores?.what === "cup" && weight < ignores.at ? ignores.at - weight : before.cup;
+  const wasCup = ignores !== undefined && ignores.what !== "other";
+  const cup = wasCup && weight < ignores.at ? ignores.at - weight : before.cup;
   if (cup !== undefined && Math.abs(on - cup) < ANOTHER) {
     return { type: "waiting", empty, seen, cup, ignores: { what: "cup", at: weight } };
   }
@@ -175,6 +179,8 @@ export function emptyScale(weighing: Weighing): number {
 /** The milk's turn. What's on the scale then is the finished shot, if it weighs as much as that did. */
 export function begin(weight: number | undefined, shot: number | undefined): Weighing {
   if (weight === undefined) return WAITING;
+  // Lifting it is what brought them here. What it weighs is known once the scale is steady.
+  if (shot !== undefined && isCupGone(weight, shot)) return { ...WAITING, ignores: { what: "liftedCup", at: shot } };
   const isCup = shot !== undefined && Math.abs(weight - shot) <= SAME;
   return { ...WAITING, ignores: { what: isCup ? "cup" : "other", at: weight } };
 }

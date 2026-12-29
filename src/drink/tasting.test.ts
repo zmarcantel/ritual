@@ -92,6 +92,21 @@ test("each shot is kept with its time, and then the coffee's shots are asked for
   expect(station.commands.note).toHaveBeenLastCalledWith("shot-1", { stars: 4 });
 });
 
+test("what dripped after Decaid saved the shot is added once the cup is lifted", async () => {
+  station.change({ shots: { isCupLifted: false } });
+  await pull(1);
+  const { latest } = station.shots;
+  await act(() => station.change({ shots: { latest: { ...latest!, weight: 36.84 } } }));
+  expect(station.commands.note).toHaveBeenCalledOnce();
+  await act(() => station.change({ shots: { isCupLifted: true } }));
+  expect(station.commands.note).toHaveBeenCalledTimes(2);
+  expect(station.commands.note).toHaveBeenLastCalledWith("shot-1", { weight: 36.8 });
+  // Nothing dripped into this one.
+  await pull(2);
+  expect(station.commands.note).toHaveBeenCalledTimes(3);
+  expect(station.commands.note).toHaveBeenLastCalledWith("shot-2", { seconds: 28 });
+});
+
 test("it's compared with the last whole shot of the same coffee", async () => {
   const shots = [saved("shot-1"), saved("early", { tastes: ["sour"] }, 12), saved("before", { tastes: ["thin"] })];
   await act(() => station.change({ history: { of: { [HUILA.id]: shots } } }));

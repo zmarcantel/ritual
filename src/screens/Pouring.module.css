@@ -59,3 +59,8 @@
   font-size: var(--text-action);
   font-weight: 600;
 }
+
+.lift {
+  color: var(--dim);
+  font-size: var(--text-control);
+}

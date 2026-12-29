@@ -2,21 +2,26 @@
 id: R0009F
 title: Milk opens when the cup is lifted
 kind: task
-status: todo
+status: done
 parent: R00005
 labels: [design]
+assignees: [zach]
+started: 2026-12-29
+finished: 2026-12-29
 ---
 
 # R0009F: Milk opens when the cup is lifted
 
-@zach: every page moves on by what the scale says, except Brew to Milk. It could wait for the last drips until the cup is lifted, and then go on. The weight in the cup is more accurate then.
+Every page moves on by what the scale says, except Brew to Milk. Ritual stopped counting 2 seconds after the pour, and Milk had to ask for a swap first.
 
-## What happens now
+## Scope
 
-- Ritual stops counting 2 seconds after the pour, and Milk opens once Decaid is done with the shot. The cup is often still on the scale, so Milk has to ask for a swap first.
+- Brew stays open after a shot for a drink with milk, and counts every drip. Lifting the cup opens Milk.
+- Milk also opens with a tap on Next, when steam starts, and at once without a scale.
+- An espresso's summary and Water don't wait. The weight still follows the drips until the cup is lifted.
+- A hand or a spoon on the cup isn't coffee.
+- The weight in Decaid's history is corrected when more dripped in.
 
-## Open
+## Done when
 
-- Whether Milk also opens with a tap, when steam starts, and as now without a scale. Somebody may steam before they lift the cup.
-- Whether the weight in the history follows. Decaid saves its own when it is done with the shot.
-- Whether the summary and Water wait for the cup too.
+- Tests cover each way to Milk, and a cup that comes back isn't taken for the pitcher.

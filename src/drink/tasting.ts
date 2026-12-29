@@ -138,6 +138,22 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
       });
     },
   );
+  /** Decaid saves the weight when it's done with the shot, and the cup may stay for more. */
+  let savedWeight: { readonly number: number; readonly weight: number | undefined } | undefined;
+  createEffect(
+    () => ({ shot: station.shots.latest, isLifted: station.shots.isCupLifted }),
+    ({ shot, isLifted }) => {
+      if (shot?.phase !== "over" || !shot.id) return;
+      const weight = shot.weight === undefined ? undefined : Math.round(shot.weight * 10) / 10;
+      if (savedWeight?.number !== shot.number) savedWeight = { number: shot.number, weight };
+      if (!isLifted || weight === undefined || weight === savedWeight.weight) return;
+      savedWeight = { number: shot.number, weight };
+      const coffee = untrack(() => made()[shot.number]?.coffee);
+      void history.note(shot.id, { weight }).then(() => {
+        if (coffee) void history.ask(pick(coffee));
+      });
+    },
+  );
   /** Somebody may choose milk after the shot, so what it became is only known at the end. */
   createEffect(
     () =>

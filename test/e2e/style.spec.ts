@@ -48,6 +48,7 @@ test("a style is made once, goes with any drink, and takes back what's changed",
 
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
+  await tablet.goOnToMilk();
   await tablet.reach(() =>
     page
       .getByText(/to steam$/)
@@ -91,6 +92,7 @@ test("what was changed becomes a new style, with only a name to fill in", async 
   await chooseDrink(page, "Flat White");
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
+  await tablet.goOnToMilk();
   await tablet.reach(() =>
     page
       .getByText(/to steam$/)

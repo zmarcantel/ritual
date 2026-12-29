@@ -19,6 +19,7 @@ const PLACES: Readonly<Record<Stage, number>> = {
   brew: 1,
   pouring: 1,
   settling: 1,
+  dripping: 1,
   stoppedEarly: 1,
   milk: 2,
   steaming: 2,
@@ -57,7 +58,7 @@ export function DrinksTab() {
       <Match when={drink.stage === "brew"}>
         <Brew />
       </Match>
-      <Match when={drink.stage === "pouring" || drink.stage === "settling"}>
+      <Match when={["pouring", "settling", "dripping"].includes(drink.stage)}>
         <Pouring
           top={
             <Show when={tasting.unrated} fallback={<DrinkSteps />}>

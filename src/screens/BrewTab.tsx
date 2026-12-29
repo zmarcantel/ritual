@@ -24,7 +24,7 @@ export function BrewTab() {
   const drink = useDrink();
   return (
     <Switch fallback={<Ready />}>
-      <Match when={drink.stage === "pouring" || drink.stage === "settling"}>
+      <Match when={["pouring", "settling", "dripping"].includes(drink.stage)}>
         <Pouring chartHeight={350} />
       </Match>
       <Match when={drink.stage === "stoppedEarly"}>

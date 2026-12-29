@@ -97,12 +97,49 @@ test("a hand on the cup isn't coffee", () => {
   expect(shots.latest?.weight).toBe(34);
 });
 
-test("what drips after two seconds isn't this shot's", () => {
+/** Ten readings a second, from `from` on, as long as `seconds`. */
+function stay(weight: number, from: number, seconds: number) {
+  for (let at = from; at <= from + seconds * 1_000; at += 100) shots.onWeight(weight, at);
+  flush();
+}
+
+test("every drip counts until the cup is lifted, also once Decaid is done with the shot", () => {
   stopAt33();
   weigh(34, 35);
-  shots.onWeight(35.6, 30_100);
-  flush();
-  expect(shots.latest?.weight).toBe(35);
+  shots.onFollowing("finished");
+  recipe = { ...RECIPE, dose: 20 };
+  stay(35.6, 31_000, 1);
+  expect(shots.latest).toMatchObject({ phase: "over", weight: 35.6, recipe: RECIPE });
+  expect(shots.isCupLifted).toBe(false);
+  stay(-182, 33_000, 0);
+  expect(shots.isCupLifted).toBe(true);
+  // It's back, with something in it.
+  stay(36.4, 34_000, 2);
+  expect([shots.latest?.weight, shots.isCupLifted]).toEqual([35.6, true]);
+});
+
+test("a hand that's on the cup later isn't coffee either, and what drips after it is", () => {
+  stopAt33();
+  weigh(34, 35);
+  shots.onFollowing("finished");
+  stay(52, 31_000, 2);
+  stay(29, 33_500, 2);
+  // Only for a moment, on the way up.
+  stay(34.5, 36_000, 0.3);
+  stay(36.5, 36_400, 0.3);
+  expect([shots.latest?.weight, shots.isCupLifted]).toEqual([35, false]);
+  stay(35.4, 37_000, 1);
+  expect(shots.latest?.weight).toBe(35.4);
+});
+
+test("the next shot's cup is there again", () => {
+  stopAt33();
+  shots.onFollowing("finished");
+  stay(-182, 31_000, 0);
+  expect(shots.isCupLifted).toBe(true);
+  weight = 0;
+  read(POURING, 60_000);
+  expect(shots.isCupLifted).toBe(false);
 });
 
 test("a cup that's lifted while it pours keeps what was in it, until it's back", () => {

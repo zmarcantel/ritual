@@ -331,8 +331,9 @@ them together from the machine's readings and the scale's weight:
 - **It starts with the first water**, not when the machine starts to get ready. That's also when Decaid starts to count.
 - **The time comes from the messages**, which say when the machine measured something. When they arrive depends on the network and on
   how busy the tablet is.
-- **The weight is what's in the cup when the pour ends**, and up to 2 seconds of drips after it. A cup that's taken away sooner ends that, so
-  lifting it doesn't spoil the result: what falls later is in the drip tray.
+- **The weight is what's in the cup until it's lifted**, also once the shot is `over`. For the first 2 seconds after the pour every reading counts. After that it has to be steady for a second,
+  and near what it was, so a hand or a spoon isn't coffee. `isCupLifted` says that the weight is final: what falls later is in the drip tray.
+- **Decaid saves its own weight when it's done with the shot.** `createTasting` corrects it once the cup is lifted, if more came. Otherwise the history and the summary would disagree.
 - **When the machine is lost**, the shot is `unseen`: it may still run. The weight goes on, and somebody says when it's finished.
 - **Otherwise it has three phases.** While it's `pouring`, each reading adds a sample. After the water stops, the last drops still fall:
   that's `settling`, in which only the weight goes on. It's `over` once Decaid says on `ws/v1/machine/shotState` that it's done with

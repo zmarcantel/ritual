@@ -41,6 +41,8 @@ export interface SavedShot {
 /** What Ritual adds to a shot. What isn't in it stays as it is. */
 export interface ShotNote extends Partial<Rating> {
   readonly seconds?: number;
+  /** In the cup. Decaid has saved its own by then, and stops counting sooner. */
+  readonly weight?: number;
 }
 
 /** Which coffee a shot was made with, as well as that shot says it. */
@@ -128,7 +130,7 @@ export function createHistory(transport: Transport): History & { forget(): void 
       setSaved(known);
     },
     note(id, note) {
-      const { seconds: _, ...rating } = note;
+      const { seconds: _, weight: __, ...rating } = note;
       if (Object.keys(rating).length > 0) {
         said = { ...said, [id]: { ...NOT_RATED, ...ratingOf(id), ...rating } };
         setRatings(said);
@@ -198,13 +200,14 @@ function createWriter(transport: Transport, id: ShotId) {
   };
 }
 
-function toBody({ stars, tastes, notes, seconds }: ShotNote) {
+function toBody({ stars, tastes, notes, seconds, weight }: ShotNote) {
   const ritual = { version: 1, ...(tastes ? { tastes } : {}), ...(seconds === undefined ? {} : { seconds }) };
   return {
     annotations: {
       // Decaid counts to 10.
       ...(stars === undefined ? {} : { enjoyment: stars * 2 }),
       ...(notes === undefined ? {} : { espressoNotes: notes }),
+      ...(weight === undefined ? {} : { actualYield: weight }),
       // Decaid merges it with what other skins have there.
       extras: { ritual },
     },

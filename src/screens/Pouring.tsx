@@ -29,12 +29,13 @@ export function Pouring(props: Props) {
   /** Before the first water, what's on the scale is still the cup. */
   const weight = () => (drink.shot ? drink.shot.weight : 0);
   const yields = () => written({ value: target(), unit: "g" });
+  const isDripping = () => drink.stage === "dripping";
   const isUnseen = () => drink.shot?.phase === "unseen";
   /** What nobody would expect of a shot, and what happens now. */
   const warning = () => {
     if (isUnseen()) return `Lost the machine. Stop it there at ${yields()}.`;
     const { cup } = station.guard;
-    if (cup === "onScale" || drink.stage === "settling") return undefined;
+    if (cup === "onScale" || drink.stage === "settling" || isDripping()) return undefined;
     const what = cup === "lifted" ? "Cup off the scale." : "The weight isn't going up.";
     if (station.guard.stopped === "nothingLanded") return `${what} Stopping.`;
     return `${what} Stopping at about ${yields()}.`;
@@ -49,6 +50,20 @@ export function Pouring(props: Props) {
   return (
     <Frame
       top={props.top}
+      notices={
+        <Show when={isDripping()}>
+          <p class={styles.lift} role="status">
+            Lift the cup when it's done dripping
+          </p>
+        </Show>
+      }
+      onward={
+        isDripping() ? (
+          <MainButton goesOn onPress={() => drink.open("milk")}>
+            Next: Milk
+          </MainButton>
+        ) : undefined
+      }
       next={
         <Show
           when={isUnseen()}

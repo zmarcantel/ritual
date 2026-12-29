@@ -24,19 +24,20 @@ at any time. A list of steps that Ritual goes through by itself would be wrong t
 So `createDrink` keeps very little: which step is open, which shots belong to earlier drinks, and whether somebody took a short shot as it was. **The stage is
 worked out** from that and the Station:
 
-| Stage          | When                                                         | Screen             |
-| -------------- | ------------------------------------------------------------ | ------------------ |
-| `setup`        | Nothing has happened yet                                     | `Setup.tsx`        |
-| `brew`         | Somebody pressed Next                                        | `Brew.tsx`         |
-| `pouring`      | From the tap on the group head, so also before there's water | `Pouring.tsx`      |
-| `settling`     | It has stopped, and the last drops still fall                | `Pouring.tsx`      |
-| `stoppedEarly` | It's over with less than 85% of its yield                    | `StoppedEarly.tsx` |
-| `milk`         | The shot is done, and this drink takes milk                  | `MilkPage.tsx`     |
-| `steaming`     | From the tap on, and while the wand is purged                | `Steaming.tsx`     |
-| `steamStopped` | Stopped before 60% of its time                               | `MilkPage.tsx`     |
-| `water`        | The shot is done, and this drink takes water                 | `WaterPage.tsx`    |
-| `pouringWater` | From the tap on                                              | `Running.tsx`      |
-| `done`         | Nothing is left to do, or somebody left out the rest         | `Summary.tsx`      |
+| Stage          | When                                                          | Screen             |
+| -------------- | ------------------------------------------------------------- | ------------------ |
+| `setup`        | Nothing has happened yet                                      | `Setup.tsx`        |
+| `brew`         | Somebody pressed Next                                         | `Brew.tsx`         |
+| `pouring`      | From the tap on the group head, so also before there's water  | `Pouring.tsx`      |
+| `settling`     | It has stopped, and the last drops still fall                 | `Pouring.tsx`      |
+| `dripping`     | The shot is done and milk is next, but the cup is still there | `Pouring.tsx`      |
+| `stoppedEarly` | It's over with less than 85% of its yield                     | `StoppedEarly.tsx` |
+| `milk`         | The shot is done, and this drink takes milk                   | `MilkPage.tsx`     |
+| `steaming`     | From the tap on, and while the wand is purged                 | `Steaming.tsx`     |
+| `steamStopped` | Stopped before 60% of its time                                | `MilkPage.tsx`     |
+| `water`        | The shot is done, and this drink takes water                  | `WaterPage.tsx`    |
+| `pouringWater` | From the tap on                                               | `Running.tsx`      |
+| `done`         | Nothing is left to do, or somebody left out the rest          | `Summary.tsx`      |
 
 - **A tap on Setup counts as Next**, and a tap on the summary begins the next drink.
 - **A shot that was stopped early isn't compared with.** The faint lines on the chart are from the last one that went well.
@@ -50,6 +51,7 @@ Screens get it with `useDrink()`.
 `DRINKS` in `src/kitchen/drinks.ts` says what each drink takes: milk, water or nothing, and whether it has coffee at all. The stages follow from that, so **a new drink is one
 entry there**, and has its steps, its cup and its summary.
 
+- **While it's `dripping`, the drink already waits for its milk**, so the machine has the steam settings before anybody taps Steam. Only the weighing begins later, when Milk opens: until then, the scale has the cup.
 - **`waitsFor`** is what the drink still needs. While that's milk, the next steam is this drink's, whichever tab is open. Otherwise steam belongs to nobody.
 - **5 seconds of steam or less is a purge**, and 5ml of water is a drip. The drink still waits.
 - **Changing the drink keeps the shot.** After a summary, or to or from a hot chocolate, it can't, so that begins a new one. If a shot was under way, there's Undo.

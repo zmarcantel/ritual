@@ -54,6 +54,7 @@ const SETTINGS_FOR_STAGE: Readonly<Record<Stage, SettingsPage>> = {
   brew: "brewing",
   pouring: "brewing",
   settling: "brewing",
+  dripping: "brewing",
   stoppedEarly: "brewing",
   milk: "milk",
   steaming: "milk",

@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import type { ShotStateEventState } from "../../.decaid/websocket-schemas.ts";
-import { isCupOff } from "./cup.ts";
+import { isCupGone, isCupOff } from "./cup.ts";
 import type { ShotId } from "./history.ts";
 import type { Readings, Recipe } from "./machine-messages.ts";
 
@@ -27,7 +27,7 @@ export interface Shot {
   readonly phase: "pouring" | "settling" | "unseen" | "over";
   /** How long the water ran. */
   readonly seconds: number;
-  /** What's in the cup, also once that's taken off the scale. `undefined` when the scale hasn't said. */
+  /** What's in the cup, with every drip until that's taken off the scale. `undefined` when the scale hasn't said. */
   readonly weight: number | undefined;
   /** What it was made with. Changing the recipe after the shot doesn't change it. */
   readonly recipe: Recipe | undefined;
@@ -43,13 +43,18 @@ export interface Shots {
   readonly latest: Shot | undefined;
   /** The one before that. */
   readonly previous: Shot | undefined;
+  /** The cup with the latest shot has been taken off the scale, so its weight is final. */
+  readonly isCupLifted: boolean;
 }
 
-/** The last drops have fallen after this long, in ms. What comes later isn't this shot's. */
+/** The last drops fall fast for this long, in ms, so every reading counts. After that, one only does once it has been steady. */
 const DRIPS_FOR = 2_000;
-/** In grams. While it settles, a weight that falls by more than this from one message to the next is a cup that's taken away. */
-const TAKEN = 2;
-/** One that rises by more is a hand on the cup. The last drops never fall that fast. */
+const STEADY_FOR = 1_000;
+/** In grams. Readings that are no further apart than this are the same thing. */
+const STILL = 1;
+/** In grams. A weight that falls by more than this is a hand that lifts the cup a little. */
+const HELD = 2;
+/** One that rises by more is a hand on the cup, or a spoon in it. The last drops never fall that fast. */
 const PRESSED = 3;
 /** In ms. When the machine is back after longer than this, what it makes is another shot. */
 export const SAME_SHOT_WITHIN = 90_000;
@@ -71,10 +76,26 @@ export function createShots(around: Around) {
   let startedAt = 0;
   /** When the machine last said that it pours. */
   let pouredAt = 0;
-  /** What's in the cup won't change any more. */
-  let isWeighed = false;
+  /** The same as `isCupLifted`, but up to date at once. */
+  let isLifted = false;
+  const [isCupLifted, setIsCupLifted] = createSignal(false);
+  /** What the scale has said since then, or close to it. */
+  let still: { readonly weight: number; readonly since: number } | undefined;
   let isFollowed = false;
   let followedId: ShotId | undefined;
+
+  function lift(is: boolean): void {
+    isLifted = is;
+    still = undefined;
+    setIsCupLifted(is);
+  }
+  /** Whether what the scale says now is only coffee, and not also a hand. */
+  function isCoffee(weight: number, inCup: number, at: number): boolean {
+    if (!still || Math.abs(weight - still.weight) > STILL) still = { weight, since: at };
+    const change = weight - inCup;
+    if (change < -HELD || change > PRESSED) return false;
+    return at - pouredAt <= DRIPS_FOR || at - still.since >= STEADY_FOR;
+  }
 
   /** Only for a shot that isn't over. */
   function show(next: Shot): void {
@@ -102,6 +123,9 @@ export function createShots(around: Around) {
     get previous() {
       return previous();
     },
+    get isCupLifted() {
+      return isCupLifted();
+    },
     /** `at` is when the machine measured it, in milliseconds. A message can come late, so the time that it comes doesn't count. */
     onReadings({ state, pressure, flow }: Readings, at: number): void {
       const isPouring =
@@ -117,7 +141,7 @@ export function createShots(around: Around) {
           finish();
           if (shot) setPrevious(shot);
           startedAt = at;
-          isWeighed = false;
+          lift(false);
           // A copy, because the Station changes its own in place.
           const now = around.recipe();
           const recipe = now && { ...now };
@@ -147,11 +171,15 @@ export function createShots(around: Around) {
     /** `at` is when Decaid heard it from the scale. */
     onWeight(weight: number, at: number): void {
       if (shot?.phase === "unseen" && !isCupOff(weight)) return show({ ...shot, weight });
-      if (shot?.phase !== "settling" || isWeighed) return;
-      const change = weight - (shot.weight ?? weight);
+      if (!shot || shot.phase === "pouring" || isLifted) return;
+      const { weight: inCup = weight } = shot;
       // Coffee that falls once the cup is gone ends up in the drip tray, so what was in the cup by then is what counts.
-      isWeighed = at - pouredAt > DRIPS_FOR || change < -TAKEN || change > PRESSED;
-      if (!isWeighed) show({ ...shot, weight });
+      if (isCupGone(weight, inCup)) return lift(true);
+      if (weight === shot.weight || !isCoffee(weight, inCup, at)) return;
+      if (shot.phase !== "over") return show({ ...shot, weight });
+      // What it was made with can't change any more: the next recipe may be on the dials already.
+      shot = { ...shot, weight };
+      setLatest(shot);
     },
     onFollowing(state: ShotStateEventState, shotId?: ShotId): void {
       isFollowed = state !== "idle" && state !== "finished";

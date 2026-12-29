@@ -74,9 +74,12 @@ test.describe("when motion is welcome", () => {
     machine.service.tapGroupHead("espresso");
     await tablet.reach(async () => (await tablet.weight()) > 15);
     expect(await moved(page)).toEqual([]);
-    await tablet.reachText("Swap the cup for the empty pitcher");
+    // Not by itself while the cup is there.
+    await tablet.reachText("Next: Milk");
+    expect(await moved(page)).toEqual([]);
+    scale.service.state.load = grams(-182);
+    await tablet.reachText("Empty pitcher on the scale");
     expect(await moved(page)).toEqual([page24("")]);
-    scale.service.state.load = grams(0);
     await tablet.pass(1);
 
     machine.service.tapGroupHead("steam");

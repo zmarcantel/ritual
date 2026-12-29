@@ -71,7 +71,8 @@ const DEFAULTS = {
   },
   scale: { id: "scale" as ScaleId, firmware: undefined, readings: { weight: 0, flow: 0, battery: undefined } },
   sensors: [],
-  shots: { latest: undefined, previous: undefined },
+  // Lifted, or every shot for a drink with milk would wait for that.
+  shots: { latest: undefined, previous: undefined, isCupLifted: true },
   runs: { latest: undefined },
   store: { all: {} },
   guard: { stopped: undefined, isScaleFlaky: false, cup: "onScale", isLastShotSettling: false },

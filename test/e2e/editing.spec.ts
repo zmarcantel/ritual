@@ -21,6 +21,7 @@ test("a grind that was too fine is changed after tasting, or on the coffee's pag
   await tap(/^Ghost Rider/);
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
+  await tablet.goOnToMilk();
   await tablet.reachText("Skip Milk");
   await tablet.press("Skip Milk");
   await tablet.reachText("Next drink");

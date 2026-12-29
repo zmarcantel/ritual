@@ -38,6 +38,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   const made = () => workflow.service.state.current.context;
   await tablet.reachMock(() => made().grinderSetting === "2.3" && made().targetYield === 37);
   machine.service.tapGroupHead("espresso");
+  await tablet.goOnToMilk();
   await reach(/to steam$/);
   await tap("Less milk in the drink");
   await tap("Less milk in the drink");
@@ -136,6 +137,7 @@ test("a Flat White with less milk becomes a drink with a name, and is made again
   await chooseDrink(page, "Flat White");
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
+  await tablet.goOnToMilk();
   await tablet.reach(() =>
     page
       .getByText(/to steam$/)
