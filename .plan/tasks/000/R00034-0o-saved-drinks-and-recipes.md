@@ -2,12 +2,13 @@
 id: R00034
 title: Saved drinks and recipes
 kind: task
-status: in-progress
+status: done
 parent: R00005
 assignees: [zach]
 requires:
   - R00089
 started: 2026-12-28
+finished: 2026-12-29
 ---
 
 # R00034: Saved drinks and recipes
