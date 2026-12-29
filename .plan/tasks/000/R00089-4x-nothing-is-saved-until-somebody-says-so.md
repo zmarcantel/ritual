@@ -10,36 +10,52 @@ parent: R00005
 
 Turning the milk to 105g changes a Flat White for good, and nothing says so. The grind and the dose only change for this drink, until somebody saves them. It should be one rule: nothing that's changed while making a drink is saved until somebody says so (@zach, 2026-12-28).
 
-Styles are built on it. With one on, a change can belong to the drink or to the style, and only the person knows which.
+Styles are built on it. With one on, a change can belong to the coffee, the drink, the milk or the style.
 
-## Scope
+## The feature
 
-These save themselves today, and count only for this drink from now on:
+**Every value knows where it came from.** A drink's values come from layers that cover each other: the coffee, the drink, the milk and the style. What's used has exactly one source, and a change is saved back to that source. So nobody has to choose a place (@zach's idea).
 
-- **Setup**: the milk and the chocolate.
-- **Milk step**: the milk in the drink, the steam's time, temperature and flow, and the pitcher's minimum.
-- **Water step**: the amount, the temperature and the flow.
-- **Steam tab**: its three dials.
-- **Hot Water tab**: what's changed about the tea.
+```rust
+enum Source { Coffee, Drink, Milk, Style }
+struct Sourced<T> { value: T, source: Source }
+```
 
-On the summary:
+If a style changes a value by an amount, the style had the last word, so it's the source.
 
-- What can be saved is with the stats, not with the review. It's a fact about the drink, and not an opinion of it. "Save as my recipe" goes.
-- The button says "Update" and what it updates: "Update Huila" for the grind, "Update Flat White" for the milk. Each saves only what belongs to it.
+**On the summary**, the box with the numbers has two tabs when something isn't saved: "Summary" and "Unsaved 3". Unsaved opens first. Without changes there are no tabs, and the box is as it was.
 
-The Steam and Hot Water tabs have no summary, so they have a button of their own once a dial is turned.
+- Each change is a row: "Milk", "130g → 105g", and "Flat White" under "Save to".
+- **One change** has no checkbox, only "Save to Huila".
+- **Several** have a checkbox each, and one "Save". Nothing is checked at first, and the whole row can be tapped. Without a check, Save is dimmed.
+- **After saving**, the row has a green ✓ and the number in the tab goes down. "Undo" takes back the last save, until the page is left. It's beside Save, so that a double tap can't undo.
+- Nothing is highlighted, because that would be advice.
+- A style shows what it becomes: "Extra Hot, now +8°".
+- A milk is "Whole Milk" there. "Whole" alone reads as "the whole drink".
+- Only what somebody changed is listed. If the yield follows the dose, only the dose is.
+- With four or more, the list scrolls and the buttons stay.
+
+It replaces "Save as my recipe" in the review. What changed is a fact about the drink, and not an opinion of it, so it doesn't depend on the stars.
+
+**On the Steam and Hot Water tabs**, which have no summary, a "Save" appears once a dial is turned.
 
 ## Out of scope
 
 - The settings screens. What's changed there is always saved right away, because that's what somebody came for.
-- What was picked last, such as the drink, the coffee and the milk. Ritual remembers it for itself, and it changes no recipe.
+- What was picked last, such as the drink, the coffee and the milk. Ritual remembers that for itself, and it changes no recipe.
+- Choosing another place for a change. That's done in the form of the drink, the style or the milk.
+- "+ New style", which comes with the styles.
 
 ## Done when
 
 - No dial changes a drink, a milk, a tea or the steam's settings by itself.
-- Every value that was changed can be saved, and the next drink starts from what's saved.
-- The guide says what is saved when.
+- Every value that was changed can be saved to where it came from.
+- The guide says what is saved when, and why.
 
 ## Notes
 
-- Still open: how the summary marks what changed, and what it does with a change that has no stat, such as the profile.
+Three designers and four baristas (all played by agents) looked at it. Everybody wanted the boxes empty, or a one-off would be saved out of habit. Rejected: a button for each layer (which takes what, and the order matters), a button for each place in each row (it makes people think), "Save all", and columns of checkboxes.
+
+Where the source can surprise somebody: a change with a style on changes that style for every drink, and a yield usually belongs to the coffee and so to every drink with it. The row says so, and leaving it unchecked is always fine.
+
+**Still open:** what the next drink starts with when something wasn't saved. Today the grind, the dose, the yield and the temperature stay as they are for the next shot with the same coffee.

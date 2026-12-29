@@ -56,6 +56,10 @@ struct Style {                          // None = as usual
 - On screen, "Set" starts on what fits most often. Milk and brew temperature, and the amounts of milk and water, start on "Change by". Water temperature and dose start on "Set to".
 - The list says which it is: "Extra Hot: milk +5°", "Cooler Water: water at 85°".
 
+**"+ New style" on the summary** (2026-12-28, @zach): with no style on, the changes that are checked under "Unsaved" can become a new style, if a style can hold them. The form opens filled in, so only a name is missing. Milk is an amount in percent ("Milk −19%"), a milk temperature is an amount too, and the rest is set.
+
+**With a style on**, a value that it touches is saved back to it.
+
 ## Links
 
 - Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md)
