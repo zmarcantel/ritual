@@ -52,6 +52,11 @@ export interface ShelfNotes {
   readonly grinder: GrinderRecordId | undefined;
   /** The bag that shots take their dose from. Without one, it's the oldest. */
   readonly bagInUse: Readonly<Record<CoffeeId, BagId>>;
+  /**
+   * Bags that Ritual opened by itself, because Decaid keeps a shot with a bag and there was none. They have no weight, and nobody sees
+   * one before a shot was made from it.
+   */
+  readonly unseenBags: Readonly<Record<CoffeeId, BagId>>;
   /** Off for whoever doesn't care how much is left. */
   readonly countsBags: boolean;
   /** A bag that no shot was made from yet. */
@@ -71,6 +76,7 @@ export const EMPTY_SHELF: ShelfNotes = {
   plain: undefined,
   grinder: undefined,
   bagInUse: {},
+  unseenBags: {},
   countsBags: true,
   freshBag: undefined,
   grinderAt: {},
@@ -82,9 +88,6 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
     const recipe = isParts(raw) ? readRecipe(raw) : undefined;
     return recipe ? [[coffee, recipe] as const] : [];
   });
-  const inUse = Object.entries(isParts(kept.bagInUse) ? kept.bagInUse : {}).filter(
-    ([, bag]) => typeof bag === "string",
-  );
   return {
     chosen: id<CoffeeId>(kept.chosen),
     next: id<CoffeeId>(kept.next),
@@ -100,12 +103,18 @@ export function readShelfNotes(kept: Parts): ShelfNotes {
     madeWith: id<StyleId>(kept.madeWith),
     plain: readPlain(kept.plain),
     grinder: id<GrinderRecordId>(kept.grinder),
-    bagInUse: Object.fromEntries(inUse) as ShelfNotes["bagInUse"],
+    bagInUse: readBags(kept.bagInUse),
+    unseenBags: readBags(kept.unseenBags),
     countsBags: kept.countsBags !== false,
     freshBag: id<BagId>(kept.freshBag),
     grinderAt: readGrinds(kept.grinderAt),
   };
 }
+
+const readBags = (raw: unknown) =>
+  Object.fromEntries(Object.entries(isParts(raw) ? raw : {}).filter(([, bag]) => typeof bag === "string")) as Readonly<
+    Record<CoffeeId, BagId>
+  >;
 
 const readInDrinks = (raw: unknown): ShelfNotes["inDrinks"][CoffeeId] =>
   Object.fromEntries(

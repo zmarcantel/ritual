@@ -60,6 +60,7 @@ function CoffeeSetup() {
     if (drink.hasOldPuck) return "Knock out the old puck.";
     if (offersShot()) return "You just pulled an Espresso.";
     if (isLow()) return `Only ${settledNumber(shelf.tooLittle ?? 0)}g left in this bag.`;
+    if (shelf.hasNoBag) return "No open bag.";
     if (shelf.isBagFresh) return "New bag: the grind may need a change.";
     const { grinder, grinderWasAt } = shelf;
     if (grinder && shelf.isNewToGrinder) {
@@ -76,6 +77,7 @@ function CoffeeSetup() {
       : `Last one was ${tastesInWords(lastTastes)}. ${whatMayHelp(lastTastes)}`;
   };
   const isLow = () => !drink.hasOldPuck && !offersShot() && shelf.tooLittle !== undefined;
+  const needsBag = () => !drink.hasOldPuck && !offersShot() && shelf.hasNoBag;
   /** Another open bag with a dose in it. */
   const fuller = () => {
     const { chosen } = shelf;
@@ -111,7 +113,7 @@ function CoffeeSetup() {
                     </Pill>
                   </div>
                 </Show>
-                <Show when={isLow()}>
+                <Show when={isLow() || needsBag()}>
                   <div class={styles.bags}>
                     <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
                     <Show when={fuller()}>

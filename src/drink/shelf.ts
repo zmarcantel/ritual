@@ -73,6 +73,8 @@ export interface Shelf {
   /** Where the grinder was left, if this drink needs it somewhere else and nobody turned a dial for that. */
   readonly grinderWasAt: string | undefined;
   readonly countsBags: boolean;
+  /** Whether the coffee in the drink has no bag that anybody opened. It can be brewed all the same. */
+  readonly hasNoBag: boolean;
   countBags(counts: boolean): void;
   /** For this drink, or for the next one if this one's shot is pulled. */
   choose(id: CoffeeId): void;
@@ -111,10 +113,46 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const mostBrewed = createMemo(() => mostOf(all() ?? [], station.history.brewedLately ?? []));
   const chosen = createMemo(() => find(notes.now.chosen));
 
-  function bagsOf({ id, bags }: Coffee): readonly Bag[] {
+  const unseenOf = ({ id, bags }: Coffee) => bags.find((bag) => bag.id === notes.now.unseenBags[id]);
+  function bagsOf(coffee: Coffee): readonly Bag[] {
+    const { id } = coffee;
+    const unseen = unseenOf(coffee);
+    const bags = coffee.bags.filter((bag) => bag !== unseen);
     const first = bags.find((bag) => bag.id === notes.now.bagInUse[id]) ?? bags[0];
     return first ? [first, ...bags.filter((bag) => bag !== first)] : [];
   }
+  /** What a shot is kept with, whether anybody has seen it or not. */
+  const bagFor = (coffee: Coffee): Bag | undefined => bagsOf(coffee)[0] ?? unseenOf(coffee);
+  const see = (id: CoffeeId) =>
+    notes.change((now) => {
+      const { [id]: seen, ...others } = now.unseenBags;
+      return seen === undefined ? now : { ...now, unseenBags: others };
+    });
+  let opening: CoffeeId | undefined;
+  /** Decaid keeps a shot with a bag, and not with a coffee. So without an open one, it gets one that never runs out. */
+  async function haveBag(id: CoffeeId): Promise<void> {
+    if (opening === id) return;
+    opening = id;
+    try {
+      // Another app, or another tablet, may have opened one meanwhile.
+      await coffees.ask();
+      const coffee = untrack(() => find(id));
+      if (!coffee || coffee.bags.length > 0) return;
+      const added = await coffees.addBag(id, {});
+      if (added.type !== "added") return console.error("The coffee has no open bag, and got none:", added);
+      notes.change((now) => ({ ...now, unseenBags: { ...now.unseenBags, [id]: added.id } }));
+    } finally {
+      opening = undefined;
+    }
+  }
+  // Not whenever it has none, because every tablet that's open would add one at the same time.
+  createEffect(
+    createMemo(() => all() !== undefined && station.store.all !== undefined),
+    (isKnown) => {
+      const id = untrack(() => chosen()?.id);
+      if (isKnown && id) void haveBag(id);
+    },
+  );
   const grinder = createMemo(() => grinderUsed(station.grinder.records, notes.now.grinder));
   const grindKey = () => keyOf(grinder());
   const [settledLater, setSettledLater] = createSignal<string>();
@@ -322,7 +360,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     const now = chosen();
     const used = grinder();
     const coffee = now
-      ? { id: now.id, name: now.name, roaster: now.roaster, bagId: bagsOf(now)[0]?.id }
+      ? { id: now.id, name: now.name, roaster: now.roaster, bagId: bagFor(now)?.id }
       : isGone()
         ? null
         : undefined;
@@ -361,11 +399,12 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
           grinds: id ? { ...now.grinds, [id]: { [key]: grind, ...now.grinds[id] } } : now.grinds,
         }));
       }
-      const { bag, counts } = untrack(() => {
+      const { coffee, bag, counts } = untrack(() => {
         const now = chosen();
-        return { bag: now && bagsOf(now)[0], counts: notes.now.countsBags };
+        return { coffee: now?.id, bag: now && bagFor(now), counts: notes.now.countsBags };
       });
-      if (!bag) return;
+      if (!bag || !coffee) return;
+      if (untrack(() => notes.now.unseenBags[coffee]) === bag.id) see(coffee);
       notes.change((now) => (now.freshBag === bag.id ? { ...now, freshBag: undefined } : now));
       if (!counts || !shot.recipe?.dose || !shot.id) return;
       void coffees.takeFrom(bag.id, shot.recipe.dose, shot.id).then((result) => {
@@ -402,6 +441,10 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const now = chosen();
       const left = now && bagsOf(now)[0]?.left;
       return notes.now.countsBags && left !== undefined && left < drink.recipe.dose ? left : undefined;
+    },
+    get hasNoBag() {
+      const now = chosen();
+      return notes.now.countsBags && now !== undefined && bagsOf(now).length === 0;
     },
     get isBagFresh() {
       const now = chosen();
@@ -481,6 +524,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       untrack(() => {
         if (drink.shot === undefined) void apply(id, shotStyle());
         else note({ next: id === notes.now.chosen ? undefined : id });
+        void haveBag(id);
       }),
     makeUsual: (usual) => note({ usual }),
     isTaken: ({ name, roaster }, besides) =>
@@ -492,11 +536,10 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       if (added.type !== "added") return added;
       const { id } = added;
       notes.change((now) => ({ ...withRecipe(now, id, recipe, key), usual: now.usual ?? id }));
-      if (bag.size || bag.roastedAt) {
-        const itsBag = await coffees.addBag(id, bag);
-        // The coffee is there, and its page says that it has no bag, with a button for one.
-        if (itsBag.type !== "added") console.error("The coffee's bag wasn't added:", itsBag);
-      }
+      // Without a weight too, because whoever left that out has seen the question.
+      const itsBag = await coffees.addBag(id, bag);
+      // The coffee is there, and its page says that it has no bag, with a button for one.
+      if (itsBag.type !== "added") console.error("The coffee's bag wasn't added:", itsBag);
       // There's nothing else to make a drink with.
       if (untrack(() => chosen()) === undefined) untrack(() => void apply(id, shotStyle()));
       return added;
@@ -527,8 +570,13 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       return result;
     },
     async addBag(coffee, bag, finishes) {
-      const added = await coffees.addBag(coffee.id, bag);
+      // One that nobody has seen becomes this one, or it would show up beside it one day.
+      const unseen = untrack(() => unseenOf(coffee));
+      const added: Added<BagId> = unseen
+        ? toAddedAs(unseen.id, await coffees.changeBag(unseen.id, { ...bag, left: bag.size ?? null }))
+        : await coffees.addBag(coffee.id, bag);
       if (added.type !== "added") return added;
+      if (unseen) see(coffee.id);
       setUndo(undefined);
       const { id } = added;
       notes.change((now) => ({ ...now, freshBag: id, bagInUse: { ...now.bagInUse, [coffee.id]: id } }));
@@ -543,6 +591,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const inUse = untrack(() => notes.now.bagInUse[coffee.id]);
       const result = await coffees.changeBag(bag.id, { isFinished: true });
       if (result.type !== "done") return result;
+      if (untrack(() => chosen()?.id) === coffee.id) void haveBag(coffee.id);
       const left = bag.left ? `, ${Math.round(bag.left)}g left` : "";
       setUndo({
         text: `Finished a bag of ${coffee.name}${left}.`,
@@ -626,10 +675,14 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
         // What nobody saved is gone after a break.
         // Said here, because Solid takes the style off a moment later.
         if (id && (id !== now || hadStyle || isChanged())) void apply(id, undefined);
+        if (id) void haveBag(id);
       });
     },
   };
 }
+
+const toAddedAs = <Id>(id: Id, result: CommandResult): Added<Id> =>
+  result.type === "done" ? { type: "added", id } : result;
 
 export const ShelfContext = createContext<Shelf>();
 export const useShelf = (): Shelf => useContext(ShelfContext);

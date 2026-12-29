@@ -157,6 +157,49 @@ test("a new bag is in use at once, and is fresh until its first shot", async () 
   expect(shelf.isBagFresh).toBe(false);
 });
 
+test("a coffee without an open bag gets one without a weight, which nobody sees before its first shot", async () => {
+  const { addBag, changeBag, brewWith } = station.commands;
+  const opened: Bag = { id: "new bag" as BagId, size: undefined, left: undefined, roastedAt: undefined };
+  const open = { ...KIENI, bags: [opened] };
+  await act(() => shelf.choose(HUILA.id));
+  expect(addBag).not.toHaveBeenCalled();
+  expect(shelf.hasNoBag).toBe(false);
+
+  await act(() => shelf.choose(KIENI.id));
+  expect(addBag).toHaveBeenCalledExactlyOnceWith("kieni", {});
+  await act(() => station.change({ coffees: { all: [HUILA, open] } }));
+  expect(brewWith).toHaveBeenLastCalledWith(
+    expect.objectContaining({ coffee: expect.objectContaining({ id: "kieni", bagId: "new bag" }) }),
+  );
+  expect(shelf.bagsOf(open)).toEqual([]);
+  expect(shelf.hasNoBag).toBe(true);
+  await act(() => shelf.countBags(false));
+  expect(shelf.hasNoBag).toBe(false);
+  await act(() => shelf.countBags(true));
+
+  await pull();
+  expect(shelf.bagsOf(open)).toEqual([opened]);
+  expect(shelf.hasNoBag).toBe(false);
+  await act(() => drink.startNew());
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => shelf.choose(KIENI.id));
+  expect(addBag).toHaveBeenCalledOnce();
+  expect(changeBag).not.toHaveBeenCalled();
+});
+
+test("a new bag takes the place of the one that nobody has seen", async () => {
+  const { addBag, changeBag } = station.commands;
+  const opened: Bag = { id: "new bag" as BagId, size: undefined, left: undefined, roastedAt: undefined };
+  const open = { ...KIENI, bags: [opened] };
+  await act(() => shelf.choose(KIENI.id));
+  await act(() => station.change({ coffees: { all: [HUILA, open] } }));
+  await act(() => shelf.addBag(open, { size: 250 }, undefined));
+  expect(addBag).toHaveBeenCalledOnce();
+  expect(changeBag).toHaveBeenCalledExactlyOnceWith("new bag", { size: 250, left: 250 });
+  expect(shelf.bagsOf(open).map(({ id }) => id)).toEqual(["new bag"]);
+  expect(shelf.isBagFresh).toBe(true);
+});
+
 test("undo puts back that bag or coffee, and nothing else", async () => {
   await act(() => shelf.choose(HUILA.id));
   await act(() => shelf.makeUsual(HUILA.id));

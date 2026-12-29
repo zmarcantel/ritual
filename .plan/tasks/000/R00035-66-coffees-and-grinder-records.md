@@ -43,3 +43,5 @@ Ritual's recipe for each coffee is in its own storage for now, not in DYE2 as th
 The list has what was brewed the most in the last 30 days first, three at most, and then every coffee by roaster. It goes by time and not by a number of shots, so that a big bag that's finished doesn't stay on top. "Add a coffee" has its own place below the list. The Coffee tab and the chooser in a drink share one list, `CoffeeList`.
 
 The last question is answered: recipes are shared through DYE2. That is a task of its own in 0.5.
+
+- A coffee without an open bag gets one without a weight by itself, and Setup says "No open bag." until its first shot (@zach, 2026-12-29).

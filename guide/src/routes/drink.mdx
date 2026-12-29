@@ -120,6 +120,8 @@ that stays until something changes in Ritual.
 - **After the shot, another coffee is for the next drink.** `choose` works out which. It's put in when a new drink starts.
 - **During a cleaning** the machine has the cleaning's profile, and has to keep it. The coffee's recipe then takes the place of the one that comes back afterwards.
 - **Each shot takes its dose out of the bag in use**, also one that was stopped early, because the coffee is ground either way. Ritual leaves that to [DYE2](/station#coffees-and-bags) if it's on.
+- **`bagsOf` isn't always every open bag.** For a coffee [without one](/design/coffee#without-an-open-bag), `haveBag` opens a bag, and `unseenBags` remembers which it is until its first shot. `bagFor` is what a shot is really kept with.
+  It's done when somebody chooses a coffee or finishes a bag, and not whenever there's none: every tablet that's open would open one at the same moment.
 - **Undo puts back one thing.** What was chosen since then stays.
 
 **A drink can have a shot of its own**, such as a lungo's ratio. [The order of what counts](/design/drinks#its-own-shot) is in two plain functions in `own-shot.ts`: `withOwnShot` puts the drink's

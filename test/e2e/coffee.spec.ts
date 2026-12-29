@@ -67,14 +67,14 @@ test("coffees, from the tab to the drink and back", async ({ page, tablet }, inf
   await tab(page, "Coffee");
   await page.getByRole("button", { name: /Yirgacheffe/ }).tap();
   await tablet.press("Use for the next drink");
-  await tablet.press("Go to Drinks");
-  await look("05a a long name");
-  await tab(page, "Coffee");
-  await page.getByRole("button", { name: /Huila/ }).tap();
-  await tablet.press("Use for the next drink");
   await look("06 next");
   await tablet.press("Go to Drinks");
-  await tablet.press("Next drink");
+  await tablet.reachText("Next: Brew");
+  await look("07 a long name");
+  await tab(page, "Coffee");
+  await page.getByRole("button", { name: /Huila/ }).tap();
+  await tablet.press("Brew with it");
+  await tablet.reachText("Next: Brew");
   await tablet.reachText("Huila");
 });
 
@@ -224,4 +224,29 @@ test("a keyboard that takes half the window closes nothing", async ({ page, tabl
   // Held upright, it's not the keyboard.
   await page.setViewportSize({ width: height, height: width });
   await expect(page.getByRole("button", { name: "Add a coffee" })).toHaveCount(0);
+});
+
+test("a coffee without an open bag asks for one, and can be brewed without", async ({ page, tablet }, info) => {
+  const { coffees, history, machine, workflow } = await tablet.open("normalShot");
+  coffees.service.add({ roaster: "Northside", name: "Huila" });
+  await tablet.reload();
+  await page.getByRole("button", { name: /^Coffee:/ }).tap();
+  await page.getByRole("button", { name: /Huila/ }).tap();
+  await tablet.reachText("No open bag.");
+  await attach(page, info, "01 no bag");
+  expect(await cutOff(page)).toEqual([]);
+  // Decaid keeps a shot with a bag, although nobody opened one.
+  await tablet.reachMock(() => typeof workflow.service.state.current.context.beanBatchId === "string");
+  const [bag] = coffees.service.state.batches.keys();
+  await tablet.press("Next: Brew");
+  machine.service.tapGroupHead("espresso");
+  await tablet.reachText("Next drink");
+  const shotBags = [...history.service.state.shots.values()].map(({ workflow }) => workflow?.context?.beanBatchId);
+  expect(shotBags).toEqual([bag]);
+  await tab(page, "Coffee");
+  await expect(page.getByRole("region", { name: "Huila" }).getByText("An open bag")).toBeVisible();
+  await attach(page, info, "02 one without a weight");
+  await tab(page, "Drinks");
+  await tablet.reachText("Next: Brew");
+  await expect(page.getByText("No open bag.")).toHaveCount(0);
 });
