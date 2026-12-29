@@ -2,6 +2,8 @@
 
 import { createSignal, Show, untrack } from "solid-js";
 import { createCommand } from "../components/command.ts";
+import { ChoiceButton } from "../components/ChoiceButton.tsx";
+import { CoffeePicker } from "./CoffeePicker.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
@@ -60,32 +62,24 @@ interface BagText {
 }
 const NEW_BAG: BagText = { grams: "250", date: "" };
 const isAmount = ({ grams }: BagText) => gramsIn(grams) !== undefined;
-const DAY_MS = 86_400_000;
 
 function BagFields(props: { readonly label: string; readonly bag: BagText; readonly onInput: (bag: BagText) => void }) {
-  const setDate = (date: string) => props.onInput({ ...props.bag, date });
-  const ago = (days: number) => setDate(dateText(Date.now() - days * DAY_MS));
   return (
-    <>
-      <div class={styles.two}>
-        <TextField
-          label={props.label}
-          kind="number"
-          value={props.bag.grams}
-          problem={isAmount(props.bag) ? undefined : "A number, please"}
-          onInput={(grams) => props.onInput({ ...props.bag, grams })}
-        />
-        <TextField label="Roasted on, if you know" kind="date" value={props.bag.date} onInput={setDate} />
-      </div>
-      <div class={styles.pills}>
-        <Pill onPress={() => ago(0)}>Today</Pill>
-        <Pill onPress={() => ago(7)}>1 week ago</Pill>
-        <Pill onPress={() => ago(14)}>2 weeks ago</Pill>
-        <Show when={props.bag.date !== ""}>
-          <Pill onPress={() => setDate("")}>Clear</Pill>
-        </Show>
-      </div>
-    </>
+    <div class={styles.two}>
+      <TextField
+        label={props.label}
+        kind="number"
+        value={props.bag.grams}
+        problem={isAmount(props.bag) ? undefined : "A number, please"}
+        onInput={(grams) => props.onInput({ ...props.bag, grams })}
+      />
+      <TextField
+        label="Roasted on, if you know"
+        kind="date"
+        value={props.bag.date}
+        onInput={(date) => props.onInput({ ...props.bag, date })}
+      />
+    </div>
   );
 }
 
@@ -93,7 +87,9 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   const shelf = useShelf();
   const [names, setNames] = createSignal<CoffeeNames>({ roaster: "", name: "" });
   const [bag, setBag] = createSignal(NEW_BAG);
+  const [isPicking, setIsPicking] = createSignal(false);
   const [like, setLike] = createSignal(untrack(() => shelf.chosen?.id));
+  const likeIt = () => shelf.all?.find(({ id }) => id === like());
   const isTaken = () => shelf.isTaken(names());
   const saving = createSaving(
     async () => {
@@ -106,39 +102,51 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
     () => props.onClose(),
   );
   return (
-    <Sheet
-      title="Add a coffee"
-      onClose={() => props.onClose()}
-      actions={
-        <>
-          <Problem text={saving.problem()} />
-          <Pill onPress={() => props.onClose()}>Cancel</Pill>
-          <Pill
-            isMain
-            isDisabled={!isNamed(names()) || isTaken() || !isAmount(bag()) || saving.isBusy()}
-            onPress={saving.run}
-          >
-            Add
-          </Pill>
-        </>
-      }
-    >
-      <Form>
-        <Names names={names()} onInput={setNames} isTaken={isTaken()} />
-        <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
-        <Show when={shelf.all?.length}>
-          <FormCaption>Start with the recipe of</FormCaption>
-          <div class={styles.scrolls}>
-            <Segments
-              label="Start with the recipe of"
-              choices={(shelf.all ?? []).map((coffee) => ({ value: coffee.id, name: shelf.nameOf(coffee) }))}
-              chosen={like()}
-              onChoose={setLike}
-            />
-          </div>
-        </Show>
-      </Form>
-    </Sheet>
+    <>
+      <Sheet
+        title="Add a coffee"
+        onClose={() => props.onClose()}
+        actions={
+          <>
+            <Problem text={saving.problem()} />
+            <Pill onPress={() => props.onClose()}>Cancel</Pill>
+            <Pill
+              isMain
+              isDisabled={!isNamed(names()) || isTaken() || !isAmount(bag()) || saving.isBusy()}
+              onPress={saving.run}
+            >
+              Add
+            </Pill>
+          </>
+        }
+      >
+        <Form>
+          <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+          <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
+          <Show when={shelf.all?.length}>
+            <div class={styles.like}>
+              <FormCaption>Start with the recipe of</FormCaption>
+              <ChoiceButton
+                label="Start with the recipe of"
+                name={likeIt() ? shelf.nameOf(likeIt()!) : "Choose a coffee"}
+                detail={likeIt()?.roaster}
+                icon="coffee"
+                tone="coffee"
+                onPress={() => setIsPicking(true)}
+              />
+            </div>
+          </Show>
+        </Form>
+      </Sheet>
+      <Show when={isPicking()}>
+        <CoffeePicker
+          title="Start with the recipe of"
+          chosen={like()}
+          onChoose={setLike}
+          onClose={() => setIsPicking(false)}
+        />
+      </Show>
+    </>
   );
 }
 

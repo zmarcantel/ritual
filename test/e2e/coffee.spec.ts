@@ -93,7 +93,7 @@ test("bags are added, corrected and finished, and that can be undone", async ({ 
   await tablet.reachText("Only 14g left in this bag.");
   await look("01 low bag");
   await tablet.press("New bag");
-  await tablet.press("1 week ago");
+  await page.getByLabel("Roasted on, if you know").fill(daysBefore(7).slice(0, 10));
   await look("02 new bag");
   await tablet.press("Add");
   await tablet.reachText("New bag: the grind may need a change.");
@@ -195,7 +195,9 @@ test("someone without coffees can add one", async ({ page, tablet }, info) => {
 });
 
 test("a keyboard that takes half the window closes nothing", async ({ page, tablet }) => {
-  await tablet.open("normalShot");
+  const { coffees } = await tablet.open("normalShot");
+  coffees.service.add({ roaster: "Northside", name: "Huila" }, { weight: 250 });
+  await tablet.reload();
   const { width, height } = page.viewportSize()!;
   await page.getByRole("button", { name: "Coffee", exact: true }).tap();
   await tablet.press("Add a coffee");
@@ -208,7 +210,8 @@ test("a keyboard that takes half the window closes nothing", async ({ page, tabl
   await page.getByLabel("Name").fill("Humbler");
   await expect(page.getByLabel("Roaster")).toHaveValue("Proud Mary");
   // A button takes the focus from the field before the keyboard is gone.
-  await tablet.press("Today");
+  await page.getByRole("button", { name: /^Start with the recipe of/ }).tap();
+  await page.getByRole("dialog", { name: "Start with the recipe of" }).getByRole("button", { name: /Huila/ }).tap();
   await expect(page.getByLabel("Name")).toHaveValue("Humbler");
   await page.setViewportSize({ width, height });
   await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();

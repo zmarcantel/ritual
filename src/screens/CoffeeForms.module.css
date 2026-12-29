@@ -16,8 +16,10 @@
   font-size: var(--text-small);
 }
 
-.scrolls {
-  overflow-x: auto;
+.like {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
 }
 
 .problem {
