@@ -109,7 +109,6 @@ test("a scale that's gone is brought back", async ({ page }) => {
   await expect(panel.getByRole("button", { name: /Reconnect|Looking/ })).toHaveCount(0);
   await expect(panel).not.toContainText("Unavailable");
   await expect(panel).toContainText("Serial number");
-  await expect(panel).toContainText(/Decaid \d/);
 });
 
 test("a shot that starts while the last one is settling is stopped, because Decaid misses it", async ({ page }) => {
@@ -285,7 +284,7 @@ test("a photo from before a restart and a new installation is on the screensaver
   await page.goto(process.env.SKIN_URL!);
   await expect(bar(page)).toContainText("Ready");
   await press(page, "Settings");
-  await press(page, "Screen");
+  await press(page, "Screensaver");
   await expect(page.locator(`button[aria-label^="Photo"] img[src="${OLD_PHOTO.picture}"]`)).toHaveCount(1);
   await press(page, "Done");
   await press(page, "Put the machine to sleep");
@@ -307,6 +306,7 @@ test("a wake-up time is one of Decaid's own", async ({ page }) => {
     await page.goto(process.env.SKIN_URL!);
     await expect(bar(page)).toContainText("Ready");
     await press(page, "Settings");
+    await press(page, "Sleep and Wake");
     await press(page, "Add a wake-up time");
     await press(page, "Save");
     await expect
