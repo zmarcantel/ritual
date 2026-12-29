@@ -24,7 +24,17 @@
           'color:#f2f2f3;font:22px/1.5 sans-serif;text-align:center">' +
           '<h1 style="margin:0 0 12px;font-size:34px">Ritual needs a newer browser</h1><p>' +
           what +
-          "</p></div>";
+          '</p><button type="button" id="leave" hidden style="margin-top:16px;padding:14px 28px;border:0;border-radius:28px;' +
+          'background:#edd4ac;color:#1a1204;font:600 20px sans-serif">Back to Decaid</button></div>';
+        // Decaid gives this to every skin. It only does something in Decaid's own window, so elsewhere there's no button.
+        window.onload = function () {
+          if (!window.__DECENT_HOST__ || !window.decentApp) return;
+          var leave = document.getElementById("leave");
+          leave.hidden = false;
+          leave.onclick = function () {
+            window.decentApp.exitToDashboard();
+          };
+        };
       })();
     </script>
     <script type="module" src="/src/index.tsx"></script>
