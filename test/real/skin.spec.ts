@@ -222,8 +222,7 @@ test("a grinder is saved whole, goes with the shots, and can be read by other sk
     const [{ id }] = (await added()) as [Record];
     await ask("PUT", `/grinders/${id}`, { burrSize: 64 });
     await page.reload();
-    await page.getByRole("dialog").getByRole("button", { name: "64mm" }).click();
-    await press(page, "Save");
+    await press(page, "Use 64mm");
     await expect(page.getByText("Another app changed")).toHaveCount(0);
     expect(await added()).toMatchObject([{ burrSize: 64, extras: { ritual: { burrs: [{ size: 64 }] } } }]);
   } finally {

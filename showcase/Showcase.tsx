@@ -10,6 +10,7 @@ import { Figure } from "../src/components/Figure.tsx";
 import { GrindField } from "../src/components/GrindField.tsx";
 import { Icon, ICON_NAMES } from "../src/components/Icon.tsx";
 import { InTheWay, MainButton, StopButton, TapPrompt } from "../src/components/NextThing.tsx";
+import { Comparison } from "../src/components/Comparison.tsx";
 import { CupPicture } from "../src/components/CupPicture.tsx";
 import { aboutDrink, FIRST_DRINKS, STANDARD_DRINKS } from "../src/kitchen/drinks.ts";
 import { MugPicture } from "../src/components/MugPicture.tsx";
@@ -416,6 +417,7 @@ function Parts() {
 
 function Sheets() {
   const [isOpen, setIsOpen] = createSignal(false);
+  const [isComparing, setIsComparing] = createSignal(false);
   const [milk, setMilk] = createSignal<Milk>("whole");
   const choose = (value: Milk) => {
     setMilk(value);
@@ -442,6 +444,20 @@ function Sheets() {
               onPress={() => choose("oat")}
             />
           </Sheet>
+        </div>
+      </Show>
+      <Pill onPress={() => setIsComparing(true)}>See changes</Pill>
+      <Show when={isComparing()}>
+        <div class="sheet-place">
+          <Comparison
+            title="Morning Flat White"
+            differences={[
+              { name: "Dose", ritual: "18g", other: "20g" },
+              { name: "Grind", ritual: "29", other: "27" },
+            ]}
+            use={() => Promise.resolve({ type: "done" })}
+            onClose={() => setIsComparing(false)}
+          />
         </div>
       </Show>
     </Shown>

@@ -31,7 +31,9 @@
   gap: 10px;
 }
 
+/* Its room is always kept, so that a strip that comes or goes doesn't move the dials. */
 .strip {
+  min-height: 76px;
   padding-top: 12px;
 }
 

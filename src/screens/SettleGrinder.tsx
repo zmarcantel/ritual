@@ -1,15 +1,11 @@
-import { createSignal, For, Show, untrack } from "solid-js";
-import { createCommand } from "../components/command.ts";
+import { createSignal, Show, untrack } from "solid-js";
+import { Comparison } from "../components/Comparison.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { Segments } from "../components/Segments.tsx";
-import { Sheet } from "../components/Sheet.tsx";
 import { Strip } from "../components/Strip.tsx";
 import { useShelf } from "../drink/shelf.ts";
 import { useStation } from "../station/context.ts";
 import { toDecaid, withDecaid, type DecaidFields, type GrinderRecord } from "../station/grinder.ts";
 import { isMaking } from "../station/machine-state.ts";
-import { Form, FormLine } from "./Form.tsx";
-import styles from "./SettleGrinder.module.css";
 import { grinderName } from "./words.ts";
 
 /**
@@ -33,7 +29,7 @@ export function SettleGrinder() {
     <Show when={shelf.unsettled}>
       {(grinder) => (
         <>
-          <Strip actions={<Pill onPress={() => setIsOpen(true)}>Check it</Pill>}>
+          <Strip actions={<Pill onPress={() => setIsOpen(true)}>See changes</Pill>}>
             Another app changed your {grinderName(grinder())}.
           </Strip>
           <Show when={isFree() && (isOpen() || shelf.asksToSettle)}>
@@ -53,64 +49,25 @@ const NAMES: Readonly<Record<Field, string>> = {
   burrType: "Shape",
   settingSmallStep: "Step",
 };
-type Side = "ours" | "theirs";
 
 function Which(props: { readonly grinder: GrinderRecord; readonly onClose: () => void }) {
   const station = useStation();
   // Decaid is asked every so often, and a choice shouldn't change under somebody's finger.
-  const { id, ours, theirs, fields } = untrack(() => {
+  const { id, ours, theirs } = untrack(() => {
     const { grinder } = props;
-    const changed = grinder.changedElsewhere ?? {};
-    return { id: grinder.id, ours: grinder, theirs: changed, fields: Object.keys(changed) as Field[] };
-  });
-  const [picked, setPicked] = createSignal<{ readonly [Name in Field]?: Side }>({});
-  const saving = createCommand(async () => {
-    const sides = untrack(picked);
-    const wanted = Object.fromEntries(Object.entries(theirs).filter(([field]) => sides[field as Field] === "theirs"));
-    const result = await station.grinder.change(id, withDecaid(ours, wanted));
-    if (result.type === "done") props.onClose();
-    return result;
+    return { id: grinder.id, ours: grinder, theirs: grinder.changedElsewhere ?? {} };
   });
   return (
-    <Sheet
-      title={`Your ${grinderName(ours)} was changed`}
+    <Comparison
+      title={grinderName(ours)}
+      differences={(Object.keys(theirs) as Field[]).map((field) => ({
+        name: NAMES[field],
+        ritual: valueText(field, toDecaid(ours)[field]),
+        other: valueText(field, theirs[field] ?? null),
+      }))}
+      use={(side) => station.grinder.change(id, side === "ritual" ? ours : withDecaid(ours, theirs))}
       onClose={() => props.onClose()}
-      actions={
-        <>
-          <Show when={saving.problem()}>
-            {(problem) => (
-              <span class={styles.problem} role="alert">
-                {problem()}
-              </span>
-            )}
-          </Show>
-          <Pill onPress={() => props.onClose()}>Later</Pill>
-          <Pill isMain isDisabled={fields.some((field) => !picked()[field]) || saving.isBusy()} onPress={saving.run}>
-            Save
-          </Pill>
-        </>
-      }
-    >
-      <Form>
-        <p>Another app changed it. Which is right?</p>
-        <For each={fields}>
-          {(field) => (
-            <FormLine>
-              {NAMES[field]}
-              <Segments<Side>
-                label={NAMES[field]}
-                choices={[
-                  { value: "ours", name: valueText(field, toDecaid(ours)[field]) },
-                  { value: "theirs", name: valueText(field, theirs[field] ?? null) },
-                ]}
-                chosen={picked()[field]}
-                onChoose={(side) => setPicked((now) => ({ ...now, [field]: side }))}
-              />
-            </FormLine>
-          )}
-        </For>
-      </Form>
-    </Sheet>
+    />
   );
 }
 

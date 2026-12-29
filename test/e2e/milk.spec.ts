@@ -334,7 +334,8 @@ test("after 15 minutes, there's a new drink with the usual milk", async ({ page,
   await page.getByRole("dialog").getByRole("button", { name: /^Oat/ }).tap();
   await brew(tablet, decaid);
   await tablet.reachText("Empty pitcher on the scale");
-  await expect(page.getByRole("button", { name: /Milk Oat, \d+s/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Milk \d+g, \d+s/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Milk: Oat/ })).toBeVisible();
   await page.clock.fastForward("14:00");
   await tablet.pass(1);
   await expect(page.getByText("Empty pitcher on the scale")).toBeVisible();

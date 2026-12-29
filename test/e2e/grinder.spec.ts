@@ -103,22 +103,27 @@ test("a record that another app changed is asked about, but never in the way", a
   const fields = { burrSize: 64, burrType: "conical", settingSmallStep: 0.1, extras: { ritual } };
   decaid.grinder.service.addRecord("one", "Niche Duo", fields);
   await tablet.reload();
-  await tablet.reachText("Your Niche Zero was changed");
-  await attach(page, info, "01 which is right");
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await tablet.press("Later");
+  await tablet.reachText("Both apps will have the same.");
+  await attach(page, info, "01 which to use");
+  await tablet.press("Not now");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tablet.reachText("Next: Brew");
   await attach(page, info, "02 still there");
   expect(await cutOff(page)).toEqual([]);
-  await tablet.press("Check it");
-  await tap(page, "Niche Zero");
-  await tap(page, "64mm");
-  await tablet.press("Save");
+  await tablet.press("See changes");
+  await tablet.press("Use the other app's");
   await tablet.reach(async () => (await page.getByText("Another app changed").count()) === 0);
   expect(decaid.grinder.service.state.records.get("one")).toMatchObject({
-    model: "Niche Zero",
+    model: "Niche Duo",
     burrSize: 64,
-    extras: { ritual: { brand: "Niche", model: "Zero", burrs: [{ size: 64 }] } },
+    extras: { ritual: { burrs: [{ size: 64 }] } },
   });
+  // With one difference, the buttons have the values. Ritual's goes back into Decaid's own field.
+  decaid.grinder.service.state.records.get("one")!.burrSize = 71;
+  await tablet.reload();
+  await tablet.reachText("Use 71mm");
+  await attach(page, info, "03 one difference");
+  await tablet.press("Use 64mm");
+  await tablet.reach(async () => (await page.getByText("Another app changed").count()) === 0);
+  expect(decaid.grinder.service.state.records.get("one")).toMatchObject({ model: "Niche Duo", burrSize: 64 });
 });

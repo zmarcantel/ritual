@@ -69,7 +69,6 @@ function CoffeeSetup() {
     }
     return turnGrinder(recipe.grind, grinderWasAt);
   };
-  const hasStrip = () => shelf.unsettled !== undefined || tasting.asksNow;
   const lastTaste = () => {
     const { lastTastes } = tasting;
     return lastTastes.length === 0
@@ -89,13 +88,11 @@ function CoffeeSetup() {
         top={
           <>
             <DrinkSteps />
-            <Show when={hasStrip()}>
-              <div class={styles.strip}>
-                <Show when={shelf.unsettled} fallback={<RateLast canWait />}>
-                  <SettleGrinder />
-                </Show>
-              </div>
-            </Show>
+            <div class={styles.strip}>
+              <Show when={shelf.unsettled} fallback={tasting.asksNow && <RateLast canWait />}>
+                <SettleGrinder />
+              </Show>
+            </div>
           </>
         }
         notices={
@@ -138,7 +135,7 @@ function CoffeeSetup() {
       >
         <div class={styles.columns}>
           <div class={styles.column}>
-            <WeighingRing label="Dose" target={recipe.dose} fit={doseFit} isSmall={hasStrip()} />
+            <WeighingRing label="Dose" target={recipe.dose} fit={doseFit} />
             <Stepper
               label="Dose"
               value={recipe.dose}
@@ -197,7 +194,12 @@ function ChocolateSetup() {
   const unsaved = useUnsaved();
   return (
     <Frame
-      top={<DrinkSteps />}
+      top={
+        <>
+          <DrinkSteps />
+          <div class={styles.strip} />
+        </>
+      }
       onward={
         <MainButton goesOn onPress={() => drink.open("milk")}>
           Next: Milk

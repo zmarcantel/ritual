@@ -173,7 +173,21 @@ Two lines above the main button, for notices, tips and what's left in the bag.
 <Screen name="part-strip" alt="Rate the last Flat White, with five stars, Later and a cross" />
 
 A raised bar across the page for something that isn't part of the step: rating the last drink, or an offer to change the
-steam time. It can always be dismissed.
+steam time. It can always be dismissed, except for something that has to be settled.
+
+**It never moves the dials below it.** Setup always keeps its room, 76 with the gap above it. The dials used to jump down and the ring shrank, which is bad for whoever is just reaching for one.
+
+## Comparison
+
+For something that another app changed, `src/components/Comparison.tsx`: a sheet with a column for **Ritual** and one for **Other app**, and only what differs.
+
+- **One side is chosen as a whole**, with a button under each. With one difference it says the value itself, "Use 27". With more it says "Use Ritual's" and "Use the other app's".
+- **"Both apps will have the same"** is below them, because either choice changes one of the two.
+- **It never says "yours" or "mine"**, because the same person often made both changes.
+- **The title is the thing's own name**, and not that it was changed. The strip has said that.
+- **Not now** changes nothing in either app, and the strip stays.
+
+It's for a grinder now. Recipes will use it too.
 
 ## Section
 

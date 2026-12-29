@@ -99,8 +99,11 @@ test("a drink that wasn't rated is asked about, now or while the next one pours"
   await tablet.press("Another Espresso");
   await tablet.reach(() => page.getByText("Rate the last Espresso?").isVisible());
   await look("01 rate the last");
+  const placeOfDose = async () => (await page.getByRole("button", { name: "More dose" }).boundingBox())?.y;
+  const before = await placeOfDose();
   await tablet.press("Later");
   await expect(page.getByText("Rate the last Espresso?")).toBeHidden();
+  expect(await placeOfDose()).toBeCloseTo(before!, 1);
   await tablet.press("Next: Brew");
   decaid.machine.service.tapGroupHead("espresso");
   await tablet.reach(() => page.getByText("Rate the last Espresso?").isVisible());

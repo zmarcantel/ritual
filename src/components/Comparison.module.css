@@ -1,0 +1,59 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text);
+  text-align: center;
+}
+
+.table th {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.table th[scope="row"],
+.table thead td {
+  width: 27%;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 7px 4px;
+  overflow-wrap: break-word;
+}
+
+.table .ritual {
+  color: var(--dim);
+}
+
+.table .other {
+  font-weight: 600;
+}
+
+.table[data-single] .ritual,
+.table[data-single] .other {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+/* Each is below its own column. */
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 6px 0 14px 27%;
+  border-bottom: 1px solid var(--line);
+}
+
+.after,
+.problem {
+  grid-column: 1 / -1;
+  color: var(--dim);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.problem {
+  color: var(--fault);
+}
