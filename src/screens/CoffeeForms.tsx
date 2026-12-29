@@ -89,6 +89,8 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   const [bag, setBag] = createSignal(NEW_BAG);
   const [isPicking, setIsPicking] = createSignal(false);
   const [like, setLike] = createSignal(untrack(() => shelf.chosen?.id));
+  /** Without one, there's nothing to start from. */
+  const hasRecipe = ({ id }: Coffee) => shelf.recipeOf(id) !== undefined;
   const likeIt = () => shelf.all?.find(({ id }) => id === like());
   const isTaken = () => shelf.isTaken(names());
   const saving = createSaving(
@@ -123,10 +125,11 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
         <Form>
           <Names names={names()} onInput={setNames} isTaken={isTaken()} />
           <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
-          <Show when={shelf.all?.length}>
+          <Show when={shelf.all?.some(hasRecipe)}>
             <div class={styles.like}>
               <FormCaption>Start with the recipe of</FormCaption>
               <ChoiceButton
+                isField
                 label="Start with the recipe of"
                 name={likeIt() ? shelf.nameOf(likeIt()!) : "Choose a coffee"}
                 detail={likeIt()?.roaster}
@@ -142,6 +145,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
         <CoffeePicker
           title="Start with the recipe of"
           chosen={like()}
+          only={hasRecipe}
           onChoose={setLike}
           onClose={() => setIsPicking(false)}
         />

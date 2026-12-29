@@ -18,8 +18,7 @@
 
 .like {
   display: grid;
-  justify-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .problem {

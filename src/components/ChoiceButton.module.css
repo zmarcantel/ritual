@@ -12,6 +12,12 @@
   text-align: left;
 }
 
+.choice[data-field] {
+  width: 100%;
+  padding: 0 16px;
+  border-radius: var(--round-field);
+}
+
 .choice[data-low] {
   width: 296px;
   height: 54px;

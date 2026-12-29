@@ -11,10 +11,15 @@ const FEW = 6;
  * Every coffee, in the order that it's in wherever there's a list of them: what's brewed the most, and then all by roaster. What a row
  * looks like is up to whoever shows it.
  */
-export function CoffeeList(props: { readonly children: (coffee: Accessor<Coffee>) => JSX.Element }) {
+export function CoffeeList(props: {
+  /** Which ones belong in this list. Without it, all do. */
+  readonly only?: ((coffee: Coffee) => boolean) | undefined;
+  readonly children: (coffee: Accessor<Coffee>) => JSX.Element;
+}) {
   const shelf = useShelf();
-  const all = () => shelf.all ?? [];
-  const most = () => (all().length > FEW ? shelf.mostBrewed : []);
+  const listed = (coffees: readonly Coffee[]) => (props.only ? coffees.filter(props.only) : coffees);
+  const all = () => listed(shelf.all ?? []);
+  const most = () => (all().length > FEW ? listed(shelf.mostBrewed) : []);
   return (
     <>
       <Show when={most().length > 0}>

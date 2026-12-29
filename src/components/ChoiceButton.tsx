@@ -15,6 +15,8 @@ interface Props {
   readonly picture?: ParentProps["children"];
   /** Beside the name, where there's no room for two lines. */
   readonly isLow?: boolean | undefined;
+  /** In a form: as wide as that, with the corners of a field. */
+  readonly isField?: boolean | undefined;
   /** The color of its icon. */
   readonly tone?: Tone;
   readonly onPress: () => void;
@@ -29,6 +31,7 @@ export function ChoiceButton(props: Props) {
       type="button"
       class={styles.choice}
       data-low={props.isLow}
+      data-field={props.isField}
       style={props.tone && toned(props.tone)}
       aria-label={`${props.label}: ${props.name}${props.isLocked ? "" : ". Change"}`}
       disabled={props.isLocked}

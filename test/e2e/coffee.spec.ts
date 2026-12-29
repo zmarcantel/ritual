@@ -197,7 +197,11 @@ test("someone without coffees can add one", async ({ page, tablet }, info) => {
 test("a keyboard that takes half the window closes nothing", async ({ page, tablet }) => {
   const { coffees } = await tablet.open("normalShot");
   coffees.service.add({ roaster: "Northside", name: "Huila" }, { weight: 250 });
+  coffees.service.add({ roaster: "Northside", name: "Decaf" }, { weight: 250 });
   await tablet.reload();
+  // From then on it has a recipe, and the other one doesn't.
+  await page.getByRole("button", { name: /^Coffee:/ }).tap();
+  await page.getByRole("button", { name: /Huila/ }).tap();
   const { width, height } = page.viewportSize()!;
   await page.getByRole("button", { name: "Coffee", exact: true }).tap();
   await tablet.press("Add a coffee");
@@ -211,7 +215,9 @@ test("a keyboard that takes half the window closes nothing", async ({ page, tabl
   await expect(page.getByLabel("Roaster")).toHaveValue("Proud Mary");
   // A button takes the focus from the field before the keyboard is gone.
   await page.getByRole("button", { name: /^Start with the recipe of/ }).tap();
-  await page.getByRole("dialog", { name: "Start with the recipe of" }).getByRole("button", { name: /Huila/ }).tap();
+  const recipes = page.getByRole("dialog", { name: "Start with the recipe of" });
+  await expect(recipes.getByRole("button", { name: /Decaf/ })).toHaveCount(0);
+  await recipes.getByRole("button", { name: /Huila/ }).tap();
   await expect(page.getByLabel("Name")).toHaveValue("Humbler");
   await page.setViewportSize({ width, height });
   await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();

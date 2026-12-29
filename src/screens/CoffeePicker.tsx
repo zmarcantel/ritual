@@ -11,15 +11,17 @@ interface Props {
   readonly chosen: CoffeeId | undefined;
   readonly onChoose: (id: CoffeeId) => void;
   readonly onClose: () => void;
+  /** Which ones can be chosen here. Without it, all can. */
+  readonly only?: (coffee: Coffee) => boolean;
   readonly actions?: ParentProps["children"];
 }
 
-/** Every coffee, to choose one of them. */
+/** The coffees, to choose one of them. */
 export function CoffeePicker(props: Props) {
   const shelf = useShelf();
   return (
     <Sheet title={props.title} onClose={() => props.onClose()} actions={props.actions}>
-      <CoffeeList>
+      <CoffeeList only={props.only}>
         {(coffee) => (
           <SheetRow
             name={shelf.nameOf(coffee())}
