@@ -111,7 +111,7 @@ test("opens a pull request with only the lock file, and starts its checks", asyn
   expect(await git("log", "-1", "--format=%an %ae %cn", `origin/${BRANCH}`)).toBe(
     `${BOT.name} ${BOT.email} ${BOT.name}`,
   );
-  expect(started).toEqual(["ci.yml", "e2e.yml", "android.yml", "real-decaid.yml"]);
+  expect(started).toEqual(["ci.yml", "e2e.yml", "android.yml", "recipes.yml", "real-decaid.yml"]);
 });
 
 test("the next night changes nothing", async () => {
@@ -119,7 +119,7 @@ test("the next night changes nothing", async () => {
   const before = await branch();
   expect(await night("v2")).toBe("already up to date");
   expect(await branch()).toBe(before);
-  expect(started).toHaveLength(4);
+  expect(started).toHaveLength(5);
 });
 
 test("a newer release goes in the same pull request", async () => {
@@ -140,7 +140,7 @@ test("follows main, but keeps what was ticked off in the description", async () 
   await git("fetch", "--quiet", "origin");
   expect(await git("rev-list", "--count", `origin/${BRANCH}..main`)).toBe("0");
   expect(pullRequests).toMatchObject([{ body: "ticked" }]);
-  expect(started).toHaveLength(8);
+  expect(started).toHaveLength(10);
 });
 
 test("closes the pull request, and removes the branch, when there's nothing newer any more", async () => {

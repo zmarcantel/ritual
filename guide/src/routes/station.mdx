@@ -395,6 +395,23 @@ coffee itself, so Ritual adds its id in `extras`. Otherwise the shots of a coffe
 **That note can be left behind.** Another app that changes the coffee writes the new name, and doesn't know about Ritual's id. So the note also says which name was beside it. If that's not the shot's name any more, `history.ts` ignores the id and goes by
 the bag and the name. Renaming a coffee is no problem, because a shot keeps both as they were. The burrs have the same, with the grinder's name and burrs.
 
+## Recipes that skins share
+
+DYE2 has a list of recipes in its part of Decaid's store, and Streamline shows them. `shared-recipes.ts` reads and writes that list, so that nobody is locked in to Ritual. **No screen uses it yet.**
+
+- **Every value is in a recipe twice.** `workflow` is what another skin sends to the machine, and `dashboardVariables` is what DYE2 makes that from when somebody edits it. Ritual reads the first and
+  writes both. With only one of them, the two apps would brew different drinks.
+- **`ritual` is Ritual's own part**: which drink it is, the milk and its grams, the style, and a hash. The others leave it alone.
+- **The hash says whether another app changed the drink.** It covers the coffee, the grinder, the profile's steps, the dose, yield and grind, and the steam or water if the drink has any. Not the name, the bag, or where
+  the recipe is on somebody's screen. Numbers are rounded first, because apps write them differently.
+- **An id that isn't the recipe's own** means that it's a copy that somebody made. It counts as theirs.
+- **An espresso leaves out steam and water**, so brewing it elsewhere doesn't change what's set there.
+- **It doesn't take a place on Streamline's screen.** There are five, and somebody chose what's in them. DYE2 does the same with its own new recipes.
+- **The list is read again just before it's written**, because it's written as a whole. If it can't be read, nothing is written, or everybody's recipes would be gone.
+- **A grind that's no number**, such as "2+3 clicks", is only in `workflow`. DYE2 has no place for it, and loses it when somebody edits the recipe there.
+
+The tests for this [run on a real Decaid too](/testing#recipes-in-a-real-decaid).
+
 ## What Ritual itself remembers
 
 `station.store` is Decaid's storage for skins, under the name `ritual`. It's read as a whole when there's a connection. Screens don't use it: they use

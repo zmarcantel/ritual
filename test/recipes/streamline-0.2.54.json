@@ -1,0 +1,152 @@
+[
+  {
+    "id": "recipe-my8aj5813w1n",
+    "stripSlot": 1,
+    "name": "Simple Trial Huila",
+    "title": "Simple Trial Huila",
+    "beverage": "",
+    "beanName": "Trial Huila",
+    "beanRoaster": "Northside",
+    "beanBatchId": "26110331-121c-45aa-a55f-4d677445e625",
+    "profileTitle": "Simple",
+    "profileSnapshot": {
+      "version": "2",
+      "title": "Simple",
+      "notes": "",
+      "author": "Ritual",
+      "beverage_type": "espresso",
+      "steps": [
+        {
+          "name": "Preinfusion",
+          "pump": "flow",
+          "transition": "fast",
+          "exit": {
+            "type": "pressure",
+            "condition": "over",
+            "value": 4
+          },
+          "volume": 0,
+          "seconds": 20,
+          "weight": null,
+          "temperature": 90,
+          "sensor": "coffee",
+          "flow": 4,
+          "limiter": null
+        },
+        {
+          "name": "Pour",
+          "pump": "pressure",
+          "transition": "fast",
+          "exit": null,
+          "volume": 0,
+          "seconds": 60,
+          "weight": null,
+          "temperature": 90,
+          "sensor": "coffee",
+          "pressure": 9,
+          "limiter": null
+        }
+      ],
+      "target_volume": null,
+      "target_weight": null,
+      "target_volume_count_start": 1,
+      "tank_temperature": 0
+    },
+    "dashboardVariables": {
+      "dose": 18.2,
+      "drink": 40,
+      "grind": 2.4,
+      "brewC": 90,
+      "steamTempC": 160,
+      "steamTimeS": 33,
+      "steamFlowMls": 0.8,
+      "steamStopAtTempC": 0,
+      "hotWaterTempC": 75,
+      "hotWaterTimeS": 30,
+      "hotWaterMl": 50,
+      "hotWaterFlowMls": 10,
+      "flushTempC": 25,
+      "flushS": 10,
+      "flushFlowMls": 6
+    },
+    "workflow": {
+      "context": {
+        "targetDoseWeight": 18.2,
+        "targetYield": 40,
+        "grinderSetting": "2.4",
+        "coffeeName": "Trial Huila",
+        "coffeeRoaster": "Northside",
+        "beanBatchId": "26110331-121c-45aa-a55f-4d677445e625",
+        "extras": {
+          "dye": {
+            "v": 1,
+            "beanBatchId": true,
+            "coffeeName": true,
+            "coffeeRoaster": true
+          }
+        }
+      },
+      "profile": {
+        "version": "2",
+        "title": "Simple",
+        "notes": "",
+        "author": "Ritual",
+        "beverage_type": "espresso",
+        "steps": [
+          {
+            "name": "Preinfusion",
+            "pump": "flow",
+            "transition": "fast",
+            "exit": {
+              "type": "pressure",
+              "condition": "over",
+              "value": 4
+            },
+            "volume": 0,
+            "seconds": 20,
+            "weight": null,
+            "temperature": 90,
+            "sensor": "coffee",
+            "flow": 4,
+            "limiter": null
+          },
+          {
+            "name": "Pour",
+            "pump": "pressure",
+            "transition": "fast",
+            "exit": null,
+            "volume": 0,
+            "seconds": 60,
+            "weight": null,
+            "temperature": 90,
+            "sensor": "coffee",
+            "pressure": 9,
+            "limiter": null
+          }
+        ],
+        "target_volume": null,
+        "target_weight": null,
+        "target_volume_count_start": 1,
+        "tank_temperature": 0
+      },
+      "steamSettings": {
+        "targetTemperature": 160,
+        "duration": 33,
+        "flow": 0.8,
+        "stopAtTemperature": 0
+      },
+      "hotWaterData": {
+        "targetTemperature": 75,
+        "duration": 30,
+        "volume": 50,
+        "flow": 10
+      },
+      "rinseData": {
+        "targetTemperature": 25,
+        "duration": 10,
+        "flow": 6
+      }
+    },
+    "capturedAt": "2026-12-29T05:53:48.338Z"
+  }
+]

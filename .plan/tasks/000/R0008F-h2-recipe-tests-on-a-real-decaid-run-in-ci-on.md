@@ -2,8 +2,9 @@
 id: R0008F
 title: Recipe tests on a real Decaid run in CI on every push
 kind: task
-status: todo
+status: in-progress
 parent: R00005
+started: 2026-12-29
 ---
 
 # R0008F: Recipe tests on a real Decaid run in CI on every push
@@ -25,3 +26,9 @@ The tests that Ritual and other skins agree about recipes run in CI on every pus
 
 - The job runs on a push to any branch, and fails if a recipe comes back different from what was written.
 - How long it takes is written down here. If starting Decaid makes it too slow for every push, @zach decides what to do.
+
+## Notes
+
+Built on 2026-12-29: `npm run recipes`, and `.github/workflows/recipes.yml`. Everything together takes about 2 seconds on a Mac, with 1.2 of them for Decaid to start, so that's no reason to leave it out of any push. It pretends to have no internet, so that DYE2 can't update itself.
+
+Not seen yet: the job on GitHub, which only runs once somebody pushes. There it's the DYE2 that comes with Decaid, 0.1.48, and the tests here ran with 0.1.55.

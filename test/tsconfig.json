@@ -20,5 +20,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "../node_modules/.cache/tsconfig.test.tsbuildinfo"
   },
-  "include": ["*", "e2e", "real", "android", "../src/**/*.test.*", "../showcase/*.test.ts"]
+  "include": ["*", "e2e", "real", "recipes", "android", "../src/**/*.test.*", "../showcase/*.test.ts"]
 }

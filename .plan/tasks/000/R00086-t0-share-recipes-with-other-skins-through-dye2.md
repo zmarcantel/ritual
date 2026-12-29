@@ -2,10 +2,11 @@
 id: R00086
 title: Share recipes with other skins through DYE2
 kind: task
-status: todo
+status: in-progress
 parent: R00005
 requires:
   - R0008E
+started: 2026-12-29
 ---
 
 # R00086: Share recipes with other skins through DYE2
@@ -76,6 +77,10 @@ Along with it, for all of Ritual:
 - A strip doesn't move the dials below it, also the one that asks for a rating.
 
 Seen in the trial (R0008E): when another app changes the coffee, the coffee's id that Ritual left in the workflow stays. A shot from then on has the new coffee's name and the old one's id, and Ritual leaves it out of that coffee's shots. The same goes for the burrs.
+
+That's fixed (@zach, 2026-12-29): the note says beside which name it was written, and only counts as long as that's still there. Shots that were filed wrong before that stay so.
+
+Built so far (2026-12-29): reading and writing the shared recipes, with the hash, in `shared-recipes.ts`, which no screen uses yet. The comparison, for now for a grinder. The Milk step says "130g, 30s", and a strip on Setup doesn't move the dials. Next is importing, which makes a saved drink, so that has to be drawn first.
 
 ## Done when
 

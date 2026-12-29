@@ -382,14 +382,14 @@ const timed = ({ temperature, flow, seconds }: SteamSettings) => ({
 });
 
 /** All of its steps warmer or cooler, by what brings the first to `temperature`. */
-function atTemperature(profile: DecaidProfile, temperature: number): DecaidProfile {
+export function atTemperature(profile: DecaidProfile, temperature: number): DecaidProfile {
   const by = temperature - (numberOf(profile.steps[0]?.temperature) ?? temperature);
   const steps = profile.steps.map((step) => ({ ...step, temperature: step.temperature + by }));
   return { ...profile, steps };
 }
 
 /** Decaid says `null` for what a step doesn't have, such as a limiter, but its API only takes that back by leaving it out. */
-function toSend(profile: DecaidProfile): DecaidProfile {
+export function toSend(profile: DecaidProfile): DecaidProfile {
   const withoutNulls = (step: DecaidStep) =>
     Object.fromEntries(Object.entries(step).filter(([, value]) => value !== null)) as unknown as DecaidStep;
   return { ...profile, steps: profile.steps.map(withoutNulls) };

@@ -51,8 +51,27 @@ function isComputer(lock: DecaidLock, computer: string): computer is Computer {
   return computer !== "android" && computer in lock.apps;
 }
 
+/**
+ * Sends everything that isn't for this computer to a port where nobody answers. Decaid updates its plugins and skins by itself, so
+ * without this a test could fail one day because of somebody else's change.
+ */
+const OFFLINE = {
+  http_proxy: "http://127.0.0.1:9",
+  https_proxy: "http://127.0.0.1:9",
+  no_proxy: "localhost,127.0.0.1",
+};
+
+interface StartOptions {
+  /** Without the internet, so with the plugins that came with it, or that were there already. */
+  readonly isOffline?: boolean;
+}
+
 /** Starts it, and waits until its API answers. Everything it prints goes to `log`. */
-export async function startApp(executable: string, log: string): Promise<RunningDecaid> {
+export async function startApp(
+  executable: string,
+  log: string,
+  { isOffline = false }: StartOptions = {},
+): Promise<RunningDecaid> {
   // The tests would be talking to whatever that is, and it could be a Decaid with a real machine.
   if (await isAnswering()) throw new Error(`Something is already using port ${PORT}. Stop it first.`);
 
@@ -61,7 +80,14 @@ export async function startApp(executable: string, log: string): Promise<Running
   const output = await open(log, "a");
   const app = spawn(executable, ARGUMENTS, {
     stdio: ["ignore", output.fd, output.fd],
-    env: { ...process.env, HOME: home, XDG_DATA_HOME: home, XDG_CONFIG_HOME: home, APPIMAGE_EXTRACT_AND_RUN: "1" },
+    env: {
+      ...process.env,
+      ...(isOffline ? OFFLINE : {}),
+      HOME: home,
+      XDG_DATA_HOME: home,
+      XDG_CONFIG_HOME: home,
+      APPIMAGE_EXTRACT_AND_RUN: "1",
+    },
     // On Linux the app is a child of what's started here. As a group, they can be stopped together.
     detached: true,
   });
