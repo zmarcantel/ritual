@@ -18,14 +18,19 @@ export function Scrolls(props: Props) {
   let element!: HTMLDivElement;
   function look(): void {
     const below = element.scrollHeight - element.clientHeight - element.scrollTop;
+    // Something that opened over the page from in here would be cut off along with it.
+    const isCovered = element.querySelector("[aria-modal]") !== null;
     // As deep as what's left, so it's gone at the end without an animation. Some browsers are up to 1px off there.
-    const fade = below > 1 ? Math.min(below, DEEPEST) : 0;
+    const fade = below > 1 && !isCovered ? Math.min(below, DEEPEST) : 0;
     element.toggleAttribute("data-more", fade > 0);
     element.style.setProperty("--fade", `${fade}px`);
   }
   // What's in it can grow while its own size stays the same, so the children are watched as well.
   const sizes = new ResizeObserver(look);
-  const children = new MutationObserver(watch);
+  const contents = new MutationObserver((changes) => {
+    if (changes.some(({ target }) => target === element)) watch();
+    else look();
+  });
   function watch(): void {
     sizes.disconnect();
     sizes.observe(element);
@@ -33,14 +38,14 @@ export function Scrolls(props: Props) {
   }
   onCleanup(() => {
     sizes.disconnect();
-    children.disconnect();
+    contents.disconnect();
   });
   return (
     <div
       class={[styles.scrolls, props.class]}
       ref={(created) => {
         element = created;
-        children.observe(created, { childList: true });
+        contents.observe(created, { childList: true, subtree: true });
         watch();
         props.ref?.(created);
       }}
