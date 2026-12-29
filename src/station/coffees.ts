@@ -21,6 +21,8 @@ export interface Bag {
   readonly left: number | undefined;
   /** At noon of that day, in ms. */
   readonly roastedAt: number | undefined;
+  /** In somebody's own words, such as "medium-light". */
+  readonly roastLevel: string | undefined;
 }
 
 /** A coffee that somebody has or had. Decaid calls it a bean, and other skins see the same ones. */
@@ -29,7 +31,10 @@ export interface Coffee {
   readonly roaster: string;
   readonly name: string;
   readonly country: string | undefined;
+  readonly region: string | undefined;
   readonly processing: string | undefined;
+  /** A blend has several. */
+  readonly variety: readonly string[];
   /** Whatever somebody wrote, which is often what the roaster says that it tastes of. */
   readonly notes: string | undefined;
   /** The oldest first. */
@@ -37,11 +42,20 @@ export interface Coffee {
 }
 
 export type CoffeeNames = Pick<Coffee, "roaster" | "name">;
+/** What isn't in it stays, and `null` is for nothing any more. */
+export interface CoffeeChange extends Partial<CoffeeNames> {
+  readonly country?: string | null;
+  readonly region?: string | null;
+  readonly processing?: string | null;
+  readonly variety?: readonly string[] | null;
+  readonly notes?: string | null;
+}
 /** `null` is for nothing any more. */
 export interface BagChange {
   readonly size?: number | null;
   readonly left?: number | null;
   readonly roastedAt?: number | null;
+  readonly roastLevel?: string | null;
   readonly isFinished?: boolean;
 }
 
@@ -51,7 +65,7 @@ export interface Coffees {
   /** Asks Decaid again. It doesn't announce when they change. */
   ask(): Promise<void>;
   add(names: CoffeeNames): Promise<Added<CoffeeId>>;
-  change(id: CoffeeId, change: Partial<CoffeeNames>): Promise<CommandResult>;
+  change(id: CoffeeId, change: CoffeeChange): Promise<CommandResult>;
   /** It's only put away, so that its shots can still be found. `restore` brings it back. */
   remove(id: CoffeeId): Promise<CommandResult>;
   restore(id: CoffeeId): Promise<CommandResult>;
@@ -101,11 +115,12 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
       const answer = transport.request("POST /api/v1/beans/{beanId}/batches", { params: { beanId }, body });
       return thenAsk(answer.then((now) => toAdded<BagId>(now)));
     },
-    changeBag(id, { size, left, roastedAt, isFinished }) {
+    changeBag(id, { size, left, roastedAt, roastLevel, isFinished }) {
       const body: Raw = {};
       if (size !== undefined) body.weight = size;
       if (left !== undefined) body.weightRemaining = left;
       if (roastedAt !== undefined) body.roastDate = roastedAt === null ? null : toDate(roastedAt);
+      if (roastLevel !== undefined) body.roastLevel = roastLevel;
       if (isFinished !== undefined) body.archived = isFinished;
       return thenAsk(putBag(id, body));
     },
@@ -148,26 +163,30 @@ function listIn(answer: { readonly type: string; readonly body?: unknown }): Raw
 }
 const byAge = (a: Raw, b: Raw) => String(a.createdAt).localeCompare(String(b.createdAt));
 
-function toCoffee({ id, roaster, name, country, processing, notes }: Raw, bags: readonly Raw[]): Coffee | undefined {
+function toCoffee(raw: Raw, bags: readonly Raw[]): Coffee | undefined {
+  const { id, roaster, name, country, region, processing, variety, notes } = raw;
   if (typeof id !== "string" || typeof name !== "string") return undefined;
   return {
     id: id as CoffeeId,
     roaster: textOf(roaster) ?? "",
     name,
     country: textOf(country),
+    region: textOf(region),
     processing: textOf(processing),
+    variety: Array.isArray(variety) ? variety.flatMap((each) => textOf(each) ?? []) : [],
     notes: textOf(notes),
     bags: bags.filter(({ beanId }) => beanId === id).flatMap((bag) => toBag(bag) ?? []),
   };
 }
 
-function toBag({ id, weight, weightRemaining, roastDate }: Raw): Bag | undefined {
+function toBag({ id, weight, weightRemaining, roastDate, roastLevel }: Raw): Bag | undefined {
   if (typeof id !== "string") return undefined;
   return {
     id: id as BagId,
     size: numberOf(weight),
     left: numberOf(weightRemaining),
     roastedAt: typeof roastDate === "string" ? dayOf(roastDate) : undefined,
+    roastLevel: textOf(roastLevel),
   };
 }
 

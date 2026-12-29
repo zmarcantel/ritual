@@ -118,3 +118,20 @@ test("the coffee goes with every shot, and stays out of other skins' extras", as
   expect(now().beanBatchId).toBeUndefined();
   expect(now().coffeeName).toBeUndefined();
 });
+
+test("what's known about the beans can be written, and taken away again", async () => {
+  const id = await add("Huila");
+  const about = { country: "Colombia", region: "Huila", processing: "Washed", variety: ["Caturra", "Castillo"] };
+  await station.coffees.change(id, { ...about, notes: "Cherry\nCocoa" });
+  await reach(mock, () => station.coffees.all![0]!.region === "Huila");
+  expect(station.coffees.all![0]).toMatchObject({ ...about, notes: "Cherry\nCocoa" });
+  await station.coffees.change(id, { variety: null, notes: null });
+  await reach(mock, () => station.coffees.all![0]!.notes === undefined);
+  expect(station.coffees.all![0]).toMatchObject({ ...about, variety: [] });
+
+  const bag = await station.coffees.addBag(id, { size: 250 });
+  if (bag.type !== "added") throw new Error(bag.type);
+  await station.coffees.changeBag(bag.id, { roastLevel: "medium-light" });
+  await reach(mock, () => station.coffees.all![0]!.bags[0]?.roastLevel === "medium-light");
+  expect(station.coffees.all![0]!.bags[0]).toMatchObject({ size: 250 });
+});

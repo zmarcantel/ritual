@@ -1,9 +1,10 @@
 // The small forms about coffees and their bags.
 
-import { createSignal, Show, untrack } from "solid-js";
+import { createSignal, onSettled, Show, untrack } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { CoffeePicker } from "./CoffeePicker.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
@@ -15,7 +16,7 @@ import { useShelf } from "../drink/shelf.ts";
 import { profileOf, type OwnProfile } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
-import type { Bag, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
+import type { Bag, Coffee, CoffeeChange, CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
 import styles from "./CoffeeForms.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
@@ -61,6 +62,77 @@ function Names(props: NamesProps) {
 }
 const trimmed = ({ roaster, name }: CoffeeNames): CoffeeNames => ({ roaster: roaster.trim(), name: name.trim() });
 const isNamed = (names: CoffeeNames) => names.roaster.trim() !== "" && names.name.trim() !== "";
+
+/** What's typed about the beans, for whoever wants to keep that. */
+type BeanText = Readonly<Record<"country" | "region" | "processing" | "variety" | "notes", string>>;
+const beanText = ({ country, region, processing, variety, notes }: Coffee): BeanText => ({
+  country: country ?? "",
+  region: region ?? "",
+  processing: processing ?? "",
+  variety: variety.join(", "),
+  notes: notes ?? "",
+});
+/** Only what somebody changed, so that nothing another app wrote is written again in our words. */
+function beanChange(before: BeanText, now: BeanText): CoffeeChange {
+  const changed = (key: keyof BeanText) => {
+    const text = now[key].trim();
+    return text === before[key].trim() ? undefined : text || null;
+  };
+  const variety = changed("variety");
+  const names = variety?.split(",").flatMap((name) => name.trim() || []);
+  const change = {
+    country: changed("country"),
+    region: changed("region"),
+    processing: changed("processing"),
+    variety: names?.length ? names : variety === undefined ? undefined : null,
+    notes: changed("notes"),
+  };
+  return Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined));
+}
+
+interface BeansProps {
+  readonly beans: BeanText;
+  readonly onInput: (beans: BeanText) => void;
+}
+
+/** Hardly ever changed, so it's folded away until somebody wants it. */
+function MoreAboutBeans(props: BeansProps) {
+  const [isOpen, setIsOpen] = createSignal(false);
+  return (
+    <>
+      <button
+        type="button"
+        class={styles.more}
+        aria-expanded={isOpen() ? "true" : "false"}
+        onClick={() => setIsOpen((now) => !now)}
+      >
+        More about the beans
+        <Icon name="more" size={18} />
+      </button>
+      <Show when={isOpen()}>
+        <BeanFields beans={props.beans} onInput={props.onInput} />
+      </Show>
+    </>
+  );
+}
+
+function BeanFields(props: BeansProps) {
+  let fields!: HTMLDivElement;
+  // They open below the edge of the sheet, where nobody would see that anything happened.
+  onSettled(() => fields.scrollIntoView({ block: "nearest" }));
+  const change = (part: Partial<BeanText>) => props.onInput({ ...props.beans, ...part });
+  return (
+    <div class={styles.beans} ref={fields}>
+      <div class={styles.two}>
+        <TextField label="Country" value={props.beans.country} onInput={(country) => change({ country })} />
+        <TextField label="Region" value={props.beans.region} onInput={(region) => change({ region })} />
+        <TextField label="Process" value={props.beans.processing} onInput={(processing) => change({ processing })} />
+        <TextField label="Variety" value={props.beans.variety} onInput={(variety) => change({ variety })} />
+      </div>
+      <TextField label="Notes" kind="notes" value={props.beans.notes} onInput={(notes) => change({ notes })} />
+    </div>
+  );
+}
 
 /** What's typed about a bag. */
 interface BagText {
@@ -161,7 +233,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   );
 }
 
-/** Its names, and how it's made. Save changes both. */
+/** Its names, how it's made, and what else is known about the beans. Save changes all of it. */
 export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
   const shelf = useShelf();
   const drink = useDrink();
@@ -169,6 +241,8 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
   const [names, setNames] = createSignal<CoffeeNames>(
     untrack(() => ({ roaster: props.coffee.roaster, name: props.coffee.name })),
   );
+  const known = untrack(() => beanText(props.coffee));
+  const [beans, setBeans] = createSignal(known);
   const drinksOwn = () => profileOf(drinks.now, drink.kind);
   const { id } = untrack(() => props.coffee);
   const its = untrack(() => shelf.ownProfileOf(id));
@@ -198,7 +272,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
   const isTaken = () => shelf.isTaken(names(), props.coffee.id);
   const close = () => props.onClose();
   const saving = createSaving(async () => {
-    const result = await shelf.rename(props.coffee.id, trimmed(names()));
+    const result = await shelf.correct(props.coffee.id, { ...trimmed(names()), ...beanChange(known, beans()) });
     // Otherwise a coffee that nobody has brewed would have a recipe because its name was corrected.
     if (result.type === "done" && untrack(isChanged)) {
       shelf.changeRecipe(id, untrack(recipe), untrack(own) ? "coffee" : "drink");
@@ -264,6 +338,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
               />
             </Show>
           </Values>
+          <MoreAboutBeans beans={beans()} onInput={setBeans} />
         </Form>
       </Sheet>
     </>
@@ -333,10 +408,15 @@ export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonl
       return { grams: left === undefined ? "" : String(left), date: roastedAt ? dateText(roastedAt) : "" };
     }),
   );
+  const [roastLevel, setRoastLevel] = createSignal(untrack(() => props.bag.roastLevel ?? ""));
   const close = () => props.onClose();
   const saving = createSaving(() => {
     const { grams, date } = bag();
-    return shelf.correctBag(props.bag.id, { left: gramsIn(grams) ?? null, roastedAt: dayIn(date) });
+    return shelf.correctBag(props.bag.id, {
+      left: gramsIn(grams) ?? null,
+      roastedAt: dayIn(date),
+      roastLevel: roastLevel().trim() || null,
+    });
   }, close);
   const finishing = createSaving(() => shelf.finishBag(props.coffee, props.bag), close);
   const isBusy = () => saving.isBusy() || finishing.isBusy();
@@ -356,6 +436,12 @@ export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonl
     >
       <Form>
         <BagFields label="Left in the bag (g)" bag={bag()} onInput={setBag} />
+        <TextField
+          label="Roast level"
+          placeholder="Such as medium-light"
+          value={roastLevel()}
+          onInput={setRoastLevel}
+        />
         <div class={styles.pills}>
           <Pill isDisabled={isBusy()} onPress={finishing.run}>
             Finished

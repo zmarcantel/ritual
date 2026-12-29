@@ -120,3 +120,42 @@ test("a coffee has the drink's profile until it gets its own, and each brings ba
   await tap("Save");
   await has("Lever / Light", "26");
 });
+
+test("what's known about the beans is folded away, and only what changed is saved", async ({ page, tablet }, info) => {
+  const { coffees } = await tablet.open("normalShot");
+  const written = { variety: ["Caturra", "Castillo"], altitude: [1500, 1800], notes: "Cherry, caramel" };
+  const { id } = coffees.service.add({ roaster: "Proud Mary", name: "Ghost Rider", ...written }, { weight: 250 });
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  const tap = (name: string | RegExp) => page.getByRole("button", { name, exact: true }).tap();
+  const edit = (which: number) =>
+    page.getByRole("region", { name: "Ghost Rider" }).getByRole("button", { name: "Edit" }).nth(which).tap();
+  await tablet.reload();
+  await tablet.reachText("Next: Brew");
+  await tap("Coffee");
+  await edit(0);
+  await expect(page.getByLabel("Country")).toHaveCount(0);
+  await look("01 folded");
+  await tap("More about the beans");
+  await expect(page.getByLabel("Notes")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Variety")).toHaveValue("Caturra, Castillo");
+  await look("02 open");
+  await page.getByLabel("Country").fill("Ethiopia");
+  await page.getByLabel("Region").fill(" Yirgacheffe ");
+  await page.getByLabel("Notes").fill("");
+  await tap("Save");
+  await tablet.reachText("Proud Mary, Ethiopia, Yirgacheffe, Caturra, Castillo");
+  const { notes: _, ...others } = written;
+  const saved = coffees.service.state.beans.get(id);
+  expect(saved).toMatchObject({ ...others, country: "Ethiopia", region: "Yirgacheffe" });
+  expect(saved).not.toHaveProperty("notes");
+
+  await edit(1);
+  await page.getByLabel("Roast level").fill("Medium-light");
+  await look("03 the bag");
+  await tap("Save");
+  await tablet.reachText("Medium-light, in use");
+  await look("04 the page");
+});

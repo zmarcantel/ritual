@@ -13,12 +13,20 @@ import { SEND_AFTER_MS } from "./draft.ts";
 import { createDrink, type Drink } from "./drink.ts";
 import { createShelf, type Shelf } from "./shelf.ts";
 
-const bag = (id: string, left: number): Bag => ({ id: id as BagId, size: 250, left, roastedAt: undefined });
+const bag = (id: string, left: number): Bag => ({
+  id: id as BagId,
+  size: 250,
+  left,
+  roastedAt: undefined,
+  roastLevel: undefined,
+});
 const coffee = (id: string, name: string, roaster: string, ...bags: Bag[]): Coffee => ({
   id: id as CoffeeId,
   name,
   roaster,
   country: undefined,
+  region: undefined,
+  variety: [],
   processing: undefined,
   notes: undefined,
   bags,
@@ -159,7 +167,13 @@ test("a new bag is in use at once, and is fresh until its first shot", async () 
 
 test("a coffee without an open bag gets one without a weight, which nobody sees before its first shot", async () => {
   const { addBag, changeBag, brewWith } = station.commands;
-  const opened: Bag = { id: "new bag" as BagId, size: undefined, left: undefined, roastedAt: undefined };
+  const opened: Bag = {
+    id: "new bag" as BagId,
+    size: undefined,
+    left: undefined,
+    roastedAt: undefined,
+    roastLevel: undefined,
+  };
   const open = { ...KIENI, bags: [opened] };
   await act(() => shelf.choose(HUILA.id));
   expect(addBag).not.toHaveBeenCalled();
@@ -189,7 +203,13 @@ test("a coffee without an open bag gets one without a weight, which nobody sees 
 
 test("a new bag takes the place of the one that nobody has seen", async () => {
   const { addBag, changeBag } = station.commands;
-  const opened: Bag = { id: "new bag" as BagId, size: undefined, left: undefined, roastedAt: undefined };
+  const opened: Bag = {
+    id: "new bag" as BagId,
+    size: undefined,
+    left: undefined,
+    roastedAt: undefined,
+    roastLevel: undefined,
+  };
   const open = { ...KIENI, bags: [opened] };
   await act(() => shelf.choose(KIENI.id));
   await act(() => station.change({ coffees: { all: [HUILA, open] } }));

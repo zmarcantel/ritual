@@ -8,6 +8,8 @@ const coffee = (roaster: string, name: string): Coffee => ({
   roaster,
   name,
   country: undefined,
+  region: undefined,
+  variety: [],
   processing: undefined,
   notes: undefined,
   bags: [],

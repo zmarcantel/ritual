@@ -15,7 +15,8 @@
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field textarea {
   width: 100%;
   /* An iPad gives a date a width of its own, and it would run past the edge of a form. */
   min-width: 0;
@@ -28,6 +29,12 @@
   color: var(--ink);
   font-family: inherit;
   font-size: var(--text);
+}
+
+.field textarea {
+  height: auto;
+  padding: 14px 16px;
+  line-height: 1.35;
 }
 
 .field input::placeholder {

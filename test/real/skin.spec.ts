@@ -29,9 +29,9 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await ask("PUT", "/machine/state/idle");
-  // Each time, because Decaid disconnects the scale when the machine goes to sleep.
+  // Each time, because Decaid disconnects the scale when the machine goes to sleep, and so that any test can run alone.
   await connectSimulatedDevices();
+  await ask("PUT", "/machine/state/idle");
   await isSettled();
   await ask("POST", "/settings", { gatewayMode: "tracking", blockOnNoScale: true });
   await ask("PUT", "/workflow", { context: { targetYield: TARGET } });
@@ -269,6 +269,39 @@ test("a shot takes its dose out of the bag once, with DYE2 and without it", asyn
     await ask("DELETE", `/beans/${id}`);
     const none = { beanBatchId: null, coffeeName: null, coffeeRoaster: null, extras: { ritual: NO_COFFEE } };
     await ask("PUT", "/workflow", { context: none });
+  }
+});
+
+test("what's typed about the beans is kept, and what's emptied is gone", async ({ page }) => {
+  const names = { roaster: "Ritual", name: "Test beans" };
+  const known = { variety: ["Caturra", "Castillo"], altitude: [1500, 1800], notes: "Cherry" };
+  const { id } = await ask<{ id: string }>("POST", "/beans", { ...names, ...known });
+  const bag = await ask<{ id: string }>("POST", `/beans/${id}/batches`, { weight: 250 });
+  const edit = (which: number) =>
+    page.getByRole("region", { name: names.name }).getByRole("button", { name: "Edit" }).nth(which).click();
+  try {
+    await page.goto(process.env.SKIN_URL!);
+    await press(page, "Coffee");
+    await page
+      .getByRole("button", { name: /Test beans/ })
+      .first()
+      .click();
+    await edit(0);
+    await press(page, "More about the beans");
+    await page.getByLabel("Region").fill("Huila");
+    await page.getByLabel("Notes").fill("");
+    await press(page, "Save");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const bean = await ask<Record<string, unknown>>("GET", `/beans/${id}`);
+    expect(bean).toMatchObject({ region: "Huila", variety: known.variety, altitude: known.altitude });
+    expect(bean.notes ?? null).toBeNull();
+    await edit(1);
+    await page.getByLabel("Roast level").fill("medium-light");
+    await press(page, "Save");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await ask("GET", `/bean-batches/${bag.id}`)).toMatchObject({ roastLevel: "medium-light", weight: 250 });
+  } finally {
+    await ask("DELETE", `/beans/${id}`);
   }
 });
 

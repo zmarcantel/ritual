@@ -16,6 +16,8 @@ const coffee = (id: string): Coffee => ({
   name: id,
   roaster: "Northside",
   country: undefined,
+  region: undefined,
+  variety: [],
   processing: undefined,
   notes: undefined,
   bags: [],

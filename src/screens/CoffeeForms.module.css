@@ -4,6 +4,25 @@
   gap: 14px;
 }
 
+.beans {
+  display: grid;
+  gap: 14px;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: var(--touch);
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;

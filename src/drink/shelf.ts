@@ -21,7 +21,7 @@ import {
 } from "../kitchen/shelf-notes.ts";
 import { changesShot, chosenStyle, styleOf, type Style } from "../kitchen/tweaks.ts";
 import type { Added } from "../station/added.ts";
-import type { Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
+import type { Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeChange, CoffeeNames } from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
 import {
   burrsText,
@@ -107,7 +107,8 @@ export interface Shelf {
   isTaken(names: CoffeeNames, besides?: CoffeeId): boolean;
   /** Its recipe starts as that of `like`, or as what's set now. */
   add(names: CoffeeNames, bag: BagChange, like: CoffeeId | undefined): Promise<Added<CoffeeId>>;
-  rename(id: CoffeeId, names: CoffeeNames): Promise<CommandResult>;
+  /** Its names, and what else is known about the beans. */
+  correct(id: CoffeeId, change: CoffeeChange): Promise<CommandResult>;
   remove(coffee: Coffee): Promise<CommandResult>;
   addBag(coffee: Coffee, bag: BagChange, finishes: Bag | undefined): Promise<CommandResult>;
   correctBag(id: BagId, change: BagChange): Promise<CommandResult>;
@@ -662,7 +663,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       if (untrack(() => chosen()) === undefined) untrack(() => void apply(id, shotStyle()));
       return added;
     },
-    rename: (id, names) => coffees.change(id, names),
+    correct: (id, change) => coffees.change(id, change),
     async remove(coffee) {
       const before = untrack(() => notes.now);
       const { id } = coffee;

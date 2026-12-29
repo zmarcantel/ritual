@@ -28,6 +28,8 @@ const HUILA: Coffee = {
   name: "Huila",
   roaster: "Northside",
   country: undefined,
+  region: undefined,
+  variety: [],
   processing: undefined,
   notes: undefined,
   bags: [],

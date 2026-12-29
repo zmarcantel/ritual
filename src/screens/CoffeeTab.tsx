@@ -175,7 +175,15 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
   const bags = () => shelf.bagsOf(props.coffee);
   const recipe = () => shelf.recipeOf(props.coffee.id);
   const origin = () =>
-    [props.coffee.roaster, props.coffee.country, props.coffee.processing?.toLowerCase()].filter(Boolean).join(", ");
+    [
+      props.coffee.roaster,
+      props.coffee.country,
+      props.coffee.region,
+      props.coffee.processing?.toLowerCase(),
+      ...props.coffee.variety,
+    ]
+      .filter(Boolean)
+      .join(", ");
   const canChoose = () => props.coffee.id !== (shelf.next ?? shelf.chosen)?.id;
   return (
     <section class={styles.about} aria-label={props.coffee.name}>
@@ -314,8 +322,10 @@ function BagRow(props: BagProps) {
   const roasted = () =>
     props.bag.roastedAt === undefined ? undefined : `Roasted ${exactDaysAgo(props.bag.roastedAt, Date.now())}`;
   const about = () => {
-    const inUse = roasted() === undefined ? "In use" : "in use";
-    return [roasted(), props.isInUse ? inUse : undefined].filter(Boolean).join(", ");
+    const text = [roasted(), props.bag.roastLevel?.toLowerCase(), props.isInUse ? "in use" : undefined]
+      .filter(Boolean)
+      .join(", ");
+    return text.charAt(0).toUpperCase() + text.slice(1);
   };
   return (
     <div class={styles.bag}>
