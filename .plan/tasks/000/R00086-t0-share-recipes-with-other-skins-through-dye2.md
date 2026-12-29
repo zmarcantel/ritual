@@ -4,6 +4,8 @@ title: Share recipes with other skins through DYE2
 kind: task
 status: todo
 parent: R00005
+requires:
+  - R0008E
 ---
 
 # R00086: Share recipes with other skins through DYE2
@@ -77,3 +79,7 @@ Along with it, for all of Ritual:
 
 - A recipe that's made in DYE2 can be made in Ritual, and one that's saved in Ritual shows in DYE2 with the same values, on a real Decaid.
 - Changing a recipe in one keeps what only the other knows.
+
+## Links
+
+- Requires: [R0008E: Compatibility tests: Streamline and Ritual trade recipes on one Decaid](R0008E-f3-compatibility-tests-streamline-and-ritual-trade.md)
