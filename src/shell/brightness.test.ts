@@ -1,7 +1,6 @@
 import { createRoot, createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
-import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
 import { createKitchen } from "../kitchen/kitchen.ts";
 import type { Screen } from "./asleep.ts";
 import { createBrightness } from "./brightness.ts";
@@ -46,7 +45,7 @@ test("it's dim by day, dark at night, and as it was for whoever taps", async () 
   setScreen("asleep");
   await pass();
   expect(now()).toBe(40);
-  await pass(KEEP_AFTER_MS);
+  await pass(0);
   expect(station.commands.keep).toHaveBeenLastCalledWith("brightness", { usual: 70 });
   await pass(3 * 60_000);
   expect(now()).toBe(0);

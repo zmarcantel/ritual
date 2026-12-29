@@ -356,7 +356,7 @@ that it can be tested without a page. Two things in it are on purpose:
 - **They're asked for by coffee, twice:** by its bags, and by its name. A shot without a bag only has the name that the coffee had then. Those that Ritual made have the coffee's
   id too, so a new coffee with an old name doesn't get the old one's shots.
 - **The time isn't in Decaid's list**, only in the thousands of measurements of each shot. So Ritual adds it when the shot is over. A shot from another skin has none, and the list says "–".
-- **What's noted counts at once** on every screen, and is sent half a second later, because Decaid writes the whole shot again for each change.
+- **What's noted counts at once** on every screen, and what's tapped is sent at once too, because somebody may leave right after it. Only a typed note waits until half a second after the last letter: Decaid writes the whole shot again for each change.
 - **The time is sent at once**, by every tablet that's open. Decaid loses one of two changes that come at the same moment, and that could be somebody's stars.
 - **Decaid says no while it's still saving the shot**, so a note that's refused is sent again a few times.
 - **Decaid's ratings go to 10**, so a star is two of them. It has no place for tastes, so they're in `extras.ritual`.

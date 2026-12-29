@@ -1,8 +1,8 @@
 import { createEffect, createSignal, untrack } from "solid-js";
 import type { Station } from "../station/station.ts";
 
-/** Changes come in bursts, from a dial. Only what's still there after this long is kept. */
-export const KEEP_AFTER_MS = 500;
+/** The first change is sent at once, and after that at most one in this time. */
+export const KEEP_EVERY_MS = 200;
 
 /** Something of Ritual's own, which Decaid keeps. */
 export interface Kept<T extends object> {
@@ -13,6 +13,9 @@ export interface Kept<T extends object> {
 /**
  * `read` makes something whole out of what was kept, however old it is, or whatever somebody else put there. Until Decaid has
  * answered, it's `initial`. A change that's made before that is made again to what Decaid had.
+ *
+ * A change is sent at once, because whoever pressed a button may leave right after it. A dial makes many, so those that come soon after
+ * wait their turn, and then only the last is sent.
  */
 export function createKept<T extends object>(
   station: Station,
@@ -25,24 +28,33 @@ export function createKept<T extends object>(
   let hasLoaded = false;
   let early: ((now: T) => T)[] = [];
   let isUnsaved = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let isSending = false;
+  let isOutdated = false;
   const [now, setNow] = createSignal<{ readonly value: T }>({ value: initial });
 
   function show(value: T): void {
     latest = value;
     setNow({ value });
   }
-  function keepSoon(): void {
+  function keep(): void {
     isUnsaved = true;
-    clearTimeout(timer);
-    timer = setTimeout(() => void keep(), KEEP_AFTER_MS);
+    isOutdated = true;
+    if (!isSending) void send();
   }
-  async function keep(): Promise<void> {
-    const sent = latest;
-    const result = await station.store.keep(name, sent);
-    if (result.type === "done" && sent === latest) isUnsaved = false;
-    // It stays on screen, and is kept once there's a connection again.
-    else if (result.type !== "done") console.error(`Decaid didn't keep ${name}:`, result);
+  async function send(): Promise<void> {
+    isSending = true;
+    // One tap can make several changes.
+    await Promise.resolve();
+    do {
+      isOutdated = false;
+      const pause = new Promise((resolve) => setTimeout(resolve, KEEP_EVERY_MS));
+      const result = await station.store.keep(name, latest);
+      isUnsaved = isOutdated || result.type !== "done";
+      // It stays on screen, and is kept once there's a connection again.
+      if (result.type !== "done") console.error(`Decaid didn't keep ${name}:`, result);
+      await pause;
+    } while (isOutdated);
+    isSending = false;
   }
 
   createEffect(
@@ -50,13 +62,13 @@ export function createKept<T extends object>(
     (all) => {
       if (!all) return;
       hasLoaded = true;
-      if (isUnsaved && early.length === 0) return keepSoon();
+      if (isUnsaved && early.length === 0) return keep();
       const kept = all[name];
       const updates = early;
       early = [];
       const start = isParts(kept) ? read(kept, initial) : initial;
       show(updates.reduce((value, update) => update(value), start));
-      if (updates.length > 0) keepSoon();
+      if (updates.length > 0) keep();
     },
   );
 
@@ -66,7 +78,7 @@ export function createKept<T extends object>(
     },
     change(update) {
       show(untrack(() => update(latest)));
-      if (hasLoaded) keepSoon();
+      if (hasLoaded) keep();
       else early.push(update);
     },
   };

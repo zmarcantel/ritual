@@ -1,7 +1,7 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
-import { createKept, KEEP_AFTER_MS, readFlat, readList, type Kept } from "./kept.ts";
+import { createKept, KEEP_EVERY_MS, readFlat, readList, type Kept } from "./kept.ts";
 
 const INITIAL = { seconds: 25, flow: 0.8 };
 let station: FakeStation;
@@ -29,7 +29,7 @@ const loads = (all: Readonly<Record<string, object | string>> | undefined) => {
   flush();
 };
 const wait = async () => {
-  await vi.advanceTimersByTimeAsync(KEEP_AFTER_MS);
+  await vi.advanceTimersByTimeAsync(0);
   flush();
 };
 
@@ -46,13 +46,44 @@ test("what an older Ritual kept is made whole, and nonsense is left out", () => 
   expect(steam.now).toEqual(INITIAL);
 });
 
-test("changes show at once, and only the last is kept", async () => {
+test("what one tap changes shows at once, and is kept together", async () => {
   loads({});
   for (const seconds of [26, 27, 28]) change({ seconds });
   expect(steam.now.seconds).toBe(28);
   expect(station.commands.keep).not.toHaveBeenCalled();
   await wait();
   expect(station.commands.keep.mock.calls).toEqual([["steam", { seconds: 28, flow: 0.8 }]]);
+});
+
+test("the first change is sent at once, and then only the latest, every so often", async () => {
+  loads({});
+  const sent = () => station.commands.keep.mock.calls.map(([, value]) => (value as typeof INITIAL).seconds);
+  // As long as a dial is turned, and not only once it's let go.
+  for (let seconds = 1; seconds <= 9; seconds++) {
+    change({ seconds });
+    await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS / 4);
+  }
+  expect(sent()).toEqual([1, 4, 8]);
+  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS);
+  expect(sent()).toEqual([1, 4, 8, 9]);
+  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS);
+  change({ seconds: 10 });
+  await wait();
+  expect(sent()).toEqual([1, 4, 8, 9, 10]);
+});
+
+test("while Decaid is slow to answer, nothing else is sent, and then the latest", async () => {
+  loads({});
+  let answer!: (result: { type: "done" }) => void;
+  station.commands.keep.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  change({ seconds: 26 });
+  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS * 2);
+  for (const seconds of [27, 28]) change({ seconds });
+  await vi.advanceTimersByTimeAsync(KEEP_EVERY_MS * 2);
+  expect(station.commands.keep).toHaveBeenCalledExactlyOnceWith("steam", { seconds: 26, flow: 0.8 });
+  answer({ type: "done" });
+  await wait();
+  expect(station.commands.keep.mock.calls.slice(1)).toEqual([["steam", { seconds: 28, flow: 0.8 }]]);
 });
 
 test("a change that's made before Decaid answers doesn't lose what it had", async () => {

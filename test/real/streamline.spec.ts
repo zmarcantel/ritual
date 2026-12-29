@@ -179,7 +179,7 @@ test("a favorite in Ritual is brewed in Streamline, and what's changed there com
     await expect
       .poll(flatWhite)
       .toMatchObject({ name: "Flat White", values: { coffee: { name: "Shared coffee" }, dose: 18, grind: "2.4" } });
-    // Ritual keeps what it has changed a moment later, and leaving the page before that would lose it.
+    // It remembers that once the recipe is there, and leaving the page before that would lose it.
     await expect.poll(kept).toMatchObject({ shared: { had: ["flatWhite"] } });
     const rows = await ask<object[]>("GET", RECIPES);
     await ask(
@@ -209,7 +209,6 @@ test("a favorite in Ritual is brewed in Streamline, and what's changed there com
     await tap(`Use ${grind}`);
     await expect.poll(flatWhite).toMatchObject({ isChangedElsewhere: false, values: { grind } });
     await expect(page.getByRole("textbox", { name: "Grind" })).toHaveValue(grind);
-    await expect.poll(async () => JSON.stringify((await kept()).shelf)).toContain(`"${grind}"`);
   } finally {
     await page.goto(await useSkin("ritual"));
     await like(false);

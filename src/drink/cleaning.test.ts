@@ -1,7 +1,6 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
-import { KEEP_AFTER_MS } from "../kitchen/kept.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 import type { PlannedStep, ProfileId, SavedProfile } from "../station/profiles.ts";
@@ -152,7 +151,7 @@ test("one that only had its first step isn't, but the recipe still comes back", 
   expect(cleaning.job).toBeUndefined();
   expect(station.commands.load).toHaveBeenCalledWith(RECIPE);
   await load(COFFEE);
-  await vi.advanceTimersByTimeAsync(KEEP_AFTER_MS);
+  await vi.advanceTimersByTimeAsync(0);
   expect(kitchen.cleanings.now.recipe).toBeUndefined();
 });
 

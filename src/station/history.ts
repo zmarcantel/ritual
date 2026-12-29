@@ -61,11 +61,11 @@ export interface History {
   readonly ratings: Readonly<Record<ShotId, Rating>>;
   /** Decaid doesn't announce new shots to skins. */
   ask(coffee: Pick<Coffee, "id" | "name" | "roaster">): Promise<void>;
-  /** It counts here at once, and is kept a moment later. It's over when Decaid has it. */
+  /** It counts here at once, and is sent at once too, unless it's typed. It's over when Decaid has it. */
   note(id: ShotId, note: ShotNote): Promise<void>;
 }
 
-/** Notes come letter by letter, and Decaid writes the whole shot again for each change. */
+/** Only for what's typed: it comes letter by letter, and Decaid writes the whole shot again for each change. */
 export const KEEP_NOTE_AFTER_MS = 500;
 export const TRY_NOTE_AGAIN_MS = 3_000;
 /** Decaid says no while it's still saving the shot. After this many times, it isn't there. */
@@ -151,11 +151,14 @@ function createWriter(transport: Transport, id: ShotId) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let refusals = 0;
   let isSending = false;
+  /** Decaid said no, and asking again sooner would only use up the tries. */
+  let isWaitingToRetry = false;
   let waiting: (() => void)[] = [];
 
   async function send(): Promise<void> {
     if (isSending) return;
     isSending = true;
+    isWaitingToRetry = false;
     const note = unsent;
     unsent = {};
     const answer = await transport.request("PUT /api/v1/shots/{id}", { params: { id }, body: toBody(note) });
@@ -167,6 +170,8 @@ function createWriter(transport: Transport, id: ShotId) {
         console.error("Decaid doesn't keep what's noted about a shot:", answer.reason);
         return finish();
       }
+      isWaitingToRetry = true;
+      clearTimeout(timer);
       timer = setTimeout(() => void send(), TRY_NOTE_AGAIN_MS);
       return;
     }
@@ -182,11 +187,12 @@ function createWriter(transport: Transport, id: ShotId) {
   return {
     write(note: ShotNote): Promise<void> {
       unsent = { ...unsent, ...note };
-      clearTimeout(timer);
-      // Every tablet that's open notes how long a shot ran. Decaid loses one of two changes that come at the same moment, so
-      // that's sent before anybody can have said anything.
-      const isTyped = Object.keys(unsent).some((name) => name !== "seconds");
-      timer = setTimeout(() => void send(), isTyped ? KEEP_NOTE_AFTER_MS : 0);
+      // Whoever tapped a star may leave right after it. And every tablet that's open notes how long a shot ran: Decaid loses one of
+      // two changes that come at the same moment, so that's sent before anybody can have said anything.
+      if (!isWaitingToRetry) {
+        clearTimeout(timer);
+        timer = setTimeout(() => void send(), "notes" in unsent ? KEEP_NOTE_AFTER_MS : 0);
+      }
       return new Promise((resolve) => waiting.push(resolve));
     },
   };
