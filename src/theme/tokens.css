@@ -27,8 +27,8 @@
   --scrim: rgb(0 0 0 / 62%);
 
   /* One for each kind of work */
-  --home: #dcb394;
-  --brew: #dcb394;
+  --home: #ead2ac;
+  --brew: #ead2ac;
   --steam: #7fc4b4;
   --water: #86b4e2;
   --clean: #b1a8ea;
@@ -104,8 +104,8 @@
   --dim: #5a636b;
   --on: #fff;
 
-  --home: #8a4b12;
-  --brew: #8a4b12;
+  --home: #6b4023;
+  --brew: #6b4023;
   --steam: #11705d;
   --water: #205f9e;
   --clean: #5a4bb0;

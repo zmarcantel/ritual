@@ -2,10 +2,11 @@
 id: R00089
 title: Nothing is saved until somebody says so
 kind: task
-status: in-progress
+status: done
 parent: R00005
 assignees: [zach]
 started: 2026-12-28
+finished: 2026-12-28
 ---
 
 # R00089: Nothing is saved until somebody says so

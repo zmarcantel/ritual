@@ -38,7 +38,7 @@ test("the machine sleeps and wakes, with a double tap or a choice", async ({ pag
   // The one that matters most has the color, and not the look of the other.
   await expect(page.getByRole("button", { name: "Wake the machine" })).toHaveCSS(
     "background-color",
-    "rgb(220, 179, 148)",
+    "rgb(234, 210, 172)",
   );
   await attach(page, info, "2 tapped");
   expect(decaid.machine.service.status.state).toBe("sleeping");

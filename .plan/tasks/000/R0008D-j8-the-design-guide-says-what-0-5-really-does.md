@@ -20,6 +20,10 @@ Each change updates the guide's page about it, but 0.5 changed how drinks, coffe
 - The rules that apply everywhere are on one page and not only in the task that decided them: what is saved when, where a value comes from, what each color and mark means.
 - Nothing says "not built yet" about something that is.
 
+## Notes
+
+The pictures still show the tan and the rusty brown, from before crema and dark roast (@zach, 2026-12-28).
+
 ## Links
 
 - Requires: [R00089: Nothing is saved until somebody says so](R00089-4x-nothing-is-saved-until-somebody-says-so.md),
