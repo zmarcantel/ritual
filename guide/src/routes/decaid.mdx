@@ -68,8 +68,8 @@ type Reply = Routes["GET /api/v1/machine/state"]["reply"]; // { status: 200; bod
 AsyncAPI, which describes messages the same way, so `scripts/decaid/generate.ts` hands orval just that part, and writes
 `Channels` and `Routes` itself. The types are only made again when a spec, orval or our own code changes.
 
-`rest.ts` also has a function for making each request. Import only types from it (`import type`) for now: whether Ritual
-uses those functions is decided with the transport, R0001D in the plan.
+`rest.ts` also has a function for making each request. Import only types from it (`import type`): Ritual
+makes its requests with [its own transport](/station#the-transport), which never throws for something that can go wrong.
 
 While it runs, orval prints a long warning about an "Invalid nullable reference". It's harmless.
 

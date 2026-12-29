@@ -27,8 +27,11 @@ test, only what they share, and the ones for the whole skin.
 | `src/App.tsx`                   | The top component                                                                                                             |
 | `src/shell/`                    | What stays the same around every screen: the tabs, the top bar, and how it's scaled. See [Building the interface](/interface) |
 | `src/drink/`                    | The drink that's being made: how far it is, and its recipe. See [Making a drink](/drink)                                      |
+| `src/kitchen/`                  | What Ritual itself remembers, such as milks and drinks. See [The kitchen](/kitchen)                                           |
 | `src/screens/`                  | What's in the middle. `Debug.tsx` is a plain list of everything, which phones get for now                                     |
 | `src/components/`               | What screens are made of, such as `Dial` and `Sheet`                                                                          |
+| `src/patterns/`                 | What the screensaver draws from your own shots. See [Patterns](/patterns)                                                     |
+| `src/pictures/`                 | Gets the screensaver's paintings. See [Pictures from elsewhere](/pictures)                                                    |
 | `src/theme/`                    | Colors, sizes and the font, and the switch between light and dark                                                             |
 | `src/plain.css`                 | Styles for the screens that aren't designed yet                                                                               |
 | `src/station/`                  | Everything Ritual knows about the machine and the other devices. See [The Station](/station)                                  |
@@ -87,10 +90,10 @@ sync.
 
 ## Decisions that may surprise you
 
-**A `tsconfig.json` in five places.** The skin runs in a browser, and the build runs in Node, so each has its own rules in
+**A `tsconfig.json` in six places.** The skin runs in a browser, and the build runs in Node, so each has its own rules in
 its own folder: using a Node API in `src/` is a type error. The one in `scripts/` also covers the mock and the settings in
 the root. The one in `test/` is for tests, including those in `src/`, which can use both. The one in `showcase/` is
-the skin's. The one in the root only points to the others.
+the skin's, and `guide/` has its own. The one in the root only points to the others.
 
 **`index.html` is in the root**, and not in `src/`, because that's where Vite looks for it.
 

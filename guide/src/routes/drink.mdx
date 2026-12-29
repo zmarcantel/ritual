@@ -33,10 +33,10 @@ worked out** from that and the Station:
 | `dripping`     | The shot is done and milk is next, but the cup is still there | `Pouring.tsx`      |
 | `stoppedEarly` | It's over with less than 85% of its yield                     | `StoppedEarly.tsx` |
 | `milk`         | The shot is done, and this drink takes milk                   | `MilkPage.tsx`     |
-| `steaming`     | From the tap on, and while the wand is purged                 | `Steaming.tsx`     |
+| `steaming`     | From the tap on, and while the wand is purged                 | `MilkPage.tsx`     |
 | `steamStopped` | Stopped before 60% of its time                                | `MilkPage.tsx`     |
 | `water`        | The shot is done, and this drink takes water                  | `WaterPage.tsx`    |
-| `pouringWater` | From the tap on                                               | `Running.tsx`      |
+| `pouringWater` | From the tap on                                               | `WaterPage.tsx`    |
 | `done`         | Nothing is left to do, or somebody left out the rest          | `Summary.tsx`      |
 
 - **A tap on Setup counts as Next**, and a tap on the summary begins the next drink.
@@ -48,9 +48,10 @@ Screens get it with `useDrink()`.
 
 ## After the shot
 
-`DRINKS` in `src/kitchen/drinks.ts` says what each drink takes: milk, water or nothing, and whether it has coffee at all. The stages follow from that, so **a new drink is one
-entry there**, and has its steps, its cup and its summary.
+`aboutDrink` in `src/kitchen/drinks.ts` says what a drink takes: milk, water or nothing, and whether it has coffee at all. The stages follow from that. So [a new drink](/kitchen#drinks), also one that
+somebody adds, has its steps, its cup and its summary without any code of its own.
 
+- **Milk opens when the cup is lifted**, and `isCupLifted` in [the Station](/station#shots) says when. Every drip until then counts. "Next: Milk" and a tap on Steam open it as well, for somebody who leaves the cup there or has no scale.
 - **While it's `dripping`, the drink already waits for its milk**, so the machine has the steam settings before anybody taps Steam. Only the weighing begins later, when Milk opens: until then, the scale has the cup.
 - **`waitsFor`** is what the drink still needs. While that's milk, the next steam is this drink's, whichever tab is open. Otherwise steam belongs to nobody.
 - **5 seconds of steam or less is a purge**, and 5ml of water is a drip. The drink still waits.
@@ -101,7 +102,8 @@ does. See `atTemperature` in `src/station/machine.ts`.
 
 - **They're asked for when somebody opens the sheet**, and not before: there can be over a hundred.
 - **A folder is whatever comes before a slash** in the title, as in "D-Flow / Q". Decaid has no folders of its own.
-- **Choosing one also takes its yield and its temperature.** The dose and the grind stay.
+- **Choosing one takes its temperature, and never its yield if there's a coffee.** A profile's yield is only somebody's guess at any coffee, so the coffee's ratio stays. `useProfile` in `shelf.ts` does that. If the coffee was dialed in with that profile before, its dose and grind come back too.
+- **Without a coffee**, the profile's own yield counts, because nobody knows better.
 - **Used lately** is remembered on the tablet, in `recent-profiles.ts`. Decaid doesn't keep it.
 
 The curve in the preview is worked out from the steps by `profile-curve.ts`. It's what the profile asks for, not what a shot looks like.
@@ -257,6 +259,6 @@ To see it again, remove `ritual.welcomed` from the browser's local storage.
 ## Add a stage
 
 1. Add it to `Stage` in `drink.ts`, and say there when it's true.
-2. `DrinksTab.tsx` doesn't compile until it has a screen for it.
+2. `DrinksTab.tsx` doesn't compile until `PLACES` says where it is among the steps. Give it a screen there too: **the compiler doesn't notice when that's missing**, and the page would be empty.
 3. Test when it's true in `drink.test.ts`, with a fake Station, and what's on it in `pages.test.tsx`.
 4. Walk through it in `test/e2e/espresso.spec.ts` or `milk.spec.ts`, and look at the pictures.

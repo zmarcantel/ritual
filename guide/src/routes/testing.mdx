@@ -178,9 +178,11 @@ test("a shot can be stopped", async ({ page, tablet }) => {
 - A test can't reach a Decaid that's running on your computer, and start your machine.
 
 **Time only passes in `reach`** and what's made from it, `reachStatus` and `reachText`. They move the mock on until it's true, so a
-shot takes a second or two. The page's own clock stands still. A test also fails if the page logged an error.
+shot takes a second or two. The page's own clock stands still meanwhile, and `reachMock` moves only that one. `pass(seconds)` moves both, for something that takes its time on either side. A test also fails if the page logged an error.
 
 `scenarios.spec.ts` has a test for **every scenario** in `test/mock/scenarios.ts`. A new one doesn't compile until it has a test there.
+
+Milk only opens once the cup is lifted, so a test that wants to get there calls `tablet.goOnToMilk()`.
 
 `expect(...)` keeps trying until it's true, so there's no need to wait for something to appear. It gives up after a
 minute, only to stop a test that hangs.

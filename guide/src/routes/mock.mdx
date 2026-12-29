@@ -35,7 +35,13 @@ requests and live channels, which a test starts and controls.
 | `profiles.ts`      | `MockProfiles`: a few made-up profiles, in folders and not, and some that aren't for espresso   |
 | `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`                              |
 | `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records, which can be added and changed |
-| `plugins.ts`       | `MockPlugins`: DYE2, which takes each dose out of its bag                                       |
+| `plugins.ts`       | `MockPlugins`: DYE2, which takes each dose out of its bag, and Visualizer, which uploads shots  |
+| `coffees.ts`       | `MockCoffees`: coffees and their bags                                                           |
+| `history.ts`       | `MockHistory`: the shots that Decaid has saved                                                  |
+| `store.ts`         | `MockStore`: where skins keep things of their own                                               |
+| `hot-water.ts`     | `MockHotWater`: stops hot water by weight                                                       |
+| `presence.ts`      | `MockPresence`: wake-up times and going to sleep                                                |
+| `display.ts`       | `MockDisplay`: the tablet's brightness                                                          |
 | `shots.ts`         | `MockShots`                                                                                     |
 | `settings.ts`      | Decaid's settings, of which it only has those that Ritual uses                                  |
 | `info.ts`          | What Decaid says about itself: its version, and the tablet's address                            |
@@ -140,7 +146,7 @@ Some things that may surprise you, all from Decaid's source:
 
 - **A machine that's heating is `idle`**, with the substate `preparingForShot`. No machine reports `heating`, although
   it's in the specs, so that's the deviation `heatingLooksIdle`.
-- **It's ready about 10 °C below its target**, and takes about two minutes from cold.
+- **It's ready about 10° below its target**, and takes about two minutes from cold.
 - **If the scale is lost during a shot**, that shot no longer stops at the weight, even if the scale comes back.
 - **The scale is gone while a DE1 sleeps**, and comes back a little over 3 seconds after it wakes up, because Decaid
   disconnects it. A shot that starts in between doesn't stop at its weight.

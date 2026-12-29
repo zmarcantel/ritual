@@ -4,10 +4,8 @@ title: The Station
 
 # The Station
 
-**What's built:** the connection, the list of devices, the machine, the scale, shots, profiles, and [the transport](#the-transport). For how screens make a drink with it, see [Making a drink](/drink).
-
 The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
-and never to Decaid:
+and never to Decaid. How they make a drink with it is in [Making a drink](/drink).
 
 ```text
 Decaid  ⇄  transport  ⇄  Station (machine, scale, …)  →  screens
@@ -34,9 +32,13 @@ interface Station {
   readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
   readonly lastBattery: LastBattery; // of each scale, also once it's gone
   readonly shots: Shots; // the latest, and the one before
+  readonly runs: Runs; // steam, hot water, flushes and cleanings
   readonly profiles: Profiles; // those for espresso, once somebody asks
   readonly coffees: Coffees; // and their bags
   readonly history: History; // shots that Decaid saved
+  readonly visualizer: Visualizer; // whether the last shot is there
+  readonly recipes: SharedRecipes; // those that every skin can make
+  readonly store: Store; // what Ritual itself remembers
   readonly guard: Guard; // why Ritual stopped a shot, and what it noticed
   readonly safety: Safety; // the switch for that
   reconnect(id: DeviceId): Promise<ReconnectResult>;
@@ -52,7 +54,8 @@ interface Machine {
   readonly recipe: Recipe | undefined; // dose, yield, grind and temperature
   readonly starting: Starting;
   stop(): Promise<CommandResult>; // and sleep() and wake()
-  changeRecipe(change: RecipeChange): Promise<CommandResult>;
+  readonly settings: MachineSettings | undefined; // the next steam, hot water and flush
+  changeRecipe(change: RecipeOrder): Promise<CommandResult>;
 }
 
 interface Scale {
@@ -233,8 +236,8 @@ type CommandResult =
 ```
 
 We return what can be expected to go wrong, and throw only for bugs, because TypeScript's types don't say what a function
-throws. There's no `#[must_use]` either, though, so a screen can still ignore the result. Use the shared button for
-commands, once it exists: it takes a command, and always shows when it failed.
+throws. There's no `#[must_use]` either, though, so a screen can still ignore the result. Use
+`CommandButton`, or [`createCommand`](/interface#things-that-are-easy-to-get-wrong) for any other control: both show when it failed.
 
 `unconfirmed` can be a false alarm, if a slow machine does it just after the time limit. The readings still show what really
 happened. The limit is a first guess, to be tuned on a real machine.
@@ -467,7 +470,7 @@ there's one place for it, and it also counts for other skins.
 It only counts for a shot that has no weight to go by: `lastShotSettling`, `noScale` and `scaleLost`. While there's a scale, Ritual stops a
 shot whatever that switch says. So a weight that doesn't go up has a switch of its own, and neither needs the other.
 
-:::warning[Not tried on a real machine yet]
+:::warning[Not measured on a real machine yet]
 How long the DE1 prepares before the first water, and whether a real scale is ever silent for 2 seconds while nothing drips yet. If it
 is, a good shot would be stopped during preinfusion.
 :::
@@ -598,32 +601,40 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 
 ## Where the code is
 
-| File in `src/station/`     | What it has                                                                                                     |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `station.ts`               | `createStation`, the connection, and when to ask for the mode                                                   |
-| `machine.ts`               | `createMachine`, one connected machine: its channels and its commands                                           |
-| `machine-messages.ts`      | Turns Decaid's messages about the machine into our types                                                        |
-| `machine-state.ts`         | What the machine is doing                                                                                       |
-| `scale.ts`                 | `createScale`, the scale under the cup                                                                          |
-| `live.ts`                  | What a device keeps telling us: noticing that it has gone quiet, and waiting until a command is seen to be done |
-| `keep-asking.ts`           | Asks something until there's an answer                                                                          |
-| `devices.ts`               | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
-| `sensors.ts`, `grinder.ts` | [Sensors and grinders](#sensors-and-grinders)                                                                   |
-| `shots.ts`                 | [Collects each shot as it's made](#shots)                                                                       |
-| `reconnect.ts`             | [Brings back a device](#bringing-one-back)                                                                      |
-| `text-of.ts`               | A text from Decaid, or `undefined` if it's empty                                                                |
-| `question.ts`              | Asks for something that can change                                                                              |
-| `sensor-kind.ts`           | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
-| `runs.ts`                  | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
-| `coffees.ts`               | [Coffees and their bags](#coffees-and-bags)                                                                     |
-| `history.ts`               | [Shots that Decaid saved](#shots-from-before), and what's said about them                                       |
-| `dye2.ts`                  | Whether [DYE2 counts the bags down](#coffees-and-bags)                                                          |
-| `visualizer.ts`            | [Whether a shot is on Visualizer](#whether-a-shot-is-on-visualizer)                                             |
-| `store.ts`                 | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
-| `settings.ts`              | Asks Decaid for the settings that Ritual goes by                                                                |
-| `guard.ts`                 | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |
-| `time-of.ts`               | When Decaid measured something                                                                                  |
-| `command.ts`               | `CommandResult`                                                                                                 |
+| File in `src/station/`               | What it has                                                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `station.ts`                         | `createStation`, the connection, and when to ask for the mode                                                   |
+| `machine.ts`                         | `createMachine`, one connected machine: its channels and its commands                                           |
+| `machine-messages.ts`                | Turns Decaid's messages about the machine into our types                                                        |
+| `machine-state.ts`                   | What the machine is doing                                                                                       |
+| `scale.ts`                           | `createScale`, the scale under the cup                                                                          |
+| `live.ts`                            | What a device keeps telling us: noticing that it has gone quiet, and waiting until a command is seen to be done |
+| `keep-asking.ts`                     | Asks something until there's an answer                                                                          |
+| `devices.ts`                         | Turns Decaid's list of devices into ours, and [the types of their ids](/devices#ids)                            |
+| `sensors.ts`, `grinder.ts`           | [Sensors and grinders](#sensors-and-grinders)                                                                   |
+| `shots.ts`                           | [Collects each shot as it's made](#shots)                                                                       |
+| `cup.ts`                             | Whether [the cup was lifted](#shots), going by the weight                                                       |
+| `reconnect.ts`                       | [Brings back a device](#bringing-one-back)                                                                      |
+| `text-of.ts`                         | A text from Decaid, or `undefined` if it's empty                                                                |
+| `question.ts`                        | Asks for something that can change                                                                              |
+| `sensor-kind.ts`                     | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
+| `runs.ts`                            | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
+| `coffees.ts`                         | [Coffees and their bags](#coffees-and-bags)                                                                     |
+| `history.ts`                         | [Shots that Decaid saved](#shots-from-before), and what's said about them                                       |
+| `dye2.ts`                            | Whether [DYE2 counts the bags down](#coffees-and-bags)                                                          |
+| `visualizer.ts`                      | [Whether a shot is on Visualizer](#whether-a-shot-is-on-visualizer)                                             |
+| `shared-recipes.ts`                  | [Recipes that skins share](#recipes-that-skins-share)                                                           |
+| `profiles.ts`                        | Decaid's profiles, for espresso and for cleaning                                                                |
+| `curves.ts`                          | How the last shots went, for the screensaver's [patterns](/patterns)                                            |
+| `rest.ts`, `display.ts`, `photos.ts` | [Sleeping, the screen and photos](#sleeping-the-screen-and-photos)                                              |
+| `store.ts`                           | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
+| `settings.ts`                        | Asks Decaid for the settings that Ritual goes by                                                                |
+| `guard.ts`                           | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |
+| `time-of.ts`                         | When Decaid measured something                                                                                  |
+| `limited.ts`                         | `createLimited`: at most one request every 200ms, always with the latest                                        |
+| `one-of.ts`                          | [What a newer Decaid sends](#when-decaid-is-newer-than-ritual), and Ritual doesn't know                         |
+| `context.ts`                         | `useStation`                                                                                                    |
+| `command.ts`                         | `CommandResult`                                                                                                 |
 
 `createStation` keeps a few plain variables beside its signals, such as `received` beside `count` in
 `live.ts`. **Solid applies a change

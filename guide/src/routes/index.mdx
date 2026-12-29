@@ -28,9 +28,9 @@ Open [http://localhost:5173](http://localhost:5173). The page reloads as you edi
 | `npm run test:watch`      | Runs the tests again as you edit                                                                        |
 | `npm run record`          | Records what a Decaid sends, [for the mock to replay](/mock#recordings-of-a-real-decaid)                |
 | `npm run e2e`             | Tests the built skin in a real browser                                                                  |
+| `npm run e2e:watch`       | The same, in a window where you can watch and step through                                              |
 | `npm run android`         | Tests the skin [inside Decaid's own window](/testing#inside-decaids-own-window), on an Android emulator |
 | `npm run showcase`        | Opens [a page with every component](/interface#see-every-component)                                     |
-| `npm run e2e:watch`       | The same, in a window where you can watch and step through                                              |
 | `npm run e2e:report`      | Opens the report of the last end-to-end tests                                                           |
 | `npm run check`           | Runs everything a commit has to pass: types, lint, formatting and tests                                 |
 | `npm run lint`            | Looks for likely mistakes                                                                               |
@@ -45,6 +45,8 @@ Open [http://localhost:5173](http://localhost:5173). The page reloads as you edi
 | `npm run real:long`       | The same, but only the tests that wait for a shot                                                       |
 | `npm run recipes`         | Tests the recipes that skins share, [in a real Decaid](/testing#recipes-in-a-real-decaid)               |
 | `npm run mock`            | Runs a simulated Decaid. See [Without a machine](#without-a-machine)                                    |
+| `npm run release:version` | Sets the version. `CONTRIBUTING.md` has [all the steps of a release](/this-guide#whats-elsewhere)       |
+| `npm run release:tag`     | Tags a release, with its notes                                                                          |
 | `npm run guide:check`     | Checks the types in this guide's own code                                                               |
 | `npm run design:pictures` | Takes the pictures in [the design guide](/design) again                                                 |
 | `npm run guide:build`     | Builds this guide into `guide/dist/client/`                                                             |
@@ -65,7 +67,7 @@ which git ignores:
 DECAID_URL=http://192.168.1.20:8080
 ```
 
-Then restart `npm run dev`. Without Decaid, the page says that it's looking for it.
+Then restart `npm run dev`. Without Decaid, the page says that it's looking for it. The first time, it shows a welcome page and asks for [tracking mode](/station#ritual-needs-decaids-tracking-mode).
 
 ### Without a machine
 
@@ -103,6 +105,6 @@ rules are in `vite.config.ts`.
 ## Install it in Decaid
 
 `npm run build` writes `build/ritual-v<version>.zip`. In Decaid, open **Launcher → Skins**, then the cogwheel menu,
-then **Install skin → ZIP file**.
+then **Install skin → ZIP file**. That's the only way for now: the releases on GitHub have nothing to install yet.
 
 The version is in both `package.json` and `src/public/skin-manifest.json`, and the build fails if they differ.

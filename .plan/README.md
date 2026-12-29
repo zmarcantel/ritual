@@ -32,9 +32,12 @@ Ritual is released in small steps, one milestone per version. Each milestone req
 3. **[v0.3.0, First ritual](tasks/000/R00003-1h-release-v0-3-0-first-ritual.md)** is the first guided
    drink, an espresso, and is where grind settings get defined.
 4. **[v0.4.0, Milk and water](tasks/000/R00004-t9-release-v0-4-0-milk-and-water.md)** adds steam, milk
-   drinks, the thermometer and cup warming.
-5. **[v0.5.0, Memory](tasks/000/R00005-h6-release-v0-5-0-memory.md)** makes drinks repeatable: saved
-   recipes, coffees, history and ratings.
+   drinks and hot water. What only a Bengle has, such as cup warming, belongs to no milestone, so that no release waits
+   for one.
+5. **[v0.5.0, Memory](tasks/000/R00005-h6-release-v0-5-0-memory.md)** makes drinks repeatable:
+   coffees with their own values in each drink, styles, drinks of one's own, history and ratings. There are no recipes
+   saved for one coffee, because a drink fits any coffee. Favorites are shared with other skins as recipes, so that
+   nobody is locked in.
 6. **[v0.6.0, At home in Decaid](tasks/000/R00006-0z-release-v0-6-0-at-home-in-decaid.md)** makes Ritual a
    good everyday skin, and packages it for release.
 7. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Companion views, for
@@ -51,5 +54,4 @@ release before is done.
 
 ## Open decisions
 
-- [How should grind settings be defined?](tasks/000/R0002C-03-how-should-grind-settings-be-defined.md)
-  The espresso flow in v0.3.0 waits on it.
+None at the moment. `hark next` lists them when there are some.

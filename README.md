@@ -12,8 +12,8 @@ Ritual is a _skin_ for [Decaid](https://github.com/decentespresso/decaid), the a
 screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 > [!IMPORTANT]
-> **You can't make coffee with Ritual yet.** It's designed, and being built. The pictures are of a working prototype, and what follows is what Ritual will do.
-> [See how far it is](#how-far-it-is), or [try the prototype](#try-the-prototype).
+> **Ritual makes real coffee, but it isn't released yet.** Everything below works, and is used on a real machine. There's no version to install for now, so you'd
+> [build it yourself](#try-it). [See how far it is](#how-far-it-is).
 
 ## Why Ritual
 
@@ -50,35 +50,44 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 ### It's easy to live with
 
 - **Pick a drink, not a setting.** Or go straight to one job: brewing, steam, hot water and cleaning each have a tab.
-- **Guests can make their own.** One button adds a sentence of help to each step, and your settings stay yours.
+- **Nothing changes behind your back.** What you turn is for this drink. Afterward you choose what to save, and where.
+- **It doesn't lock you in.** Your coffees, shots and favorite drinks are in Decaid, where other skins can use them.
 - **It never makes up a number.** What can't be measured says "Unavailable", and an estimate says that it's one.
 - **Mistakes are cheap.** There's Reset, Undo and Start over, when you need them.
 
 ## How far it is
 
-Ritual can already follow the machine, scale, grinder and sensors live, and start and stop the machine. On a tablet it has its tabs, its top bar and Stop, in light and dark.
-The tabs are still empty, apart from Drinks, which has a plain page of readings.
+You can make every drink from the beans to the cup, brew, steam and pour hot water on their own, clean the machine, and keep your coffees, grinders, milks and mugs. Ritual
+remembers your shots and how they tasted. It has a screensaver, wake-up times, and a light and a dark look.
 
-| Version | What it brings                                             |          |
-| ------- | ---------------------------------------------------------- | -------- |
-| 0.1     | The foundations: following and controlling the machine     | Done     |
-| 0.2     | The look: tabs, dials, light and dark                      | Done     |
-| 0.3     | The first drink: an espresso, from beans to cup            | Underway |
-| 0.4     | Milk drinks and hot water                                  |          |
-| 0.5     | Saved recipes, coffees and history                         |          |
-| 0.6     | Everyday things, such as wake schedules, and installing it |          |
-| 1.0     | Polish, from using it daily                                |          |
+| Version | What it brings                                                             |              |
+| ------- | -------------------------------------------------------------------------- | ------------ |
+| 0.1     | The foundations: following and controlling the machine                     | Done         |
+| 0.2     | The look: tabs, dials, light and dark                                      | Done         |
+| 0.3     | The first drink: an espresso, from beans to cup                            | Built        |
+| 0.4     | Milk drinks and hot water                                                  | Built        |
+| 0.5     | Coffees, history, styles and drinks of your own                            | Built        |
+| 0.6     | Everyday things, such as the screensaver, and installing it from a release | Partly built |
+| 1.0     | Polish, from using it daily                                                |              |
 
-0.1 came out together with 0.2. [The plan](.plan/README.md) has the details, and the reasons.
+"Built" means that it works, but the last checks are still to come. The release on GitHub, 0.2.0, only has the look and nothing to install.
+[The plan](.plan/README.md) has the details, and the reasons.
 
-## Try the prototype
+## Try it
 
-It's one page, and needs no machine and nothing installed. Download this repository, and open `guide/public/prototype/index.html` in a browser. The rows of buttons
-at the top pretend to be the machine and the scale: **Espresso** is a tap on the group head, and **Weigh the dose** puts beans on the scale.
+You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up.
 
-## Work on it
+**On your tablet**, with a real machine:
 
-You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up. A pretend Decaid comes with it, so you don't need a machine:
+```sh
+npm install
+npm run build   # makes build/ritual-v0.2.0.zip
+```
+
+In Decaid, open **Launcher → Skins**, then the cogwheel menu, then **Install skin → ZIP file**. The first time, Ritual asks for Decaid's tracking mode. You can go back to another
+skin in the same place.
+
+**Without a machine**, on your computer:
 
 ```sh
 npm install
@@ -87,6 +96,10 @@ npm run mock   # a pretend Decaid, with a machine and a scale
 # In another terminal: Ritual, at http://localhost:5173
 DECAID_URL=http://localhost:8090 npm run dev
 ```
+
+Press Enter in the first terminal to tap the group head.
+
+## Work on it
 
 - **The [developer guide](guide/src/routes/index.mdx)** explains how Ritual works, how it should look, and why. It's best read as a site: `npm install --prefix guide`,
   then `npm run guide`.

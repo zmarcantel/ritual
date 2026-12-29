@@ -2,8 +2,7 @@
 
 Thanks for helping. This covers how the work is planned, what a change needs before it's committed, how commit
 messages are written, and how releases are made. How the code is laid out, and the commands that build and test it,
-are in the [developer guide](guide/src/routes/index.mdx). The [README](README.md) says what Ritual is, and explains the
-words used here.
+are in the [developer guide](guide/src/routes/index.mdx). The [README](README.md) says what Ritual is.
 
 ## The plan
 
@@ -16,12 +15,13 @@ Something you'd like to work on that isn't in the plan can be added to it, in it
 
 ## Before you commit
 
-- `npm run check` passes: types, lint, formatting, and every test.
+- `npm run check` passes: types, lint, formatting, and every test but the long ones, which
+  `npm run test:long` runs. The [developer guide](guide/src/routes/testing.mdx) says when the others are worth it.
 - A fix comes with a test that fails without it.
 - The developer guide is updated in the same commit as the code it describes. A change isn't done until the guide
   covers it.
 - No `any`, `@ts-ignore`, or disabled lint rule outside tests without a reason that's been agreed.
-- Code above the Station (not written yet) never calls Decaid's API itself: screens and components go through the Station.
+- Code above the Station never calls Decaid's API itself: screens and components go through the Station.
 - A test never relies on real time, unless real time is what it tests: other computers, and CI above all, can be far
   slower than yours. Wait for the event itself, or on a simulated clock that the test moves. A longer sleep or limit
   isn't a fix.
