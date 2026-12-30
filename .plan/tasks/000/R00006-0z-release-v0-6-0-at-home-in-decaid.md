@@ -2,10 +2,11 @@
 id: R00006
 title: "Release: v0.6.0 (At home in Decaid)"
 kind: milestone
-status: todo
+status: done
 requires:
   - R00005
   - R00069
+finished: 2026-12-30
 ---
 
 # R00006: Release: v0.6.0 (At home in Decaid)

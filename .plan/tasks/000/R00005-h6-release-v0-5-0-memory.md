@@ -2,9 +2,10 @@
 id: R00005
 title: "Release: v0.5.0 (Memory)"
 kind: milestone
-status: todo
+status: done
 requires:
   - R00004
+finished: 2026-12-30
 ---
 
 # R00005: Release: v0.5.0 (Memory)

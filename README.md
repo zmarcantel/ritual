@@ -12,7 +12,7 @@ Ritual is a _skin_ for [Decaid](https://github.com/decentespresso/decaid), the a
 screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 > [!IMPORTANT]
-> **Ritual makes real coffee, but it's young.** Everything below works, and is used on a real machine. 0.6 is the first version that you can [install](#install-it).
+> **Ritual makes real coffee, but it's young.** Everything below works, and is used on a real machine. Since 0.6, you can [install it](#install-it).
 > [See how far it is](#how-far-it-is).
 
 ## Why Ritual
@@ -60,22 +60,23 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 You can make every drink from the beans to the cup, brew, steam and pour hot water on their own, clean the machine, and keep your coffees, grinders, milks and mugs. Ritual
 remembers your shots and how they tasted. It has a screensaver, wake-up times, and a light and a dark look.
 
-| Version | What it brings                                                             |              |
-| ------- | -------------------------------------------------------------------------- | ------------ |
-| 0.1     | The foundations: following and controlling the machine                     | Done         |
-| 0.2     | The look: tabs, dials, light and dark                                      | Done         |
-| 0.3     | The first drink: an espresso, from beans to cup                            | Built        |
-| 0.4     | Milk drinks and hot water                                                  | Built        |
-| 0.5     | Coffees, history, styles and drinks of your own                            | Built        |
+| Version | What it brings                                                             |      |
+| ------- | -------------------------------------------------------------------------- | ---- |
+| 0.1     | The foundations: following and controlling the machine                     | Done |
+| 0.2     | The look: tabs, dials, light and dark                                      | Done |
+| 0.3     | The first drink: an espresso, from beans to cup                            | Done |
+| 0.4     | Milk drinks and hot water                                                  | Done |
+| 0.5     | Coffees, history, styles and drinks of your own                            | Done |
 | 0.6     | Everyday things, such as the screensaver, and installing it from a release | Partly built |
-| 1.0     | Polish, from using it daily                                                |              |
+| 0.7     | Proof that it lasts: installing, updating, and a week of daily use         |      |
+| 1.0     | Polish, from using it daily                                                |      |
 
-"Built" means that it works, but the last checks are still to come. 0.3 to 0.5 come with 0.6, and aren't released by themselves.
+0.3 to 0.5 came out as part of 0.6.
 [The plan](.plan/README.md) has the details, and the reasons.
 
 ## Install it
 
-From version 0.6, Decaid installs Ritual from GitHub and keeps it up to date.
+Decaid installs Ritual from GitHub and keeps it up to date.
 
 1. In Decaid, open **Launcher → Skins**.
 2. Tap the cogwheel, then **Install skin → GitHub Release**.
@@ -86,8 +87,6 @@ The first time, Ritual asks for Decaid's tracking mode. You can go back to anoth
 
 **[The user guide](https://zmarcantel.github.io/ritual/)** goes on from there: your first espresso, milk drinks, and what to do when something's wrong.
 
-**If nothing is found**, there's no version to install yet. [Look at the releases](https://github.com/zmarcantel/ritual/releases), or build it yourself.
-
 ## Build it yourself
 
 You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up.
@@ -96,7 +95,7 @@ You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and 
 
 ```sh
 npm install
-npm run build   # makes build/ritual-v0.2.0.zip
+npm run build   # makes build/ritual-v0.6.0.zip
 ```
 
 In Decaid, install it as above, but with **Install skin → ZIP file**. A skin from a ZIP file doesn't update by itself.
