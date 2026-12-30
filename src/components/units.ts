@@ -136,8 +136,9 @@ const TANK: Readonly<Record<UnitChoices["tank"], View>> = {
 const MILK: Readonly<Record<UnitChoices["milk"], (milk: MilkKind) => View>> = {
   g: () => plain("g", 0),
   ml: ({ density }) => ({ unit: "ml", settled: 0, live: 0, convert: times(1 / density, [1, 5, 10]) }),
+  // A pitcher is on a scale, where "oz" alone would be taken for a weight.
   oz: ({ density }) => ({
-    unit: "oz",
+    unit: " fl oz",
     settled: 1,
     live: 1,
     convert: times(1 / density / ML_IN_OUNCE, TENTHS),

@@ -247,12 +247,12 @@ function HowMuch() {
 function ToSteam() {
   const units = useUnits();
   const step = useDrink().milk;
-  /** Beside a weight, "oz" alone would be taken for one. */
-  const fluid = (volume: string) => volume.replace("oz", " fl oz");
   const both = () => {
     const weight = `${Math.round(step.inPitcher)}g`;
-    if (units.now.milk !== "g") return `${fluid(units.written(step.milk, step.inPitcher))} = ${weight}`;
-    return `${weight} = ${fluid(units.written("water", volumeOfWeight(step.inPitcher, step.milk.density)))}`;
+    if (units.now.milk !== "g") return `${units.written(step.milk, step.inPitcher)} = ${weight}`;
+    const volume = units.written("water", volumeOfWeight(step.inPitcher, step.milk.density));
+    /** Beside a weight, "oz" alone would be taken for one. */
+    return `${weight} = ${volume.replace("oz", " fl oz")}`;
   };
   return <>{both()} to steam</>;
 }

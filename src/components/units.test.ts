@@ -27,7 +27,7 @@ test("the same in the other units", () => {
   expect(other.written("weight", 18)).toBe("0.63oz");
   expect(other.writtenLive("weight", 36)).toBe("1.27oz");
   expect(other.written("water", 190)).toBe("6.4oz");
-  expect(other.written(WHOLE, 150)).toBe("4.9oz");
+  expect(other.written(WHOLE, 150)).toBe("4.9 fl oz");
   expect(other.written("temperature", 93)).toBe("199°");
   expect(other.written("pressure", 9)).toBe("131psi");
   expect(other.written("tank", 25)).toBe("0.98in");
