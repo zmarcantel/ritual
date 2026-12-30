@@ -9,10 +9,8 @@ import type { Station } from "../station/station.ts";
 import { waterIn } from "./hot-water.ts";
 import { PURGE } from "./milk.ts";
 
-/** The level is still once it has moved by no more than `STILL_WITHIN` for this long. Both are guesses, to check on a real machine. */
-export const STILL_AFTER_MS = 3_000;
-/** In mm. */
-const STILL_WITHIN = 0.3;
+/** After it has ended, the level is read once this has passed, or when the next one starts. A guess, to check on a real machine. */
+export const SETTLES_MS = 10_000;
 /** In mm. When the level goes up by more than this meanwhile, somebody fills the tank. */
 const FILLED = 1;
 /** In ml. Less than this is a drip. */
@@ -26,30 +24,20 @@ interface Made {
 
 export function learnWater(station: Station, kitchen: Kitchen): void {
   let level: number | undefined;
-  /** What the level has been close to since it was last seen to move. */
-  let anchor: number | undefined;
-  let isStill = false;
+  /** What's running, or what has just run. `before` is `undefined` if nobody knew the level then. */
+  let step:
+    { readonly before: number | undefined; lowest: number; isFilled: boolean; made?: Made | undefined } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  /** What's running, or has run while the level still moves. `before` is `undefined` if that wasn't known. */
-  let step: { readonly before: number | undefined; lowest: number; isFilled: boolean; isOver: boolean } | undefined;
-  let made: Made | undefined;
 
-  function waitUntilStill(): void {
-    isStill = false;
-    anchor = level;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      isStill = true;
-      if (step?.isOver) learn();
-    }, STILL_AFTER_MS);
-  }
+  /** The level is now as it was left. */
   function learn(): void {
-    const { before, isFilled } = step!;
+    clearTimeout(timer);
+    const over = step;
     step = undefined;
-    if (before === undefined || level === undefined || isFilled || !made) return;
-    const mm = before - level;
+    if (over?.before === undefined || level === undefined || over.isFilled || !over.made) return;
+    const mm = over.before - level;
     if (mm <= 0) return;
-    const { what, size } = made;
+    const { what, size } = over.made;
     kitchen.waterUse.change((now) => withMeasured(now, what, mm, size));
   }
 
@@ -60,16 +48,12 @@ export function learnWater(station: Station, kitchen: Kitchen): void {
       if (now === undefined) {
         // Nobody knows what happens meanwhile.
         clearTimeout(timer);
-        isStill = false;
-        anchor = undefined;
         step = undefined;
         return;
       }
-      if (step) {
-        if (now - step.lowest > FILLED) step.isFilled = true;
-        step.lowest = Math.min(step.lowest, now);
-      }
-      if (anchor === undefined || Math.abs(now - anchor) > STILL_WITHIN) waitUntilStill();
+      if (!step) return;
+      if (now - step.lowest > FILLED) step.isFilled = true;
+      step.lowest = Math.min(step.lowest, now);
     },
   );
 
@@ -86,16 +70,14 @@ export function learnWater(station: Station, kitchen: Kitchen): void {
     const before = ran;
     ran = now;
     if (now) {
-      // The one before can't be told apart from this one, if the level hadn't come to rest.
-      const isKnown = isStill && !step;
-      step = { before: isKnown ? level : undefined, lowest: level ?? Infinity, isFilled: false, isOver: false };
-      made = undefined;
+      // What the one before left is what this one starts with.
+      learn();
+      step = { before: level, lowest: level ?? Infinity, isFilled: false };
       return;
     }
     if (!before || !step) return;
-    made = untrack(() => (before.startsWith("shot") ? ofShot(station.shots.latest) : ofRun(station.runs.latest)));
-    step.isOver = true;
-    waitUntilStill();
+    step.made = untrack(() => (before.startsWith("shot") ? ofShot(station.shots.latest) : ofRun(station.runs.latest)));
+    timer = setTimeout(learn, SETTLES_MS);
   });
   onCleanup(() => clearTimeout(timer));
 

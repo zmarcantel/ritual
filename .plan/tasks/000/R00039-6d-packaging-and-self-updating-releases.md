@@ -30,3 +30,5 @@ Suggested: tell users to install from GitHub with only the repository's name, an
 **The README says how to install it from GitHub** (2026-12-29), with the words that Decaid 0.9.5's own menu has. Installing it that way once is still to do.
 
 Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).
+
+**Installed from GitHub** in Decaid on an iPad mini (@zach, 2026-12-30). Left: that it updates itself to the next release.

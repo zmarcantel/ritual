@@ -17,7 +17,11 @@ Ritual was installed from GitHub, updated itself to this release, and survived a
 
 ## Notes
 
-To try on a real machine, besides the tasks below: tapping Steam again after stopping early runs only the rest of the time, and the waves on Milk are smooth on an iPad mini.
+To try on a real machine, besides the tasks below: tapping Steam again after stopping early runs only the rest of the time.
+
+Seen to work (@zach, 2026-12-30): it was installed from GitHub, and the waves on Milk are smooth on an iPad mini.
+
+The week of daily use may move to a later release, so that it doesn't hold this one up (@zach, 2026-12-30).
 
 ## Links
 

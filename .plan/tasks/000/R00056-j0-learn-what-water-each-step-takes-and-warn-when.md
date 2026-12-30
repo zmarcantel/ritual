@@ -39,6 +39,10 @@ Built and tested against the mock. It learns from every drink, so @zach's own us
 
 Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).
 
+**It has learned nothing on the real machine yet** (2026-12-30): after a flat white with v0.6.0, Decaid has no `waterUse` of Ritual. Why is not known. The level that the real machine reports has to be recorded during a drink.
+
+**The level is read when the machine starts** (@zach, 2026-12-30), and what one step leaves is what the next one starts with. After the last one it is read 10 seconds later. It no longer has to stand still. Whether that was why nothing was learned is not known until a drink was made with it on the real machine. Asleep, the level moves by 0.04mm.
+
 ## Links
 
 - Requires: [R00055: Warn and block when the water is low](R00055-3l-warn-and-block-when-the-water-is-low.md)

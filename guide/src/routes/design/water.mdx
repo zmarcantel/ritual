@@ -89,15 +89,16 @@ then gets a good estimate from Lattes with 36g, and a new drink has one from the
 
 A Flat White is then its espresso plus its steam. What the machine lets go into the drip tray is included, because it's the tank that's measured.
 
-- **Wait until the level is still** before reading it.
+- **Read it when the machine starts.** What one step leaves is what the next one starts with. After the last one, Ritual reads it 10 seconds later, when the level has settled.
+- **It doesn't have to stand still.** The level can keep moving between two steps, and then neither would count.
 - **Skip a step during which the level went up.** Somebody filled the tank.
-- **Skip two that follow each other at once**, such as a flush right after the shot. The level hasn't settled in between, so nobody knows which took what.
+- **Filled between two steps**, the tank only starts the next one from a higher level.
 - **What's newer counts for more**, so a change to the machine shows within a few drinks. A small one counts for less than a large one, because the level is only so exact.
 - **Say nothing until it's been measured three times.** Until then, only Warn at and Block at count. A drink is only as well known as its least known step.
 
 :::note[To see on a real machine]
-Whether the machine refuses to start below the refill level, and what it does when it gets there in the middle of a shot. How still the level is, and for how long it moves
-after a step: Ritual takes it for still after 3 seconds within 0.3mm, which is a guess. Whether these sums hold. If they don't, only the sums change, and not the screens.
+Whether the machine refuses to start below the refill level, and what it does when it gets there in the middle of a shot. How long the level moves
+after a step: 10 seconds is a guess. Whether it rises by itself after a shot by more than 1mm, which Ritual takes for somebody filling the tank. Whether these sums hold. If they don't, only the sums change, and not the screens.
 :::
 
 ## Where it is in the code

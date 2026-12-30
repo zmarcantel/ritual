@@ -4,7 +4,7 @@ import { createFakeStation, type FakeStation } from "../../test/fake-station.ts"
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
 import type { Run } from "../station/runs.ts";
 import type { Shot } from "../station/shots.ts";
-import { learnWater, STILL_AFTER_MS } from "./learn-water.ts";
+import { learnWater, SETTLES_MS } from "./learn-water.ts";
 
 let station: FakeStation;
 let kitchen: Kitchen;
@@ -18,13 +18,12 @@ beforeEach(() => {
     learnWater(station, kitchen);
   });
   flush();
-  wait();
 });
 afterEach(() => {
   dispose();
   vi.useRealTimers();
 });
-const wait = (ms = STILL_AFTER_MS) => {
+const wait = (ms = SETTLES_MS) => {
   vi.advanceTimersByTime(ms);
   flush();
 };
@@ -42,12 +41,12 @@ const steam: Run = {
 const start = (part: Partial<Run> = {}) => station.change({ runs: { latest: { ...steam, ...part } } });
 const end = (part: Partial<Run> = {}) => start({ ...part, phase: "over" });
 
-test("steam is measured by its ml, once the level is still", () => {
+test("steam is measured by its ml, once the level has settled", () => {
   start();
   level(29);
   end();
   level(28.5);
-  wait(STILL_AFTER_MS - 100);
+  wait(SETTLES_MS - 100);
   expect(kitchen.waterUse.now.steam).toBeUndefined();
   wait(100);
   // 25s at 0.8ml/s.
@@ -103,16 +102,44 @@ test("a tank that's filled meanwhile teaches nothing", () => {
   expect(kitchen.waterUse.now.steam?.times).toBe(1);
 });
 
-test("two that follow at once can't be told apart, so neither counts", () => {
+test("what one leaves is what the next one starts with", () => {
   start();
   level(28);
   end();
   wait(1_000);
+  level(27.5);
   start({ number: 2, what: "flush" });
   level(26);
   end({ number: 2, what: "flush" });
   wait();
-  expect(kitchen.waterUse.now).toMatchObject({ steam: undefined, flush: undefined });
+  expect(kitchen.waterUse.now).toMatchObject({ steam: { mm: 2.5 }, flush: { mm: 1.5 } });
+});
+
+test("a tank that's filled between two changes neither", () => {
+  start();
+  level(28);
+  end();
+  wait();
+  level(45);
+  start({ number: 2, what: "flush" });
+  level(44);
+  end({ number: 2, what: "flush" });
+  wait();
+  expect(kitchen.waterUse.now).toMatchObject({ steam: { mm: 2 }, flush: { mm: 1 } });
+});
+
+test("a level that never stands still is no reason not to learn", () => {
+  const sway = () => [0.5, -0.5].forEach((by) => (level(30 + by), wait(1_000)));
+  sway();
+  level(30);
+  start();
+  level(28);
+  end();
+  for (let second = 0; second < SETTLES_MS / 1_000; second++) {
+    level(second % 2 ? 28.4 : 27.6);
+    wait(1_000);
+  }
+  expect(kitchen.waterUse.now.steam?.times).toBe(1);
 });
 
 test("a purge, or a machine that went quiet meanwhile, teaches nothing", () => {
