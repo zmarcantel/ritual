@@ -26,3 +26,5 @@ Suggested: tell users to install from GitHub with only the repository's name, an
 **Built** (2026-12-29): `release.yml` builds the skin and puts it in the release as `ritual.zip`, and a release is no longer a pre-release, because Decaid only looks at the latest one that isn't. The build's steps were run in a new clone. The workflow itself only runs on a pushed tag, so 0.6 is the first real try.
 
 **Left for 0.6**: the README says how to install it from GitHub, and it's installed that way once in a real Decaid. The update to the next version can only be seen with the release after it.
+
+**The README says how to install it from GitHub** (2026-12-29), with the words that Decaid 0.9.5's own menu has. Installing it that way once is still to do.

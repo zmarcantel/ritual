@@ -12,8 +12,8 @@ Ritual is a _skin_ for [Decaid](https://github.com/decentespresso/decaid), the a
 screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 > [!IMPORTANT]
-> **Ritual makes real coffee, but it isn't released yet.** Everything below works, and is used on a real machine. There's no version to install for now, so you'd
-> [build it yourself](#try-it). [See how far it is](#how-far-it-is).
+> **Ritual makes real coffee, but it's young.** Everything below works, and is used on a real machine. 0.6 is the first version that you can [install](#install-it).
+> [See how far it is](#how-far-it-is).
 
 ## Why Ritual
 
@@ -70,10 +70,23 @@ remembers your shots and how they tasted. It has a screensaver, wake-up times, a
 | 0.6     | Everyday things, such as the screensaver, and installing it from a release | Partly built |
 | 1.0     | Polish, from using it daily                                                |              |
 
-"Built" means that it works, but the last checks are still to come. The release on GitHub, 0.2.0, only has the look and nothing to install.
+"Built" means that it works, but the last checks are still to come. 0.3 to 0.5 come with 0.6, and aren't released by themselves.
 [The plan](.plan/README.md) has the details, and the reasons.
 
-## Try it
+## Install it
+
+From version 0.6, Decaid installs Ritual from GitHub and keeps it up to date.
+
+1. In Decaid, open **Launcher → Skins**.
+2. Tap the cogwheel, then **Install skin → GitHub Release**.
+3. For the repository, type `zmarcantel/ritual`. Leave the asset name empty, and tap **Install**.
+4. Choose Ritual in the list of skins.
+
+The first time, Ritual asks for Decaid's tracking mode. You can go back to another skin in the same place.
+
+**If nothing is found**, there's no version to install yet. [Look at the releases](https://github.com/zmarcantel/ritual/releases), or build it yourself.
+
+## Build it yourself
 
 You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up.
 
@@ -84,8 +97,7 @@ npm install
 npm run build   # makes build/ritual-v0.2.0.zip
 ```
 
-In Decaid, open **Launcher → Skins**, then the cogwheel menu, then **Install skin → ZIP file**. The first time, Ritual asks for Decaid's tracking mode. You can go back to another
-skin in the same place.
+In Decaid, install it as above, but with **Install skin → ZIP file**. A skin from a ZIP file doesn't update by itself.
 
 **Without a machine**, on your computer:
 
