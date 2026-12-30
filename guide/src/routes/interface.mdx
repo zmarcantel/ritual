@@ -33,6 +33,12 @@ It's in `showcase/`, and has a build of its own, so it can't end up in the skin.
 4. Test what it does in `Name.test.tsx`. How it fits on a tablet and a phone is tested in the showcase, by `test/e2e/showcase.spec.ts`: nothing may stick out,
    and everything that's touched has to be at least 44 × 44. The pictures it takes are in `npm run e2e:report`. Look at them, in both themes.
 
+### Look for one first
+
+For something standard that Ritual doesn't have yet, such as a calendar, a menu or a searchable list, look at [Kobalte](https://kobalte.dev) and [Solid Primitives](https://primitives.solidjs.community) before building it. Both support Solid 2.
+
+The sheet, text field, switch, segments and stars are our own, although Kobalte has them too. They're about 300 lines together, and Kobalte's five would add about 64KB (20KB compressed) to 547KB of code. Kobalte's have no look of their own, so the styles would stay, and every sheet would have to be tested again. So they stay as they are. The sheet is the first to look at again if its focus or a screen reader ever gives trouble.
+
 ### Types say what's possible
 
 - **A number says what it's of.** A dial or a figure doesn't compile without a `kind`, such as `"weight"` or `"temperature"`, because the design says that a unit is never implied. Grind really has
