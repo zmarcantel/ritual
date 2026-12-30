@@ -105,6 +105,12 @@ const pulled = () =>
       } as never,
     },
   });
+const GONE = shot({ coffee: { id: "gone" as CoffeeId, name: "Gone", roaster: "Northside" } });
+function makeAgain(earlier: EarlierShot): Promise<void> {
+  const chance = again.chanceOf(earlier);
+  if (chance.type === "not") throw new Error(`It can't be made: ${chance.why}`);
+  return chance.make();
+}
 const RECIPE = () => {
   const { dose, targetYield, grind, temperature } = drink.recipe;
   return { dose, targetYield, grind, temperature };
@@ -112,7 +118,7 @@ const RECIPE = () => {
 
 test("its drink, coffee, milk and numbers are at Setup, and nothing is saved", async () => {
   const { of } = kitchen.drinks.now;
-  await act(() => again.make(shot()));
+  await act(() => makeAgain(shot()));
   expect(drink.stage).toBe("setup");
   expect(drink.kind).toBe("flatWhite");
   expect(shelf.chosen?.id).toBe(KIENI.id);
@@ -124,7 +130,7 @@ test("its drink, coffee, milk and numbers are at Setup, and nothing is saved", a
 });
 
 test("another profile is loaded with it, also when Decaid's list doesn't have that any more", async () => {
-  await act(() => again.make(shot({ profile: profile("An old one") })));
+  await act(() => makeAgain(shot({ profile: profile("An old one") })));
   expect(station.commands.load).toHaveBeenLastCalledWith(
     expect.objectContaining({ profile: profile("An old one"), dose: 19, targetYield: 41, grind: "2.1" }),
   );
@@ -133,29 +139,62 @@ test("another profile is loaded with it, also when Decaid's list doesn't have th
 test("another grinder's number says nothing about this one", async () => {
   const { grind } = drink.recipe;
   vi.spyOn(shelf, "grindKey", "get").mockReturnValue("mine" as BurrsId);
-  await act(() => again.make(shot({ grinder: { name: "Zero", burrs: "other" as BurrsId } })));
+  await act(() => makeAgain(shot({ grinder: { name: "Zero", burrs: "other" as BurrsId } })));
   expect(drink.recipe.dose).toBe(19);
   expect(drink.recipe.grind).not.toBe("2.1");
   expect(drink.recipe.grind).toBe(grind);
 });
 
 test("a drink that somebody removed is made as the one that it was like, and one that nobody noted as an espresso", async () => {
-  await act(() => again.make(shot({ drink: { ...FLAT_WHITE, kind: "own-3", name: "Tiny", like: "cortado" } })));
+  await act(() => makeAgain(shot({ drink: { ...FLAT_WHITE, kind: "own-3", name: "Tiny", like: "cortado" } })));
   expect(drink.kind).toBe("cortado");
-  await act(() => again.make(shot({ drink: undefined })));
+  await act(() => makeAgain(shot({ drink: undefined })));
   expect(drink.kind).toBe("espresso");
 });
 
-test("it can't be made without its coffee, or in the middle of another drink", async () => {
-  const gone = shot({ coffee: { id: "gone" as CoffeeId, name: "Gone", roaster: "Northside" } });
-  expect(again.whyNot(gone)).toBe("coffeeIsGone");
+test("without its coffee, it's made with the one in use, at that one's own grind", async () => {
+  await act(() => shelf.saveRecipe({ ...shelf.current, grind: "3.3" }, "espresso"));
+  const { recipes, grinds } = kitchen.shelf.now;
+  // As the machine does, which keeps what isn't in it.
+  station.commands.load.mockImplementation(async ({ targetYield, dose, grind }) => {
+    await Promise.resolve();
+    const recipe = { targetYield, ...(dose !== undefined && { dose }), ...(grind && { grind }) };
+    station.change({ machine: { recipe } } as Parameters<FakeStation["change"]>[0]);
+    return { type: "done" };
+  });
+  const chance = again.chanceOf(GONE);
+  expect(chance).toMatchObject({ type: "otherCoffee", removed: "Gone", instead: { id: HUILA.id } });
+  await act(() => makeAgain({ ...GONE, profile: profile("An old one") }));
+  expect(shelf.chosen?.id).toBe(HUILA.id);
+  expect(drink.kind).toBe("flatWhite");
+  expect(drink.milk.inDrink).toBe(145);
+  expect(RECIPE()).toEqual({ dose: 19, targetYield: 41, grind: "3.3", temperature: 91 });
+  expect(station.commands.load).toHaveBeenLastCalledWith(
+    expect.objectContaining({ profile: profile("An old one"), grind: undefined }),
+  );
+  expect(kitchen.shelf.now).toMatchObject({ recipes, grinds });
+});
+
+test("after a shot, that's the coffee chosen for the next one", async () => {
+  await act(pulled);
+  await act(() => shelf.choose(KIENI.id));
+  expect(shelf.chosen?.id).toBe(HUILA.id);
+  expect(again.chanceOf(GONE)).toMatchObject({ type: "otherCoffee", instead: { id: KIENI.id } });
+  await act(() => makeAgain(GONE));
+  expect(shelf.chosen?.id).toBe(KIENI.id);
+  expect(RECIPE()).toMatchObject({ dose: 19, targetYield: 41 });
+});
+
+test("it can't be made without any coffee, or in the middle of another drink", async () => {
   // Nobody said which coffee it was, so the one that's there is as good as any.
-  expect(again.whyNot(shot({ coffee: undefined }))).toBeUndefined();
+  expect(again.chanceOf(shot({ coffee: undefined })).type).toBe("ready");
+  await act(() => kitchen.shelf.change((now) => ({ ...now, chosen: undefined })));
+  expect(again.chanceOf(GONE)).toEqual({ type: "not", why: "coffeeIsGone" });
+  await act(() => shelf.choose(HUILA.id));
   await act(() => drink.become("flatWhite"));
   await act(pulled);
-  expect(again.whyNot(shot())).toBe("drinkUnderWay");
-  await act(() => again.make(shot()));
-  expect(shelf.chosen?.id).toBe(HUILA.id);
+  expect(again.chanceOf(shot())).toEqual({ type: "not", why: "drinkUnderWay" });
+  expect(again.chanceOf(GONE)).toEqual({ type: "not", why: "drinkUnderWay" });
 });
 
 test("its style and its milk come back too, if they're still there", async () => {
@@ -167,11 +206,11 @@ test("its style and its milk come back too, if they're still there", async () =>
     style: { id: style.id, name: style.name },
     milk: { ...FLAT_WHITE.milk!, id: milk.id },
   };
-  await act(() => again.make(shot({ drink: noted })));
+  await act(() => makeAgain(shot({ drink: noted })));
   expect(drink.turned.style?.id).toBe(style.id);
   expect(kitchen.milks.now.chosen).toBe(milk.id);
   expect(RECIPE()).toMatchObject({ dose: 19, targetYield: 41 });
-  await act(() => again.make(shot({ drink: { ...noted, style: { id: "gone", name: "Gone" } } })));
+  await act(() => makeAgain(shot({ drink: { ...noted, style: { id: "gone", name: "Gone" } } })));
   expect(drink.turned.style).toBeUndefined();
 });
 

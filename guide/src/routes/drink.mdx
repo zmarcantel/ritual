@@ -169,6 +169,7 @@ doing something. After that a strip on Setup stays until it's settled. What it s
 
 - **`note-drink.ts` notes the drink with its shot**, because Decaid only keeps the shot: when the shot is over, and again when the drink is done. Only then is it known what was steamed, and whether an espresso became a flat white.
 - **`again.ts` makes one again.** It turns each value, as somebody would, so what's unsaved is found by itself. The order matters: the drink, its style and its milk first, then `shelf.makeLike` for the coffee and the numbers, because a drink or a coffee brings its own. `makeLike` also waits for whatever the shelf is telling the machine already, or the older one could arrive last.
+- **`chanceOf` says whether it can be made.** Only its answers `ready` and `otherCoffee` have a `make`, so the compiler makes the page look first. `otherCoffee` is for a removed coffee: the page names both coffees and asks, and the old grind isn't taken over.
 
 The page takes the place of Setup in the Drinks tab, so it calls `holdPage`. Otherwise beans that are taken off the scale would go on to Brew behind it.
 

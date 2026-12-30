@@ -4,13 +4,14 @@ import { CupPicture } from "../components/CupPicture.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { MainButton } from "../components/NextThing.tsx";
 import { holdPage } from "../components/overlay.ts";
+import { Pill } from "../components/Pill.tsx";
 import { Scrolls } from "../components/Scrolls.tsx";
 import { Sheet, SheetRow } from "../components/Sheet.tsx";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stars } from "../components/Stars.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { useUnits, type Kind } from "../components/units.ts";
-import { useAgain, type NotAgain } from "../drink/again.ts";
+import { useAgain, type Chance, type NotAgain } from "../drink/again.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { aboutDrink } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
@@ -222,7 +223,31 @@ function About(props: AboutProps) {
     const now = station.history.earlier.course;
     return now?.id === props.shot.id ? { samples: now.samples, targetYield: props.shot.recipe.targetYield } : undefined;
   };
-  const whyNot = () => again.whyNot(props.shot);
+  const chance = () => again.chanceOf(props.shot);
+  const whyNot = () => {
+    const now = chance();
+    return now.type === "not" ? now.why : undefined;
+  };
+  const [isAsking, setIsAsking] = createSignal(false);
+  const otherCoffee = () => {
+    const now = chance();
+    return isAsking() && now.type === "otherCoffee" ? now : undefined;
+  };
+  function make(now: Exclude<Chance, { type: "not" }>): void {
+    void now.make();
+    props.onAgain();
+  }
+  function press(): void {
+    const now = chance();
+    switch (now.type) {
+      case "ready":
+        return make(now);
+      case "otherCoffee":
+        return void setIsAsking(true);
+      case "not":
+        return;
+    }
+  }
   const when = () => {
     const { madeAt } = props.shot;
     const time = `${dayOf(madeAt, Date.now())}, ${timeOnClock(minutesOf(new Date(madeAt)))}`;
@@ -250,18 +275,43 @@ function About(props: AboutProps) {
           Close
         </MainButton>
         <Show when={!whyNot()}>
-          <MainButton
-            goesOn
-            onPress={() => {
-              void again.make(props.shot);
-              props.onAgain();
-            }}
-          >
+          <MainButton goesOn onPress={press}>
             Make it again
           </MainButton>
         </Show>
       </div>
+      <Show when={otherCoffee()}>
+        {(now) => <OtherCoffee chance={now()} onClose={() => setIsAsking(false)} onAgree={() => make(now())} />}
+      </Show>
     </section>
+  );
+}
+
+interface OtherCoffeeProps {
+  readonly chance: Extract<Chance, { type: "otherCoffee" }>;
+  readonly onClose: () => void;
+  readonly onAgree: () => void;
+}
+
+/** It won't taste as it did, so it asks first. */
+function OtherCoffee(props: OtherCoffeeProps) {
+  const shelf = useShelf();
+  const name = () => shelf.nameOf(props.chance.instead);
+  return (
+    <Sheet
+      title={`${props.chance.removed} was removed`}
+      onClose={() => props.onClose()}
+      actions={
+        <>
+          <Pill onPress={() => props.onClose()}>Cancel</Pill>
+          <Pill isMain onPress={() => props.onAgree()}>
+            Use {name()}
+          </Pill>
+        </>
+      }
+    >
+      <p>Make it with {name()}, the coffee you're using now?</p>
+    </Sheet>
   );
 }
 

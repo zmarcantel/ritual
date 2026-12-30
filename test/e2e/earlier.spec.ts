@@ -113,6 +113,44 @@ test("one of a coffee's shots is opened from its list, and Close goes back there
   await expect(page.getByRole("button", { name: "Next: Brew" })).toBeVisible();
 });
 
+test("one whose coffee was removed is made with the coffee in use, once somebody agrees", async ({
+  page,
+  tablet,
+}, info) => {
+  const decaid = await open(tablet);
+  await page.getByRole("button", { name: /^Coffee: / }).tap();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Kieni/ })
+    .tap();
+  await expect(page.getByRole("button", { name: /^Coffee: Kieni/ })).toBeVisible();
+  const grind = page.getByRole("textbox", { name: "Grind" });
+  await grind.fill("3.3");
+  await grind.blur();
+  await tablet.reachMock(() => decaid.workflow.service.state.current.context?.grinderSetting === "3.3");
+  add(decaid, "of a removed one", 0.5, { id: "gone", name: "Kenya" }, FLAT_WHITE);
+  await tablet.press("Earlier drinks");
+  const about = page.getByRole("region", { name: "Earlier drink" });
+  await expect(about.getByText(/^Kenya, /)).toBeVisible();
+
+  const dialog = page.getByRole("dialog", { name: "Kenya was removed" });
+  await tablet.press("Make it again");
+  await expect(dialog.getByText("Make it with Kieni, the coffee you're using now?")).toBeVisible();
+  await attach(page, info, "with another coffee");
+  await tablet.press("Cancel");
+  await expect(dialog).toHaveCount(0);
+  await expect(about).toBeVisible();
+
+  await tablet.press("Make it again");
+  await tablet.press("Use Kieni");
+  await expect(page.getByRole("button", { name: /^Drink: Flat White/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Coffee: Kieni/ })).toBeVisible();
+  await tablet.reachMock(() => decaid.workflow.service.state.current.context?.targetYield === 41);
+  expect(decaid.workflow.service.state.current.context).toMatchObject({ targetDoseWeight: 19 });
+  expect(decaid.workflow.service.state.current.context?.grinderSetting).not.toBe("2.1");
+  await expect(grind).not.toHaveValue("2.1");
+});
+
 test("a shot that's started at the group head has the screen", async ({ page, tablet }) => {
   const { machine } = await open(tablet);
   await tablet.press("Earlier drinks");
