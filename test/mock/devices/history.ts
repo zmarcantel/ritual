@@ -75,16 +75,23 @@ export class MockHistory implements Service<R, never> {
   };
 }
 
-/** Four times a second, for half a minute: a soak, a rise to about 9 bar, and a slow fall. */
-function measured({ id = "", timestamp = "" }: ShotRecordSummary): NonNullable<ShotRecord["measurements"]> {
+/** Four times a second, for half a minute: a soak, a rise to about 9 bar, and a slow fall. The cup fills once there's pressure. */
+function measured({
+  id = "",
+  timestamp = "",
+  annotations,
+}: ShotRecordSummary): NonNullable<ShotRecord["measurements"]> {
   const differs = Array.from(id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 101, 7) / 101;
   const begin = Date.parse(timestamp);
+  const inCup = annotations?.actualYield;
   return Array.from({ length: 120 }, (_, index) => {
     const seconds = index / 4;
     const rise = Math.min(1, Math.max(0, (seconds - 6 - 3 * differs) / 4));
+    const at = new Date(begin + seconds * 1000).toISOString();
     return {
+      ...(inCup ? { scale: { timestamp: at, weight: (inCup * Math.max(0, index - 40)) / 79, weightFlow: 1.5 } } : {}),
       machine: {
-        timestamp: new Date(begin + seconds * 1000).toISOString(),
+        timestamp: at,
         state: { state: "espresso", substate: rise > 0 ? "pouring" : "preinfusion" },
         pressure: 2 * Math.min(1, seconds / 4) + rise * (6.5 + differs - seconds / 12),
         flow: rise > 0 ? 1.2 + seconds / 25 : 4,

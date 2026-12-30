@@ -10,6 +10,7 @@ import { SteamTab } from "./screens/SteamTab.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
 import { createWelcomed } from "./screens/welcomed.ts";
 import { WrongMode } from "./screens/WrongMode.tsx";
+import { AgainContext, createAgain } from "./drink/again.ts";
 import { noticeBreaks } from "./drink/break.ts";
 import { CalibratingContext, createCalibrating } from "./drink/calibrating.ts";
 import { CleaningContext, createCleaning } from "./drink/cleaning.ts";
@@ -17,6 +18,7 @@ import { createChime } from "./drink/chime.ts";
 import { createPlainSteam, PlainSteamContext } from "./drink/adjusted.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
+import { noteDrink } from "./drink/note-drink.ts";
 import { learnWater } from "./drink/learn-water.ts";
 import { createTank, TankContext } from "./drink/tank.ts";
 import { createSharing, SharingContext } from "./drink/sharing.ts";
@@ -69,6 +71,7 @@ function Screen() {
     steam.forget();
   });
   const shelf = createShelf(station, kitchen, drink);
+  const again = createAgain(station, kitchen, shelf, drink);
   const tasting = createTasting(station, kitchen, shelf, drink);
   const unsaved = createUnsaved(kitchen, drink, tasting);
   const sharing = createSharing(station, kitchen, shelf, drink);
@@ -77,6 +80,7 @@ function Screen() {
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   const tank = createTank(station, kitchen, shelf, drink, steam, hotWater);
   learnWater(station, kitchen);
+  noteDrink(station, kitchen, drink);
   tellMachine(station, () => {
     const { flow, temperature, seconds } = steam.now;
     return {
@@ -133,7 +137,9 @@ function Screen() {
                               <WakeUpsContext value={wakeUps}>
                                 <GatheringsContext value={gatherings}>
                                   <TankContext value={tank}>
-                                    <Ready sleeping={sleeping} />
+                                    <AgainContext value={again}>
+                                      <Ready sleeping={sleeping} />
+                                    </AgainContext>
                                   </TankContext>
                                 </GatheringsContext>
                               </WakeUpsContext>

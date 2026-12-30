@@ -81,8 +81,11 @@ test("a shot is rated, and what was changed is saved to the coffee", async ({ pa
   await tap(page, "Shots");
   await expect(page.getByRole("row")).toHaveCount(5);
   await look("05 shots");
-  await tap(page, /Gushed/);
-  await look("06 a long note");
+  await page.getByText("Gushed", { exact: false }).tap();
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue(/^Gushed/);
+  await look("06 one of them");
+  await tablet.press("Close");
+  await expect(page.getByRole("row")).toHaveCount(5);
 });
 
 test("a drink that wasn't rated is asked about, now or while the next one pours", async ({ page, tablet }, info) => {

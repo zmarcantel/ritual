@@ -151,6 +151,14 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   await look("11b purging");
   await tablet.reachText("Next drink");
   await look("12 summary");
+  // Decaid only keeps the shot, so Ritual notes the rest with it.
+  const noted = () => decaid.history.service.state.shots.get("shot-1")?.annotations?.extras;
+  await tablet.reachMock(() => JSON.stringify(noted())?.includes("poured") === true);
+  expect(noted()).toMatchObject({
+    ritual: {
+      drink: { kind: "flatWhite", name: "Flat White", milk: { name: "Whole", poured: 170 }, water: null },
+    },
+  });
 });
 
 test("what becomes of the milk, for each drink", async ({ page, tablet }, info) => {

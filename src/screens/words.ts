@@ -56,6 +56,22 @@ export function exactDaysAgo(at: number, now: number): string {
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+/** "today", "yesterday", "Sunday", "Dec 14", or "Dec 14, 2025". A weekday would be two days once a week has passed. */
+export function dayOf(at: number, now: number): string {
+  const days = daysBetween(at, now);
+  if (days < 2) return exactDaysAgo(at, now);
+  const [date, today] = [new Date(at), new Date(now)];
+  if (days < 7) return DAYS[date.getDay()]!;
+  const day = `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+  return date.getFullYear() === today.getFullYear() ? day : `${day}, ${date.getFullYear()}`;
+}
+
+/** At the start of a line, or on its own. */
+export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
+
 function daysBetween(at: number, now: number): number {
   const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
   // A day with a clock change is an hour longer or shorter.

@@ -9,7 +9,7 @@ import styles from "./DrinkSteps.module.css";
 import { doseAtGrind, ratioOf, resultOf, secondsOf } from "./words.ts";
 
 /** Which drink it is, and where you are in it. */
-export function DrinkSteps() {
+export function DrinkSteps(props: { readonly onEarlier?: () => void }) {
   const units = useUnits();
   const drink = useDrink();
   const [isAsking, setIsAsking] = createSignal(false);
@@ -81,7 +81,16 @@ export function DrinkSteps() {
           <Show
             when={drink.undo}
             fallback={
-              <Show when={canStartOver()}>
+              <Show
+                when={canStartOver()}
+                fallback={
+                  <Show when={now() === "setup" && props.onEarlier}>
+                    <button type="button" class={styles.link} onClick={() => props.onEarlier?.()}>
+                      Earlier drinks
+                    </button>
+                  </Show>
+                }
+              >
                 <button
                   type="button"
                   class={styles.link}

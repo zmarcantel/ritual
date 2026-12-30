@@ -59,7 +59,7 @@ test("the machine sleeps and wakes, with a double tap or a choice", async ({ pag
   await saver(page).tap({ position: { x: 300, y: 100 } });
   await woken;
   await tablet.reach(async () => (await saver(page).count()) === 0);
-  await expect(page.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Drinks", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("a wake-up time wakes the machine, and Ritual with it", async ({ page, tablet, mock }, info) => {
@@ -83,7 +83,7 @@ test("a wake-up time wakes the machine, and Ritual with it", async ({ page, tabl
   await tablet.press("Put the machine to sleep");
   await tablet.reach(() => saver(page).isVisible());
   await tablet.reach(async () => (await saver(page).count()) === 0);
-  await expect(page.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Drinks", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("somebody's own photos, which are still there after a restart", async ({ page, tablet }, info) => {

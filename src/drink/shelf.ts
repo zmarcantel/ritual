@@ -50,6 +50,9 @@ export interface Undo {
   run(): void;
 }
 
+/** What an earlier shot was made with, as far as anybody knows. */
+export type ShotLike = Partial<CoffeeRecipe>;
+
 interface SavingMore {
   readonly coffee?: CoffeeId | undefined;
   readonly dialedWith?: ProfileTitle | undefined;
@@ -73,6 +76,11 @@ export interface Shelf {
   recipeFor(id: CoffeeId, kind: DrinkKind, style: Style | undefined, using?: OwnProfile): CoffeeRecipe | undefined;
   /** Makes the next shot as the drink and its style say, after somebody changed what those have of their own. */
   makeAgain(): void;
+  /**
+   * Makes the next shot with this coffee and these values, as if somebody had turned each of them, so nothing is saved. What isn't given
+   * is as the coffee has it. Without a coffee, only the values change.
+   */
+  makeLike(id: CoffeeId | undefined, values: ShotLike): Promise<void>;
   /** With the one in use first. */
   bagsOf(coffee: Coffee): readonly Bag[];
   /** What a shot is kept with, whether anybody has seen it or not. */
@@ -295,12 +303,14 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   }
   /** What the machine was last asked to make, so that nothing asks for the same again. */
   let asked: string | undefined;
+  /** Decaid can hear two that are sent at once in either order, so another one waits for this. */
+  let lastMake: Promise<void> = Promise.resolve();
   const keyFor = (kind: DrinkKind, style: Style | undefined) => `${kind} ${style?.id ?? ""}`;
   async function make(...what: Parameters<typeof tellToMake>): Promise<void> {
     asked = keyFor(what[2], what[3]);
     setMakes((now) => now + 1);
     try {
-      await tellToMake(...what);
+      await (lastMake = tellToMake(...what));
     } finally {
       setMakes((now) => now - 1);
     }
@@ -387,6 +397,19 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     );
     await makeForDrink();
     if (Object.keys(kept).length > 0) recipe.change(kept);
+  }
+  async function makeLike(id: CoffeeId | undefined, { profile, ...values }: ShotLike): Promise<void> {
+    await lastMake;
+    if (id) await untrack(() => apply(id, shotStyle()));
+    const isOther = profile !== undefined && titleOf(profile) !== untrack(() => titleOf(current().profile));
+    if (isOther) {
+      const { dose, targetYield, grind } = values;
+      const result = await untrack(() => station.machine)?.load({ profile, targetYield, dose, grind });
+      if (result?.type === "done") drink.recipe.settle();
+      else console.error("The machine didn't take the earlier shot's profile:", result);
+    }
+    const known = FIELDS.filter((field) => values[field] !== undefined);
+    drink.recipe.change(Object.fromEntries(known.map((field) => [field, values[field]])));
   }
   function changeRecipe(id: CoffeeId, recipe: CoffeeRecipe, profileFrom: "coffee" | "drink"): void {
     const old = recipeOf(id);
@@ -550,6 +573,10 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     ownProfileOf: (id) => notes.now.recipes[id]?.profile,
     recipeFor,
     makeAgain: () => setAgain({}),
+    async makeLike(id, values) {
+      if (id) void haveBag(id);
+      await makeLike(id, values);
+    },
     bagsOf,
     bagFor,
     get tooLittle() {

@@ -7,6 +7,16 @@ let open = 0;
 /** Whether somebody is in the middle of something that's over the page. */
 export const hasOverlay = (): boolean => open > 0;
 
+/** For a page that takes the place of another for a moment, which is still there below it. */
+export function holdPage(): void {
+  onSettled(() => {
+    open++;
+    return () => {
+      open--;
+    };
+  });
+}
+
 /**
  * For something that opens over the page: the focus moves into it, stays in it, and goes back to where it was. Escape
  * closes it. Browsers have `<dialog>` for this, but it's drawn outside the page, so it wouldn't be scaled with it.

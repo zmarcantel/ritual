@@ -9,7 +9,12 @@ import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 
 const TARGET = 36;
 /** Takes out what Ritual noted, so that the next test begins without it. */
-const NO_COFFEE = { coffeeId: null, coffeeName: null };
+const NO_COFFEE = {
+  beanBatchId: null,
+  coffeeName: null,
+  coffeeRoaster: null,
+  extras: { ritual: { coffeeId: null, coffeeName: null } },
+};
 const NO_GRINDER = { burrsId: null, grinderModel: null, grinderBurrs: null };
 const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "idle");
 /** The top bar, which begins with what the machine is doing. */
@@ -34,7 +39,8 @@ test.beforeEach(async ({ page }) => {
   await ask("PUT", "/machine/state/idle");
   await isSettled();
   await ask("POST", "/settings", { gatewayMode: "tracking", blockOnNoScale: true });
-  await ask("PUT", "/workflow", { context: { targetYield: TARGET } });
+  // A coffee that an earlier run left there may be gone from the list, and its shots can't be made again.
+  await ask("PUT", "/workflow", { context: { ...NO_COFFEE, targetYield: TARGET } });
   await forgetKept();
 });
 test.afterEach(() => expect(errors).toEqual([]));
@@ -69,9 +75,19 @@ test("a shot is followed, stops at its weight, and is saved", LONG, async ({ pag
       annotations: {
         enjoyment: 8,
         actualYield: expect.any(Number),
-        extras: { ritual: { tastes: ["sour"], seconds: expect.any(Number) } },
+        extras: { ritual: { tastes: ["sour"], seconds: expect.any(Number), drink: { kind: "espresso" } } },
       },
     });
+
+  // It's the first of the earlier drinks, with the chart that Decaid saved.
+  await press(page, "Next drink");
+  await press(page, "Earlier drinks");
+  const earlier = page.getByRole("region", { name: "Earlier drink" });
+  await expect(earlier.getByRole("heading", { name: "Espresso" })).toBeVisible();
+  await expect(earlier.getByRole("button", { name: "4 stars", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(earlier.getByRole("img").getByText("Weight")).toBeVisible();
+  await press(page, "Make it again");
+  await expect(page.getByRole("button", { name: "Next: Brew", exact: true })).toBeVisible();
 });
 
 test(
@@ -300,8 +316,7 @@ test("a shot takes its dose out of the bag once, with DYE2 and without it", LONG
   } finally {
     await turn(wasOn ? "enable" : "disable");
     await ask("DELETE", `/beans/${id}`);
-    const none = { beanBatchId: null, coffeeName: null, coffeeRoaster: null, extras: { ritual: NO_COFFEE } };
-    await ask("PUT", "/workflow", { context: none });
+    await ask("PUT", "/workflow", { context: NO_COFFEE });
   }
 });
 

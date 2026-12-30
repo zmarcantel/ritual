@@ -371,6 +371,16 @@ that it can be tested without a page. Two things in it are on purpose:
 - **Decaid says no while it's still saving the shot**, so a note that's refused is sent again a few times.
 - **Decaid's ratings go to 10**, so a star is two of them. It has no place for tastes, so they're in `extras.ritual`.
 
+### Every drink from before
+
+`station.history.earlier` has all of them, whatever their coffee. `saved-shot.ts` turns what Decaid sends into Ritual's types, and `earlier.ts` asks for it.
+
+- **30 at a time.** `askMore` adds older ones. Decaid counts from the latest, so a new shot moves the others on by one, and the same one can come twice. It's only kept once.
+- **One coffee's come from two questions**, as above, and one of the answers can reach further back than the other. What's older than the end of the shorter one waits, or a shot would later turn up in the middle of the list.
+- **The chart is asked for one shot at a time**, because the list doesn't have it. `askCourse` only keeps what's between the first water and the last, like a shot that runs now.
+- **What Ritual notes about the drink** is in `extras.ritual.drink`. Decaid merges what it's sent with what it has, also deep inside. So what a drink doesn't have is sent as `null`, or the milk of a flat white would still be there once it's an americano.
+- **With two tablets, both note the drink**, and the last one counts. If the other one has another drink chosen, it can be that. The shot itself is always right.
+
 ### Whether a shot is on Visualizer
 
 Decaid has a plugin that uploads each shot to [Visualizer](https://visualizer.coffee) by itself, so Ritual uploads nothing. `station.visualizer.latest` only says how that goes, in `visualizer.ts`.

@@ -30,7 +30,7 @@ test("a mug of tea, stopped halfway, and steeped", async ({ page, tablet }, info
   await tablet.reachText("Take it out now");
   await attach(page, info, "4 steeping");
   expect(await cutOff(page)).toEqual([]);
-  await page.getByRole("button", { name: "Drinks" }).tap();
+  await page.getByRole("button", { name: "Drinks", exact: true }).tap();
   await tablet.pass(121);
   await tablet.reachText("Tea ready");
   await attach(page, info, "5 ready");

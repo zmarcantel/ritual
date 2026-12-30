@@ -1,21 +1,19 @@
-import { createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { useShelf } from "../drink/shelf.ts";
 import { WITHOUT_GRINDER, type GrindKey } from "../kitchen/shelf-notes.ts";
 import type { SavedShot, ShotId } from "../station/history.ts";
 import styles from "./ShotList.module.css";
 import { useUnits, type Kind } from "../components/units.ts";
-import { exactDaysAgo, secondsOf, tasteName } from "./words.ts";
+import { capital, exactDaysAgo, secondsOf, tasteName } from "./words.ts";
 
 const HOW_MANY = 5;
 
-/** The last shots of a coffee. What was changed since the one before is bold, so a dial-in can be read from the bottom up. */
-export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
+/** The last shots of a coffee. What was changed since the one before is bold, so a dial-in can be read from the bottom up. A tap opens one. */
+export function ShotList(props: { readonly shots: readonly SavedShot[]; readonly onOpen: (id: ShotId) => void }) {
   const shelf = useShelf();
   const units = useUnits();
   const amount = (kind: Kind, value: number | undefined) => (value === undefined ? "–" : units.written(kind, value));
-  /** The one whose note is shown in full. */
-  const [open, setOpen] = createSignal<ShotId>();
   const rows = () => props.shots.slice(0, HOW_MANY).map((shot, index) => ({ shot, before: props.shots[index + 1] }));
   return (
     <Show when={props.shots.length > 0} fallback={<p class={styles.none}>No shots with this coffee yet.</p>}>
@@ -30,6 +28,7 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
             <th>Time</th>
             <th aria-label="Rating" />
             <th aria-label="Notes" />
+            <th aria-label="Open" />
           </tr>
         </thead>
         <tbody>
@@ -43,7 +42,7 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
                 return before !== undefined && before.recipe[field] !== shot().recipe[field];
               };
               return (
-                <tr>
+                <tr onClick={() => props.onOpen(shot().id)}>
                   <td>{capital(exactDaysAgo(shot().madeAt, Date.now()))}</td>
                   <td data-changed={isChanged("grind")}>{shot().recipe.grind ?? "–"}</td>
                   <td data-changed={isChanged("dose")}>{amount("weight", shot().recipe.dose)}</td>
@@ -60,18 +59,16 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
                       )}
                     </Show>
                   </td>
-                  <td class={styles.said}>
-                    <Show when={saidAbout(shot(), shelf.grindKey)}>
-                      {(words) => (
-                        <button
-                          type="button"
-                          aria-expanded={open() === shot().id ? "true" : "false"}
-                          onClick={() => setOpen((now) => (now === shot().id ? undefined : shot().id))}
-                        >
-                          {words()}
-                        </button>
-                      )}
-                    </Show>
+                  <td class={styles.said}>{saidAbout(shot(), shelf.grindKey)}</td>
+                  <td>
+                    {/* For a keyboard and a screen reader. A finger finds the whole row, and this tap gets there too. */}
+                    <button
+                      type="button"
+                      class={styles.open}
+                      aria-label={`Open ${exactDaysAgo(shot().madeAt, Date.now())}`}
+                    >
+                      <Icon name="next" size={18} />
+                    </button>
                   </td>
                 </tr>
               );
@@ -82,8 +79,6 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
     </Show>
   );
 }
-
-const capital = (words: string) => words[0]!.toUpperCase() + words.slice(1);
 
 /** The grinder if it isn't the one in use, the tastes, and then the note in quotes. */
 function saidAbout({ rating, grinder }: SavedShot, grindKey: GrindKey): string {

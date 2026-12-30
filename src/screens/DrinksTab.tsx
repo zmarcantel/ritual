@@ -1,4 +1,4 @@
-import { createEffect, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
 import { useDrink, type Stage } from "../drink/drink.ts";
 import { comeIn } from "../theme/motion.ts";
 import { middleOfPage } from "./Frame.tsx";
@@ -11,6 +11,7 @@ import { StoppedEarly } from "./StoppedEarly.tsx";
 import { Summary } from "./Summary.tsx";
 import { MilkPage } from "./MilkPage.tsx";
 import { WaterPage } from "./WaterPage.tsx";
+import { Earlier } from "./Earlier.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 
 /** How far along the drink is. The next step comes in from the right, and an earlier one from the left. */
@@ -44,8 +45,19 @@ export function DrinksTab() {
       if (steps !== 0) comeIn(middle, steps > 0 ? "right" : "left");
     },
   );
+  const [isLookingBack, setIsLookingBack] = createSignal(false);
+  createEffect(
+    () => drink.stage,
+    (stage) => {
+      // Somebody has started a shot at the group head, or the drink is another one.
+      if (stage !== "setup") setIsLookingBack(false);
+    },
+  );
   return (
     <Switch>
+      <Match when={isLookingBack() && drink.stage === "setup"}>
+        <Earlier onClose={() => setIsLookingBack(false)} onAgain={() => setIsLookingBack(false)} />
+      </Match>
       <Match when={drink.looksAt === "setup"}>
         <SetupLookBack />
       </Match>
@@ -53,7 +65,7 @@ export function DrinksTab() {
         <BrewLookBack />
       </Match>
       <Match when={drink.stage === "setup"}>
-        <Setup />
+        <Setup onEarlier={() => setIsLookingBack(true)} />
       </Match>
       <Match when={drink.stage === "brew"}>
         <Brew />

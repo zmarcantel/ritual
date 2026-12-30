@@ -1,6 +1,7 @@
 import { createSignal, createStore, flush, reconcile } from "solid-js";
 import { vi } from "vitest";
 import type { CommandResult } from "../src/station/command.ts";
+import type { EarlierList } from "../src/station/earlier.ts";
 import type { DeviceId, ScaleId } from "../src/station/devices.ts";
 import type { Operation } from "../src/station/machine-state.ts";
 import type { BagId, CoffeeId } from "../src/station/coffees.ts";
@@ -106,7 +107,7 @@ const DEFAULTS = {
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
   recipes: {},
-  history: { of: {}, ratings: {}, brewedLately: undefined },
+  history: { of: {}, ratings: {}, brewedLately: undefined, earlier: { list: undefined, course: undefined } },
   visualizer: { latest: undefined },
   grinder: {
     connected: undefined,
@@ -150,6 +151,9 @@ function createCommands() {
     stopsMistakes: vi.fn<Station["guard"]["stopsMistakes"]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
     askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
+    askEarlier: vi.fn<Station["history"]["earlier"]["ask"]>(async () => {}),
+    askMoreEarlier: vi.fn<Station["history"]["earlier"]["askMore"]>(async () => {}),
+    askCourse: vi.fn<Station["history"]["earlier"]["askCourse"]>(async () => {}),
     note: vi.fn<Station["history"]["note"]>(async () => {}),
     followUpload: vi.fn<Station["visualizer"]["follow"]>(async () => {}),
     load: command<[before: LoadedProfile]>(),
@@ -335,6 +339,18 @@ export function createFakeStation(change: Change = {}): FakeStation {
       },
       get ratings() {
         return history().ratings;
+      },
+      earlier: {
+        get list() {
+          // Copied, so its profiles can be changed as Decaid's types say.
+          return history().earlier.list as EarlierList | undefined;
+        },
+        get course() {
+          return history().earlier.course;
+        },
+        ask: commands.askEarlier,
+        askMore: commands.askMoreEarlier,
+        askCourse: commands.askCourse,
       },
       ask: commands.askHistory,
       note: commands.note,

@@ -163,6 +163,15 @@ never has to know. In the kitchen they're apart: `recipes`, and `grinds` by coff
 `SettleGrinder` is for a record that another app changed. It's the only sheet that opens by itself, once for each change, and never while the machine is
 doing something. After that a strip on Setup stays until it's settled. What it shows is a [comparison](/design/components#comparison).
 
+## Earlier drinks
+
+`Earlier.tsx` is the page. What it shows is in [`station.history.earlier`](/station#every-drink-from-before), and two files are behind it:
+
+- **`note-drink.ts` notes the drink with its shot**, because Decaid only keeps the shot: when the shot is over, and again when the drink is done. Only then is it known what was steamed, and whether an espresso became a flat white.
+- **`again.ts` makes one again.** It turns each value, as somebody would, so what's unsaved is found by itself. The order matters: the drink, its style and its milk first, then `shelf.makeLike` for the coffee and the numbers, because a drink or a coffee brings its own. `makeLike` also waits for whatever the shelf is telling the machine already, or the older one could arrive last.
+
+The page takes the place of Setup in the Drinks tab, so it calls `holdPage`. Otherwise beans that are taken off the scale would go on to Brew behind it.
+
 ## What's turned, and what's saved
 
 [The rules](/design/saving) are part of the design. Two files have them:

@@ -37,17 +37,21 @@ import { WeighingRing } from "./WeighingRing.tsx";
 import { grinderName, tastesInWords, turnGrinder, whatMayHelp } from "./words.ts";
 import { grams } from "../kitchen/units.ts";
 
+interface Props {
+  readonly onEarlier: () => void;
+}
+
 /** The whole order on one screen, and weighing and grinding, which people do as one. */
-export function Setup() {
+export function Setup(props: Props) {
   const drink = useDrink();
   return (
-    <Show when={drink.about.hasCoffee} fallback={<ChocolateSetup />}>
-      <CoffeeSetup />
+    <Show when={drink.about.hasCoffee} fallback={<ChocolateSetup onEarlier={props.onEarlier} />}>
+      <CoffeeSetup onEarlier={props.onEarlier} />
     </Show>
   );
 }
 
-function CoffeeSetup() {
+function CoffeeSetup(props: Props) {
   const units = useUnits();
   const cleaning = useCleaning();
   const drink = useDrink();
@@ -95,7 +99,7 @@ function CoffeeSetup() {
       <Frame
         top={
           <>
-            <DrinkSteps />
+            <DrinkSteps onEarlier={() => props.onEarlier()} />
             <div class={styles.strip}>
               <Show
                 when={shelf.unsettled}
@@ -220,7 +224,7 @@ function CoffeeSetup() {
 }
 
 /** The chocolate takes the place of the coffee, and the milk that of the grind. */
-function ChocolateSetup() {
+function ChocolateSetup(props: Props) {
   const drink = useDrink();
   const unsaved = useUnsaved();
   const waterProblem = useWaterProblem();
@@ -228,7 +232,7 @@ function ChocolateSetup() {
     <Frame
       top={
         <>
-          <DrinkSteps />
+          <DrinkSteps onEarlier={() => props.onEarlier()} />
           <div class={styles.strip} />
         </>
       }

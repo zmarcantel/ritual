@@ -23,9 +23,10 @@ import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import { OpenTabContext } from "../shell/open-tab.ts";
 import type { Bag, Coffee, CoffeeId } from "../station/coffees.ts";
 import { useStation } from "../station/context.ts";
-import type { SavedShot } from "../station/history.ts";
+import type { SavedShot, ShotId } from "../station/history.ts";
 import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
 import { CoffeeList } from "./CoffeeList.tsx";
+import { Earlier } from "./Earlier.tsx";
 import styles from "./CoffeeTab.module.css";
 import { ShotList } from "./ShotList.tsx";
 import { shotInWords, exactDaysAgo, resultOf } from "./words.ts";
@@ -47,6 +48,8 @@ export function CoffeeTab() {
   });
   const [looking, setLooking] = createSignal<CoffeeId>();
   const [open, setOpen] = createSignal<Open>();
+  // Here, so that it's still the shots after somebody has looked at one.
+  const [view, setView] = createSignal<View>("bags");
   /** The one that somebody tapped, or else the one in use. */
   const coffee = createMemo(() => {
     const { all } = shelf;
@@ -60,8 +63,15 @@ export function CoffeeTab() {
     return now?.type === "correct" ? now.bag : undefined;
   };
   const close = () => setOpen(undefined);
+  const openTab = useContext(OpenTabContext);
+  const [shot, setShot] = createSignal<ShotId>();
   return (
-    <>
+    <Show
+      when={!shot()}
+      fallback={
+        <Earlier coffee={coffee()} shot={shot()} onClose={() => setShot(undefined)} onAgain={() => openTab("drinks")} />
+      }
+    >
       <Switch>
         <Match when={shelf.all === undefined}>
           <p class={styles.none}>Asking Decaid for your coffees…</p>
@@ -81,7 +91,7 @@ export function CoffeeTab() {
                   Add a coffee
                 </MainButton>
               </div>
-              <About coffee={now()} onOpen={setOpen} />
+              <About coffee={now()} view={view()} onView={setView} onOpen={setOpen} onShot={setShot} />
             </div>
           )}
         </Match>
@@ -102,7 +112,7 @@ export function CoffeeTab() {
       <Show when={corrected()}>
         {(bag) => <Show when={coffee()}>{(now) => <CorrectBag coffee={now()} bag={bag()} onClose={close} />}</Show>}
       </Show>
-    </>
+    </Show>
   );
 }
 
@@ -167,12 +177,19 @@ function lastShotWords(shot: SavedShot | undefined): string {
   return `Last shot: ${shot.recipe.grind === undefined ? result : `${result} at ${shot.recipe.grind}`}`;
 }
 
-function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) => void }) {
+interface AboutProps {
+  readonly coffee: Coffee;
+  readonly view: View;
+  readonly onView: (view: View) => void;
+  readonly onOpen: (what: Open) => void;
+  readonly onShot: (id: ShotId) => void;
+}
+
+function About(props: AboutProps) {
   const units = useUnits();
   const station = useStation();
   const shelf = useShelf();
   const drink = useDrink();
-  const [view, setView] = createSignal<View>("bags");
   const shots = () => station.history.of[props.coffee.id] ?? [];
   const openTab = useContext(OpenTabContext);
   const bags = () => shelf.bagsOf(props.coffee);
@@ -218,11 +235,11 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
               { value: "bags", name: "Bags" },
               { value: "shots", name: "Shots" },
             ]}
-            chosen={view()}
-            onChoose={setView}
+            chosen={props.view}
+            onChoose={(view) => props.onView(view)}
           />
         </Row>
-        <Show when={view() === "bags"} fallback={<ShotList shots={shots()} />}>
+        <Show when={props.view === "bags"} fallback={<ShotList shots={shots()} onOpen={(id) => props.onShot(id)} />}>
           <Row label={bags().length > 1 ? "Bags" : "Bag"}>
             <div class={styles.bags}>
               <Show when={shelf.countsBags}>

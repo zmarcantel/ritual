@@ -145,6 +145,54 @@ function shelf(decaid: Simulation, shots: readonly Before[] = HUILA_SHOTS): void
   }
 }
 
+/** Some drinks from before, as Ritual notes them, and one that it knows nothing about. */
+function drinksBefore(decaid: Simulation): void {
+  shelf(decaid, []);
+  const { coffees, history, workflow } = decaid;
+  const idOf = (name: string) =>
+    coffees.service.state.beans.get(name)?.id ??
+    [...coffees.service.state.beans.values()].find((bean) => bean.name === name)?.id;
+  const add = (
+    hours: number,
+    coffee: string,
+    out: number,
+    seconds: number,
+    stars: number,
+    drink?: object,
+    more: object = {},
+  ) =>
+    history.service.add({
+      id: `drink-${hours}`,
+      timestamp: daysAgo(hours / 24),
+      workflow: {
+        ...workflow.service.state.current,
+        context: {
+          coffeeName: coffee,
+          coffeeRoaster: coffee === "Kieni" ? "Harbor" : "Northside",
+          targetDoseWeight: 18,
+          targetYield: 36,
+          grinderSetting: "2.4",
+          extras: { ritual: { coffeeId: idOf(coffee) } },
+        },
+      },
+      annotations: {
+        actualYield: out,
+        ...(stars && { enjoyment: stars * 2 }),
+        ...more,
+        extras: { ritual: { seconds, tastes: [], ...(drink && { drink }) } },
+      },
+    });
+  const milk = { id: "whole", name: "Whole", density: 1.03, inDrink: 130, poured: 160, seconds: 30 };
+  const flatWhite = { kind: "flatWhite", name: "Flat White", like: "flatWhite", milk };
+  add(0.2, "Huila", 36.1, 27, 4, flatWhite, { espressoNotes: "Sweet, cocoa" });
+  add(1, "Kieni", 35.8, 29, 5, { kind: "espresso", name: "Espresso", like: "espresso" });
+  const water = { amount: 120, temperature: 85 };
+  add(26, "Decaf", 38, 31, 3, { kind: "americano", name: "Americano", like: "americano", water });
+  add(33, "Huila", 35.8, 23, 2, flatWhite);
+  add(70, "Huila", 37.2, 20, 0);
+  add(71, "Huila", 36.4, 26, 4, { ...flatWhite, kind: "latte", name: "Latte", like: "latte" });
+}
+
 /** A grinder that Ritual knows, and that no other app has changed. */
 function grinder({ grinder: { service } }: Simulation): void {
   const burrs = [{ id: "a", size: 63, shape: "conical" }];
@@ -451,6 +499,7 @@ export const screens = {
       await d.pass(1);
     },
     marks: {
+      earlier: button("Earlier drinks"),
       dose: around(text("Dose")),
       zero: button("Zero"),
       "dose buttons": group("Dose"),
@@ -1086,6 +1135,39 @@ export const screens = {
       await toWater(d);
       d.at("hotWater");
       await d.untilText("Next drink");
+      await d.pass(2);
+    },
+  },
+  // --- Earlier drinks
+  earlier: {
+    begin: drinksBefore,
+    go: async (d) => {
+      await huila(d);
+      await d.press("Earlier drinks");
+      await d.pass(2);
+    },
+    marks: {
+      coffee: button(/^Coffee:/),
+      drinks: button(/^Flat White/),
+      stars: group("Rating"),
+      chart,
+      close: button("Close"),
+      again: button("Make it again"),
+    },
+  },
+  "earlier-shot": {
+    begin: drinksBefore,
+    go: async (d) => {
+      await huila(d);
+      await d.press("Earlier drinks", /^Huila/);
+      await d.pass(2);
+    },
+  },
+  "earlier-coffee": {
+    begin: shelf,
+    go: async (d) => {
+      await huila(d);
+      await d.press("Coffee", "Shots", /^Open/);
       await d.pass(2);
     },
   },
