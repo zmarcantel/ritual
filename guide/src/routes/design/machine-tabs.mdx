@@ -40,39 +40,42 @@ While it pours, it's the same as in Drinks without the steps, so the chart is ta
 
 ## Steam
 
-<Screen name="tab-steam" alt="Time, flow and temperature as three dials" />
+<Screen
+  name="tab-steam"
+  alt="Tap Steam on the group head. The band says 30s of steam, and below it are Time, Flow and Temperature"
+/>
 
-**Three dials: time, flow and temperature**, because that's all there is. Flow was on a page of its own for a while, as the only thing there. Stopping
+**The same band as [the Milk step](/design/milk)**, at the same place, with time, flow and temperature on [value buttons](/design/components#value-buttons) below it. That's all there is. Stopping
 automatically and the extra time are behind the cog. There's nothing about the pitcher: steaming here is by hand, and nothing is weighed.
 
 Steam starts at 0.8ml/s and 160°, here and for every milk. Decent recommends 0.8ml/s for a DE1PRO and a DE1XL, and 160° to 165°, because cooler
 steam is wetter. Decaid starts at 150°. It's how hot the heater is kept: on a DE1XL at 0.8ml/s, 160° was 156° while steaming, and 150° was 151°.
 **It's only a start.** Ritual keeps what somebody has, so a new start changes nothing for them.
 
-<Screen name="tab-steam-changed" alt="Time and flow with a yellow dot, was 25s and was 0.8ml/s below them, and Save at the bottom right">
-  <Mark at="what it was">
-
-What's saved. A tap goes back to it.
-
-  </Mark>
+<Screen name="tab-steam-changed" alt="Time and flow have a yellow dot, and Save is at the headline's right">
   <Mark at="save">
 
-[Saves both dials](/design/saving#on-the-steam-and-hot-water-tabs). There's no summary here that could ask.
+[Saves all that was changed](/design/saving#on-the-steam-and-hot-water-tabs). There's no summary here that could ask.
+
+  </Mark>
+  <Mark at="what's changed">
+
+It has a yellow dot. A tap opens its panel, with what it was and **Reset**.
 
   </Mark>
 </Screen>
 
-<Screen name="tab-steam-drink" alt="Steam for your Flat White, Whole Milk">
+<Screen name="tab-steam-drink" alt="Flat White, Whole Milk, above the headline">
   <Mark at="which drink">
 
-If a drink is waiting for its milk, this is that milk's steam, and the title says so. Steam here finishes the drink too.
+If a drink is waiting for its milk, this is that milk's steam, and a line above the headline says so. Steam here finishes the drink too.
 
   </Mark>
 </Screen>
 
-<Screen name="tab-steam-steaming" alt="The timer at 11 seconds of 25, stops at 29s" />
+<Screen name="tab-steam-steaming" alt="11s of 30s, in the same band" />
 
-The same timer as in a drink.
+The same as in a drink: it counts down to Stop, and [flashes when it's time](/design/milk#steaming).
 
 ## A tap from another tab
 

@@ -13,13 +13,14 @@ test("without an automatic stop there's still a limit, which the machine can tak
 });
 
 test.each([
-  [10, { type: "soon" }],
-  [20, { type: "nearly", left: 5 }],
-  [24.4, { type: "nearly", left: 1 }],
-  [24.5, { type: "onTime" }],
-  [25.5, { type: "onTime" }],
-  [26.2, { type: "over", by: 1, isTooLong: false }],
-  [28, { type: "over", by: 3, isTooLong: true }],
-])("at %fs of 25s, it's %o", (seconds, timing) => {
-  expect(timingOf(seconds, 25, 29)).toEqual(timing);
+  [0, { type: "soon", left: 30 }],
+  [25.9, { type: "soon", left: 5 }],
+  [26, { type: "getReady", in: 3 }],
+  [28.9, { type: "getReady", in: 1 }],
+  [29, { type: "now" }],
+  [31.9, { type: "now" }],
+  [32, { type: "over", by: 2 }],
+  [35.2, { type: "over", by: 5 }],
+])("at %fs of 30s, it's %o", (seconds, timing) => {
+  expect(timingOf(seconds, 30)).toEqual(timing);
 });

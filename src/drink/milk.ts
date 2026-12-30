@@ -339,7 +339,8 @@ export function createMilk(
       if (Object.keys(part).length > 0) turned.turnMilk(part);
     },
     get isEstimate() {
-      return ownTime() === undefined && turned.milk.rate === undefined && isEstimate(milk());
+      // A time that was turned and put back is still one.
+      return ownTime() === undefined && step.was === undefined && isEstimate(milk());
     },
     get isCalibrationOff() {
       const { calibratedAt, flow, temperature } = milk();

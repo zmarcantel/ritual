@@ -1,0 +1,77 @@
+.page {
+  align-self: center;
+}
+
+.noSteps {
+  height: 66px;
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 48px;
+  margin-bottom: 16px;
+}
+
+.head h1 {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  white-space: nowrap;
+}
+
+.head h1 > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.above {
+  position: absolute;
+  bottom: 100%;
+  color: var(--dim);
+  font-size: var(--text);
+}
+
+.beside {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.labels {
+  display: flex;
+  justify-content: space-between;
+  height: 22px;
+  margin: 10px 0 16px;
+  color: var(--dim);
+  font-size: var(--text-small);
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.labels [data-look="loud"] {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.labels [data-look="warning"] {
+  color: var(--warn-text);
+}
+
+.labels b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.labels b[data-reached] {
+  color: var(--good);
+}
+
+/* Its place is kept, or everything would move when the steam starts. */
+.controls {
+  height: 64px;
+}

@@ -49,21 +49,13 @@ test("a style is made once, goes with any drink, and takes back what's changed",
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
   await tablet.goOnToMilk();
-  await tablet.reach(() =>
-    page
-      .getByText(/to steam$/)
-      .first()
-      .isVisible(),
-  );
-  for (let time = 0; time < 3; time++) await tap(page, "More time");
-  await tap(page, "Less milk in the drink");
+  await tablet.reachText("Skip Milk");
+  await tablet.change("Steam time", "More steam time", 3);
+  await tablet.change("Milk in the drink", "Less milk in the drink");
   await look("07 milk");
   scale.service.state.load = grams(PITCHER);
   await tablet.pass(2);
-  machine.service.tapGroupHead("steam");
-  await tablet.reachStatus("Tap Stop to purge");
-  machine.service.tapGroupHead("steam");
-  await tablet.reachText("Next drink");
+  await tablet.steamMilk({ machine });
   const box = page.getByRole("region", { name: "Flat White" });
   await expect(box.getByRole("checkbox", { name: /^Milk temp, 65° to \d\d°, Longer Shot, now \+\d+°$/ })).toBeVisible();
   await expect(box.getByRole("button", { name: "+ New style" })).toHaveCount(0);
@@ -93,23 +85,15 @@ test("what was changed becomes a new style, with only a name to fill in", async 
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
   await tablet.goOnToMilk();
-  await tablet.reach(() =>
-    page
-      .getByText(/to steam$/)
-      .first()
-      .isVisible(),
-  );
-  for (let time = 0; time < 5; time++) await tap(page, "Less milk in the drink");
-  for (let time = 0; time < 3; time++) await tap(page, "More time");
+  await tablet.reachText("Skip Milk");
+  await tablet.change("Milk in the drink", "Less milk in the drink", 5);
+  await tablet.change("Steam time", "More steam time", 3);
   scale.service.state.load = grams(PITCHER);
   await tablet.pass(2);
-  machine.service.tapGroupHead("steam");
-  await tablet.reachStatus("Tap Stop to purge");
-  machine.service.tapGroupHead("steam");
-  await tablet.reachText("Next drink");
+  await tablet.steamMilk({ machine });
   const box = page.getByRole("region", { name: "Flat White" });
   await expect(box.getByRole("button", { name: "+ New style" })).toHaveCount(0);
-  await box.getByRole("checkbox", { name: /^Milk, 130g to 105g/ }).tap();
+  await box.getByRole("checkbox", { name: /^Milk, 4.3 fl oz to / }).tap();
   await box.getByRole("checkbox", { name: /^Steam time/ }).tap();
   await look("01 checked");
   await tablet.press("+ New style");

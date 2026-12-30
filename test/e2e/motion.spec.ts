@@ -84,13 +84,10 @@ test.describe("when motion is welcome", () => {
 
     machine.service.tapGroupHead("steam");
     await tablet.reachStatus("Steaming");
-    const pitcher = page.getByRole("list", { name: "In the pitcher" });
-    await expect(pitcher).toBeVisible();
-    // Only the pitcher, to where it stays until the wand is clean.
-    expect(await moved(page)).toEqual([
-      { from: expect.stringMatching(/^translateX\([\d.]+px\) matrix/), fades: false, milliseconds: 300 },
-    ]);
+    expect(await moved(page)).toEqual([]);
     await tablet.reachStatus("Tap Stop to purge");
+    // One flash in each of the three seconds in which it's right.
+    expect(await moved(page)).toEqual(Array.from({ length: 3 }, () => expect.objectContaining({ milliseconds: 880 })));
     machine.service.tapGroupHead("steam");
     await tablet.reachText("Purging the wand");
     expect(await moved(page)).toEqual([]);

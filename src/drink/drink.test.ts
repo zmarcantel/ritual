@@ -170,6 +170,10 @@ test("a flat white wants its milk after the shot, and is done after that", () =>
   expect(drink.stage).toBe("steaming");
   run(2, "steam", 25);
   expect([drink.stage, drink.waitsFor, drink.added]).toEqual(["done", undefined, 25]);
+  // It's still in the pitcher.
+  expect(drink.isToPour).toBe(true);
+  act(() => drink.finish());
+  expect([drink.isToPour, kitchen.milks.now.all[0]?.stops]).toEqual([false, [25 / 30]]);
   act(() => drink.startNew());
   expect([drink.kind, drink.stage, drink.added]).toEqual(["flatWhite", "setup", 0]);
 });
@@ -181,8 +185,9 @@ test("a few seconds of steam only clean the wand, and a stop too soon can go on"
   expect([drink.stage, drink.added]).toEqual(["milk", 0]);
   run(2, "steam", 9);
   expect([drink.stage, drink.added, steamFor()]).toEqual(["steamStopped", 9, 26]);
-  act(() => drink.steamMore());
-  expect(drink.stage).toBe("milk");
+  // The next tap does only the rest of it, and the machine knows before that.
+  run(3, "steam", 9, "running");
+  expect([drink.stage, drink.added, drink.isSteamed]).toEqual(["steaming", 18, true]);
   run(3, "steam", 9);
   expect([drink.stage, drink.added]).toEqual(["done", 18]);
 });
@@ -273,11 +278,28 @@ test("after the shot, the earlier steps are only to look at", () => {
   expect(drink.looksAt).toBeUndefined();
 });
 
+test("milk that waits to be poured doesn't stop the next shot, and is gone with it", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 30);
+  expect(drink.isToPour).toBe(true);
+  say({ type: "espresso", phase: "preparing" });
+  expect([drink.stage, drink.isToPour, drink.mistake]).toEqual(["pouring", false, undefined]);
+});
+
+test("another milk after a stop is a new pitcher", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 9);
+  expect(drink.stage).toBe("steamStopped");
+  act(() => kitchen.milks.change((now) => ({ ...now, chosen: "oat" })));
+  expect([drink.stage, drink.added]).toEqual(["milk", 0]);
+});
+
 test("how long somebody really steams is remembered, also over two goes", () => {
   act(() => drink.become("flatWhite"));
   brew(1);
   run(1, "steam", 9);
-  act(() => drink.steamMore());
   run(2, "steam", 11);
   expect(drink.stage).toBe("done");
   expect(kitchen.milks.now.all[0]?.stops).toEqual([20 / 30]);

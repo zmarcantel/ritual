@@ -11,12 +11,6 @@ import { UnsavedDot } from "./UnsavedDot.tsx";
 
 interface FaceProps extends Setting {
   readonly size: number;
-  /** How much longer than the value it goes on, such as extra steam time. */
-  readonly extra?: number | undefined;
-  /** Where the usual value is, when this one is different for a reason. */
-  readonly usual?: number | undefined;
-  /** How far it's filled, when that isn't the value but something on its way there, such as the milk in the pitcher. */
-  readonly filledTo?: number | undefined;
 }
 
 interface Props extends FaceProps {
@@ -44,8 +38,7 @@ export function DialFace(props: ParentProps<FaceProps>) {
   let isHeld = false;
 
   const shown = useShown(props);
-  const partFor = (value: number) => partOf(shown.range, shown.of(value));
-  const part = () => partFor(props.value);
+  const part = () => partOf(shown.range, shown.of(props.value));
   const size = () => numberSize(props.size, String(shown.value));
   const handle = () => pointAt(props.size, part());
 
@@ -67,12 +60,7 @@ export function DialFace(props: ParentProps<FaceProps>) {
 
   return (
     <div class={styles.ring} ref={ring}>
-      <Ring
-        size={props.size}
-        part={props.filledTo === undefined ? part() : partFor(props.filledTo)}
-        extraTo={props.extra === undefined ? undefined : partFor(props.value + props.extra)}
-        markAt={props.usual === undefined ? undefined : partFor(props.usual)}
-      >
+      <Ring size={props.size} part={part()}>
         {props.children ?? (
           <Typable
             label={props.label}

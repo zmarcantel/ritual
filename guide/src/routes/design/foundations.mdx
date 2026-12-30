@@ -48,7 +48,7 @@ Every section is a [`Part`](/design/components#section), so none of this has to 
 
 ## Color
 
-The page is neutral. **Color is an accent**: a ring, an icon, the one main button. The whole screen is never tinted.
+The page is neutral. **Color is an accent**: a band, an icon, the one main button. The whole screen is never tinted.
 
 ### Surfaces and text
 
@@ -58,7 +58,7 @@ The small number beside a color is its contrast against the page. Text needs 4.5
   uses={{
     bg: "Behind everything, and inside the top bar",
     page: "The page, the open tab, and sheets",
-    raise: "Buttons, panels, strips, and the middle of a ring",
+    raise: "Buttons, panels, strips, and what a band is before it fills",
     tab: "The tabs that aren't open",
     line: "Hairlines: chart lines, the outline of a sheet",
     track: "The part of a ring that isn't filled, outlines of pills, dividers",
@@ -181,21 +181,21 @@ shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines
 
 **Only when a whole page changes, something opens over it, or something leaves by itself.** It shows where something came from, and it's never decoration.
 
-| What                              | How it moves                                                                                       | Time |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- | ---- |
-| A tab opens                       | The page comes in from the side that its tab is on                                                 | 0.2s |
-| The next step, or an earlier one  | From the right, or from the left. The steps themselves stay                                        | 0.2s |
-| The device panel opens and closes | Down from the top bar, and back up, while the page behind darkens                                  | 0.2s |
-| A sheet opens and closes          | Up from below, and back down, while the page behind darkens                                        | 0.2s |
-| The machine starts                | Tabs, sleep and the cog fade to 35%, because they can't be used until later                        | 0.2s |
-| The steam starts                  | [The pitcher](/design/milk#the-pitcher) moves to the middle of the space that minus and plus leave | 0.3s |
-| A shot is uploading               | The circle beside the words turns, once a second. It's the only thing that keeps moving            | –    |
-| An offer runs out                 | [Convert last shot](/design/setup) and its sentence fade                                           | 0.3s |
+| What                              | How it moves                                                                            | Time |
+| --------------------------------- | --------------------------------------------------------------------------------------- | ---- |
+| A tab opens                       | The page comes in from the side that its tab is on                                      | 0.2s |
+| The next step, or an earlier one  | From the right, or from the left. The steps themselves stay                             | 0.2s |
+| The device panel opens and closes | Down from the top bar, and back up, while the page behind darkens                       | 0.2s |
+| A sheet opens and closes          | Up from below, and back down, while the page behind darkens                             | 0.2s |
+| The machine starts                | Tabs, sleep and the cog fade to 35%, because they can't be used until later             | 0.2s |
+| It's time to stop the steam       | [The band](/design/milk#steaming) flashes three times, once a second                    | 0.9s |
+| A shot is uploading               | The circle beside the words turns, once a second. It's the only thing that keeps moving | –    |
+| An offer runs out                 | [Convert last shot](/design/setup) and its sentence fade                                | 0.3s |
 
-- **0.2s for what answers a tap, and 0.3s for what moves by itself.** Nothing takes longer, except for a [band](/design/components#band) that comes to rest or flashes. These are `--quick` and `--slow` in `src/theme/tokens.css`.
+- **0.2s for what answers a tap, and 0.3s for what moves by itself.** Nothing takes longer, except for a [band](/design/components#band) that comes to rest, or flashes. These are `--quick` and `--slow` in `src/theme/tokens.css`.
 - **One curve for everything**, `--ease`: it eases in and out, and more at the end. So it starts as soon as somebody taps, and lands softly.
 - **It's never in the way.** A new page can be used from the first moment, and what closes is already closed. Only the picture takes its time.
-- **What the machine does is on screen at once.** A shot, steam or water that starts never slides in, because Stop has to be there. Only the pitcher beside the timer moves then.
+- **What the machine does is on screen at once.** A shot, steam or water that starts never slides in, because Stop has to be there.
 - **It only slides 24px**, and nothing crosses the screen. An old tablet can draw that, because nothing has to be laid out again.
 - **Nothing moves when the tablet is set to reduce motion.** Everything is just in its place.
 - **What leaves by itself fades.** Gone at once, it would draw somebody's eye when there's nothing to do. It can be used until it's gone, and nothing else moves. `createStay` in `src/theme/motion.ts` does it.

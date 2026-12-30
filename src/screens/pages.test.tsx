@@ -294,9 +294,12 @@ test("without a scale, milk is still steamed by time", () => {
   const station = show(DrinksTab, { scale: undefined, devices: [SCALE] });
   chooseDrink("Hot Chocolate");
   press("Next: Milk");
-  expect(screen.getByRole("heading", { name: "No scale" })).toBeVisible();
-  expect(screen.getByRole("switch", { name: "Fit to milk" })).toHaveAttribute("aria-checked", "true");
-  expect(screen.getByText(/on the group head/)).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Pour the milk" })).toBeVisible();
+  // A pitcher has lines for a volume, and nobody could weigh it.
+  expect(screen.getAllByText("by eye, or by the pitcher's lines")[0]!.parentElement).toHaveTextContent(/\d fl oz/);
+  press("Poured");
+  expect(screen.getByRole("heading", { name: /Steam on the group head$/ })).toBeVisible();
+  press("Not poured yet");
   press("Reconnect");
   expect(station.commands.reconnect).toHaveBeenCalledExactlyOnceWith("cup");
 });
@@ -305,8 +308,11 @@ test("milk that isn't weighed has only its time", () => {
   show(DrinksTab, { store: { all: { steamOptions: { weighsMilk: false } } } });
   chooseDrink("Hot Chocolate");
   press("Next: Milk");
-  expect(screen.queryByRole("region", { name: "How much milk" })).toBeNull();
-  expect(screen.getByRole("heading", { name: "Plus 6s extra" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  press("Poured");
+  expect(screen.getByText("Stops by itself at 44s")).toBeVisible();
+  press("Fine-tuning");
+  expect(screen.queryByRole("switch", { name: "More milk, more time" })).toBeNull();
 });
 
 test("two milks can't have the same name, and a usual one can't be removed", () => {

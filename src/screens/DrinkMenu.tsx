@@ -5,7 +5,7 @@ import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
-import { useUnits } from "../components/units.ts";
+import { inVolume, useUnits } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { aboutDrink, allDrinks, likeOrNot, settingsOf, type DrinkKind, type Section } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
@@ -50,7 +50,7 @@ export function DrinkMenu(props: { readonly onClose: () => void }) {
     const { milk, water, shot } = settingsOf(drinks.now, kind);
     switch (about(kind).adds) {
       case "milk":
-        return `${units.written(chosenMilk(milks.now), milk)} of milk`;
+        return `${units.written(inVolume(chosenMilk(milks.now)), milk)} of milk`;
       case "water":
         return `${units.written("water", water.amount)} of water`;
       case undefined:

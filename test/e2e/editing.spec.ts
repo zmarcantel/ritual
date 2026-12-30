@@ -39,7 +39,7 @@ test("a grind that was too fine is changed after tasting, or on the coffee's pag
   await tablet.look("dark");
   await tap("Save");
   await expect(page.getByRole("group", { name: "Saved: Grind, 29 to 31, Ghost Rider" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Saved: Milk, 130g to 125g, Flat White" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Saved: Milk, 4.3 fl oz to 4 fl oz, Flat White" })).toBeVisible();
   await look("03 saved");
   await tablet.press("Next drink");
   await tablet.reachMock(() => made().context.grinderSetting === "31");

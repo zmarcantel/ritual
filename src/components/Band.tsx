@@ -27,6 +27,8 @@ interface Props extends ParentProps {
   readonly state?: BandState;
   /** Counts up with each flash that there's to be. */
   readonly flashes?: number;
+  /** When it flashes. With reduced motion it stays light all along instead. */
+  readonly isLit?: boolean;
 }
 
 /** How far the spill sticks out at the most, and how much of it is under the band's round corner, in px. */
@@ -104,12 +106,15 @@ export function Band(props: Props) {
           </Switch>
         </div>
         <div class={styles.right} />
-        <div class={styles.light} ref={light} />
         <Show when={isCovered()}>
           <div class={styles.fill} aria-hidden="true">
             {words()}
           </div>
         </Show>
+        {/* With words of its own, because those on a dark color can't be read on a light one. */}
+        <div class={styles.light} data-lit={props.isLit} ref={light} aria-hidden="true">
+          {words()}
+        </div>
         <div class={styles.beside}>{props.children}</div>
       </div>
     </div>

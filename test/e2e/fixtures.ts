@@ -4,6 +4,7 @@ import type { GatewayMode } from "../mock/devices/shots.ts";
 import { play, type ScenarioName } from "../mock/scenarios.ts";
 import { MockDecaid } from "../mock/server/server.ts";
 import { millis } from "../mock/server/units.ts";
+import type { Simulation } from "../mock/simulate.ts";
 import { API_HOST, SKIN_HOST, SKIN_ORIGIN, SKIN_URL } from "./addresses.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import { startNetwork } from "./network.ts";
@@ -81,13 +82,24 @@ export class Tablet {
 
   /** Moves the simulation on until this is on screen. */
   reachText(text: string): Promise<void> {
-    return this.reach(() => this.#page.getByText(text, { exact: true }).isVisible());
+    // A band has its words more than once, in one color for each part of it.
+    return this.reach(() => this.#page.getByText(text, { exact: true }).first().isVisible());
   }
 
   /** From a shot that still runs to its milk, with the cup left where it is. */
   async goOnToMilk(): Promise<void> {
     await this.reachText("Next: Milk");
     await this.press("Next: Milk");
+  }
+
+  /** Steams until the time is up, purges the wand, and pours the milk into the cup. */
+  async steamMilk({ machine }: Pick<Simulation, "machine">): Promise<void> {
+    machine.service.tapGroupHead("steam");
+    await this.reachStatus("Tap Stop to purge");
+    machine.service.tapGroupHead("steam");
+    await this.reachText("Finish");
+    await this.press("Finish");
+    await this.reachText("Next drink");
   }
 
   /** Moves Ritual's own clock on until the mock has heard something that it only says a moment later. */
@@ -98,7 +110,8 @@ export class Tablet {
   /** Presses Stop, and waits for the mock to hear it. The simulation would run on meanwhile, and a shot could be over by then. */
   async stop(): Promise<void> {
     const answer = this.#page.waitForResponse(/machine\/state\/idle$/);
-    await this.press("Stop");
+    // After steam that ran out, it says what it's for.
+    await this.#page.getByRole("button", { name: /^Stop( to purge)?$/ }).tap();
     await answer;
   }
 

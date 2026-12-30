@@ -59,12 +59,21 @@ const AT_GROUP_HEAD: Readonly<Record<Operation, { readonly name: string; readonl
 export function TapPrompt(props: { readonly what: Operation }) {
   return (
     <p class={[styles.line, styles.tap]}>
+      <TapWords {...props} />
+    </p>
+  );
+}
+
+/** The same as words, for a page that has them in its headline. */
+export function TapWords(props: { readonly what: Operation }) {
+  return (
+    <>
       Tap
       <span class={styles.toned}>
         <Icon name={AT_GROUP_HEAD[props.what].icon} size={26} />
       </span>
       {AT_GROUP_HEAD[props.what].name} <span class={styles.where}>on the group head</span>
-    </p>
+    </>
   );
 }
 
@@ -79,11 +88,14 @@ export function InTheWay(props: ParentProps<{ readonly action?: ParentProps["chi
   );
 }
 
+/** `later` while there's nothing to stop yet, and `purge` for the second one, that cleans the steam wand. */
+export type StopLook = "now" | "later" | "purge";
+
 /**
  * While the machine runs. It acts as soon as it's touched, because every tenth of a second is coffee in the cup, and it can
  * be pressed again at once if that didn't help.
  */
-export function StopButton(props: { readonly command: () => Promise<CommandResult> }) {
+export function StopButton(props: { readonly command: () => Promise<CommandResult>; readonly look?: StopLook }) {
   const command = createCommand(() => props.command());
   return (
     <div class={styles.stopping}>
@@ -97,12 +109,13 @@ export function StopButton(props: { readonly command: () => Promise<CommandResul
       <button
         type="button"
         class={styles.stop}
+        data-look={props.look}
         aria-busy={command.isBusy() ? "true" : "false"}
         onPointerDown={(event) => event.button === 0 && command.run()}
         // From a keyboard or a screen reader. A finger has already stopped it.
         onClick={(event) => event.detail === 0 && command.run()}
       >
-        Stop
+        {props.look === "purge" ? "Stop to purge" : "Stop"}
       </button>
     </div>
   );

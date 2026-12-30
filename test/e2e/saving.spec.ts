@@ -40,31 +40,27 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await tablet.reachMock(() => made().grinderSetting === "2.3" && made().targetYield === 37);
   machine.service.tapGroupHead("espresso");
   await tablet.goOnToMilk();
-  await reach(/to steam$/);
-  await tap("Less milk in the drink");
-  await tap("Less milk in the drink");
-  await reach(/was 130g/);
+  await tablet.reachText("Skip Milk");
+  await tablet.change("Milk in the drink", "Less milk in the drink", 2);
   await look("03 milk");
-  await tap(/^Steam settings/);
-  await tap("Less flow");
-  await tap("Less temperature");
+  await tap("Fine-tuning");
+  await tap("Change");
+  await tap("Less steam flow");
+  await tap("Less steam temperature");
   await reach(/was 160°/);
-  await look("04 steam settings");
-  await tablet.press("Done");
+  await look("04 the milk's steam");
+  await tap("Close");
 
   scale.service.state.load = grams(PITCHER);
   await tablet.pass(2);
-  machine.service.tapGroupHead("steam");
-  await tablet.reachStatus("Tap Stop to purge");
-  machine.service.tapGroupHead("steam");
-  await tablet.reachText("Next drink");
+  await tablet.steamMilk({ machine });
   await expect(box.getByRole("checkbox")).toHaveCount(6);
   await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   const chart = page.getByRole("img", { name: "Pressure, flow and weight" });
   const place = await chart.boundingBox();
   await expect(box.getByText("4 more")).toBeVisible();
   await look("05 unsaved");
-  await box.getByRole("checkbox", { name: "Milk, 130g to 120g, Flat White" }).tap();
+  await box.getByRole("checkbox", { name: /^Milk, 4.3 fl oz to .*, Flat White$/ }).tap();
   await box.getByRole("checkbox", { name: /^Grind, 2.4 to 2.3, Huila/ }).tap();
   await look("06 checked");
   await tap("Save");
@@ -91,10 +87,7 @@ test("one change is saved with one tap, and a hot chocolate has no shot to save"
   await tablet.press("Next: Milk");
   scale.service.state.load = grams(PITCHER);
   await tablet.pass(2);
-  machine.service.tapGroupHead("steam");
-  await tablet.reachStatus("Tap Stop to purge");
-  machine.service.tapGroupHead("steam");
-  await tablet.reachText("Next drink");
+  await tablet.steamMilk({ machine });
   await look("02 one change");
   await tablet.press("Save to Hot Chocolate");
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
@@ -139,27 +132,20 @@ test("a Flat White with less milk becomes a drink with a name, and is made again
   await tablet.press("Next: Brew");
   machine.service.tapGroupHead("espresso");
   await tablet.goOnToMilk();
-  await tablet.reach(() =>
-    page
-      .getByText(/to steam$/)
-      .first()
-      .isVisible(),
-  );
-  await tap("Less milk in the drink");
-  await page.getByRole("button", { name: /^Steam settings/ }).tap();
-  await tap("Less flow");
-  await tablet.press("Done");
+  await tablet.reachText("Skip Milk");
+  await tablet.change("Milk in the drink", "Less milk in the drink");
+  await tap("Fine-tuning");
+  await tap("Change");
+  await tap("Less steam flow");
+  await tap("Close");
   scale.service.state.load = grams(PITCHER);
   await tablet.pass(2);
-  machine.service.tapGroupHead("steam");
-  await tablet.reachStatus("Tap Stop to purge");
-  machine.service.tapGroupHead("steam");
-  await tablet.reachText("Next drink");
+  await tablet.steamMilk({ machine });
   const box = page.getByRole("region", { name: "Flat White" });
   const newDrink = page.getByRole("button", { name: "+ New drink" });
   await box.getByRole("checkbox", { name: /^Steam flow/ }).tap();
   await expect(newDrink).toHaveCount(0);
-  await box.getByRole("checkbox", { name: "Milk, 130g to 125g, Flat White" }).tap();
+  await box.getByRole("checkbox", { name: /^Milk, 4.3 fl oz to .*, Flat White$/ }).tap();
   await look("01 checked");
   await newDrink.tap();
   await page.getByRole("textbox", { name: "Name" }).fill("Flatter White");

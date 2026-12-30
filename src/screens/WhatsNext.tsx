@@ -14,11 +14,36 @@ import type { Device } from "../station/devices.ts";
 import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 
-/** What to do to start: what's in the way, or where to tap, or a button on a machine that can be started from here. */
-export function WhatsNext(props: { readonly what: Operation | "cleaning" }) {
+/** Whether something is in the way, and if not, where it's started. */
+export type WayToStart = "blocked" | "atGroupHead" | "onTablet";
+
+/** For a page that says it in its headline. */
+export function useWayToStart(what: Operation): () => WayToStart {
+  const station = useStation();
+  const obstacle = useObstacle(() => what);
+  return () => {
+    if (obstacle()) return "blocked";
+    return station.machine?.starting?.type === "fromScreen" ? "onTablet" : "atGroupHead";
+  };
+}
+
+function useObstacle(what: () => Operation | "cleaning"): () => Obstacle | undefined {
   const station = useStation();
   const cleaning = useCleaning();
   const tank = useTank();
+  return () => inTheWayOf(what(), station, cleaning.hasDetergent, tank.shortageFor(what()));
+}
+
+interface Props {
+  readonly what: Operation | "cleaning";
+  /** When the page's headline says where to tap. */
+  readonly isSaidAbove?: boolean;
+}
+
+/** What to do to start: what's in the way, or where to tap, or a button on a machine that can be started from here. */
+export function WhatsNext(props: Props) {
+  const station = useStation();
+  const obstacle = useObstacle(() => props.what);
   /** What it's called on the group head. */
   const operation = () => (props.what === "cleaning" ? "espresso" : props.what);
   const state = () => station.machine?.readings?.state;
@@ -33,10 +58,15 @@ export function WhatsNext(props: { readonly what: Operation | "cleaning" }) {
   };
   return (
     <Show when={!isRunning()}>
-      <Switch fallback={<TapPrompt what={operation()} />}>
-        <Match when={inTheWayOf(props.what, station, cleaning.hasDetergent, tank.shortageFor(props.what))}>
-          {(obstacle) => <Blocked obstacle={obstacle()} />}
-        </Match>
+      <Switch
+        fallback={
+          // Something has to be there, or the page would take the room of a button that comes later.
+          <Show when={!props.isSaidAbove} fallback={<span />}>
+            <TapPrompt what={operation()} />
+          </Show>
+        }
+      >
+        <Match when={obstacle()}>{(now) => <Blocked obstacle={now()} />}</Match>
         <Match when={fromScreen()}>
           {(starting) => <Start what={props.what} command={() => starting().start(operation())} />}
         </Match>

@@ -2,7 +2,7 @@
 
 import { attach, cutOff, expect, test } from "./fixtures.ts";
 
-test("steam, from the dials to the end", async ({ page, tablet }, info) => {
+test("steam, from its settings to the end", async ({ page, tablet }, info) => {
   const { machine, workflow } = await tablet.open("normalShot");
   await page.getByRole("button", { name: "Steam" }).tap();
   await tablet.reachText("Temperature");
@@ -10,8 +10,8 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   expect(await cutOff(page)).toEqual([]);
   // A second more, and the machine hears of it, with the extra time.
   const answer = page.waitForResponse(/workflow$/);
-  await page.getByRole("button", { name: "More time" }).tap();
-  await page.getByRole("button", { name: "Less flow" }).tap();
+  await tablet.change("Time", "More time");
+  await tablet.change("Flow", "Less flow");
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
   await attach(page, info, "steam, not saved");
   await page.clock.runFor(1_000);
@@ -24,11 +24,12 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
 
   machine.service.tapGroupHead("steam");
   await tablet.reachStatus("Steaming");
-  await tablet.reachText("of 26s");
-  await tablet.reach(() => page.getByText(/^11s$/).isVisible());
+  await tablet.reachText("20s to go");
+  await tablet.reach(() => page.getByText(/^11s$/).first().isVisible());
   await attach(page, info, "steaming");
   expect(await cutOff(page)).toEqual([]);
-  await tablet.reachText("4s to go");
+  await tablet.reachText("Stop in 2");
+  await attach(page, info, "nearly");
   await tablet.reachText("On time");
   await attach(page, info, "on time");
   await tablet.reachText("2s over");
@@ -46,7 +47,7 @@ test("steam, from the dials to the end", async ({ page, tablet }, info) => {
   const tab = (await page.getByRole("button", { name: "Coffee" }).boundingBox())!;
   await page.touchscreen.tap(tab.x + tab.width / 2, tab.y + tab.height / 2);
   expect(await flashing()).toBe(2);
-  await expect(page.getByText("of 26s")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop to purge", exact: true })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await tablet.stop();
   await tablet.reachText("Purging the wand");

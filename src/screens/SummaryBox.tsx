@@ -245,7 +245,7 @@ const NAMES: Readonly<Record<ChangeKey, { readonly name: string; readonly kind: 
   steamTime: { name: "Steam time", kind: "s" },
   steamFlow: { name: "Steam flow", kind: "ml/s" },
   steamTemperature: { name: "Steam temp", kind: "temperature" },
-  leastMilk: { name: "Minimum", kind: "milk" },
+  leastMilk: { name: "Minimum", kind: "pitcher" },
   waterAmount: { name: "Water", kind: "water" },
   waterTemperature: { name: "Water temp", kind: "temperature" },
   waterFlow: { name: "Water flow", kind: "ml/s" },

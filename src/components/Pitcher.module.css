@@ -4,10 +4,6 @@
   gap: 16px;
 }
 
-.pitcher svg {
-  overflow: visible;
-}
-
 .labels {
   position: relative;
   width: 72px;
@@ -21,58 +17,31 @@
   position: absolute;
   right: 0;
   transform: translateY(-50%);
-  color: var(--dim);
-  font-size: var(--text);
+  font-size: var(--text-control);
+  font-weight: 500;
   line-height: 1;
-}
-
-.empty {
-  fill: var(--raise);
+  white-space: nowrap;
 }
 
 .milk,
-.leftover {
-  fill: var(--in-milk);
-}
-
-/* It isn't there yet. */
-.foam {
+.foam,
+.staysIn {
   fill: var(--in-foam);
-  opacity: 0.3;
 }
 
-.stripe {
-  fill: #3a2f22;
-  fill-opacity: 0.62;
+.foam {
+  opacity: 0.5;
 }
 
-.edge {
-  fill: none;
-  stroke: var(--page);
-  stroke-width: 2;
-}
-
-.edge[data-planned] {
-  stroke: var(--dim);
-  stroke-dasharray: 6 5;
-}
-
-.edge[data-top] {
-  stroke: none;
-}
-
-/* On white, milk and foam look nearly alike. */
-:global(:root[data-theme="light"]) .foam {
-  opacity: 0.9;
-}
-
-:global(:root[data-theme="light"]) .edge {
-  stroke: var(--dim);
+.staysIn {
+  opacity: 0.24;
 }
 
 .wall {
   fill: none;
-  stroke: var(--dim);
+  opacity: 0.75;
+  stroke: var(--ink);
+  stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 3;
+  stroke-width: 2.5;
 }

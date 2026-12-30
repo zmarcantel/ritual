@@ -5,7 +5,7 @@ import { InTheWay, MainButton } from "../components/NextThing.tsx";
 import { Figure } from "../components/Figure.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { ValueButton, ValueRow } from "../components/ValueButton.tsx";
-import { useUnits } from "../components/units.ts";
+import { inVolume, useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
@@ -322,7 +322,7 @@ function ChocolateSetup(props: Props) {
           <ValueButton
             label="Milk"
             value={drink.milk.inDrink}
-            kind={drink.milk.milk}
+            kind={inVolume(drink.milk.milk)}
             range={MILK_AMOUNTS}
             {...unsaved.about("milk")}
             onChange={(value) => drink.milk.changeInDrink(grams(value))}

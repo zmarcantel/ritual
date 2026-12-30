@@ -1,127 +1,145 @@
-import { onSettled, Show, untrack, type ParentProps } from "solid-js";
-import { LABELS_WIDTH } from "../components/Pitcher.tsx";
-import { TimerRing, type Going } from "../components/TimerRing.tsx";
+import { createMemo, Show, type ParentProps } from "solid-js";
+import { Band } from "../components/Band.tsx";
 import { timingOf, type Timing } from "../kitchen/steaming.ts";
 import { waitsForStop } from "../shell/status.ts";
-import { TapToPurge } from "../shell/TapToPurge.tsx";
-import { usePageWidth } from "../shell/page-width.ts";
+import { useStopLater } from "../shell/stop-later.ts";
 import { useStation } from "../station/context.ts";
 import type { Run } from "../station/runs.ts";
-import { moveFrom } from "../theme/motion.ts";
-import styles from "./Steaming.module.css";
+import { BAND, BandPage, useBandWidth } from "./BandPage.tsx";
 import { Frame } from "./Frame.tsx";
 
+type Content = ParentProps["children"];
+
 interface Props {
-  readonly top?: ParentProps["children"];
+  /** The steps, or nothing. */
+  readonly top: Content;
+  readonly above?: Content;
   readonly run: Run;
   /** How long it should be, and when the machine stops by itself, in seconds. */
   readonly target: number;
   readonly end: number;
-  /** What's being steamed, such as "Whole Milk". */
-  readonly what?: string | undefined;
-  /** At the right of the timer, such as the pitcher. `isSteamed` once the steam is off. */
-  readonly beside?: ((isSteamed: boolean) => ParentProps["children"]) | undefined;
-  /** What was steamed before this, when it goes on after a stop. */
+  /** How much of the time was steamed before this, when it goes on after a stop. */
   readonly before?: number;
+  /** In the band once the steam is off, such as the pitcher. */
+  readonly afterwards?: Content;
 }
-
-/** How wide the pitcher is, here and on the Milk step. */
-export const PITCHER = 144;
-
-/** How large the timer is on a page with steps at the top. */
-export const TIMER = 316;
 
 /** The timer while it steams. It counts up, because that's what a recipe says. */
 export function Steaming(props: Props) {
   const station = useStation();
+  const width = useBandWidth();
   const isWaiting = () => waitsForStop(station.machine);
   const seconds = () => (props.before ?? 0) + props.run.seconds;
-  const timing = () => timingOf(seconds(), props.target, props.end);
-  const isPurging = () => props.run.phase === "ending";
+  const timing = createMemo(() => timingOf(seconds(), props.target));
+  const isOver = () => props.run.phase === "ending";
+  useStopLater(() => !isOver() && isTooSoon(timing()));
+  const headline = () => {
+    if (isWaiting()) return "Take the pitcher away, then purge";
+    return isOver() ? "Purging the wand" : toDo(timing());
+  };
   return (
     <Frame
       tone="steam"
       top={props.top}
-      next={
-        // Until then, Stop is here.
-        <Show when={isPurging() && !isWaiting()}>
-          <p class={styles.purging} role="status">
-            Purging the wand
-          </p>
-        </Show>
-      }
+      // Until then, Stop is here.
+      next={<Show when={isOver() && !isWaiting()}>{<span />}</Show>}
     >
-      <BesideTimer beside={props.beside?.(isPurging())} isAlone>
-        <TimerRing
-          size={props.top ? TIMER : 340}
-          number={String(Math.floor(seconds()))}
-          kind="s"
-          below={`of ${props.target}s`}
-          part={seconds() / props.end}
-          targetAt={props.target / props.end}
-          going={isPurging() ? "onItsWay" : GOING[timing().type](timing())}
-        />
-        <p class={styles.words} role={isWaiting() ? "status" : undefined}>
-          <Show when={!isWaiting()} fallback={<TapToPurge class={styles.waits} />}>
-            <Show when={!isPurging() && said(timing())} fallback={(isPurging() && props.what) || stopsWhen(props)}>
-              {(words) => <b>{words()}</b>}
-            </Show>
-          </Show>
-        </p>
-      </BesideTimer>
+      <BandPage
+        above={props.above}
+        headline={headline()}
+        note={isOver() ? undefined : stopsWhen(props.target, props.end)}
+        goal={isOver() ? undefined : `${props.target}s`}
+        isAtGoal={timing().type === "now"}
+      >
+        <Show
+          when={!isOver()}
+          fallback={
+            <Steamed seconds={seconds()} target={props.target}>
+              {props.afterwards}
+            </Steamed>
+          }
+        >
+          <Band
+            filling="steam"
+            width={width()}
+            height={BAND}
+            number={String(Math.floor(seconds()))}
+            kind="s"
+            below={howFar(timing(), props.target)}
+            part={seconds() / props.target}
+            over={spilled(timing())}
+            flashes={flashesBy(seconds(), props.target)}
+            isLit={timing().type === "now"}
+          />
+        </Show>
+      </BandPage>
     </Frame>
   );
 }
 
-interface BesideProps extends ParentProps {
-  readonly beside?: ParentProps["children"];
-  /** Without minus and plus. What's beside the timer moves to the middle of the space that they leave. */
-  readonly isAlone?: boolean;
-}
-
-/** The timer in the middle of what's left, and something at its right. */
-export function BesideTimer(props: BesideProps) {
-  const pageWidth = usePageWidth();
-  /** Half of the gap between the two, which is a quarter of what the timer leaves. */
-  const toMiddle = () => (props.isAlone ? (pageWidth() - PITCHER - LABELS_WIDTH - TIMER) / 4 : 0);
-  let beside: HTMLElement | undefined;
-  // The page before had it at the edge.
-  onSettled(() => {
-    const by = untrack(toMiddle);
-    if (beside && by > 0) moveFrom(beside, by);
-  });
+/** The same band once the steam is off, in a quieter color, with what comes next in it. */
+export function Steamed(props: ParentProps<{ readonly seconds: number; readonly target: number }>) {
+  const width = useBandWidth();
   return (
-    <div class={styles.both}>
-      <div class={styles.steaming}>{props.children}</div>
-      <Show when={props.beside}>
-        {(content) => (
-          <div ref={(element) => (beside = element)} style={{ transform: `translateX(-${toMiddle()}px)` }}>
-            {content()}
-          </div>
-        )}
-      </Show>
-    </div>
+    <Band
+      filling="steam"
+      width={width()}
+      height={BAND}
+      number={String(Math.floor(props.seconds))}
+      kind="s"
+      below={howItWent(props.seconds, props.target)}
+      part={isNear(props.seconds, props.target) ? 1 : props.seconds / props.target}
+      state="done"
+    >
+      {props.children}
+    </Band>
   );
 }
 
-const GOING: Readonly<Record<Timing["type"], (timing: Timing) => Going>> = {
-  soon: () => "onItsWay",
-  nearly: () => "onItsWay",
-  onTime: () => "right",
-  over: (timing) => (timing.type === "over" && timing.isTooLong ? "tooFar" : "over"),
-};
+const isTooSoon = ({ type }: Timing) => type === "soon" || type === "getReady";
+const isNear = (seconds: number, target: number) => timingOf(seconds, target).type === "now";
 
-function said(timing: Timing): string | undefined {
+function toDo(timing: Timing): string {
   switch (timing.type) {
     case "soon":
-      return undefined;
-    case "nearly":
+      return "Steaming";
+    case "getReady":
+      return `Stop in ${timing.in}`;
+    case "now":
+    case "over":
+      return "Stop now";
+  }
+}
+
+function howFar(timing: Timing, target: number): string {
+  switch (timing.type) {
+    case "soon":
       return `${timing.left}s to go`;
-    case "onTime":
+    // The headline counts down, and two of those would be one too many.
+    case "getReady":
+      return `of ${target}s`;
+    case "now":
       return "On time";
     case "over":
       return `${timing.by}s over`;
   }
 }
 
-const stopsWhen = ({ what, end }: Props) => `${what === undefined ? "" : `${what}. `}Stops at ${end}s`;
+function howItWent(seconds: number, target: number): string {
+  const timing = timingOf(seconds, target);
+  if (timing.type === "now") return "On time";
+  return timing.type === "over" ? `${target}s and ${timing.by}s extra` : `of ${target}s`;
+}
+
+/** The spill is as large as it gets at this many seconds. */
+const FAR_OVER = 5;
+const spilled = (timing: Timing) => (timing.type === "over" ? timing.by / FAR_OVER : 0);
+
+const FLASHES = 3;
+/** One a second from the first in which it's right. None are made up for, so it only ever counts up. */
+const flashesBy = (seconds: number, target: number) =>
+  Math.max(0, Math.min(FLASHES, Math.floor(seconds) - (target - 2)));
+
+/** Nobody should wonder whether they have to. Without an automatic stop, there's only a limit far beyond the time. */
+export const stopsWhen = (target: number, end: number): string =>
+  end >= target * 2 ? "It goes on until you stop it" : `Stops by itself at ${end}s`;

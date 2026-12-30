@@ -35,6 +35,7 @@ import {
 } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { newId } from "../kitchen/new-id.ts";
+import { inVolume } from "../components/units.ts";
 import { grams, milliliters } from "../kitchen/units.ts";
 import { chosenMilk } from "../kitchen/milks.ts";
 import styles from "./DrinkForm.module.css";
@@ -170,7 +171,7 @@ export function DrinkForm(props: Props) {
                 <Stepper
                   label="Milk in the drink"
                   value={milk()}
-                  kind={chosenMilk(milks.now)}
+                  kind={inVolume(chosenMilk(milks.now))}
                   range={MILK_AMOUNTS}
                   showsValue
                   onChange={(value) => setMilk(grams(value))}

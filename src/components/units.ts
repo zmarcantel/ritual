@@ -31,7 +31,12 @@ export const COUNTED_IN = {
 export interface MilkKind {
   /** In g for each ml. */
   readonly density: number;
+  /** Never as a weight. */
+  readonly asVolume?: true;
 }
+
+/** For what goes into the drink: nobody has it on a scale. What's in the pitcher is weighed. */
+export const inVolume = ({ density }: MilkKind): MilkKind => ({ density, asVolume: true });
 
 /**
  * What a number is of, so that one is never shown without its unit, nor in the wrong one:
@@ -40,14 +45,14 @@ export interface MilkKind {
  * - `heap`, in g too: a weight of which only the whole grams matter, such as what's left in a bag.
  * - `water`, in ml. `temperature`, in °C. `warmer` is how much warmer something is, in °C too. `pressure`, in bar.
  * - `tank`, in mm: how high the water stands in it.
- * - A milk, in g.
+ * - A milk, in g. As a volume, it's in the unit of water if somebody has milk by its weight.
  * - Those that have only one unit, and "none" for what has no unit, such as grind, because every grinder counts in its own way.
  */
 export type Kind =
   "heap" | "weight" | "water" | "temperature" | "warmer" | "pressure" | "tank" | MilkKind | "s" | "ml/s" | "%" | "none";
 
-/** For tables that say what each number is of. Which milk that is depends on what's in the pitcher. */
-export type KindName = Exclude<Kind, MilkKind> | "milk";
+/** For tables that say what each number is of. "milk" is what's for the drink, and "pitcher" what's steamed, which somebody weighs. */
+export type KindName = Exclude<Kind, MilkKind> | "milk" | "pitcher";
 
 /** A number with what it's of. */
 export interface Quantity {
@@ -146,7 +151,9 @@ const MILK: Readonly<Record<UnitChoices["milk"], (milk: MilkKind) => View>> = {
 };
 
 function viewOf(kind: Kind, choices: UnitChoices): View {
-  if (typeof kind === "object") return MILK[choices.milk](kind);
+  if (typeof kind === "object") {
+    return MILK[kind.asVolume && choices.milk === "g" ? choices.water : choices.milk](kind);
+  }
   switch (kind) {
     case "weight":
       return WEIGHT[choices.weight];

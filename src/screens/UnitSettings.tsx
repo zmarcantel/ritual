@@ -14,7 +14,7 @@ interface Row {
 }
 const IN_THE_CUP: readonly Row[] = [
   { of: "weight", name: "Coffee", about: "Dose and yield, and the scale's reading" },
-  { of: "milk", name: "Milk", about: "What's in the pitcher, and how much a drink takes", isVolume: true },
+  { of: "milk", name: "Milk", about: "What's in the pitcher", isVolume: true },
   { of: "water", name: "Water and mugs", about: "Hot water, teas, and the sizes of mugs", isVolume: true },
 ];
 const AT_THE_MACHINE: readonly Row[] = [

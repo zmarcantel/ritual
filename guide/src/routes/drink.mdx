@@ -33,7 +33,7 @@ worked out** from that and the Station:
 | `dripping`     | The shot is done and milk is next, but the cup is still there | `Pouring.tsx`      |
 | `stoppedEarly` | It's over with less than 85% of its yield                     | `StoppedEarly.tsx` |
 | `milk`         | The shot is done, and this drink takes milk                   | `MilkPage.tsx`     |
-| `steaming`     | From the tap on, and while the wand is purged                 | `MilkPage.tsx`     |
+| `steaming`     | From the tap on, and while the wand is purged                 | `Steaming.tsx`     |
 | `steamStopped` | Stopped before 60% of its time                                | `MilkPage.tsx`     |
 | `water`        | The shot is done, and this drink takes water                  | `WaterPage.tsx`    |
 | `pouringWater` | From the tap on                                               | `WaterPage.tsx`    |
@@ -55,6 +55,8 @@ somebody adds, has its steps, its cup and its summary without any code of its ow
 - **While it's `dripping`, the drink already waits for its milk**, so the machine has the steam settings before anybody taps Steam. Only the weighing begins later, when Milk opens: until then, the scale has the cup.
 - **`waitsFor`** is what the drink still needs. While that's milk, the next steam is this drink's, whichever tab is open. Otherwise steam belongs to nobody.
 - **5 seconds of steam or less is a purge**, and 5ml of water is a drip. The drink still waits.
+- **Another tap on Steam after an early stop does only the rest.** `settings` takes off what's been steamed already, so the machine knows before anybody taps.
+- **`isToPour`** is after the steam, while the milk is still in the pitcher. It's beside the stage, which is `done` by then: whoever taps Espresso wants the next drink, and isn't stopped for a mistake.
 - **Changing the drink keeps the shot.** After a summary, or to or from a hot chocolate, it can't, so that begins a new one. If a shot was under way, there's Undo.
 - **Earlier steps are only to look at** once the shot is over. That's `looksAt`, beside the stage and not one itself, because the milk still waits meanwhile.
 

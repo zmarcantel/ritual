@@ -23,7 +23,7 @@ and steam have a [band](#band), which is seen better from the side and from furt
 <Screen name="part-band" alt="The dose band at 12.4g, brown up to a bit more than half: 5.6g to go" />
 
 A number on its way to a target, as a wide band that fills from left to right. It's for what somebody watches from beside the machine: beans, milk, and the
-time of the steam. The Setup, Milk and Steam pages still have rings, and get it one after the other.
+time of the steam.
 
 - **The target is the band's right end.** A full band means done, so it needs no mark.
 - **Too much spills out of that end in yellow.** The band breaks its shape, which is easier to see than a color alone. It stops growing at some point, and the
@@ -36,7 +36,7 @@ The waves are plain numbers in [`waves.ts`](https://github.com/zmarcantel/ritual
 that are only moved and slanted. An old tablet does that without drawing anything again, which it would have to for a new shape in each frame. Once the
 edge is at rest, no frame runs. With reduced motion there are no waves, and the edge jumps to each new weight.
 
-The words are there twice, dark on the fill and light beside it, and the edge cuts both. A screen reader only has the first.
+The words are there twice, dark on the fill and light beside it, and the edge cuts both. The flash has them once more, because white words on it couldn't be read in light. A screen reader only has the first.
 
 ## Value buttons
 
@@ -81,17 +81,9 @@ A ring that can be set. It has a round handle in the color of text, so white on 
 - It's for the water, where one or two values have all of the page. Where there are more, they're [value buttons](#value-buttons).
 - The label is above it.
 
-<Screen
-  name="part-dial-extra"
-  alt="The steam dial at 36s, with extra time in yellow after the handle, and a small mark where 30s is"
-/>
-
-The steam dial has two extras: **yellow** after the handle for the extra time, and a **small mark** where the usual time is, when the
-time was fitted to the milk.
-
 ## Minus and plus
 
-<Screen name="part-was" alt="A minus and a plus, with was 25s between them" />
+<Screen name="part-was" alt="A minus and a plus, with the number that it was between them" />
 
 Two round buttons, 56 wide, with something between them:
 
@@ -170,7 +162,7 @@ color, is for a second choice beside it, and for Done.
 
 <Screen name="part-stop" alt="A wide red Stop button with a square in it" />
 
-**Stop, in the middle**, while the machine runs. It's red and the widest button there is, 736 × 64, and it's always there. Nothing covers it.
+**Stop, in the middle**, while the machine runs. It's red and the widest button there is, 736 × 64, and it's always there. Nothing covers it. While milk is steamed, it's only outlined until it's time. After steam that ran out, it's teal and says **Stop to purge**.
 
 <Screen name="part-in-the-way" alt="Scale unavailable, in orange with a warning icon, and a Reconnect button" />
 
@@ -186,12 +178,16 @@ matters most in its group is filled with the step's color, and there's at most o
 
 ## Pitcher
 
-<Screen name="part-pitcher" alt="A pitcher with foam, milk and a striped leftover, and those words at its left" />
+<Screen
+  name="part-pitcher"
+  alt="A low pitcher with a slanted rim and a short spout. In it are Foam, Milk and Stays in, one above the other"
+/>
 
-What becomes of the milk: foam, milk and what's left over, as parts of a squat pitcher without a handle. Its words are at the left, 18 and in `dim`, at least 28 apart. It's
-144 wide everywhere. [Why it looks like that](/design/milk#the-pitcher).
+What was steamed, for whoever is about to pour it. It's low, without a handle, and stands in a [band](#band) that's done.
 
-In light mode milk and foam look nearly alike, so every part has a line in `dim`.
+- **Its parts are to scale**, and always at the same one, so that a cappuccino visibly has more foam than a flat white. Only when there's too much for the picture does all of it shrink.
+- One color in three strengths, with a gap between the parts, so it looks the same in light. The words are at the left, at least 24 apart.
+- It has [no numbers and no lines](/design/milk#into-the-cup).
 
 ## Switch and segments
 
@@ -220,7 +216,7 @@ One line at the left of the main button, after a small dot, for what to do first
 A raised bar across the page for something that isn't part of the step: rating the last drink, or an offer to change the
 steam time. It can always be dismissed, except for something that has to be settled.
 
-**It never moves the dials below it.** Setup always keeps its room, 76 with the gap above it. While a shot pours, it takes the place of the steps instead. The dials used to jump down and the ring shrank, which is bad for whoever is just reaching for one.
+**It never moves what's below it.** Setup always keeps its room, 76 with the gap above it. While a shot pours, it takes the place of the steps instead. What's below used to jump down, which is bad for whoever is just reaching for it.
 
 ## Comparison
 

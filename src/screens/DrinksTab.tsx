@@ -37,7 +37,7 @@ export function DrinksTab() {
   const drink = useDrink();
   const tasting = useTasting();
   createEffect(
-    () => ({ stage: drink.looksAt ?? drink.stage }),
+    () => ({ stage: drink.looksAt ?? (drink.isToPour ? "milk" : drink.stage) }),
     ({ stage }, before) => {
       const middle = middleOfPage();
       if (!middle || !before || RUNNING.has(stage)) return;
@@ -83,7 +83,7 @@ export function DrinksTab() {
       <Match when={drink.stage === "stoppedEarly"}>
         <StoppedEarly top={<DrinkSteps />} />
       </Match>
-      <Match when={["milk", "steaming", "steamStopped"].includes(drink.stage)}>
+      <Match when={["milk", "steaming", "steamStopped"].includes(drink.stage) || drink.isToPour}>
         <MilkPage />
       </Match>
       <Match when={drink.stage === "water" || drink.stage === "pouringWater"}>

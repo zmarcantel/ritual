@@ -2,7 +2,7 @@ import { createSignal, Show } from "solid-js";
 import { Pill } from "../components/Pill.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Steps, type Step, type StepState } from "../components/Steps.tsx";
-import { useUnits } from "../components/units.ts";
+import { inVolume, useUnits } from "../components/units.ts";
 import { useDrink, type StepName } from "../drink/drink.ts";
 import { DrinkButton } from "./DrinkButton.tsx";
 import styles from "./DrinkSteps.module.css";
@@ -20,7 +20,7 @@ export function DrinkSteps(props: { readonly onEarlier?: () => void }) {
   const now = (): StepName => {
     const { stage } = drink;
     if (stage === "setup") return "setup";
-    if (stage === "milk" || stage === "steaming" || stage === "steamStopped") return "milk";
+    if (stage === "milk" || stage === "steaming" || stage === "steamStopped" || drink.isToPour) return "milk";
     return stage === "water" || stage === "pouringWater" ? "water" : "brew";
   };
   const isByHand = () => ["setup", "brew", "dripping", "milk", "water"].includes(drink.stage);
@@ -58,7 +58,7 @@ export function DrinkSteps(props: { readonly onEarlier?: () => void }) {
       name: isMilk ? "Milk" : "Water",
       state: now() === adds ? "now" : "ahead",
       result: isMilk
-        ? `${drink.milk.milk.name}, ${units.written(drink.milk.milk, drink.milk.inDrink)} (${secondsOf(drink.milk.time)})`
+        ? `${drink.milk.milk.name}, ${units.written(inVolume(drink.milk.milk), drink.milk.inDrink)} (${secondsOf(drink.milk.time)})`
         : units.written("water", drink.turned.settings.water.amount),
       // Without coffee, there's nothing before it that has to be done.
       canOpen: isByHand() && (drink.waitsFor !== undefined || drink.spareShot !== undefined || !about().hasCoffee),

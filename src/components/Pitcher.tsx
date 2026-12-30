@@ -1,99 +1,78 @@
-import { createUniqueId, For, Show } from "solid-js";
-import { layersOf, spread, type LayerName, type Portions } from "./pitcher-shape.ts";
+import { createUniqueId, For } from "solid-js";
+import { INSIDE, layersOf, leftAt, rightAt, spread, type LayerName, type Portions } from "./pitcher-shape.ts";
 import styles from "./Pitcher.module.css";
 
-interface Props extends Portions {
-  /** At its bottom, where it's widest. */
-  readonly width: number;
-  /** Foam and milk are one by then. */
-  readonly isSteamed?: boolean;
-}
+const WORDS: Readonly<Record<LayerName, string>> = { foam: "Foam", milk: "Milk", staysIn: "Stays in" };
+const FILLS = { foam: styles.foam, milk: styles.milk, staysIn: styles.staysIn } as const;
+const WIDTH = 156;
+const HEIGHT = 181;
+const APART = 24;
+/** Between the inside and the line around it, in px. */
+const WALL = 4;
 
-const WORDS: Readonly<Record<LayerName, string>> = { foam: "Foam", milk: "Milk", leftover: "Leftover" };
-const FILLS = { foam: styles.foam, milk: styles.milk, leftover: styles.leftover } as const;
-const LABEL_HEIGHT = 28;
-/** The words, and the gap between them and the pitcher. */
-export const LABELS_WIDTH = 72 + 16;
-
-/** What becomes of the milk, as parts. It isn't anybody's own pitcher, so it has no lines or numbers, and it never fills up. */
-export function Pitcher(props: Props) {
+/**
+ * Steamed milk, for whoever is about to pour it. The parts are to scale, but it isn't anybody's own pitcher, so it has no lines and
+ * no numbers.
+ */
+export function Pitcher(props: Portions) {
   const id = createUniqueId();
-  const height = () => Math.round(props.width * 1.36);
-  const layers = () => layersOf(props, props.isSteamed ?? false);
-  const y = (part: number) => height() * (1 - part);
+  const layers = () => layersOf(props);
+  /** From the top down, as they're read. */
   const labels = () => {
-    const middles = layers().map(({ from, to }) => y((from + to) / 2));
-    const at = spread(middles, LABEL_HEIGHT, height() - LABEL_HEIGHT / 2);
-    return layers().map(({ name }, index) => ({ name, y: at[index] ?? 0 }));
+    const down = [...layers()].reverse();
+    const at = spread(
+      down.map(({ top, bottom }) => (top + bottom) / 2),
+      APART,
+      INSIDE.bottom - 8,
+    );
+    return down.map(({ name }, index) => ({ name, y: at[index] ?? 0 }));
   };
-  const line = (part: number) => `M0 ${y(part)}H${props.width}`;
-  const outline = () => outlineOf(props.width, height());
   return (
-    <div class={styles.pitcher} style={{ height: `${height()}px` }}>
+    <div class={styles.pitcher}>
       <ul class={styles.labels} aria-label="In the pitcher">
         <For each={labels()} keyed={({ name }) => name}>
           {(label) => <li style={{ top: `${label().y}px` }}>{WORDS[label().name]}</li>}
         </For>
       </ul>
-      <svg width={props.width} height={height()} aria-hidden="true">
-        <defs>
-          <pattern
-            id={`${id}-stripes`}
-            width="8"
-            height="8"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-          >
-            <rect class={styles.stripe} width="4" height="8" />
-          </pattern>
-          <clipPath id={`${id}-inside`}>
-            <path d={outline()} />
-          </clipPath>
-        </defs>
-        <path class={styles.empty} d={outline()} />
+      <svg width={WIDTH} height={HEIGHT} aria-hidden="true">
+        <clipPath id={`${id}-inside`}>
+          <path d={inside()} />
+        </clipPath>
         <g clip-path={`url(#${id}-inside)`}>
           <For each={layers()} keyed={({ name }) => name}>
-            {(layer) => {
-              const shape = () => ({ y: y(layer().to), height: (layer().to - layer().from) * height() });
-              return (
-                <>
-                  <rect class={FILLS[layer().name]} width={props.width} y={shape().y} height={shape().height} />
-                  <Show when={layer().name === "leftover"}>
-                    <rect fill={`url(#${id}-stripes)`} width={props.width} y={shape().y} height={shape().height} />
-                  </Show>
-                </>
-              );
-            }}
-          </For>
-          <For each={layers()} keyed={({ name }) => name}>
-            {(layer, index) => (
-              <path
-                class={styles.edge}
-                data-top={index() === 0}
-                data-planned={layers()[index() - 1]?.name === "foam"}
-                d={line(layer().to)}
-              />
+            {(layer) => (
+              <rect class={FILLS[layer().name]} width={WIDTH} y={layer().top} height={layer().bottom - layer().top} />
             )}
           </For>
         </g>
-        <path class={styles.wall} d={outline()} />
+        <path class={styles.wall} d={wall()} />
       </svg>
     </div>
   );
 }
 
-/** Squat, a little narrower at the top, with a sloped rim and a small lip, as pitchers without a handle are. */
-function outlineOf(width: number, height: number): string {
-  const inset = width * 0.045;
-  const right = width - inset;
-  const corner = width * 0.15;
+function inside(): string {
+  const { top, bottom, corner, left, right } = INSIDE;
+  const round = bottom - corner;
+  const arc = (x: number, y: number) => `A${corner} ${corner} 0 0 0 ${x} ${y}`;
   return [
-    `M${inset} ${width * 0.09}`,
-    `C${inset * 0.8} ${height * 0.4} 0 ${height * 0.6} 0 ${height - corner * 1.3}`,
-    `Q0 ${height} ${corner * 1.5} ${height}`,
-    `H${width - corner * 1.5}`,
-    `Q${width} ${height} ${width} ${height - corner * 1.3}`,
-    `C${width} ${height * 0.6} ${right} ${height * 0.4} ${right} ${height * 0.16}`,
-    `Q${right} ${height * 0.05} ${right + width * 0.05} 0Z`,
+    `M${left.top} ${top}L${leftAt(round)} ${round}${arc(left.bottom + corner, bottom)}`,
+    `H${right.bottom - corner}${arc(rightAt(round), round)}L${right.top} ${top}Z`,
+  ].join("");
+}
+
+/** Low and without a handle. Its rim rises toward a short spout. */
+function wall(): string {
+  const { top, bottom, corner, left, right } = INSIDE;
+  const radius = corner + WALL;
+  const floor = bottom + WALL;
+  const round = floor - radius;
+  const front = right.top + WALL;
+  const arc = (x: number, y: number) => `A${radius} ${radius} 0 0 0 ${x} ${y}`;
+  return [
+    `M${left.top - WALL} ${top + 13}L${leftAt(round) - WALL} ${round}${arc(left.bottom - WALL + radius, floor)}`,
+    `H${right.bottom + WALL - radius}${arc(rightAt(round) + WALL, round)}L${front + 0.8} ${top + 34}`,
+    `C${front + 0.3} ${top + 19} ${front + 1.5} ${top + 9} ${front + 7} ${top + 2}`,
+    `Q${front + 9} ${top - 1} ${front + 5} ${top - 1.5}Q${front - 14} ${top - 6} ${front - 34} ${top - 2.5}Z`,
   ].join("");
 }

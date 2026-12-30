@@ -1,269 +1,285 @@
-// The Milk step: how much, how long to steam it, and the timer. The guide's page on milk shows each of these.
+// The Milk step: one band, first for the milk that's poured and then for the steam. The guide's page on milk shows each of these.
 
 import { createSignal, Match, Show, Switch as Either } from "solid-js";
-import { within, type Range } from "../components/range.ts";
-import { DialFace } from "../components/Dial.tsx";
-import { Figure } from "../components/Figure.tsx";
-import { MainButton } from "../components/NextThing.tsx";
+import { Band } from "../components/Band.tsx";
+import { MainButton, TapWords } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
+import { Pitcher } from "../components/Pitcher.tsx";
 import { createCommand } from "../components/command.ts";
-import { Stepper } from "../components/Stepper.tsx";
-import { Switch } from "../components/Switch.tsx";
-import { TimerRing } from "../components/TimerRing.tsx";
-import { useCalibrating } from "../drink/calibrating.ts";
+import { inVolume, useUnits } from "../components/units.ts";
+import { ValueButton, ValueRow } from "../components/ValueButton.tsx";
 import { useDrink } from "../drink/drink.ts";
-import { useUnsaved } from "../drink/unsaved.ts";
 import { NEAR } from "../drink/milk.ts";
-import { MILK_AMOUNTS, steamedFor } from "../kitchen/drinks.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
-import { LEAST_MILKS, STEAM_TIMES } from "../kitchen/steaming.ts";
+import { useUnsaved } from "../drink/unsaved.ts";
 import { isShotThere } from "../drink/weighing.ts";
+import { MILK_AMOUNTS } from "../kitchen/drinks.ts";
+import { useKitchen } from "../kitchen/kitchen.ts";
+import { STEAM_TIMES } from "../kitchen/steaming.ts";
+import { grams } from "../kitchen/units.ts";
+import { ASLEEP } from "../shell/status.ts";
 import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
-import type { Run } from "../station/runs.ts";
+import { BAND, BandPage, useBandWidth } from "./BandPage.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
+import { FineTuning } from "./FineTuning.tsx";
 import { Frame } from "./Frame.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import styles from "./MilkPage.module.css";
 import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
-import { BesideTimer, PITCHER, Steaming, TIMER } from "./Steaming.tsx";
-import { isTakenOff, RingZero } from "./RingZero.tsx";
-import { ASLEEP } from "../shell/status.ts";
-import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
-import { WhatsNext } from "./WhatsNext.tsx";
-import { calibratedElsewhere, secondsOf } from "./words.ts";
-import { grams, volumeOfWeight } from "../kitchen/units.ts";
-import { Pitcher } from "../components/Pitcher.tsx";
-import { useUnits } from "../components/units.ts";
+import { Steamed, Steaming, stopsWhen } from "./Steaming.tsx";
+import { useWayToStart, WhatsNext } from "./WhatsNext.tsx";
+import { calibratedElsewhere } from "./words.ts";
 
 export function MilkPage() {
   const drink = useDrink();
-  const [isInSettings, setIsInSettings] = createSignal(false);
+  const station = useStation();
+  const { steamOptions } = useKitchen();
+  /** Without a scale, only whoever pours it knows. */
+  const [isPoured, setIsPoured] = createSignal(false);
+  const canWeigh = () => steamOptions.now.weighsMilk && station.scale?.readings !== undefined;
+  const isReady = () => {
+    const { type } = drink.milk.weighing;
+    if (steamOptions.now.weighsMilk && type === "lifted") return true;
+    return !canWeigh() && (isPoured() || (steamOptions.now.weighsMilk && type === "weighed"));
+  };
   return (
-    <Either fallback={<Rows onSettings={() => setIsInSettings(true)} />}>
+    <Either>
       <Match when={drink.run}>{(run) => <MilkSteaming run={run()} top={<DrinkSteps />} />}</Match>
+      <Match when={drink.isToPour}>
+        <ToPour />
+      </Match>
       <Match when={drink.stage === "steamStopped"}>
         <Stopped />
       </Match>
-      <Match when={isInSettings()}>
-        <Settings onDone={() => setIsInSettings(false)} />
+      <Match when={isReady()}>
+        <Ready canWeigh={canWeigh()} onPourAgain={() => setIsPoured(false)} />
       </Match>
-      <Match when={drink.milk.weighing.type === "lifted"}>
-        <Lifted />
+      <Match when={canWeigh()}>
+        <Weighing />
+      </Match>
+      <Match when={!canWeigh()}>
+        <ByEye onPoured={() => setIsPoured(true)} />
       </Match>
     </Either>
   );
 }
 
 /** The timer, for this drink's milk. */
-export function MilkSteaming(props: { readonly run: Run; readonly top?: Parameters<typeof Steaming>[0]["top"] }) {
+export function MilkSteaming(props: Pick<Parameters<typeof Steaming>[0], "run" | "top" | "above">) {
   const drink = useDrink();
   return (
     <Steaming
-      top={props.top}
-      run={props.run}
+      {...props}
       before={drink.added - props.run.seconds}
       target={drink.milk.time}
       end={drink.milk.end}
-      what={`${drink.milk.milk.name} Milk`}
-      beside={(isSteamed) => <MilkPitcher isSteamed={isSteamed} />}
+      afterwards={
+        <Show when={drink.isSteamed}>
+          <MilkPitcher />
+        </Show>
+      }
     />
   );
 }
 
-/** What becomes of this drink's milk. */
-function MilkPitcher(props: { readonly isSteamed?: boolean }) {
+/** What of this milk is for the cup. */
+function MilkPitcher() {
   const drink = useDrink();
   return (
     <Pitcher
-      width={PITCHER}
       steamed={drink.milk.inPitcher}
       inDrink={drink.milk.inDrink}
+      density={drink.milk.milk.density}
       growsTo={drink.about.growsTo}
-      isSteamed={props.isSteamed}
     />
   );
 }
 
-const SkipMilk = () => {
+/** What can still be changed about the milk. It's at the same place until the steam starts. */
+function Controls() {
   const drink = useDrink();
-  return <Pill onPress={() => drink.finish()}>Skip Milk</Pill>;
-};
-
-/** Narrower than elsewhere, or minus and plus would make room for it. */
-const WhichMilk = () => (
-  <span class={styles.milk}>
-    <MilkButton isLow />
-  </span>
-);
-
-function Rows(props: { readonly onSettings: () => void }) {
-  const units = useUnits();
-  const drink = useDrink();
-  const steam = () =>
-    `${units.written("ml/s", drink.milk.steam.flow)} at ${units.written("temperature", drink.milk.steam.temperature)}`;
-  const { steamOptions } = useKitchen();
+  const unsaved = useUnsaved();
+  const step = drink.milk;
+  const [isTuning, setIsTuning] = createSignal(false);
   return (
-    <Frame
-      tone="steam"
-      top={<DrinkSteps />}
-      before={
-        <Pill label={`Steam settings, ${steam()}`} onPress={() => props.onSettings()}>
-          {steam()}
-        </Pill>
-      }
-      next={<WhatsNext what="steam" />}
-      skip={<SkipMilk />}
-    >
-      <div class={styles.plan}>
-        <div class={styles.rows}>
-          <Show when={steamOptions.now.weighsMilk}>
-            <HowMuch />
-          </Show>
-          <HowLong />
-        </div>
-        <MilkPitcher />
-      </div>
-    </Frame>
+    <>
+      <ValueRow>
+        <span class={styles.milk}>
+          <MilkButton isLow />
+        </span>
+        <ValueButton
+          label="Milk in the drink"
+          shortName="In the drink"
+          value={step.inDrink}
+          kind={inVolume(step.milk)}
+          range={MILK_AMOUNTS}
+          {...unsaved.about("milk")}
+          onChange={(value) => step.changeInDrink(grams(value))}
+        />
+        <ValueButton
+          label="Steam time"
+          shortName="Steam"
+          value={step.time}
+          kind="s"
+          range={STEAM_TIMES}
+          was={step.was}
+          isUnsaved={step.was !== undefined}
+          onChange={(seconds) => step.changeTime(seconds)}
+        />
+        <Pill onPress={() => setIsTuning(true)}>Fine-tuning</Pill>
+        <button type="button" class={styles.skip} onClick={() => drink.finish()}>
+          Skip Milk
+        </button>
+      </ValueRow>
+      <Show when={isTuning()}>
+        <FineTuning onClose={() => setIsTuning(false)} />
+      </Show>
+    </>
   );
 }
 
-/** The ring is what's in the pitcher, so it starts with nothing. */
-const IN_PITCHER: Range = { ...MILK_AMOUNTS, min: 0 };
-
-/** How large the two rings are. */
-const RING = 172;
-
 /** How the amount compares with the target, once milk goes in. */
 type Amount = "tooLittle" | "right" | "tooMuch";
+/** The spill is as large as it gets at this much, in g. */
+const FAR_OVER = 30;
 
-function HowMuch() {
+function Weighing() {
   const units = useUnits();
-  const unsaved = useUnsaved();
+  const width = useBandWidth();
   const station = useStation();
   const drink = useDrink();
-  const lostScale = useLostScale();
   const step = drink.milk;
-  const readings = () => station.scale?.readings;
+  const weight = () => station.scale?.readings?.weight ?? 0;
   /** Its weight isn't milk, so only the top bar has it. */
   const hasCup = () => isShotThere(step.weighing);
-  /** Before there's milk to weigh, it only shows what the scale says, so that the two always agree. */
-  const needsZero = () => step.grams === undefined && !hasCup() && isTakenOff(readings()?.weight);
-  showsWeight(() => !hasCup() && !needsZero());
+  /** Before there's milk, it only shows what the scale says, so that the two always agree. Below 0, that number helps nobody. */
+  const shown = () => step.grams ?? (hasCup() ? 0 : Math.max(0, weight()));
+  const isBelowZero = () => step.grams === undefined && !hasCup() && weight() < -2;
+  showsWeight(() => !hasCup() && !isBelowZero());
+  const over = () => (step.grams ?? 0) - step.target;
   const amount = (): Amount | undefined => {
     if (step.grams === undefined) return undefined;
-    const by = step.grams - step.target;
-    if (Math.abs(by) <= step.target * NEAR) return "right";
-    return by > 0 ? "tooMuch" : "tooLittle";
+    if (Math.abs(over()) <= step.target * NEAR) return "right";
+    return over() > 0 ? "tooMuch" : "tooLittle";
   };
-  const shown = () => step.grams ?? (hasCup() ? 0 : Math.max(0, readings()?.weight ?? 0));
-  const heading = () => {
+  /** Only then does it say so, and not in passing. */
+  const isPoured = () => step.weighing.type === "weighed";
+  const isRight = () => isPoured() && amount() === "right";
+  const headline = () => {
+    switch (step.weighing.type) {
+      case "pitcher":
+        return "Is this the empty pitcher?";
+      case "zeroing":
+        return "Zeroing";
+      case "pouring":
+        return "Pour the milk";
+      case "weighed":
+        return amount() === "tooLittle" ? "Pour the milk" : "Lift the pitcher";
+      default:
+        return hasCup() ? "Swap the cup for the empty pitcher" : "Empty pitcher on the scale";
+    }
+  };
+  const below = () => {
     const now = amount();
-    if (!readings()) return "No scale";
     if (now === "right") return "On target";
-    if (now === "tooMuch") return `${units.written(step.milk, (step.grams ?? 0) - step.target)} over`;
-    if (now === "tooLittle") return `${units.written(step.milk, step.target - (step.grams ?? 0))} to go`;
-    if (step.weighing.type === "pitcher") return "Is this the empty pitcher?";
-    if (hasCup()) return "Swap the cup for the empty pitcher";
-    return step.weighing.type === "zeroing" ? "Zeroing" : "Empty pitcher on the scale";
+    if (now === "tooMuch") return `${units.written(step.milk, over())} over`;
+    if (now === "tooLittle") return `${units.written(step.milk, -over())} to go`;
+    if (Math.round(shown()) > 0) return "on the scale";
+    return `then ${units.written(step.milk, step.target)} of ${step.milk.name} Milk`;
   };
-  const isSomethingElse = () => step.grams === undefined && Math.round(shown()) > 0;
+  /** It has to be obvious that the time changed, and why it may not work. */
+  const note = () => {
+    if (step.isTooLittle) return `Under ${units.written(step.milk, step.least)} may be too shallow to steam well`;
+    return step.isFitted ? `Steams ${step.time}s now, not ${step.usualTime}s` : undefined;
+  };
   const zero = createCommand(() => step.zero());
   return (
-    <section class={styles.row} aria-label="How much milk" data-amount={readings() && amount()}>
-      <DialFace
-        label="Milk to steam"
-        size={RING}
-        value={step.target}
-        kind={step.milk}
-        range={IN_PITCHER}
-        filledTo={readings() ? (step.grams ?? 0) : 0}
-        onChange={(value) => step.changeTarget(grams(within(MILK_AMOUNTS, value)))}
-      >
-        <Show when={readings()} fallback={<b class={styles.unavailable}>Unavailable</b>}>
-          <Show
-            when={needsZero()}
-            fallback={
-              <>
-                <Figure number={units.live(step.milk, shown())} kind={step.milk} size={52} />
-                <small class={styles.below}>
-                  {isSomethingElse() ? "on the scale" : `of ${units.written(step.milk, step.target)}`}
-                </small>
-              </>
-            }
-          >
-            <RingZero ring={RING} isBusy={zero.isBusy()} onPress={zero.run} />
-          </Show>
-        </Show>
-      </DialFace>
-      <div class={styles.about}>
-        <h1>
-          <span role="status">{zero.problem() ?? heading()}</span>
-        </h1>
-        <div class={styles.side}>
+    <Frame tone="steam" top={<DrinkSteps />} next={<WhatsNext what="steam" isSaidAbove />}>
+      <BandPage
+        headline={zero.problem() ?? headline()}
+        beside={
           <Either>
-            <Match when={!readings()}>
-              <Show when={lostScale()}>{(scale) => <Reconnect scale={scale()} />}</Show>
+            <Match when={step.weighing.type === "pitcher"}>
+              <Pill isMain isDisabled={zero.isBusy()} onPress={zero.run}>
+                Yes, zero it
+              </Pill>
             </Match>
             <Match when={step.weighing.type === "pouring"}>
               <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
                 Zero again
               </Pill>
             </Match>
-            <Match when={step.weighing.type === "weighed"}>
+            <Match when={isPoured()}>
               <Pill onPress={() => step.weighAgain()}>Weigh again</Pill>
             </Match>
+            <Match when={isBelowZero()}>
+              <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
+                Zero
+              </Pill>
+            </Match>
           </Either>
-        </div>
-        <div class={styles.controls}>
-          <Stepper
-            label="Milk in the drink"
-            value={step.inDrink}
-            kind={step.milk}
-            range={MILK_AMOUNTS}
-            showsValue
-            note="for the drink"
-            {...unsaved.about("milk")}
-            onChange={(value) => step.changeInDrink(grams(value))}
-          />
-          <Show when={step.weighing.type === "pitcher" && readings()} fallback={<WhichMilk />}>
-            <Pill isMain isDisabled={zero.isBusy()} onPress={zero.run}>
-              Yes, zero it
-            </Pill>
-          </Show>
-        </div>
-        <div class={styles.which}>
-          <Show when={step.isTooLittle} fallback={<ToSteam />}>
-            <TooLittle />
-          </Show>
-        </div>
-      </div>
-    </section>
+        }
+        note={note()}
+        noteLook={step.isTooLittle ? "warning" : "loud"}
+        goal={step.grams === undefined ? undefined : units.written(step.milk, step.target)}
+        isAtGoal={isRight()}
+        controls={<Controls />}
+      >
+        <Band
+          filling="milk"
+          width={width()}
+          height={BAND}
+          number={units.live(step.milk, shown())}
+          kind={step.milk}
+          below={below()}
+          part={isRight() ? 1 : (step.grams ?? 0) / step.target}
+          over={amount() === "tooMuch" ? over() / FAR_OVER : 0}
+          state={isRight() ? "right" : "filling"}
+        />
+      </BandPage>
+    </Frame>
   );
 }
 
-/** A scale has grams, and a pitcher has lines for ml or ounces. With both, people notice that they aren't the same. */
-function ToSteam() {
+/** Without a scale. The lines on a pitcher are for a volume. */
+function ByEye(props: { readonly onPoured: () => void }) {
   const units = useUnits();
+  const width = useBandWidth();
+  const { steamOptions } = useKitchen();
+  const lostScale = useLostScale();
   const step = useDrink().milk;
-  const both = () => {
-    const weight = `${Math.round(step.inPitcher)}g`;
-    if (units.now.milk !== "g") return `${units.written(step.milk, step.inPitcher)} = ${weight}`;
-    const volume = units.written("water", volumeOfWeight(step.inPitcher, step.milk.density));
-    /** Beside a weight, "oz" alone would be taken for one. */
-    return `${weight} = ${volume.replace("oz", " fl oz")}`;
-  };
-  return <>{both()} to steam</>;
-}
-
-function TooLittle() {
-  const units = useUnits();
-  const drink = useDrink();
+  const volume = () => inVolume(step.milk);
   return (
-    <span class={styles.off}>
-      Under {units.written(drink.milk.milk, drink.milk.least)} may be too shallow to steam well
-    </span>
+    <Frame
+      tone="steam"
+      top={<DrinkSteps />}
+      next={
+        <MainButton isWide onPress={() => props.onPoured()}>
+          Poured
+        </MainButton>
+      }
+    >
+      <BandPage
+        headline="Pour the milk"
+        beside={
+          <Show when={steamOptions.now.weighsMilk ? lostScale() : undefined}>
+            {(scale) => <Reconnect scale={scale()} />}
+          </Show>
+        }
+        controls={<Controls />}
+      >
+        <Band
+          filling="milk"
+          width={width()}
+          height={BAND}
+          number={units.number(volume(), step.target)}
+          kind={volume()}
+          below="by eye, or by the pitcher's lines"
+          part={0}
+        />
+      </BandPage>
+    </Frame>
   );
 }
 
@@ -272,282 +288,124 @@ function Reconnect(props: { readonly scale: Device }) {
   const why = useWhyGone(command);
   return (
     <>
-      <ReconnectPill command={command} />
       <Show when={why()}>
         <small role="status" class={styles.notFound} data-asleep={why() === ASLEEP}>
           {why() === ASLEEP ? ASLEEP : "Not found"}
         </small>
       </Show>
+      <ReconnectPill command={command} />
     </>
   );
 }
 
-function HowLong() {
-  const station = useStation();
-  const drink = useDrink();
-  const { steamOptions } = useKitchen();
-  const step = drink.milk;
-  const weighs = () => steamOptions.now.weighsMilk;
+/** What to do with a pitcher in the hand, wherever this machine is started. */
+export function HowToSteam(props: { readonly fallback: string }) {
+  const way = useWayToStart("steam");
   return (
-    <section class={styles.row} aria-label="How long to steam">
-      <DialFace
-        label="Time"
-        size={weighs() ? RING : 236}
-        value={step.time}
-        kind="s"
-        range={STEAM_TIMES}
-        extra={steamOptions.now.stopsItself ? step.extra : undefined}
-        usual={step.isFitted ? step.usualTime : undefined}
-        onChange={(seconds) => step.changeTime(seconds)}
-      />
-      <div class={styles.about}>
-        <h1>
-          <Show
-            when={step.isFitted}
-            fallback={steamOptions.now.stopsItself ? `Plus ${step.extra}s extra` : "Until you stop it"}
-          >
-            <span class={styles.fitted}>
-              {step.usualTime}s → {step.time}s <small>to fit the milk</small>
-            </span>
-          </Show>
-        </h1>
-        <div class={styles.controls}>
-          <Stepper
-            label="Time"
-            value={step.time}
-            kind="s"
-            range={STEAM_TIMES}
-            was={step.was}
-            isUnsaved={step.was !== undefined}
-            onChange={(seconds) => step.changeTime(seconds)}
-          />
-          <Show when={weighs()} fallback={<WhichMilk />}>
-            <span class={station.scale?.readings ? undefined : styles.dimmed}>
-              <Switch
-                label="Fit to milk"
-                isOn={steamOptions.now.fitsTime}
-                onChange={(fitsTime) => steamOptions.change((now) => ({ ...now, fitsTime }))}
-              />
-            </span>
-          </Show>
-        </div>
-        <div class={styles.which}>
+    <Either fallback={props.fallback}>
+      <Match when={way() === "atGroupHead"}>
+        <TapWords what="steam" />
+      </Match>
+      <Match when={way() === "onTablet"}>Hold the pitcher at the wand</Match>
+    </Either>
+  );
+}
+
+/** The milk is in the pitcher, and that's in somebody's hand. They look from the side. */
+function Ready(props: { readonly canWeigh: boolean; readonly onPourAgain: () => void }) {
+  const units = useUnits();
+  const width = useBandWidth();
+  const drink = useDrink();
+  const step = drink.milk;
+  /** Whether it was weighed, and isn't only what should be in there. */
+  const isWeighed = () => step.weighing.type === "lifted" || step.weighing.type === "weighed";
+  const below = () => {
+    const elsewhere = step.isCalibrationOff ? calibratedElsewhere(units, step.milk) : undefined;
+    if (elsewhere) return `may be off: calibrated at ${elsewhere}`;
+    const amount = units.written(isWeighed() ? step.milk : inVolume(step.milk), step.inPitcher);
+    return `${step.isEstimate ? "estimate " : ""}for ${amount} of ${step.milk.name} Milk`;
+  };
+  return (
+    <Frame tone="steam" top={<DrinkSteps />} next={<WhatsNext what="steam" isSaidAbove />}>
+      <BandPage
+        headline={<HowToSteam fallback="The milk is poured" />}
+        beside={
           <Either>
-            <Match when={step.isCalibrationOff}>
-              <CalibrationOff />
+            <Match when={props.canWeigh}>
+              <Pill onPress={() => step.weighAgain()}>Weigh again</Pill>
             </Match>
-            {/* Somebody has just changed it, and may go back. */}
-            <Match when={step.was !== undefined}>
-              <WhichDrinks />
-            </Match>
-            <Match when={step.isEstimate}>
-              <NotCalibrated />
+            <Match when={!isWeighed()}>
+              <Pill onPress={() => props.onPourAgain()}>Not poured yet</Pill>
             </Match>
           </Either>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Whether a changed time is for every drink with this milk. */
-function WhichDrinks() {
-  const drink = useDrink();
-  const name = () => drink.about.name;
-  return (
-    <Show
-      when={drink.milk.hasOwnTime}
-      fallback={
-        <>
-          <span>All drinks with {drink.milk.milk.name} Milk</span>
-          <Pill onPress={() => drink.milk.setOwnTime(true)}>Only {name()}</Pill>
-        </>
-      }
-    >
-      <span>Only for {name()}</span>
-      <Pill onPress={() => drink.milk.setOwnTime(false)}>Use for all</Pill>
-    </Show>
-  );
-}
-
-/** Only a nudge. The time on the dial is the best one there is, so nothing there should make anybody doubt it. */
-function NotCalibrated() {
-  const drink = useDrink();
-  const calibrating = useCalibrating();
-  return (
-    <>
-      <span>Not calibrated yet</span>
-      <Pill onPress={() => calibrating.begin(drink.milk.milk.id)}>Calibrate</Pill>
-    </>
-  );
-}
-
-/** It warns, and doesn't correct the time, because nobody has measured yet how it would have to. */
-function CalibrationOff() {
-  const units = useUnits();
-  const drink = useDrink();
-  const calibrating = useCalibrating();
-  return (
-    <>
-      <span class={styles.off}>Calibrated at {calibratedElsewhere(units, drink.milk.milk)}. The time may be off.</span>
-      <Pill onPress={() => calibrating.begin(drink.milk.milk.id)}>Calibrate</Pill>
-    </>
-  );
-}
-
-/** The pitcher is in somebody's hand, and they look from the side. */
-function Lifted() {
-  const units = useUnits();
-  const drink = useDrink();
-  const step = drink.milk;
-  return (
-    <Frame tone="steam" top={<DrinkSteps />} next={<WhatsNext what="steam" />} skip={<SkipMilk />}>
-      <BesideTimer beside={<MilkPitcher />}>
-        <Stepper
-          label="Time"
-          value={step.time}
+        }
+        note={stopsWhen(step.time, step.end)}
+        goal={`${step.time}s`}
+        controls={<Controls />}
+      >
+        <Band
+          filling="steam"
+          width={width()}
+          height={BAND}
+          number={String(step.time)}
           kind="s"
-          range={STEAM_TIMES}
-          isLarge
-          onChange={(seconds) => step.changeTime(seconds)}
-        >
-          <TimerRing
-            size={TIMER}
-            number={String(Math.floor(drink.added))}
-            kind="s"
-            below={`of ${step.time}s`}
-            part={drink.added / step.end}
-            targetAt={step.time / step.end}
-          />
-        </Stepper>
-        <div class={styles.below}>
-          <Show
-            when={step.isCalibrationOff}
-            fallback={
-              <p>
-                {units.written(step.milk, step.grams ?? 0)} of {step.milk.name} Milk. Stops at {step.end}s
-              </p>
-            }
-          >
-            <p class={styles.calibration}>
-              <CalibrationOff />
-            </p>
-          </Show>
-          <p>
-            <Show when={step.isTooLittle}>
-              <TooLittle />
-            </Show>
-          </p>
-        </div>
-      </BesideTimer>
+          below={below()}
+          part={0}
+        />
+      </BandPage>
     </Frame>
   );
 }
 
+/** It's steamed, and somebody has both hands full. */
+function ToPour() {
+  const drink = useDrink();
+  return (
+    <Frame tone="steam" top={<DrinkSteps />} next={<Finish />}>
+      <BandPage headline="Pour the milk into the cup">
+        <Steamed seconds={drink.added} target={drink.milk.time}>
+          <MilkPitcher />
+        </Steamed>
+      </BandPage>
+    </Frame>
+  );
+}
+
+function Finish() {
+  const drink = useDrink();
+  return (
+    <MainButton isWide onPress={() => drink.finish()}>
+      Finish
+    </MainButton>
+  );
+}
+
+/** Far too soon, so it may have been a mistake. There's no pitcher, because nobody knows how much foam there is by then. */
 function Stopped() {
   const drink = useDrink();
+  const station = useStation();
+  const way = useWayToStart("steam");
+  const rest = () => Math.max(1, drink.milk.time - Math.floor(drink.added));
+  const start = createCommand(async () => {
+    const starting = station.machine?.starting;
+    return starting?.type === "fromScreen" ? starting.start("steam") : { type: "unreachable" };
+  });
   return (
-    <Frame
-      tone="steam"
-      top={<DrinkSteps />}
-      next={
-        <>
-          <MainButton onPress={() => drink.steamMore()}>Steam more</MainButton>
-          <MainButton isQuiet onPress={() => drink.finish()}>
-            Finish
-          </MainButton>
-        </>
-      }
-    >
-      <div class={styles.stopped}>
-        <h1>
-          Stopped at {secondsOf(drink.added)} of {drink.milk.time}s
-        </h1>
-        <p>You can go on from here, or leave it at that.</p>
-      </div>
+    <Frame tone="steam" top={<DrinkSteps />} next={<Finish />}>
+      <BandPage
+        headline={start.problem() ?? "Stopped early"}
+        beside={
+          <Show when={way() === "onTablet"}>
+            <Pill isDisabled={start.isBusy()} onPress={start.run}>
+              Steam the other {rest()}s
+            </Pill>
+          </Show>
+        }
+        note={way() === "atGroupHead" ? `Tap Steam again for the other ${rest()}s` : undefined}
+        goal={`${drink.milk.time}s`}
+      >
+        <Steamed seconds={drink.added} target={drink.milk.time} />
+      </BandPage>
     </Frame>
-  );
-}
-
-function Settings(props: { readonly onDone: () => void }) {
-  const step = useDrink().milk;
-  const unsaved = useUnsaved();
-  return (
-    <SteamSettings
-      top={<DrinkSteps />}
-      name={`${step.milk.name} Milk`}
-      steam={step.steam}
-      about={(key) => unsaved.about(key === "flow" ? "steamFlow" : "steamTemperature")}
-      onChange={(part) => step.changeSteam(part)}
-      onDone={() => props.onDone()}
-    >
-      <SettingsRow name="Pitcher">
-        <Setting name="Minimum to steam">
-          <Stepper
-            label="Minimum to steam"
-            value={step.least}
-            kind={step.milk}
-            range={LEAST_MILKS}
-            showsValue
-            {...unsaved.about("leastMilk")}
-            onChange={(value) => step.changeLeast(grams(value))}
-          />
-        </Setting>
-      </SettingsRow>
-      <div class={styles.note}>
-        <Show
-          when={step.isCalibrationOff}
-          fallback={
-            <>
-              <LeftOver />
-              <MakeItTheLeast />
-            </>
-          }
-        >
-          <CalibrationOff />
-        </Show>
-      </div>
-    </SteamSettings>
-  );
-}
-
-/** What a higher minimum costs. Of the plan, because what was poured this time is only this time. */
-function LeftOver() {
-  const units = useUnits();
-  const drink = useDrink();
-  const amount = () => {
-    const { settings } = drink.turned;
-    return Math.round(steamedFor(settings, drink.milk.least) - settings.milk);
-  };
-  return (
-    <Show when={amount() > 0}>
-      <span>
-        About {units.written(drink.milk.milk, amount())} is left over from each {drink.about.name}
-      </span>
-    </Show>
-  );
-}
-
-/** Somebody who has just weighed what steams well doesn't have to type it. */
-function MakeItTheLeast() {
-  const units = useUnits();
-  const step = useDrink().milk;
-  const weighed = () => {
-    const now = step.weighing;
-    return now.type === "weighed" || now.type === "lifted" ? within(LEAST_MILKS, now.grams) : undefined;
-  };
-  /** Less than the drink takes is a short pour, and not what the pitcher needs. */
-  const offered = () => {
-    const now = weighed();
-    return now !== undefined && now >= step.inDrink && now !== step.least ? now : undefined;
-  };
-  return (
-    <Show when={offered()}>
-      {(weight) => (
-        <Pill onPress={() => step.makeLeast(grams(weight()))}>
-          Make {units.written(step.milk, weight())} the minimum
-        </Pill>
-      )}
-    </Show>
   );
 }

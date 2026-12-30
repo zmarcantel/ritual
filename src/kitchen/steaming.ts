@@ -65,21 +65,22 @@ export function stopsAt(seconds: number, options: SteamOptions): number {
   return Math.min(LONGEST, end);
 }
 
-/** How steaming is going, which is what color its timer has. */
+/** How steaming is going. Everything is in whole seconds, as the timer counts them. */
 export type Timing =
-  | { readonly type: "soon" }
-  /** Close enough to get ready to stop. */
-  | { readonly type: "nearly"; readonly left: number }
-  | { readonly type: "onTime" }
-  | { readonly type: "over"; readonly by: number; readonly isTooLong: boolean };
+  | { readonly type: "soon"; readonly left: number }
+  /** Somebody has to put a finger on Stop: "Stop in 3". */
+  | { readonly type: "getReady"; readonly in: number }
+  /** A second to either side of the target, because nobody stops it to the second. */
+  | { readonly type: "now" }
+  | { readonly type: "over"; readonly by: number };
 
-const ON_TIME = 0.5;
-const NEARLY = 5;
+/** Either side of the target, in s. */
+export const WINDOW = 1;
+const COUNTS_DOWN = 3;
 
-export function timingOf(seconds: number, target: number, end: number): Timing {
-  const over = seconds - target;
-  if (Math.abs(over) <= ON_TIME) return { type: "onTime" };
-  // Whole seconds, as the timer counts them, so that the two add up. Red for the second half of the extra time.
-  if (over > 0) return { type: "over", by: Math.max(1, Math.floor(over)), isTooLong: over > (end - target) / 2 };
-  return -over <= NEARLY ? { type: "nearly", left: Math.ceil(-over) } : { type: "soon" };
+export function timingOf(seconds: number, target: number): Timing {
+  const left = target - Math.floor(seconds);
+  if (left < -WINDOW) return { type: "over", by: -left };
+  if (left <= WINDOW) return { type: "now" };
+  return left <= WINDOW + COUNTS_DOWN ? { type: "getReady", in: left - WINDOW } : { type: "soon", left };
 }

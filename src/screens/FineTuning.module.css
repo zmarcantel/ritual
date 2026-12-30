@@ -1,0 +1,39 @@
+.lines {
+  display: grid;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 6px 0;
+  font-weight: 500;
+}
+
+.line + .line,
+.offer + .line {
+  border-top: 1px solid var(--line);
+}
+
+.line small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.offer {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 12px;
+}
+
+.action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}

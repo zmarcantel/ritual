@@ -215,10 +215,10 @@ test("after steam that ran out of time, only Stop can be tapped until the purge 
   const [coffee, settings] = ["Coffee", "Settings"].map((name) => screen.getByRole("button", { name }));
   expect(coffee).toBeDisabled();
   expect(settings).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Stop" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Stop to purge" })).toBeEnabled();
 
   station.change(steam("ending"));
-  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Stop/ })).toBeNull();
   expect(coffee).toBeEnabled();
   expect(settings).toBeEnabled();
 });

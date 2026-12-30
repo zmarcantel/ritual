@@ -8,9 +8,7 @@
 }
 
 .track,
-.fill,
-.extra,
-.mark {
+.fill {
   fill: none;
   stroke-width: 8;
   stroke-linecap: round;
@@ -22,16 +20,6 @@
 
 .fill {
   stroke: var(--tone);
-}
-
-.extra {
-  stroke: var(--near);
-  opacity: 0.75;
-}
-
-.mark {
-  stroke: var(--dim);
-  stroke-width: 3;
 }
 
 .middle {

@@ -94,7 +94,14 @@
   position: absolute;
   inset: 0;
   background: var(--flash);
+  color: var(--on-real);
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light[data-lit] {
+    opacity: 0.96;
+  }
 }
 
 .words {

@@ -10,10 +10,10 @@ export interface Point {
   readonly y: number;
 }
 
-/** A point on a ring of this size, `part` of the way along it. `outward` moves it away from the middle. */
-export function pointAt(size: number, part: number, outward = 0): Point {
+/** A point on a ring of this size, `part` of the way along it. */
+export function pointAt(size: number, part: number): Point {
   const angle = START + SWEEP * part;
-  const radius = size / 2 - RING_INSET + outward;
+  const radius = size / 2 - RING_INSET;
   return { x: size / 2 + radius * Math.sin(angle), y: size / 2 - radius * Math.cos(angle) };
 }
 

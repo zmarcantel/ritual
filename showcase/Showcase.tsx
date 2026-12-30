@@ -172,8 +172,6 @@ function Dials() {
             kind="s"
             range={{ min: 0, max: 60, step: 1 }}
             size={160}
-            extra={4}
-            usual={25}
             onChange={setTime}
           />
         </div>
@@ -195,16 +193,13 @@ function Rings() {
         </Ring>
       </Beside>
       <Beside>
-        <TimerRing size={240} number="12" kind="s" below="of 25s" part={12 / 29} targetAt={25 / 29} />
-        <TimerRing size={240} number="25" kind="s" below="of 25s" part={25 / 29} targetAt={25 / 29} going="right" />
-        <TimerRing size={240} number="26" kind="s" below="of 25s" part={26 / 29} targetAt={25 / 29} going="over" />
-        <TimerRing size={240} number="28" kind="s" below="of 25s" part={28 / 29} targetAt={25 / 29} going="tooFar" />
+        <TimerRing size={240} number="12" kind="s" below="of 25s" part={12 / 29} />
       </Beside>
       <Beside>
-        <Pitcher width={144} steamed={160} inDrink={130} growsTo={1.25} />
-        <Pitcher width={144} steamed={160} inDrink={130} growsTo={1.25} isSteamed />
-        <Pitcher width={144} steamed={160} inDrink={120} growsTo={1.5} />
-        <Pitcher width={144} steamed={180} inDrink={180} growsTo={1.33} />
+        <Pitcher steamed={160} inDrink={130} density={1.03} growsTo={1.25} />
+        <Pitcher steamed={160} inDrink={120} density={1.03} growsTo={1.5} />
+        <Pitcher steamed={180} inDrink={180} density={1.03} growsTo={1.33} />
+        <Pitcher steamed={300} inDrink={150} density={1.03} growsTo={1.5} />
       </Beside>
     </Shown>
   );

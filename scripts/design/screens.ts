@@ -87,6 +87,7 @@ const around =
     find(within).first().locator("..");
 /** A ring with a handle, without its name and its buttons. */
 const dial = (name: string) => around(role("slider", name));
+const headline = (words: string | RegExp) => saying(css("h1"), words);
 const toTap = saying(role("paragraph"), "on the group head");
 const chart = role("img", "Pressure, flow and weight");
 
@@ -295,10 +296,21 @@ const flatWhite = async (d: Drive): Promise<void> => {
   await setup("Flat White")(d);
   await toMilk(d);
 };
+/** Until its milk only has to be poured. */
+const steamed = async (d: Drive): Promise<void> => {
+  await flatWhite(d);
+  await liftMilk(d);
+  await steam(d, 14);
+  await d.untilText("On time");
+  d.at("steam");
+  await d.untilText("Pour the milk into the cup");
+};
 const finishFlatWhite = async (d: Drive): Promise<void> => {
   await liftMilk(d);
   await steam(d, 9);
   await purge(d);
+  await d.untilText("Finish");
+  await d.press("Finish");
   await d.untilText("Next drink");
   await d.pass(2);
 };
@@ -332,7 +344,7 @@ const calibrate = async (d: Drive): Promise<void> => {
   await d.chooseDrink("Hot Chocolate");
   await d.press("Next: Milk");
   await d.pass(2);
-  await d.press("Calibrate");
+  await d.press("Fine-tuning", "Calibrate");
 };
 const calibrateReady = async (d: Drive): Promise<void> => {
   await calibrate(d);
@@ -831,18 +843,12 @@ export const screens = {
     begin: shelf,
     go: flatWhite,
     marks: {
-      "milk dial": dial("Milk to steam"),
-      "milk heading": saying(css("h1"), "Empty pitcher on the scale"),
-      "for the drink": group("Milk in the drink"),
+      "what to do": headline("Empty pitcher on the scale"),
+      band: css("[data-filling]"),
       "which milk": button(/^Milk: /),
-      "to steam": text(/to steam$/),
-      "time dial": dial("Time"),
-      "extra time": role("heading", /extra$/),
-      "fit to milk": role("switch", "Fit to milk"),
-      calibrate: around(button("Calibrate")),
-      pitcher: around(role("list", "In the pitcher")),
-      "steam settings": button(/^Steam settings/),
-      "what to tap": toTap,
+      "in the drink": button(/^Milk in the drink: /),
+      "steam time": button(/^Steam time: /),
+      "fine-tuning": button("Fine-tuning"),
       skip: button("Skip Milk"),
     },
   },
@@ -861,7 +867,7 @@ export const screens = {
       await flatWhite(d);
       await d.put(PITCHER);
     },
-    marks: { question: saying(css("h1"), "Is this the empty pitcher?"), zero: button("Yes, zero it") },
+    marks: { question: headline("Is this the empty pitcher?"), zero: button("Yes, zero it") },
   },
   "milk-pouring": {
     begin: shelf,
@@ -870,6 +876,7 @@ export const screens = {
       await zeroPitcher(d);
       await d.put(PITCHER + 77, 1);
     },
+    marks: { "zero again": button("Zero again"), "to go": text("83g to go"), target: text("160g") },
   },
   "milk-on-target": {
     begin: shelf,
@@ -877,7 +884,7 @@ export const screens = {
       await flatWhite(d);
       await weighMilk(d, 160);
     },
-    marks: { "on target": saying(css("h1"), "On target"), "weigh again": button("Weigh again") },
+    marks: { "weigh again": button("Weigh again"), "on target": text("On target") },
   },
   "milk-fitted": {
     begin: shelf,
@@ -885,16 +892,7 @@ export const screens = {
       await flatWhite(d);
       await weighMilk(d, 190);
     },
-    marks: { over: saying(css("h1"), "30g over"), "fitted time": role("heading", /to fit the milk/) },
-  },
-  "milk-one-drink": {
-    begin: shelf,
-    go: async (d) => {
-      await flatWhite(d);
-      await d.press("Less time", "Only Flat White");
-      await d.pass(1);
-    },
-    marks: { "which drinks": around(button("Use for all")) },
+    marks: { over: text("30g over"), "fitted time": text(/^Steams 3\ds now/) },
   },
   "milk-lifted": {
     begin: shelf,
@@ -903,22 +901,26 @@ export const screens = {
       await liftMilk(d);
     },
     marks: {
-      "less and more": all(button("Less time"), button("More time")),
-      "what's in the pitcher": text(/^163g of Whole Milk/),
+      "where to tap": headline(/on the group head$/),
+      "what it's for": text(/for 163g of Whole Milk$/),
+      "when it stops": text("Stops by itself at 35s"),
     },
   },
-  "milk-settings": {
+  "milk-fine-tuning": {
     begin: shelf,
     go: async (d) => {
       await flatWhite(d);
       await weighMilk(d, 180);
-      await d.press(/^Steam settings/);
+      await d.press(/^Steam time: /, "Less steam time", /^Steam time: /, "Fine-tuning", "Only for Flat White");
       await d.pass(1);
     },
     marks: {
-      "milk's": around(role("heading", "Whole Milk")),
-      minimum: around(role("heading", "Pitcher")),
-      "make it the minimum": button(/^Make/),
+      "which drinks": inSheet(button("Use for all drinks")),
+      "more milk": inSheet(role("switch", "More milk, more time")),
+      calibrate: inSheet(button("Calibrate")),
+      minimum: inSheet(group("Least that the pitcher needs")),
+      "make it the minimum": inSheet(button(/^Make/)),
+      "its steam": inSheet(button("Change")),
     },
   },
   "milk-no-scale": {
@@ -928,7 +930,7 @@ export const screens = {
       d.decaid.scale.service.state.connected = false;
       await d.untilStatus("Scale unavailable");
     },
-    marks: { reconnect: button("Reconnect") },
+    marks: { reconnect: button("Reconnect"), poured: button("Poured") },
   },
   steaming: {
     begin: shelf,
@@ -937,14 +939,22 @@ export const screens = {
       await liftMilk(d);
       await steam(d, 14);
     },
-    marks: { "when it stops": text(/Stops at 35s$/), stop: button("Stop") },
+    marks: { "to go": text("16s to go"), stop: button("Stop") },
+  },
+  "steaming-soon": {
+    begin: shelf,
+    go: async (d) => {
+      await flatWhite(d);
+      await liftMilk(d);
+      await steam(d, 27);
+    },
   },
   "steaming-on-time": {
     begin: shelf,
     go: async (d) => {
       await flatWhite(d);
       await liftMilk(d);
-      await steam(d, 9);
+      await steam(d, 14);
       await d.untilText("On time");
     },
   },
@@ -953,7 +963,7 @@ export const screens = {
     go: async (d) => {
       await flatWhite(d);
       await liftMilk(d);
-      await steam(d, 9);
+      await steam(d, 14);
       await d.untilText("3s over");
     },
   },
@@ -962,9 +972,15 @@ export const screens = {
     go: async (d) => {
       await flatWhite(d);
       await liftMilk(d);
-      await steam(d, 9);
+      await steam(d, 14);
       await d.untilStatus("Tap Stop to purge");
     },
+    marks: { purge: button("Stop to purge") },
+  },
+  "milk-steamed": {
+    begin: shelf,
+    go: steamed,
+    marks: { pitcher: around(role("list", "In the pitcher")), finish: button("Finish") },
   },
   "milk-stopped": {
     begin: shelf,
@@ -973,9 +989,9 @@ export const screens = {
       await liftMilk(d);
       await steam(d, 11);
       d.at("steam");
-      await d.untilText("Steam more");
+      await d.untilText("Stopped early");
     },
-    marks: { more: button("Steam more"), finish: button("Finish") },
+    marks: { "the rest": text(/^Tap Steam again/) },
   },
   "milk-mistake": {
     begin: shelf,
@@ -1074,7 +1090,15 @@ export const screens = {
       await setup("Flat White")(d);
       await d.type("Grind", "2.3");
       await toMilk(d);
-      await d.press("Less milk in the drink", "Less milk in the drink", "More time");
+      await d.press(
+        /^Milk in the drink: /,
+        "Less milk in the drink",
+        "Less milk in the drink",
+        /^Milk in the drink: /,
+        /^Steam time: /,
+        "More steam time",
+        /^Steam time: /,
+      );
       await finishFlatWhite(d);
       await d.page.getByRole("checkbox", { name: /^Grind/ }).tap();
     },
@@ -1112,6 +1136,8 @@ export const screens = {
         await d.pass(3);
         await steam(d, 25);
         d.at("steam");
+        await d.untilText("Finish");
+        await d.press("Finish");
         await d.untilText("Next drink");
         if (drink < 3) await d.press("Next drink", "Next: Milk");
       }
@@ -1181,10 +1207,10 @@ export const screens = {
   "tab-steam-changed": {
     go: async (d) => {
       await tab(d, "Steam");
-      await d.press("More time", "Less flow");
+      await d.press(/^Time: /, "More time", /^Time: /, /^Flow: /, "Less flow", /^Flow: /);
       await d.pass(1);
     },
-    marks: { "what it was": text(/^was /), save: button("Save") },
+    marks: { save: button("Save"), "what's changed": button(/^Time: /) },
   },
   "tab-steam-drink": {
     begin: shelf,
@@ -1193,7 +1219,7 @@ export const screens = {
       await d.press("Steam");
       await d.pass(1);
     },
-    marks: { "which drink": role("heading", /^Steam for your/) },
+    marks: { "which drink": text("Flat White, Whole Milk") },
   },
   "tab-steam-steaming": {
     go: async (d) => {
@@ -1567,23 +1593,15 @@ export const screens = {
       await d.press("Less temperature");
       await d.pass(1);
     },
-    crop: group("Temperature"),
-  },
-  "part-dial-extra": {
-    begin: shelf,
-    go: async (d) => {
-      await flatWhite(d);
-      await weighMilk(d, 190);
-    },
-    crop: dial("Time"),
+    crop: around(role("slider", "Temperature")),
   },
   "part-was": {
     go: async (d) => {
-      await tab(d, "Steam");
-      await d.press("More time");
+      await tab(d, "Hot Water");
+      await d.press("More temperature");
       await d.pass(1);
     },
-    crop: group("Time"),
+    crop: group("Temperature"),
   },
   "part-choices": { begin: shelf, go: setup("Flat White"), crop: button(/^(Drink|Style|Coffee|Profile|Milk):/) },
   "part-row": { go: (d) => tab(d, "Clean"), crop: group("Cleaning") },
@@ -1621,7 +1639,7 @@ export const screens = {
     },
     crop: (within) => around(text("Scale unavailable"))(within.locator("main")),
   },
-  "part-pitcher": { begin: shelf, go: flatWhite, crop: around(role("list", "In the pitcher")) },
+  "part-pitcher": { begin: shelf, go: steamed, crop: around(role("list", "In the pitcher")) },
   "part-switch": { go: (d) => settings(d, "Brewing"), crop: around(role("switch", "Stop if the scale is lost")) },
   "part-segments": { begin: shelf, go: (d) => tab(d, "Coffee"), crop: group("Show") },
   "part-message": {

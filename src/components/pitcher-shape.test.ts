@@ -1,30 +1,35 @@
 import { expect, test } from "vitest";
-import { layersOf, MILK_HEIGHT, spread } from "./pitcher-shape.ts";
+import { INSIDE, layersOf, leftAt, rightAt, spread, type Layer } from "./pitcher-shape.ts";
 
-const FLAT_WHITE = { steamed: 160, inDrink: 130, growsTo: 1.25 };
-const names = (...[portions, isSteamed]: Parameters<typeof layersOf>) =>
-  layersOf(portions, isSteamed).map(({ name }) => name);
+const FLAT_WHITE = { steamed: 160, inDrink: 130, density: 1.03, growsTo: 1.25 };
+const names = (...portions: Parameters<typeof layersOf>) => layersOf(...portions).map(({ name }) => name);
+const height = (layer: Layer | undefined) => (layer ? layer.bottom - layer.top : 0);
 
-test("foam, milk and what's left over, and no foam of its own once it's steamed", () => {
-  expect(names(FLAT_WHITE, false)).toEqual(["foam", "milk", "leftover"]);
-  expect(names(FLAT_WHITE, true)).toEqual(["milk", "leftover"]);
-  expect(names({ steamed: 180, inDrink: 180, growsTo: 1.33 }, false)).toEqual(["foam", "milk"]);
+test("what stays in, the milk and the foam, from the bottom up", () => {
+  expect(names(FLAT_WHITE)).toEqual(["staysIn", "milk", "foam"]);
+  expect(names({ ...FLAT_WHITE, inDrink: 160 })).toEqual(["milk", "foam"]);
   // A few grams are only how somebody pours.
-  expect(names({ steamed: 183, inDrink: 180, growsTo: 1.33 }, true)).toEqual(["milk"]);
+  expect(names({ ...FLAT_WHITE, steamed: 183, inDrink: 180 })).toEqual(["milk", "foam"]);
 });
 
-test("the leftover is as large before as after, and its part of all of it", () => {
-  const leftover = (isSteamed: boolean) => layersOf(FLAT_WHITE, isSteamed).at(-1);
-  expect(leftover(false)).toEqual(leftover(true));
-  expect(leftover(true)?.to).toBeCloseTo((30 / 160) * MILK_HEIGHT * 1.25);
+test("a drink with twice the foam has about twice as much of it in the picture", () => {
+  const foam = (growsTo: number) => height(layersOf({ ...FLAT_WHITE, growsTo }).at(-1));
+  expect(foam(1.5) / foam(1.25)).toBeGreaterThan(1.9);
+  expect(foam(1.5) / foam(1.25)).toBeLessThan(2.1);
 });
 
-test("the layers follow each other without a gap, whatever is steamed", () => {
+test("it never runs over, and has no two parts on top of each other", () => {
   for (const steamed of [50, 130, 160, 300]) {
-    const layers = layersOf({ steamed, inDrink: Math.min(steamed, 50), growsTo: 1.5 }, false);
-    expect(layers.at(-1)?.from).toBe(0);
-    layers.slice(1).forEach((layer, below) => expect(layer.to).toBe(layers[below]?.from));
+    const layers = layersOf({ ...FLAT_WHITE, steamed, inDrink: Math.min(steamed, 100), growsTo: 1.5 });
+    expect(layers[0]?.bottom).toBe(INSIDE.bottom);
+    expect(layers.at(-1)?.top).toBeGreaterThan(INSIDE.top);
+    layers.slice(1).forEach((layer, below) => expect(layer.bottom).toBeLessThan(layers[below]!.top));
   }
+});
+
+test("the sides lean in", () => {
+  expect([leftAt(INSIDE.bottom), leftAt(INSIDE.top)]).toEqual([6, 13]);
+  expect([rightAt(INSIDE.bottom), rightAt(INSIDE.top)]).toEqual([140, 136]);
 });
 
 test("labels move up when they'd be too close, or too low", () => {

@@ -8,23 +8,17 @@ import { Screen, Mark } from "../../design/Screen";
 
 ## The Milk step
 
-Two rows that look the same: **how much milk**, and **how long to steam it**. Each has a dial at the left, what to do at the top, and its
-controls below.
+**One wide band that fills from left to right, first with the milk and then with the steam.** Above it is the one thing to do now, and below it what can still be changed.
 
-<Screen name="milk" alt="The milk step before anything is on the scale: two dials at the left, a pitcher at the right">
-  <Mark at="milk dial">
+<Screen name="milk" alt="Empty pitcher on the scale: a wide empty band with 0g, then 160g of Whole Milk. Below it are Whole, In the drink, Steam, Fine-tuning and Skip Milk">
+  <Mark at="what to do">
 
-What's on the scale, large, with the target below it. The handle is the target, and the ring is the milk.
-
-  </Mark>
-  <Mark at="milk heading">
-
-The one thing to do now.
+Always one short sentence, large enough to read from beside the machine. What has to do with the scale, such as **Zero again**, is at its right.
 
   </Mark>
-  <Mark at="for the drink">
+  <Mark at="band">
 
-How much milk this drink takes. It belongs to the drink, whichever milk it is.
+What's on the scale, and what's next. The band's right end is the target, so a full band is done.
 
   </Mark>
   <Mark at="which milk">
@@ -32,44 +26,19 @@ How much milk this drink takes. It belongs to the drink, whichever milk it is.
 The milk can still be changed here. Someone always asks for oat after the shot.
 
   </Mark>
-  <Mark at="to steam">
+  <Mark at="in the drink">
 
-The ring's target, in grams for the scale and in ounces or milliliters for the lines on a pitcher.
-
-  </Mark>
-  <Mark at="time dial">
-
-How long to steam. The yellow part is the extra time.
+How much this drink takes, whichever milk it is. It's a volume, because nobody weighs what they pour into the cup.
 
   </Mark>
-  <Mark at="extra time">
+  <Mark at="steam time">
 
-It stops by itself after the time and the extra: 30s and 5s.
-
-  </Mark>
-  <Mark at="fit to milk">
-
-Lets the time follow the milk that's really in the pitcher. On by default.
+How long to steam.
 
   </Mark>
-  <Mark at="calibrate">
+  <Mark at="fine-tuning">
 
-The time is an estimate until this milk is [calibrated](/design/calibration). Once somebody turns the time, this line says [which drinks it's for](#a-time-for-one-drink-or-for-all).
-
-  </Mark>
-  <Mark at="pitcher">
-
-[What becomes of the milk.](#the-pitcher)
-
-  </Mark>
-  <Mark at="steam settings">
-
-[Flow and steam temperature](#steam-settings), which it also says.
-
-  </Mark>
-  <Mark at="what to tap">
-
-In teal, the color of steam.
+[Everything that's set once](#fine-tuning) and then left alone.
 
   </Mark>
   <Mark at="skip">
@@ -79,52 +48,32 @@ Finishes the drink without milk.
   </Mark>
 </Screen>
 
+Milk had two rings, a pitcher, and ten buttons once. All of that was useful to somebody, but nobody could find the one thing to do next.
+
+**Nothing moves from the pitcher to the last second of steam.** The band, the words and the buttons stay where they are, and only what they say changes.
+
 ### Milk to steam, and milk in the drink
 
-A flat white takes 130g, but that's too shallow in many pitchers. So there are two amounts:
+A flat white takes 126ml, but that's too shallow in many pitchers. So there are two amounts:
 
-- **For the drink** is between minus and plus, and says so. It belongs to the drink, and [can be saved](/design/saving) on the summary.
-- **To steam** is the ring's target, with "160g = 155ml to steam" under the buttons. It's the larger of the drink's milk and the least that the pitcher needs. Both
-  units are there because a scale has grams and a pitcher has lines, and they aren't the same number. In ounces it's "5.3 fl oz", because "oz" alone could be a weight. If [the milk itself is shown as a volume](/design/sleep#units), that's first: "155ml = 160g".
+- **In the drink** belongs to the drink, and [can be saved](/design/saving) on the summary. It's always a volume.
+- **The band's target** is what's steamed: the larger of the drink's milk and the least that the pitcher needs. It's in grams, because it's on the scale. Whoever prefers a volume there [can choose that](/design/sleep#units).
 
-**Moving the ring's handle is only about the pitcher**, so there's nothing to save.
+**The least that the pitcher needs is in Fine-tuning**, once for everything, because Ritual doesn't know pitchers.
 
-**The minimum to steam is in Steam settings**, once for everything, because Ritual doesn't know pitchers. **Make 170g the minimum** there takes what has just been weighed. It isn't
-offered for less than the drink takes: that's a short pour, and one tap would turn the warning off for everybody.
-
-**It only warns**: "Under 160g may be too shallow to steam well". That comes as soon as too little is chosen, or once too little has been poured. While it's running in, there's always too
-little, so it says nothing. Nothing is blocked.
-
-### The pitcher
-
-At the right is a pitcher with **Foam**, **Milk** and **Leftover**. Somebody who steams 160g for a drink of 130g sees why, and that they aren't meant to pour it all.
-
-- **It shows parts, not a level.** Milk from the fridge is always drawn at the same height, and it doesn't fill up while you pour. Ritual doesn't know the pitcher, so a level would be
-  wrong, and somebody would pour to it.
-- **One word for each part**, without numbers or fractions. "A quarter" would sound measured, and it isn't.
-- **It goes by the plan** until the milk is weighed, and then by what's really in there. When hardly anything is left over, that part isn't there.
-- **Foam is drawn as not there yet.** Once the steam is off, foam and milk are one color. How much it grows depends on the drink: the least for a flat white, the most for a
-  cappuccino. Those are estimates, in `growsTo` in `src/kitchen/drinks.ts`.
-- **It's at the far right, with its words at the left.** Next to the controls, the pitcher looked like one of them. The words are gray for the same reason. It's at the same place beside
-  the timer, so it doesn't jump when the pitcher is lifted.
-- **When the steam starts, it moves to the middle of the space beside the timer**, in 0.3s. Minus and plus are gone then, and it would look stuck to the edge. So it's already in its
-  place when the steam stops and somebody needs it. It's the only thing in Ritual that moves within a page.
-- **The stripes** make the leftover clear without color. A screen reader gets the words as a list, from the top down.
-
-**Once the steam is off, only the pitcher says what's for the cup.** "Fill the cup" was under the timer, but not every cup is as large as its drink. "Pour 145g" isn't any better, because nobody pours by weight with the pitcher in one hand
-and the cup in the other.
+**It only warns**: "Under 160g may be too shallow to steam well", once too little has been poured. While it's running in, there's always too little, so it says nothing. Nothing is blocked.
 
 ### 1. The empty pitcher
 
-[Lifting the cup](/design/brew) opens this page, so the scale is free. If somebody went on with a tap, the cup may still be there. Then it says "Swap the cup for the empty pitcher", and the ring stays at 0g. With the coffee's weight in it and "Empty
-pitcher on the scale" beside it, the coffee seemed to be taken for the pitcher.
+[Lifting the cup](/design/brew) opens this page, so the scale is free. If somebody went on with a tap, the cup may still be there. Then it says "Swap the cup for the empty pitcher", and the band stays at 0g. With the
+coffee's weight in it, the coffee seemed to be taken for the pitcher.
 
-**Before there's milk, the ring only shows what the scale itself says.** It once showed 507g, worked out from a wrong zero, while the scale said −104.1g. Two numbers for one thing, and
-nobody knows which to believe. Below 0, the middle of the ring is a large **Zero**, as it is for the dose.
+<Screen name="milk-swap" alt="35.9g is still on the scale, and the band says 0g. Swap the cup for the empty pitcher" />
 
-<Screen name="milk-swap" alt="35.9g is still on the scale, and the ring says 0g. Swap the cup for the empty pitcher" />
+**Before there's milk, the band only shows what the scale itself says.** It once showed 507g, worked out from a wrong zero, while the scale said −104.1g. Two numbers for one thing, and nobody knows which to believe. Below 0 it stays at
+0, and a **Zero** comes at the headline's right.
 
-<Screen name="milk-pitcher" alt="312g on the scale: is this the empty pitcher? Yes, zero it">
+<Screen name="milk-pitcher" alt="312g on the scale. Is this the empty pitcher? Yes, zero it">
   <Mark at="question">
 
 Something heavy appeared, and nothing was zeroed. It's most likely the pitcher, so it asks.
@@ -139,32 +88,48 @@ Zeroes it. **If you just pour, Ritual does it for you**, because the weight befo
 
 ### 2. Pouring
 
-<Screen name="milk-pouring" alt="77g of 160g: 83g to go, and Zero again" />
+<Screen name="milk-pouring" alt="77g in a band that's filled a bit less than half with milk. 83g to go">
+  <Mark at="zero again">
 
-Counts down, so there's nothing to subtract.
-
-<Screen name="milk-on-target" alt="160g of 160g: On target, in green">
-  <Mark at="on target">
-
-Within 5% either way counts as right. The time doesn't change for so little.
+If the pitcher wasn't empty.
 
   </Mark>
+  <Mark at="to go">
+
+It counts down, so there's nothing to subtract.
+
+  </Mark>
+  <Mark at="target">
+
+Under the band's end, because that's where it is.
+
+  </Mark>
+</Screen>
+
+The milk's edge [moves like open water](/design/components#band). It's calm as soon as nothing is poured.
+
+<Screen name="milk-on-target" alt="160g, all of the band is green: On target. Lift the pitcher">
   <Mark at="weigh again">
 
 Starts over with an empty pitcher.
 
   </Mark>
+  <Mark at="on target">
+
+Within 5% either way counts as right. It turns green once the weight is steady, and not in passing.
+
+  </Mark>
 </Screen>
 
-<Screen name="milk-fitted" alt="190g of 160g: 30g over. 30s to 36s to fit the milk">
+<Screen name="milk-fitted" alt="190g, and a wide yellow piece sticks out at the band's right end. 30g over. Steams 36s now, not 30s">
   <Mark at="over">
 
-Yellow, not red. More milk isn't a mistake.
+What's too much **spills out of the end**, in yellow. It's seen by its shape, and not only by its color. It isn't red, because a little more milk is no emergency, and red is Stop.
 
   </Mark>
   <Mark at="fitted time">
 
-**It has to be obvious that the time changed, and why.** So it says from what to what, filled in the step's color. The small mark on the ring is the usual time.
+**It has to be obvious that the time changed.** So it says from what to what.
 
   </Mark>
 </Screen>
@@ -174,21 +139,25 @@ the milk that's in the pitcher and compares it with the new target.
 
 ### 3. The pitcher is lifted
 
-<Screen name="milk-lifted" alt="A large timer at 0s of 30s, with minus and plus beside it, and 163g of Whole Milk below">
-  <Mark at="less and more">
+<Screen name="milk-lifted" alt="Tap Steam on the group head. The band is empty again and says 30s, an estimate for 163g of Whole Milk">
+  <Mark at="where to tap">
 
-Larger than elsewhere, 76, for a last change with one hand.
+On a machine that's started from the tablet, it says "Hold the pitcher at the wand", and a wide **Start steam** is at the bottom.
 
   </Mark>
-  <Mark at="what's in the pitcher">
+  <Mark at="what it's for">
 
-What was weighed, and when it stops.
+What was weighed. It says "estimate" until this milk is [calibrated](/design/calibration).
+
+  </Mark>
+  <Mark at="when it stops">
+
+So that nobody wonders whether they have to.
 
   </Mark>
 </Screen>
 
-**When the pitcher leaves the scale, the timer takes the screen**, in the size it has while steaming. You're holding a pitcher and looking from the side. The
-short line on the ring is where 30s is, and after it comes the extra time.
+**When the pitcher leaves the scale, the same band is for the steam.** You're holding a pitcher and looking from the side.
 
 Put the pitcher back, and the weighing comes back. It takes about a second of steady weight each way, so that a bump doesn't change the screen.
 
@@ -196,59 +165,91 @@ The scale was zeroed with the pitcher on it, so it reads about −312g now. The 
 
 ### 4. Steaming
 
-<Screen name="steaming" alt="14 seconds of 30, Whole Milk, stops at 35s, and Stop">
-  <Mark at="when it stops">
+<Screen name="steaming" alt="14s, the band is filled with teal to the middle. 16s to go, and an outlined Stop at the bottom">
+  <Mark at="to go">
 
-So that nobody wonders whether they have to.
+It counts up, because that's what a recipe says, with what's left below it.
 
   </Mark>
   <Mark at="stop">
 
-Someone with a thermometer uses this every time.
+Only an outline until it's time. It works all the same, for somebody with a thermometer.
 
   </Mark>
 </Screen>
 
-It counts up, and the ring goes from gray to teal on the way.
+**A person stops the steam, and the machine only does if they don't.** So the page has to say when, to somebody who looks at the milk:
 
-<Screen name="steaming-on-time" alt="On time, in green" />
+1. **It counts down**: "Stop in 3", "Stop in 2", "Stop in 1". The three seconds are for finding the button.
 
-**Green when it's right**, from half a second before the time to half a second after. In the last 5 seconds it says "3s to go", so that green doesn't
-come as a surprise.
+<Screen name="steaming-soon" alt="27s of 30s. Stop in 2" />
 
-<Screen name="steaming-over" alt="3s over, in red" />
+2. **Then it says "Stop now", and the band flashes three times**, once a second. Stop is filled from then on. The flashes are a second before the target, at it, and a second after it.
 
-Then yellow, and red toward the end of the extra time. The extra time is for people with a thermometer who need another second or two. At its
-end the machine stops.
+<Screen name="steaming-on-time" alt="29s: On time. Stop now. The band is nearly white, and Stop is solid red" />
+
+3. **Two seconds too late, the time spills out in yellow**, as milk does.
+
+<Screen name="steaming-over" alt="33s: 3s over, in yellow at the band's end" />
+
+- **All three of those seconds are "On time".** Nobody stops to the second, and being told off for one of them would be silly.
+- **It makes no sound.** A tablet beside a steam wand wouldn't be heard, and one in a quiet kitchen would be a nuisance.
+- **A tap on Stop ends the flashes**, because then there's nothing left to say.
+- **With reduced motion it doesn't flash.** The band stays light for those three seconds instead.
 
 #### Purging
 
-<Screen name="steaming-purge" alt="34 seconds of 30, Tap Stop to purge on yellow, here and in the top bar" />
+<Screen name="steaming-purge" alt="The band is dark, with the pitcher in it. Take the pitcher away, then purge. Tap Stop to purge is in the top bar">
+  <Mark at="purge">
 
-When somebody stops the steam, the machine purges the wand by itself, and the summary comes after it. **When the time runs out, it waits for a tap on
-Stop first**, so the page says "Tap Stop to purge" on yellow. In 70 recordings of a DE1XL, all 68 that were stopped purged at once, and both that ran out waited.
+In the color of steam and not in red, because nothing is running any more.
+
+  </Mark>
+</Screen>
+
+When somebody stops the steam, the machine purges the wand by itself. **When the time runs out, it waits for a tap on Stop first**, so that nobody gets steam on their hands. In 70 recordings of a DE1XL, all 68 that were stopped purged at once,
+and both that ran out waited.
 
 Somebody who needs time to take the pitcher away first can choose that every stop waits, under **When you stop the steam** in the settings: **Tap again** instead of
-**Purge at once**. The machine keeps it, so it counts for every skin. The page then says "Tap Stop to purge" after each stop.
+**Purge at once**. The machine keeps it, so it counts for every skin.
 
 - **5 seconds or less counts as a purge**, not as steaming. Nothing is lost and the milk still waits.
 
-### If it's stopped
+### 5. Into the cup
 
-<Screen name="milk-stopped" alt="Stopped at 11s of 30s. Steam more, or Finish">
-  <Mark at="more">
+<Screen name="milk-steamed" alt="Pour the milk into the cup. In the band is a pitcher with three parts: Foam, Milk, and Stays in. Finish">
+  <Mark at="pitcher">
 
-Goes on from 11s, not from 0.
+What was made, and that not all of it is for the cup.
 
   </Mark>
   <Mark at="finish">
 
-It's warm enough.
+Opens the [summary](/design/summary). A tap on Espresso does too: it's the next drink then, and nothing is lost.
 
   </Mark>
 </Screen>
 
-After 60% of the time, a stop simply finishes the drink. Most people who stop there meant to.
+Somebody who steamed 160g for a drink of 130g has to know why there's milk left.
+
+- **The pitcher only comes now**, because that's when somebody pours. It was on every page once, where it only raised questions.
+- **Its parts are to scale**: what stays in, the milk, and the foam. The foam is what the milk grew by, which is the least for a flat white and the most for a cappuccino. Those are estimates, in `growsTo` in `src/kitchen/drinks.ts`.
+- **It has no numbers and no lines.** Nobody can measure 126ml while they pour, and it isn't anybody's own pitcher. "Pour 145g" isn't any better, with the pitcher in one hand and the cup in the other.
+- **When nothing is left over, that part isn't there.**
+
+### If it's stopped early
+
+<Screen name="milk-stopped" alt="Stopped early: 11s of 30s. Tap Steam again for the other 19s. Finish">
+  <Mark at="the rest">
+
+The machine already knows, so **another tap on Steam does only the rest**. On a machine that's started from the tablet, a button at the headline's right does it.
+
+  </Mark>
+</Screen>
+
+There's no pitcher here, because nobody knows how much foam there is after 11 seconds.
+
+From 60% of the time on, a stop simply finishes the steam. Most people who stop there meant to.
 
 If you stop early or late again and again, at least 3 of the last 5 times and by more than 5%, the [summary](/design/summary#when-you-keep-stopping-early) offers to
 change the time.
@@ -286,49 +287,49 @@ What counts is what was on the scale **just before** the tap, because Decaid zer
 - **It has to stop before water reaches the puck**, or a fresh one is ruined. In 40 shots on a DE1XL there was no pressure in the first 1.9 seconds, and most prepared for 4 or more. How fast the
   machine obeys still has to be [tried](/design/open#to-try-on-a-real-machine).
 
-### A time for one drink, or for all
+### Fine-tuning
 
-A changed time is for the **milk**, so every drink with it follows, in proportion to its own amount. The line under the time says so, "All drinks with Whole Milk", with **Only Flat White** beside it.
+What's set once and then left alone. It's behind one button, so it isn't in the way of anybody who only makes a drink.
 
-<Screen name="milk-one-drink" alt="29s, was 30s. Only for Flat White, and a button Use for all">
+<Screen name="milk-fine-tuning" alt="A sheet with five lines: the time only for Flat White, More milk, more time, Calibrate, the least that the pitcher needs, and flow and temperature">
   <Mark at="which drinks">
 
-Or keep it to this drink. A cappuccino has more air in it, for instance.
+[Whether a changed time is for one drink, or for all.](#a-time-for-one-drink-or-for-all) It's only there after a change.
 
   </Mark>
-</Screen>
+  <Mark at="more milk">
 
-It's [saved on the summary](/design/saving), or not at all.
+Lets the time follow the milk that's really in the pitcher. It's on unless somebody turns it off.
 
-### Steam settings
+  </Mark>
+  <Mark at="calibrate">
 
-**The button says what they are**: "0.8ml/s at 160°". So the flow and the temperature are on the page without a line of their own, also after the milk
-is poured, when the words beside the time are about fitting it.
-
-<Screen name="milk-settings" alt="Two rows: Whole Milk with flow and temperature, and Pitcher with the minimum to steam. Make 180g the minimum">
-  <Mark at="milk's">
-
-This milk's steam.
+The time is an estimate until this milk is [calibrated](/design/calibration).
 
   </Mark>
   <Mark at="minimum">
 
-The least to steam, [for every drink](#milk-to-steam-and-milk-in-the-drink). Below it is what it costs: "About 30g is left over from each Flat White".
+The least to steam, for every drink. It says what that is in ml and in ounces, because a scale has grams and a pitcher has lines.
 
   </Mark>
   <Mark at="make it the minimum">
 
-Takes what's on the scale.
+Takes what has just been weighed. It isn't offered for less than the drink takes: that's a short pour, and one tap would turn the warning off for everybody.
+
+  </Mark>
+  <Mark at="its steam">
+
+This milk's flow and temperature.
 
   </Mark>
 </Screen>
 
-What's set once and then left alone, in two rows:
+#### A time for one drink, or for all
 
-| Row        | What's in it                                |
-| ---------- | ------------------------------------------- |
-| Whole Milk | Flow and temperature, which are this milk's |
-| Pitcher    | The minimum to steam                        |
+A changed time is for the **milk**, so every drink with it follows, in proportion to its own amount: "29s for all drinks with Whole Milk". **Only for Flat White** keeps it to this drink. A cappuccino has more air in it, for instance.
+It's [saved on the summary](/design/saving), or not at all.
+
+#### A milk's own settings
 
 Whether the milk is weighed, whether steam stops by itself, and the extra time are the same for every milk. So they're behind the cog, under
 [Milk and Steam](/design/sleep#the-settings), and only there.
@@ -341,24 +342,25 @@ another steam temperature had to wait until they made the next drink.
 - **A milk that's added in the settings isn't put into the drink.** One that's added from a drink is, because that's what it's for.
 - After calibrating from the settings, you're back there, for the next milk.
 
-**No dials.** Dials are for what changes with every drink. This page once had three, with six switches and buttons under them, and it was too busy to find anything.
-
-This milk may have been [calibrated](/design/calibration) with another flow or temperature. Then it says "Calibrated at 0.8ml/s. The time may be off." **It warns, and doesn't correct the time**, until measurements show
+This milk may have been [calibrated](/design/calibration) with another flow or temperature. Then the band says "may be off: calibrated at 0.8ml/s". **It warns, and doesn't correct the time**, until measurements show
 that a correction can be trusted.
-
-With **Weigh the milk** off, the row for the milk goes away and the time gets a larger dial.
 
 ### Without a scale
 
-<Screen name="milk-no-scale" alt="Unavailable, No scale, and Reconnect. The row for the time still works">
+<Screen name="milk-no-scale" alt="Pour the milk: 5.3 fl oz, by eye, or by the pitcher's lines. Poured, and Reconnect">
   <Mark at="reconnect">
 
-At the right, where Weigh again would be.
+Where Zero again would be. It isn't there for somebody who has **Weigh the milk** off.
+
+  </Mark>
+  <Mark at="poured">
+
+Without a scale, only whoever pours it knows. After that, it's [as if the pitcher was lifted](#the-pitcher-is-lifted). Nobody has to tap it: a tap on Steam works at any time.
 
   </Mark>
 </Screen>
 
-**Steaming goes by time, so it still works.** The scale only makes it better. **Fit to milk** stays as you set it, only dimmed, and milk that was weighed already keeps its fitted time.
+**Steaming goes by time, so it still works.** The scale only makes it better. Milk that was weighed already keeps its fitted time.
 
 ## The Water step
 

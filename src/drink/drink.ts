@@ -31,7 +31,7 @@ export type Stage =
   | "stoppedEarly"
   /** From the tap on, and while the wand is purged. */
   | "steaming"
-  /** The steam was stopped so soon that somebody may want to go on. */
+  /** The steam was stopped so soon that somebody may want to go on. The next tap on Steam does only the rest. */
   | "steamStopped"
   | "pouringWater"
   | "done";
@@ -74,10 +74,12 @@ export interface Drink {
   readonly run: Run | undefined;
   /** What's been added so far: seconds of steam, or ml of water. */
   readonly added: number;
-  /** Goes on without the rest. */
+  /** Long enough that whoever stopped the steam meant to. */
+  readonly isSteamed: boolean;
+  /** Its milk is steamed, and still in the pitcher. Everything else is done, so the next tap at the machine is for the next drink. */
+  readonly isToPour: boolean;
+  /** Goes on without the rest, or once the milk is in the cup. */
   finish(): void;
-  /** Goes on after the steam was stopped. */
-  steamMore(): void;
   /** What the next tap on the group head should make. */
   readonly settings: SettingsChange;
   /** The espresso that was just made, which this drink could be made from. */
@@ -136,6 +138,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const [looksAt, setLooksAt] = createSignal<"setup" | "brew">();
   /** How the steam or water went. */
   const [addition, setAddition] = createSignal<"waiting" | "stopped" | "done">("waiting");
+  const [isToPour, setIsToPour] = createSignal(false);
   const [water, setWater] = createSignal(0);
   const [spareShot, setSpareShot] = createSignal<Shot>();
   const [isJustOver, setIsJustOver] = createSignal(false);
@@ -176,7 +179,8 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   });
   function additionStage(): Stage {
     if (run()) return waitsFor() === "milk" ? "steaming" : "pouringWater";
-    if (addition() === "stopped") return "steamStopped";
+    // Another milk after that is a new pitcher.
+    if (addition() === "stopped" && milk.steamed() > 0) return "steamStopped";
     return waitsFor() ?? "done";
   }
   /** Only for milk: that needs the scale, and the cup has to make way for the pitcher anyway. */
@@ -237,6 +241,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   function startAddition(): void {
     countRuns();
     setAddition("waiting");
+    setIsToPour(false);
     setWater(0);
     milk.forget();
     turned.forget();
@@ -247,8 +252,9 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       if (over.seconds <= PURGE) return;
       const seconds = untrack(milk.steamed) + over.seconds;
       milk.setSteamed(seconds);
-      if (seconds < untrack(() => milk.step.time) * MEANT_TO_STOP) return void setAddition("stopped");
+      if (!untrack(() => isLongEnough(seconds))) return void setAddition("stopped");
       setAddition("done");
+      setIsToPour(true);
       milk.remember(seconds);
       return;
     }
@@ -258,6 +264,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     setWater(all);
     if (all >= untrack(waterFor).amount * MEANT_TO_STOP) setAddition("done");
   }
+  const isLongEnough = (seconds: number) => seconds >= milk.step.time * MEANT_TO_STOP;
   const amountOf = (run: Run) => untrack(() => waterIn(run, station.scale !== undefined));
 
   function startNew(): void {
@@ -322,6 +329,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     (brews) => {
       if (!brews) return;
       setUndo(undefined);
+      setIsToPour(false);
       // Somebody went on without a word to the tablet, so this is the next drink.
       if (untrack(() => outcome() !== undefined || waitsFor() !== undefined)) startNew();
       // The machine makes coffee, whatever was chosen here.
@@ -426,12 +434,18 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       if (about().adds === "milk") return milk.steamed() + (now?.seconds ?? 0);
       return water() + (now ? Math.max(0, waterIn(now, station.scale !== undefined)) : 0);
     },
+    get isSteamed() {
+      return isLongEnough(milk.steamed() + (run()?.seconds ?? 0));
+    },
+    get isToPour() {
+      return isToPour();
+    },
     finish: () => {
+      if (untrack(isToPour)) return void setIsToPour(false);
       setLooksAt(undefined);
       setAddition("done");
       milk.remember(untrack(milk.steamed));
     },
-    steamMore: () => setAddition("waiting"),
     get settings() {
       if (waitsFor() === "milk") return milk.settings();
       if (waitsFor() !== "water") return {};
