@@ -8,6 +8,7 @@ import { API_HOST, SKIN_HOST, SKIN_ORIGIN, SKIN_URL } from "./addresses.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import { startNetwork } from "./network.ts";
 import { helpPlaywright } from "./old-browser-help.ts";
+import { protectWindowServer } from "./window-server.ts";
 
 interface Options extends MachineOptions {
   readonly gatewayMode?: GatewayMode;
@@ -139,9 +140,18 @@ export interface TabletOptions {
 interface Fixtures extends TabletOptions {
   readonly mock: MockDecaid;
   readonly tablet: Tablet;
+  /** Before every test, also one that doesn't ask for it. */
+  readonly protection: void;
 }
 
 export const test = base.extend<Fixtures>({
+  protection: [
+    async ({ browserName }, use) => {
+      if (browserName === "webkit") await protectWindowServer();
+      await use();
+    },
+    { auto: true },
+  ],
   isOld: [false, { option: true }],
   // Playwright insists on the braces, even with nothing in them.
   // oxlint-disable-next-line eslint/no-empty-pattern

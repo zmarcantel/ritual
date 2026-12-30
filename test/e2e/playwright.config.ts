@@ -21,8 +21,16 @@ const server = {
 
 const touch = { isMobile: true, hasTouch: true };
 
+/** Without the film of each test on a Mac, which could log out whoever uses it. `window-server.ts` says why. */
+const traceOfWebkit =
+  process.platform === "darwin"
+    ? ({ mode: "retain-on-failure", screenshots: false } as const)
+    : ("retain-on-failure" as const);
+
 export default defineConfig<TabletOptions>({
   testDir: ".",
+  // A `.test.ts` is for Vitest.
+  testMatch: "*.spec.ts",
   // It has a project of its own.
   testIgnore: "showcase.spec.ts",
   outputDir: join(root, "build/test-results"),
@@ -51,7 +59,10 @@ export default defineConfig<TabletOptions>({
       use: { ...touch, browserName: "chromium", viewport: { width: 1280, height: 800 } },
     },
     // Skins on an iPad run in Safari's engine.
-    { name: "ipad-mini", use: { ...touch, browserName: "webkit", viewport: { width: 1133, height: 744 } } },
+    {
+      name: "ipad-mini",
+      use: { ...touch, browserName: "webkit", viewport: { width: 1133, height: 744 }, trace: traceOfWebkit },
+    },
     // The same tablet as the first, with a browser as old as the one it can have. The guide's page on testing says more.
     ...(old
       ? [
