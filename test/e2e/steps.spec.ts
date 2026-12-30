@@ -56,6 +56,8 @@ test("the first step says which drink it is, and the summary comes by itself and
   machine.service.tapGroupHead("steam");
   await tablet.reachText("Pour the milk into the cup");
   await expect(step(/^Summary in \d+s$/)).toBeEnabled();
+  // The same time in both places, and Finish is still called that.
+  await expect(page.getByRole("button", { name: "Finish", exact: true })).toHaveText(/^Finish\d+s$/);
   await look("06 to pour");
   // Nobody touches it.
   await tablet.pass(11);

@@ -364,6 +364,9 @@ function NextThings() {
       <MainButton isWide icon="brew" onPress={nothing}>
         Start espresso
       </MainButton>
+      <MainButton isWide tone="steam" secondsLeft={10} onPress={nothing}>
+        Finish
+      </MainButton>
       <TapPrompt what="espresso" />
       <InTheWay
         action={

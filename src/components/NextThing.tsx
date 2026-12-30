@@ -21,6 +21,8 @@ interface MainButtonProps extends ParentProps {
   /** It starts the machine, or says that something is done, by hands that are busy. It's where Stop is, and as wide. */
   readonly isWide?: boolean;
   readonly icon?: IconName;
+  /** In how many seconds this happens by itself, so that nobody is surprised by another page. */
+  readonly secondsLeft?: number | undefined;
 }
 
 /** When the next thing happens on the tablet. */
@@ -40,6 +42,13 @@ export function MainButton(props: MainButtonProps) {
       </Show>
       <Show when={props.icon}>{(icon) => <Icon name={icon()} size={26} />}</Show>
       <span class={styles.label}>{props.children}</span>
+      <Show when={props.secondsLeft !== undefined}>
+        {/* Not a part of its name, or a screen reader would say another one every second. */}
+        <span class={styles.left} aria-hidden="true">
+          <Icon name="clock" size={24} />
+          <span>{props.secondsLeft}s</span>
+        </span>
+      </Show>
       <Show when={props.goesOn}>
         <Icon name="next" size={22} />
       </Show>

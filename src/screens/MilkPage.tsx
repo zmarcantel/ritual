@@ -389,7 +389,7 @@ export function MilkLookBack() {
 function Finish() {
   const drink = useDrink();
   return (
-    <MainButton isWide onPress={() => drink.finish()}>
+    <MainButton isWide secondsLeft={drink.summaryIn} onPress={() => drink.finish()}>
       Finish
     </MainButton>
   );
