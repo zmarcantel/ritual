@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { chmod, mkdir, mkdtemp, open, rm } from "node:fs/promises";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 import { syncApp, type Computer, type DecaidLock } from "./sync.ts";
@@ -35,14 +35,16 @@ export async function installApp(lock: DecaidLock, directory: string): Promise<s
     throw new Error(`decaid.lock.json has no Decaid for this computer, which is ${computer}.`);
   }
   const file = await syncApp(lock, computer, directory);
-  if (computer === "linux-x64") {
-    await chmod(file, 0o755);
-    return file;
-  }
   // Unpacked again each time, so that it's always the one whose hash was checked.
   const unpacked = join(directory, "app");
   await rm(unpacked, { recursive: true, force: true });
   await mkdir(unpacked, { recursive: true });
+  if (computer === "linux-x64") {
+    await chmod(file, 0o755);
+    // It names every file that it unpacks, so without a limit on how much it says.
+    await run(file, ["--appimage-extract"], { cwd: unpacked, maxBuffer: Number.POSITIVE_INFINITY });
+    return join(unpacked, "squashfs-root/AppRun");
+  }
   await run("ditto", ["-x", "-k", file, unpacked]);
   return join(unpacked, "Decaid.app/Contents/MacOS/Decaid");
 }
@@ -60,6 +62,13 @@ const OFFLINE = {
   https_proxy: "http://127.0.0.1:9",
   no_proxy: "localhost,127.0.0.1",
 };
+
+/**
+ * On Linux, Decaid 0.9.5 can't start a plugin: what runs them is in a folder of the app where it doesn't look. Its own tests are
+ * told where that is too. Nothing like that is needed on a tablet or a Mac.
+ */
+const librariesOf = (executable: string) =>
+  process.platform === "linux" ? { LD_LIBRARY_PATH: join(dirname(executable), "usr/lib/decaid/lib") } : {};
 
 interface StartOptions {
   /** Without the internet, so with the plugins that came with it, or that were there already. */
@@ -86,7 +95,7 @@ export async function startApp(
       HOME: home,
       XDG_DATA_HOME: home,
       XDG_CONFIG_HOME: home,
-      APPIMAGE_EXTRACT_AND_RUN: "1",
+      ...librariesOf(executable),
     },
     // On Linux the app is a child of what's started here. As a group, they can be stopped together.
     detached: true,

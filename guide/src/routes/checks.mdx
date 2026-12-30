@@ -84,7 +84,7 @@ Every push and pull request starts four workflows, side by side:
 
 - `.github/workflows/ci.yml` runs the same checks, the long tests, the build, and this guide's build. Each is a separate step, so you
   can see at once which one failed.
-- `.github/workflows/e2e.yml` runs the end-to-end tests. When one fails, its report is attached to the run for a week. It's skipped when
+- `.github/workflows/e2e.yml` runs the end-to-end tests, divided over four computers. When one fails, its report is attached to the run for a week. It's skipped when
   only something changed that those tests can't notice, such as the plan or this guide.
 - `.github/workflows/recipes.yml` checks that Ritual and DYE2 [still agree about recipes](/testing#recipes-in-a-real-decaid), in a real Decaid. It's
   apart from the next one because it needs no browser and gets no internet, so a failure is ours and not a change of somebody else's.

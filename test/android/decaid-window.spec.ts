@@ -107,7 +107,7 @@ test("light or dark is remembered when Decaid starts again", async () => {
   const look = page.locator("html");
   const other = (await look.getAttribute("data-theme")) === "light" ? "dark" : "light";
   await tap(page, button(page, "Settings"));
-  await tap(page, button(page, "Screen"));
+  await tap(page, button(page, "Appearance"));
   await tap(page, button(page, other === "light" ? "Light" : "Dark"));
   await expect(look).toHaveAttribute("data-theme", other);
   // The browser only writes it down after a few seconds, and closing it like this doesn't give it the time.

@@ -277,6 +277,7 @@ about Ritual, but about what's around it:
 - It downloads the Decaid that `decaid.lock.json` pins into `.decaid/`, about 80 MB, and checks its sha256.
 - **It never looks for a machine over Bluetooth**, and stops if any device is connected that isn't simulated. These tests start
   shots, so they must never reach a real machine.
+- On Linux, Decaid 0.9.5 looks for what runs its plugins in the wrong folder, so `scripts/decaid/app.ts` tells it where that is.
 - On Linux, Decaid needs a few libraries and a screen. `.github/workflows/real-decaid.yml` lists them. It runs on Linux with an
   Intel or AMD processor, and on a Mac with an Apple one.
 - It needs port 8080, and says so if something else has it. Decaid can't use another. While it runs, Decaid answers your whole

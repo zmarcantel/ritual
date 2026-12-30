@@ -5,7 +5,7 @@ import { ask, forgetKept, connectSimulatedDevices, hear, LONG, OLD_PHOTO, shotId
 import { weightOn } from "./weight-on.ts";
 import type { Profile } from "../../.decaid/rest.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
-import type { ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
+import type { DeviceInfo, ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
 
 const TARGET = 36;
 /** Takes out what Ritual noted, so that the next test begins without it. */
@@ -19,6 +19,9 @@ const NO_GRINDER = { burrsId: null, grinderModel: null, grinderBurrs: null };
 const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state }) => state === "idle");
 /** The top bar, which begins with what the machine is doing. */
 const bar = (page: Page) => page.locator("header button[aria-expanded]");
+const saver = (page: Page) => page.getByRole("main", { name: "Asleep" });
+/** A screensaver that leaves the brightness alone, because on a Mac that would be the screen somebody is using. */
+const UNDIMMED = { shows: "photos", clock: "small", photoTime: 10, brightnessByDay: 100, brightnessAtNight: 100 };
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 /** Goes to Brew and starts a shot, which this machine allows because it has no group head controller. */
 async function startShot(page: Page): Promise<void> {
@@ -142,11 +145,18 @@ test("a shot can be stopped, and the scale tared", LONG, async ({ page }) => {
 });
 
 test("the machine sleeps and wakes up, and the scale with it", async ({ page }) => {
+  await ask("POST", "/store/ritual/screensaver", UNDIMMED);
   await page.goto(process.env.SKIN_URL!);
+  // Before that, neither Decaid nor Ritual has seen it awake. Then it doesn't go to sleep for them: it was asleep all along.
+  await expect(bar(page)).toContainText("Ready");
   await press(page, "Put the machine to sleep");
-  await expect(bar(page)).toContainText("Asleep");
-  await expect.poll(() => weightOn(page)).toBeNaN();
-  await press(page, "Wake the machine");
+  await expect(saver(page)).toBeVisible();
+  // From Decaid, because the screensaver covers what Ritual says about it.
+  const isScaleOn = async () =>
+    (await ask<DeviceInfo[]>("GET", "/devices")).some(({ id, state }) => id === "MockScale" && state === "connected");
+  await expect.poll(isScaleOn).toBe(false);
+  await saver(page).dblclick({ position: { x: 300, y: 100 } });
+  await expect(saver(page)).toHaveCount(0);
   await expect(bar(page)).toContainText("Ready");
   await expect.poll(() => weightOn(page)).not.toBeNaN();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -364,14 +374,7 @@ test("what's typed about the beans is kept, and what's emptied is gone", async (
 test("a photo from before a restart and a new installation is on the screensaver, and a double tap ends it", async ({
   page,
 }) => {
-  // Not dimmed, because on a Mac that would be the screen somebody is using.
-  await ask("POST", "/store/ritual/screensaver", {
-    shows: "photos",
-    clock: "small",
-    photoTime: 10,
-    brightnessByDay: 100,
-    brightnessAtNight: 100,
-  });
+  await ask("POST", "/store/ritual/screensaver", UNDIMMED);
   await page.goto(process.env.SKIN_URL!);
   await expect(bar(page)).toContainText("Ready");
   await press(page, "Settings");
@@ -379,10 +382,9 @@ test("a photo from before a restart and a new installation is on the screensaver
   await expect(page.locator(`button[aria-label^="Photo"] img[src="${OLD_PHOTO.picture}"]`)).toHaveCount(1);
   await press(page, "Done");
   await press(page, "Put the machine to sleep");
-  const saver = page.getByRole("main", { name: "Asleep" });
-  await expect(saver.locator("img")).toBeVisible();
-  await saver.dblclick({ position: { x: 300, y: 100 } });
-  await expect(saver).toHaveCount(0);
+  await expect(saver(page).locator("img")).toBeVisible();
+  await saver(page).dblclick({ position: { x: 300, y: 100 } });
+  await expect(saver(page)).toHaveCount(0);
   await expect(bar(page)).toContainText("Ready");
 });
 

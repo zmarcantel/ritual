@@ -30,9 +30,14 @@ concurrency:
 
 jobs:
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Together they'd take longer than that. Playwright divides them, so a new tablet or test is always in one of these.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,12 +65,15 @@ jobs:
           path: .old-browser/*.zip
           key: old-browser-${{ hashFiles('scripts/old-browser.ts') }}
       - name: Tests
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.part }}/4
       - name: Save the report
-        if: ${{ failure() }}
+        # Also when it took too long, or nothing would say which test that was.
+        if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: build/playwright-report/
+          name: playwright-report-${{ matrix.part }}
+          path: |
+            build/playwright-report/
+            build/test-results/
           if-no-files-found: ignore
           retention-days: 7
