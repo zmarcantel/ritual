@@ -67,7 +67,7 @@ remembers your shots and how they tasted. It has a screensaver, wake-up times, a
 | 0.3     | The first drink: an espresso, from beans to cup                            | Done |
 | 0.4     | Milk drinks and hot water                                                  | Done |
 | 0.5     | Coffees, history, styles and drinks of your own                            | Done |
-| 0.6     | Everyday things, such as the screensaver, and installing it from a release | Partly built |
+| 0.6     | Everyday things, such as the screensaver, and installing it from a release | Done |
 | 0.7     | Proof that it lasts: installing, updating, and a week of daily use         |      |
 | 1.0     | Polish, from using it daily                                                |      |
 
