@@ -17,3 +17,14 @@ Link to Decaid's settings plugin with a working back button, and switch skins.
 - Its "Back to Ritual" opens Ritual once more, inside the frame. Ritual can notice when the frame leaves the plugin's page, and close it instead.
 - It's always light, and a long path makes it wider than the space beside the list of settings. The whole width fits better.
 - It answers 404 when the plugin is off. Then Ritual has to say so.
+
+**What @zach wants instead of embedding** (2026-12-29), from a list of what Decaid's API has. Ritual sets these itself:
+
+- Brewing: how far ahead a shot stops (`weightFlowMultiplier`), no zeroing during a shot, and what the scale does while the machine sleeps.
+- Water: the refill kit, stopping hot water by weight, and how far ahead (`hotWaterFlowMultiplier`).
+- Steam: whether the wand is purged at once or after a second tap (`steamPurgeMode`). The API doesn't say what its numbers mean; Streamline has 0 for normal and 1 for two taps.
+- Battery: what the tablet is charged to, and the pause at night. Decaid ignores that pause while it always charges. The tablet's own limit can't be read or set through Decaid.
+- Plugins: the list, on and off, and their settings, which Decaid describes with a type and a label for each. So they're drawn in Ritual's style. A plugin's own page, such as Auto Flow Calibration's, is opened as it is.
+- Updates: automatic or not, and a quiet word in the top bar when there's newer firmware. It isn't installed from here.
+
+Left out: voltage, heater, fan, sensor calibration, and anything that could break Ritual or is for developers. Drawn, not settled.
