@@ -34,7 +34,7 @@ export interface Tea {
 
 export const WATER_TEMPERATURES: Range = { min: 60, max: 98, step: 1 };
 export const WATER_FLOWS: Range = { min: 2, max: 10, step: 0.5 };
-export const STEEP_TIMES: Range = { min: 0, max: 600, step: 15 };
+export const STEEP_TIMES: Range = { min: 0, max: 900, step: 15 };
 export const LEAF_GRAMS: Range = { min: 0.5, max: 20, step: 0.5 };
 
 type Differs = Pick<Tea, "id" | "name" | "temperature" | "leaf" | "steeps"> & Partial<Tea>;

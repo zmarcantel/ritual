@@ -46,28 +46,6 @@ test("a number is typed where it is, and counts with the next tap", async ({ pag
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("times are typed as times", async ({ page, tablet }, info) => {
-  await tablet.open("normalShot");
-  await page.getByRole("button", { name: "Hot Water", exact: true }).tap();
-  await page.getByRole("button", { name: /^Green Tea/ }).tap();
-  const steep = page.getByRole("textbox", { name: "Steep", exact: true });
-  await steep.tap();
-  await steep.fill("2.40");
-  await attach(page, info, "01 steep");
-  await steep.press("Enter");
-  await expect(page.getByText("2:40", { exact: true })).toBeVisible();
-  await tablet.press("Settings");
-  await page.getByRole("button", { name: /^Sleep/ }).tap();
-  await page.getByRole("button", { name: /Add a wake-up time/ }).tap();
-  const time = page.getByRole("dialog").getByLabel("Time", { exact: true }).locator("input");
-  await time.tap();
-  await time.fill("06:45");
-  await attach(page, info, "02 wake up");
-  expect(await cutOff(page)).toEqual([]);
-  await page.getByRole("button", { name: "More time" }).tap();
-  await expect(page.getByText(/^6:50/)).toBeVisible();
-});
-
 test("a field is as wide as its longest value, and takes no more", async ({ page, tablet }, info) => {
   await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");
@@ -103,5 +81,4 @@ test("a field is as wide as its longest value, and takes no more", async ({ page
   await page.getByRole("button", { name: /^Green Tea/ }).tap();
   await fits("Temperature", "80");
   await fits("Water", "20.8");
-  await fits("Steep", "10:00");
 });

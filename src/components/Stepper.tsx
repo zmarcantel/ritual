@@ -4,9 +4,10 @@ import { stepped, type Range } from "./range.ts";
 import { useShown } from "./shown.ts";
 import styles from "./Stepper.module.css";
 import { Typable } from "./Typable.tsx";
-import type { TypedAs } from "./typed.ts";
 import type { Kind } from "./units.ts";
 import { UnsavedDot } from "./UnsavedDot.tsx";
+import type { WheelKind } from "./wheel-parts.ts";
+import { WheelNumber } from "./WheelNumber.tsx";
 
 export interface Setting {
   /** What it is, such as "Dose". */
@@ -15,8 +16,8 @@ export interface Setting {
   readonly kind: Kind;
   readonly range: Range;
   readonly onChange: (value: number) => void;
-  /** How it's typed, if that isn't as a number. */
-  readonly typedAs?: TypedAs | undefined;
+  /** For a time: a tap on it opens wheels. Any other number is typed. */
+  readonly wheels?: WheelKind | undefined;
   /** How it's written, if that isn't simply the number: "2:00". */
   readonly write?: ((value: number) => string) | undefined;
   /** What it was, if it's been changed. */
@@ -70,16 +71,9 @@ function Between(props: Props) {
     <span class={styles.between}>
       <Switch>
         <Match when={props.showsValue && isChanged()}>
-          <Typable
-            label={props.label}
-            typedAs={props.typedAs}
-            value={shown.value}
-            range={shown.range}
-            size={NUMBER}
-            onChange={shown.set}
-          >
+          <Changeable {...props}>
             <b>{text(props.value)}</b>
-          </Typable>
+          </Changeable>
           <button type="button" class={styles.back} aria-label={backTo()} onClick={goBack}>
             <Show when={props.isUnsaved}>
               <UnsavedDot />
@@ -88,21 +82,14 @@ function Between(props: Props) {
           </button>
         </Match>
         <Match when={props.showsValue}>
-          <Typable
-            label={props.label}
-            typedAs={props.typedAs}
-            value={shown.value}
-            range={shown.range}
-            size={NUMBER}
-            onChange={shown.set}
-          >
+          <Changeable {...props}>
             <b>
               {text(props.value)}
               <Show when={props.isUnsaved}>
                 <UnsavedDot />
               </Show>
             </b>
-          </Typable>
+          </Changeable>
           <Show when={props.note}>{(note) => <small>{note()}</small>}</Show>
         </Match>
         <Match when={isChanged()}>
@@ -112,5 +99,26 @@ function Between(props: Props) {
         </Match>
       </Switch>
     </span>
+  );
+}
+
+/** The number itself, which a tap changes. */
+function Changeable(props: ParentProps<Setting>) {
+  const shown = useShown(props);
+  return (
+    <Show
+      when={props.wheels}
+      fallback={
+        <Typable label={props.label} value={shown.value} range={shown.range} size={NUMBER} onChange={shown.set}>
+          {props.children}
+        </Typable>
+      }
+    >
+      {(wheels) => (
+        <WheelNumber {...props} wheels={wheels()}>
+          {props.children}
+        </WheelNumber>
+      )}
+    </Show>
   );
 }

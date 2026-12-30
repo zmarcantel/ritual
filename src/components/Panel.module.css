@@ -1,0 +1,46 @@
+.scrim {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: var(--scrim-soft);
+}
+
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 292px;
+  padding: 16px;
+  border-radius: var(--round-panel);
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--track);
+
+  --step: 64px;
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panel h2 {
+  padding: 0 4px;
+  color: var(--dim);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.panel button {
+  background: var(--page);
+}
+
+.was {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch);
+  padding: 0 4px;
+  color: var(--dim);
+  font-size: var(--text-small);
+}

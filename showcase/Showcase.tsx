@@ -37,6 +37,8 @@ import { Scrolls } from "../src/components/Scrolls.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
 import { TextField } from "../src/components/TextField.tsx";
+import { WheelNumber } from "../src/components/WheelNumber.tsx";
+import { Wheels } from "../src/components/Wheels.tsx";
 import { WavyFill } from "../src/components/WavyFill.tsx";
 import { createOpenWater } from "../src/components/waves.ts";
 import { TimerRing } from "../src/components/TimerRing.tsx";
@@ -58,6 +60,7 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       <Rings />
       <Bands />
       <Steppers />
+      <Times />
       <Values />
       <Charts />
       <NextThings />
@@ -275,6 +278,38 @@ function Steppers() {
         <Typable label="Typed" value={dose()} range={{ min: 0, max: 40, step: 0.1 }} size={38} onChange={setDose}>
           <Figure number={settledNumber(dose())} kind="weight" size={38} />
         </Typable>
+      </Beside>
+    </Shown>
+  );
+}
+
+function Times() {
+  const [steep, setSteep] = createSignal(150);
+  const [at, setAt] = createSignal(6 * 60 + 30);
+  const clock = (value: number) => `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
+  return (
+    <Shown name="Times" tone="water">
+      <Beside>
+        <Wheels
+          kind="duration"
+          label="Steep"
+          value={steep()}
+          range={{ min: 0, max: 900, step: 15 }}
+          onChange={setSteep}
+        />
+        <Wheels kind="timeOfDay" label="Time" value={at()} range={{ min: 0, max: 1_435, step: 5 }} onChange={setAt} />
+        <WheelNumber
+          label="Steep"
+          wheels="duration"
+          value={steep()}
+          kind="none"
+          range={{ min: 0, max: 900, step: 15 }}
+          write={clock}
+          was={120}
+          onChange={setSteep}
+        >
+          <Figure number={clock(steep())} kind="none" size={38} />
+        </WheelNumber>
       </Beside>
     </Shown>
   );

@@ -52,6 +52,7 @@ A value on a small round button. A tap opens a panel beside it with a minus, a p
 - **Was 90°** and **Reset** come once it's changed, and the button has a [yellow dot](/design/saving#a-yellow-dot).
 - The panel opens below its button, or above it where there's no room, and stays between the ends of the row.
 - What's behind it is only a little darker, so that the number on the scale can still be read.
+- **A time in seconds is on a [wheel](#wheels)** between minus and plus. From 25s to 45s was 20 taps.
 
 ## Grind
 
@@ -92,9 +93,23 @@ Two round buttons, 56 wide, with something between them:
 - **nothing**, when a dial shows the number and nothing was changed. The space stays, so − and + never move.
 
 **Tap the number to type it**, between the buttons or in the middle of a dial. Minus and plus are for small changes, and a large one took a lot of taps. What's typed counts once you're done, or tap anything else. It never
-goes past what's allowed, but it needn't be a whole step: milk goes by 5g with the buttons, and 132g can be typed. Times are typed as times, 2:30.
+goes past what's allowed, but it needn't be a whole step: milk goes by 5g with the buttons, and 132g can be typed.
 
 One tap is one step of that value. [How it behaves](/design/behavior#ranges-and-steps) lists the steps.
+
+## Wheels
+
+For times, `src/components/Wheels.tsx`. Turn a wheel, or tap the number above or below. No keyboard opens.
+
+| What              | Wheels                                                   | Where                                                  |
+| ----------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| **A duration**    | Minutes, and seconds by 5                                | A panel over the number, such as steep's in its dial   |
+| **A time of day** | Hours, minutes by 5, and AM or PM where people use those | In the sheet of a wake-up time. A panel for the others |
+| **Seconds only**  | One, by 1s                                               | The panel of a value button, between minus and plus    |
+
+- What's in the middle counts at once, also while it turns.
+- Past the end it turns back: 15:30 becomes 15:00.
+- **A dial keeps its number to type**, such as flush's 10s. The dial itself already makes large changes.
 
 ## Choice button
 

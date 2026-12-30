@@ -212,7 +212,7 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
             value={props.tea.steeps}
             kind="none"
             write={clockTime}
-            typedAs="minutes"
+            wheels="duration"
             range={STEEP_TIMES}
             {...hotWater.tea.about("steeps")}
             onChange={(steeps) => hotWater.tea.turn({ steeps })}

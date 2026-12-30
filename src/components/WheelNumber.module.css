@@ -1,0 +1,14 @@
+/* At least as large as a finger, also when the number is small. */
+.number {
+  display: grid;
+  min-width: 78px;
+  min-height: var(--touch);
+  place-items: center;
+  /* The middle of a dial leaves taps to what's around it. */
+  pointer-events: auto;
+}
+
+/* Only for its color. It takes no room beside the tabs. */
+.toned {
+  display: contents;
+}

@@ -1,0 +1,73 @@
+.wheels {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 168px;
+}
+
+/* Behind what's chosen. */
+.wheels::before {
+  content: "";
+  position: absolute;
+  top: 56px;
+  right: 0;
+  left: 0;
+  height: 56px;
+  border-radius: var(--round-row);
+  background: var(--behind, var(--page));
+}
+
+.wheel {
+  /* Above what's behind it. */
+  position: relative;
+  flex: none;
+  width: 68px;
+  height: 168px;
+  overflow-y: scroll;
+  /* At its end, the page behind it mustn't scroll on. */
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  user-select: none;
+  mask-image: linear-gradient(transparent, #000 34%, #000 66%, transparent);
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel[data-words] {
+  width: 76px;
+}
+
+/* So that the first and the last can be in the middle. */
+.wheel::before,
+.wheel::after {
+  content: "";
+  display: block;
+  height: 56px;
+}
+
+.item {
+  display: grid;
+  height: 56px;
+  place-items: center;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  opacity: 0.38;
+  scroll-snap-align: center;
+  transform: scale(0.68);
+}
+
+.wheel[data-words] .item {
+  font-size: var(--text-heading);
+  letter-spacing: 0;
+}
+
+.unit {
+  position: relative;
+  padding: 0 8px 0 2px;
+  color: var(--dim);
+  font-size: var(--text-control);
+}

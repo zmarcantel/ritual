@@ -37,6 +37,7 @@ test("a tap opens a panel that changes it at once, and Reset goes back", () => {
   expect(within(panel).getByText("Was 90°")).toBeVisible();
   press("Reset");
   expect(value()).toBe(90);
+  expect(panel).toHaveFocus();
 });
 
 test("a tap beside it closes it, and so does Escape", () => {

@@ -1,4 +1,4 @@
-import { Show, type ParentProps } from "solid-js";
+import { Show } from "solid-js";
 import styles from "./Dial.module.css";
 import { Figure } from "./Figure.tsx";
 import { partOf, stepped, valueAt } from "./range.ts";
@@ -8,6 +8,7 @@ import { useShown } from "./shown.ts";
 import { Stepper, type Setting } from "./Stepper.tsx";
 import { Typable } from "./Typable.tsx";
 import { UnsavedDot } from "./UnsavedDot.tsx";
+import { WheelNumber } from "./WheelNumber.tsx";
 
 interface FaceProps extends Setting {
   readonly size: number;
@@ -32,8 +33,8 @@ const KEYS: Readonly<Record<string, number>> = {
 /** Further than this at once is the handle slipping over the opening, from one end to the other. */
 const LARGEST_MOVE = 0.5;
 
-/** Only the ring and its handle. What's in the middle is the value, unless there's something else to say. */
-export function DialFace(props: ParentProps<FaceProps>) {
+/** Only the ring and its handle, with the value in the middle. */
+function DialFace(props: FaceProps) {
   let ring!: HTMLDivElement;
   let isHeld = false;
 
@@ -61,18 +62,20 @@ export function DialFace(props: ParentProps<FaceProps>) {
   return (
     <div class={styles.ring} ref={ring}>
       <Ring size={props.size} part={part()}>
-        {props.children ?? (
-          <Typable
-            label={props.label}
-            typedAs={props.typedAs}
-            value={shown.value}
-            range={shown.range}
-            size={size()}
-            onChange={shown.set}
-          >
-            <Figure number={shown.number(props.value)} kind={props.kind} size={size()} />
-          </Typable>
-        )}
+        <Show
+          when={props.wheels}
+          fallback={
+            <Typable label={props.label} value={shown.value} range={shown.range} size={size()} onChange={shown.set}>
+              <Figure number={shown.number(props.value)} kind={props.kind} size={size()} />
+            </Typable>
+          }
+        >
+          {(wheels) => (
+            <WheelNumber {...props} wheels={wheels()}>
+              <Figure number={shown.number(props.value)} kind={props.kind} size={size()} />
+            </WheelNumber>
+          )}
+        </Show>
       </Ring>
       <div
         class={styles.handle}

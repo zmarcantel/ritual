@@ -3,7 +3,7 @@ import type { Range } from "../components/range.ts";
 import { Segments } from "../components/Segments.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
-import type { TypedAs } from "../components/typed.ts";
+import type { WheelKind } from "../components/wheel-parts.ts";
 import { createDraft } from "../drink/draft.ts";
 import { useStation } from "../station/context.ts";
 import type { Options } from "../station/options.ts";
@@ -59,7 +59,8 @@ export function OptionSwitch(props: Props<NamesOf<boolean>> & { readonly about: 
   );
 }
 
-const TIMES: Range = { min: 0, max: 24 * 60 - 15, step: 15 };
+/** The buttons go by a quarter of an hour, and the wheels by 5 minutes. */
+const TIMES: Range = { min: 0, max: 24 * 60 - 5, step: 15 };
 export function OptionTime(
   props: Props<"bedtime" | "morning"> & { readonly about?: string; readonly write: (minutes: number) => string },
 ) {
@@ -72,7 +73,7 @@ export function OptionTime(
             value={props.draft.now[props.of] ?? 0}
             kind="none"
             write={props.write}
-            typedAs={"timeOfDay" satisfies TypedAs}
+            wheels={"timeOfDay" satisfies WheelKind}
             range={TIMES}
             showsValue
             onChange={(at) => props.draft.change({ [props.of]: at })}

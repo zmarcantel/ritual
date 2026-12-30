@@ -2,8 +2,8 @@ import { globSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, test } from "vitest";
 
-/** These have no look of their own. */
-const NOT_SHOWN = ["Caught", "CommandButton", "Contained", "Section"];
+/** These have no look of their own, or are only ever in another one: the panel is what a value button opens. */
+const NOT_SHOWN = ["Caught", "CommandButton", "Contained", "Panel", "Section"];
 
 test("every component is in the showcase", () => {
   const source = readFileSync(join(import.meta.dirname, "Showcase.tsx"), "utf8");

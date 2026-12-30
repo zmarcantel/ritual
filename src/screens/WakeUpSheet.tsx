@@ -3,10 +3,9 @@ import { createCommand } from "../components/command.ts";
 import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { Typable } from "../components/Typable.tsx";
-import { Stepper } from "../components/Stepper.tsx";
+import { Wheels } from "../components/Wheels.tsx";
 import { dayInWords, daysInWords, longDay, nextAt, shortDay } from "../kitchen/wake-ups.ts";
-import { createMinutes, timeOnClock } from "../shell/clock.ts";
+import { createMinutes } from "../shell/clock.ts";
 import { useWakeUps, type ListedWakeUp, type WakeUpForm } from "../shell/wake-ups.ts";
 import { WEEKDAYS, type Weekday } from "../station/rest.ts";
 import { Form } from "./Form.tsx";
@@ -88,18 +87,9 @@ export function WakeUpSheet(props: Props) {
       }
     >
       <Form>
-        <Stepper label="Time" value={form().at} kind="none" range={TIMES} isLarge onChange={(at) => change({ at })}>
-          <Typable
-            label="Time"
-            value={form().at}
-            range={TIMES}
-            typedAs="timeOfDay"
-            size={40}
-            onChange={(at) => change({ at })}
-          >
-            <b class={styles.time}>{timeOnClock(form().at)}</b>
-          </Typable>
-        </Stepper>
+        <div class={styles.time}>
+          <Wheels kind="timeOfDay" label="Time" value={form().at} range={TIMES} onChange={(at) => change({ at })} />
+        </div>
         <div class={styles.days} role="group" aria-label="Days">
           <For each={WEEKDAYS}>
             {(day) => (

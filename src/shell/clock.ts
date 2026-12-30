@@ -1,6 +1,5 @@
 import { createSignal, onSettled } from "solid-js";
-
-const is12Hour = () => new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12 === true;
+import { is12Hour } from "../components/hour-cycle.ts";
 
 /** The time of day, as people here write it: 7:42, or 19:42. It has no AM or PM, because that takes space and nobody needs it. */
 export function timeOfDay(now: Date): string {

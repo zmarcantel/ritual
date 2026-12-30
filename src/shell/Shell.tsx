@@ -149,6 +149,7 @@ export function Shell(props: Props) {
       <WeightOnPageContext value={createWeightOnPage()}>
         <div
           class={styles.shell}
+          data-shell
           data-covered={props.isCovered}
           data-typing={(props.keyboard?.covers ?? 0) > 0}
           style={{

@@ -91,7 +91,7 @@ test("so is every field of the other forms, and of the tabs", async ({ page, tab
   await tap("Brew");
   await typeInAll("Brew", page.getByRole("main"));
   await tap("Steam");
-  await tap(/^Time: /);
+  await tap(/^Flow: /);
   await typeInAll("Steam", page.getByRole("main"));
   await page.keyboard.press("Escape");
   await tap("Hot Water");
@@ -109,8 +109,4 @@ test("so is every field of the other forms, and of the tabs", async ({ page, tab
   await tap(/^Milk and/);
   await tap("Add a milk");
   await typeInAll("milk", dialog);
-  await tap("Close");
-  await tap(/^Sleep/);
-  await tap(/Add a wake-up time/);
-  await typeInAll("wake-up time", dialog);
 });

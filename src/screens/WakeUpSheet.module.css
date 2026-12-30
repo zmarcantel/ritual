@@ -1,11 +1,8 @@
-/* As wide as the widest, so that minus and plus don't move. */
 .time {
-  width: 260px;
-  font-size: 56px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
+  width: 330px;
+  justify-self: center;
+
+  --behind: var(--raise);
 }
 
 .days {
