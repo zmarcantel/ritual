@@ -3,7 +3,7 @@ id: R0007B
 title: Screensaver patterns drawn from your own shots
 kind: task
 status: in-progress
-parent: R00006
+parent: R000A6
 labels: [design]
 started: 2026-12-28
 ---
@@ -42,3 +42,5 @@ Open: what's shown with no shots or only a few, and whether both can take turns.
 **The speed is also a setting in Ritual** (2026-12-27, @zach): a slider, and its middle is each pattern's own pace.
 
 **Built** (2026-12-28): Silk and Breath can be chosen on the Screensaver page, with a live picture, and a slider for the speed from 25% to 200% with its own pace in the middle. Without any shots, they are drawn from made-up ones, and the settings say so. Taking turns between the two is not built. Still to do: a night on a real tablet.
+
+Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).

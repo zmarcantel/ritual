@@ -17,7 +17,9 @@ Only the obvious work is listed here; it is refined as earlier releases land.
 
 ## Done when
 
-Ritual installs from a release URL and survives a week of daily use.
+Ritual has its new look, sets what a daily skin has to, and has a release that Decaid can install from GitHub.
+
+That it installs, updates itself and survives a week of daily use is v0.7.0's test (@zach, 2026-12-30).
 
 ## Notes
 

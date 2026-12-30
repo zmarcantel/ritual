@@ -3,7 +3,7 @@ id: R00056
 title: Learn what water each step takes, and warn when there isn't enough for this drink
 kind: task
 status: in-progress
-parent: R00006
+parent: R000A6
 labels: [station]
 requires:
   - R00055
@@ -36,6 +36,8 @@ A tap on the group head still works, and Ritual doesn't stop that shot. Cleaning
 ## Notes
 
 Built and tested against the mock. It learns from every drink, so @zach's own use measures it too. Two numbers are guesses until R00054: the level counts as still after 3 seconds within 0.3mm, and an estimate shows after three times.
+
+Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).
 
 ## Links
 

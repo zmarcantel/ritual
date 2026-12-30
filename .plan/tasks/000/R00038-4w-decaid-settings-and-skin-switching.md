@@ -3,7 +3,7 @@ id: R00038
 title: Decaid settings and skin switching
 kind: task
 status: in-progress
-parent: R00006
+parent: R000A6
 started: 2026-12-29
 ---
 
@@ -41,3 +41,5 @@ Left out: voltage, heater, fan, sensor calibration, and anything that could brea
 - Whether Ritual gets a way to change to another skin.
 
 Changing to another skin is a task of its own now, and isn't part of v0.6.0 (@zach, 2026-12-30).
+
+Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).

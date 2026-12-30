@@ -3,7 +3,7 @@ id: R00039
 title: Packaging and self-updating releases
 kind: task
 status: in-progress
-parent: R00006
+parent: R000A6
 labels: [infra]
 started: 2026-12-29
 ---
@@ -28,3 +28,5 @@ Suggested: tell users to install from GitHub with only the repository's name, an
 **Left for 0.6**: the README says how to install it from GitHub, and it's installed that way once in a real Decaid. The update to the next version can only be seen with the release after it.
 
 **The README says how to install it from GitHub** (2026-12-29), with the words that Decaid 0.9.5's own menu has. Installing it that way once is still to do.
+
+Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).
