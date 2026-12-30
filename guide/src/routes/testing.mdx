@@ -178,7 +178,7 @@ test("a shot can be stopped", async ({ page, tablet }) => {
 - A test can't reach a Decaid that's running on your computer, and start your machine.
 
 **Time only passes in `reach`** and what's made from it, `reachStatus` and `reachText`. They move the mock on until it's true, so a
-shot takes a second or two. The page's own clock stands still meanwhile, and `reachMock` moves only that one. `pass(seconds)` moves both, for something that takes its time on either side. A test also fails if the page logged an error.
+shot takes a second or two. The page's own clock stands still meanwhile, and `reachMock` moves only that one. `pass(seconds)` moves both, for something that takes its time on either side. That clock starts at 0, and the tests run in New York's time, where that's 7 in the evening. Otherwise it would be day or night depending on the computer, and the screensaver has a brightness for each. A test also fails if the page logged an error.
 
 `scenarios.spec.ts` has a test for **every scenario** in `test/mock/scenarios.ts`. A new one doesn't compile until it has a test there.
 

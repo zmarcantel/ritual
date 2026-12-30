@@ -26,7 +26,7 @@ export default async function start(): Promise<() => Promise<void>> {
   await rm(log, { force: true });
   const executable = await installApp(lock, join(root, ".decaid"));
 
-  let decaid = await startApp(executable, log);
+  const decaid = await startApp(executable, log);
   try {
     // On a Mac this can be the Decaid that you use yourself, so what's there is kept, and put back.
     const { gatewayMode, defaultSkinId, simulatedDevices, preferredMachineId, preferredScaleId, blockOnNoScale } =
@@ -48,8 +48,7 @@ export default async function start(): Promise<() => Promise<void>> {
     const clean = { gatewayMode: "disabled", simulatedDevices: [], preferredMachineId: null, preferredScaleId: null };
     await ask("POST", "/settings", clean);
     await keepOldPhoto();
-    await decaid.stop();
-    decaid = await startApp(executable, log);
+    await decaid.restart();
 
     await installSkin(join(root, `build/ritual-v${version}.zip`));
     await ask("POST", "/webui/server/stop");

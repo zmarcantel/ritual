@@ -1,7 +1,7 @@
 // Ritual inside Decaid's own window. Only what that window can change belongs here: its size, touch, live data, and what
 // happens when it closes or goes to the background. Everything else about Ritual is tested in test/e2e, which is far faster.
 //
-// It only uses what's on every page: the tabs, the top bar and Stop. So a new page or a new design needs nothing here.
+// It only uses what's on every page: the tabs, the top bar, Stop and the screensaver. So a new page or a new design needs nothing here.
 
 import { setTimeout as wait } from "node:timers/promises";
 import { expect, test, type Page } from "@playwright/test";
@@ -20,6 +20,7 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const stop = (page: Page) => button(page, "Stop");
 const toSleep = (page: Page) => button(page, "Put the machine to sleep");
 const toWake = (page: Page) => button(page, "Wake the machine");
+const saver = (page: Page) => page.getByRole("main", { name: "Asleep" });
 
 /** Decaid with Ritual in it, once it's connected to a machine that's ready. */
 async function ritual(): Promise<Page> {
@@ -31,7 +32,8 @@ async function ritual(): Promise<Page> {
     await page.reload();
     await expect(toSleep(page).or(toWake(page))).toBeEnabled();
     await ask("PUT", "/machine/state/idle");
-    await expect(toSleep(page)).toBeEnabled();
+    // Not only until it can be tapped: Ritual shows the screensaver when it has seen the machine awake, and that's what it says here.
+    await expect(page.locator("header button[aria-expanded]")).toContainText("Ready");
     return page;
   });
 }
@@ -94,9 +96,11 @@ test("it's up to date again after another app was on screen", async () => {
     await goHome();
     await ask("PUT", "/machine/state/sleeping");
     await openDecaid();
-    await expect(toWake(page)).toBeEnabled();
+    await expect(saver(page)).toBeVisible();
   });
-  await step("Tapping Wake", async () => {
+  await step("Tapping the screensaver, and then Wake", async () => {
+    await tap(page, saver(page));
+    await expect(toWake(page)).toBeEnabled();
     await tap(page, toWake(page));
     await expect(toSleep(page)).toBeEnabled();
   });

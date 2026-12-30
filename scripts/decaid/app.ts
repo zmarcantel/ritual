@@ -24,6 +24,8 @@ const STARTS_WITHIN_MS = 60_000;
 const ARGUMENTS = ["--serial", "--bypass-onboarding", "--no-account"];
 
 export interface RunningDecaid {
+  /** Stops it, and starts it with what it kept. */
+  restart(): Promise<void>;
   /** Resolves once it's really gone. */
   stop(): Promise<void>;
 }
@@ -81,11 +83,38 @@ export async function startApp(
   log: string,
   { isOffline = false }: StartOptions = {},
 ): Promise<RunningDecaid> {
+  // On Linux it keeps its data in here. On a Mac it's in a sandbox, and always uses the same folder.
+  const home = await mkdtemp(join(tmpdir(), "ritual-decaid-"));
+  const forget = () => rm(home, { recursive: true, force: true });
+  const launch = () => launchApp(executable, log, home, isOffline);
+  try {
+    let stop = await launch();
+    return {
+      async restart() {
+        await stop();
+        stop = await launch();
+      },
+      async stop() {
+        await stop();
+        await forget();
+      },
+    };
+  } catch (error) {
+    await forget();
+    throw error;
+  }
+}
+
+/** Returns what stops it. */
+async function launchApp(
+  executable: string,
+  log: string,
+  home: string,
+  isOffline: boolean,
+): Promise<() => Promise<void>> {
   // The tests would be talking to whatever that is, and it could be a Decaid with a real machine.
   if (await isAnswering()) throw new Error(`Something is already using port ${PORT}. Stop it first.`);
 
-  // On Linux it keeps its data in here. On a Mac it's in a sandbox, and always uses the same folder.
-  const home = await mkdtemp(join(tmpdir(), "ritual-decaid-"));
   const output = await open(log, "a");
   const app = spawn(executable, ARGUMENTS, {
     stdio: ["ignore", output.fd, output.fd],
@@ -110,7 +139,6 @@ export async function startApp(
     await exited;
     // On Linux what was started here is gone before the app is.
     while (await isAnswering()) await wait(100);
-    await rm(home, { recursive: true, force: true });
   };
   const deadline = Date.now() + STARTS_WITHIN_MS;
   while (!(await isAnswering())) {
@@ -120,7 +148,7 @@ export async function startApp(
     }
     await wait(100);
   }
-  return { stop };
+  return stop;
 }
 
 async function isAnswering(): Promise<boolean> {

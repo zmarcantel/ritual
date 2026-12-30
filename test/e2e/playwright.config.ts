@@ -5,6 +5,10 @@ import { BUILT_SHOWCASE, BUILT_SKIN, OLD_BROWSER_DIRECTORY, SKIN_ORIGIN } from "
 
 import type { TabletOptions } from "./fixtures.ts";
 
+// For the tests and their browsers, or it would be night in some places and day in others. Ritual's clock starts at 0 here,
+// which is 7 in the evening.
+process.env.TZ = "America/New_York";
+
 const root = join(import.meta.dirname, "../..");
 
 // Without one, the tests build the skin and serve it themselves.
