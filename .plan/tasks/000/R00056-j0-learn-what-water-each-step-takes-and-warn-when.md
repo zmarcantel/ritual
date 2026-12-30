@@ -47,6 +47,10 @@ Built, and part of v0.6.0. What's left is a check that needs the release, a real
 
 Reading it 10 seconds after a step wouldn't be right either. The level reads too low at first, and climbs back for 3 to 4 minutes: 10.9mm 10 seconds after the flush, and 12.4mm 4 minutes later. All three together took about 1.6mm, from 14.0mm.
 
+**The fix** (@zach, 2026-12-30), which replaces the paragraph above on the 3 to 4 minutes and the 1.6mm: the swinging is over within about 5 seconds, and what comes after is a slow creep that goes on for an hour or more. The early reading fits the water that the pump counted: 88ml and 3.3mm for the shot. So each step is still measured by itself, 10 seconds after the machine stops or when the next one starts, and drinks made back to back count. The level while the machine runs is ignored, also for the low warning, and a refill is a rise of 5mm or more while it stands still. The recording is a test.
+
+Still to see: whether steam soon after a shot is measured too low. In the recording it came to 0.4mm.
+
 ## Links
 
 - Requires: [R00055: Warn and block when the water is low](R00055-3l-warn-and-block-when-the-water-is-low.md)

@@ -89,16 +89,21 @@ then gets a good estimate from Lattes with 36g, and a new drink has one from the
 
 A Flat White is then its espresso plus its steam. What the machine lets go into the drip tray is included, because it's the tank that's measured.
 
-- **Read it when the machine starts.** What one step leaves is what the next one starts with. After the last one, Ritual reads it 10 seconds later, when the level has settled.
-- **It doesn't have to stand still.** The level can keep moving between two steps, and then neither would count.
-- **Skip a step during which the level went up.** Somebody filled the tank.
+- **Read it when the machine starts.** What one step leaves is what the next one starts with, so drinks made back to back count too. After the last one, Ritual
+  reads it 10 seconds after the machine stops.
+- **Not later.** On a real DE1XL the swinging is over within about 5 seconds, but then the reading creeps up, for an hour or more: 10.8mm 10 seconds after a flush,
+  12.4mm after 4 minutes, 13.3mm after 55. Why isn't known. The early reading is the one that fits: a shot for which the pump counted 88ml took 3.3mm, and Decent's
+  own app takes a millimeter for about 27ml.
+- **Never while the machine runs.** The level it reports then jumps by several millimeters, up as well as down.
+- **Skip a step after which the level went up by 5mm or more** while the machine stood still. Somebody filled the tank.
 - **Filled between two steps**, the tank only starts the next one from a higher level.
 - **What's newer counts for more**, so a change to the machine shows within a few drinks. A small one counts for less than a large one, because the level is only so exact.
 - **Say nothing until it's been measured three times.** Until then, only Warn at and Block at count. A drink is only as well known as its least known step.
 
 :::note[To see on a real machine]
-Whether the machine refuses to start below the refill level, and what it does when it gets there in the middle of a shot. How long the level moves
-after a step: 10 seconds is a guess. Whether it rises by itself after a shot by more than 1mm, which Ritual takes for somebody filling the tank. Whether these sums hold. If they don't, only the sums change, and not the screens.
+Whether the machine refuses to start below the refill level, and what it does when it gets there in the middle of a shot. How much too low a step that starts soon
+after another is measured, because the level still creeps up: steam a minute after a shot came to only 0.4mm. Whether these sums hold. If they don't, only the sums
+change, and not the screens.
 :::
 
 ## Where it is in the code
@@ -108,7 +113,11 @@ after a step: 10 seconds is a guess. Whether it rises by itself after a shot by 
 | `src/drink/learn-water.ts`      | Watches the level before and after everything that runs, and adds what it took to the averages |
 | `src/kitchen/water.ts`          | Those averages and Warn at, which Decaid keeps for Ritual                                      |
 | `src/drink/tank.ts`             | Whether the water is low, and whether there's enough for the drink, the pitcher or the mug     |
+| `src/drink/still-level.ts`      | The level without the jumps while the machine runs                                             |
 | `src/drink/in-the-way.ts`       | When the tank counts as empty                                                                  |
 | `src/screens/WaterSettings.tsx` | The two levels, and the list of what everything takes                                          |
+
+**The low warning uses the still level.** While the machine runs, and for 5 seconds after, that's the level from before, or the warning would come and go.
+`test/recordings/water-levels.jsonl` is a real drink, and a test learns from it.
 
 **The level only counts as empty while the machine waits.** While it runs, the pump moves the level, and a warning would come and go. The machine's own `needsWater` always counts.

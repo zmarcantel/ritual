@@ -1,5 +1,5 @@
 import { createRoot, flush } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation, type FakeStation } from "../../test/fake-station.ts";
 import type { DrinkKind } from "../kitchen/drinks.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
@@ -9,6 +9,7 @@ import { createDrink, type Drink } from "./drink.ts";
 import { createHotWater } from "./hot-water.ts";
 import { createShelf } from "./shelf.ts";
 import { createSteeping } from "./steeping.ts";
+import { SWINGS_MS } from "./still-level.ts";
 import { createTank, type Tank } from "./tank.ts";
 
 let station: FakeStation;
@@ -38,8 +39,14 @@ function begin(waterUse: object = KNOWN) {
   });
   flush();
 }
-beforeEach(() => begin());
-afterEach(() => dispose());
+beforeEach(() => {
+  vi.useFakeTimers();
+  begin();
+});
+afterEach(() => {
+  dispose();
+  vi.useRealTimers();
+});
 const level = (level: number) => station.change({ machine: { water: { level } } });
 function make(kind: DrinkKind) {
   drink.become(kind);
@@ -99,6 +106,20 @@ test("the warning is never below the limit", () => {
   station.change({ machine: { water: { refillLevel: 12, level: 12.4 } } });
   expect(tank.warnAt).toBe(12);
   expect(tank.isLow).toBe(true);
+});
+
+test("the warning doesn't come and go with the jumps while the machine runs", () => {
+  level(14);
+  station.change({ machine: { readings: { state: { type: "steam", phase: "pouring" } } } });
+  level(9);
+  expect(tank.isLow).toBe(false);
+  station.change({ machine: { readings: { state: { type: "ready" } } } });
+  expect(tank.isLow).toBe(false);
+  vi.advanceTimersByTime(SWINGS_MS);
+  flush();
+  expect(tank.isLow).toBe(true);
+  level(40);
+  expect(tank.isLow).toBe(false);
 });
 
 test("the settings say what any drink takes, and with what", () => {

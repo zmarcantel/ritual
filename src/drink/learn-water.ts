@@ -6,13 +6,14 @@ import { withMeasured, type Measurable } from "../kitchen/water.ts";
 import type { Run } from "../station/runs.ts";
 import type { Shot } from "../station/shots.ts";
 import type { Station } from "../station/station.ts";
+import { movesWater } from "./still-level.ts";
 import { waterIn } from "./hot-water.ts";
 import { PURGE } from "./milk.ts";
 
-/** After it has ended, the level is read once this has passed, or when the next one starts. A guess, to check on a real machine. */
+/** Once the machine has stopped for this long, the level is read, or when the next one starts. Later is worse: the reading creeps up. */
 export const SETTLES_MS = 10_000;
-/** In mm. When the level goes up by more than this meanwhile, somebody fills the tank. */
-const FILLED = 1;
+/** In mm. When the level goes up by this much while the machine stands still, somebody fills the tank. */
+const FILLED = 5;
 /** In ml. Less than this is a drip. */
 const DRIP = 5;
 
@@ -22,40 +23,69 @@ interface Made {
   readonly size: number;
 }
 
+interface Step {
+  readonly before: number | undefined;
+  after: number | undefined;
+  /** Since the machine stopped. */
+  lowest: number;
+  isFilled: boolean;
+  isOver: boolean;
+  made: Made | undefined;
+}
+
 export function learnWater(station: Station, kitchen: Kitchen): void {
+  /** The last level while the machine stood still. While it runs, what it reports jumps by several mm. */
   let level: number | undefined;
   /** What's running, or what has just run. `before` is `undefined` if nobody knew the level then. */
-  let step:
-    { readonly before: number | undefined; lowest: number; isFilled: boolean; made?: Made | undefined } | undefined;
+  let step: Step | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** The level is now as it was left. */
+  /** The step is over, and the level is now as it was left. */
   function learn(): void {
     clearTimeout(timer);
     const over = step;
     step = undefined;
-    if (over?.before === undefined || level === undefined || over.isFilled || !over.made) return;
-    const mm = over.before - level;
+    const after = over?.after ?? level;
+    if (over?.before === undefined || after === undefined || over.isFilled || !over.made) return;
+    const mm = over.before - after;
     if (mm <= 0) return;
     const { what, size } = over.made;
     kitchen.waterUse.change((now) => withMeasured(now, what, mm, size));
   }
 
+  const isMoving = createMemo(() => movesWater(station));
+  let jumped: number | undefined;
   createEffect(
-    () => station.machine?.water?.level,
-    (now) => {
-      level = now;
+    () => ({ now: station.machine?.water?.level, moves: isMoving() }),
+    ({ now, moves }) => {
       if (now === undefined) {
         // Nobody knows what happens meanwhile.
         clearTimeout(timer);
+        level = undefined;
         step = undefined;
         return;
       }
-      if (!step) return;
-      if (now - step.lowest > FILLED) step.isFilled = true;
+      if (moves) {
+        jumped = now;
+        return;
+      }
+      level = now;
+      // When the machine stops, the last jump is still there until the next reading.
+      if (!step || now === jumped) return;
+      if (now - step.lowest >= FILLED) step.isFilled = true;
       step.lowest = Math.min(step.lowest, now);
     },
   );
+  // From when the machine stops, and not from when the shot is over: that's only once the last drops have fallen.
+  createEffect(isMoving, (moves) => {
+    if (moves || !step) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!step) return;
+      step.after = level;
+      if (step.isOver) learn();
+    }, SETTLES_MS);
+  });
 
   let ran: string | undefined;
   /** Whatever the machine makes, until it's over. */
@@ -69,15 +99,17 @@ export function learnWater(station: Station, kitchen: Kitchen): void {
   createEffect(createMemo(running), (now) => {
     const before = ran;
     ran = now;
-    if (now) {
-      // What the one before left is what this one starts with.
-      learn();
-      step = { before: level, lowest: level ?? Infinity, isFilled: false };
-      return;
+    if (before && step) {
+      step.made = untrack(() =>
+        before.startsWith("shot") ? ofShot(station.shots.latest) : ofRun(station.runs.latest),
+      );
+      step.isOver = true;
+      if (step.after !== undefined) learn();
     }
-    if (!before || !step) return;
-    step.made = untrack(() => (before.startsWith("shot") ? ofShot(station.shots.latest) : ofRun(station.runs.latest)));
-    timer = setTimeout(learn, SETTLES_MS);
+    if (!now) return;
+    // What the one before left is what this one starts with.
+    learn();
+    step = { before: level, after: undefined, lowest: Infinity, isFilled: false, isOver: false, made: undefined };
   });
   onCleanup(() => clearTimeout(timer));
 

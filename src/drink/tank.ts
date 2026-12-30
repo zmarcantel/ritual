@@ -16,6 +16,7 @@ import { isTankEmpty } from "./in-the-way.ts";
 import { usualSteamTime } from "./milk.ts";
 import { withOwnShot } from "./own-shot.ts";
 import type { Shelf } from "./shelf.ts";
+import { createStillLevel } from "./still-level.ts";
 
 /** What there isn't enough water for, such as "Flat White", and how many mm that takes. */
 export interface Shortage {
@@ -59,6 +60,7 @@ export function createTank(
 ): Tank {
   const use = () => kitchen.waterUse.now;
   const water = () => station.machine?.water;
+  const level = createStillLevel(station);
   const hasKit = () => station.machine?.hasRefillKit === true;
   const warnAt = () => Math.max(kitchen.water.now.warnAt, water()?.refillLevel ?? 0);
   const ofShot = (dose: number, targetYield: number) => waterFor(use().espresso, dose + targetYield);
@@ -79,11 +81,21 @@ export function createTank(
   }
 
   function shortage(what: string, needs: number | undefined): Shortage | undefined {
-    const now = water();
+    const now = level();
+    const refillLevel = water()?.refillLevel;
     const state = station.machine?.readings?.state;
     // It's known to be enough or not before it starts. After that, the pump moves the level too.
-    if (!needs || !now || !state || isMaking(state) || hasKit() || isTankEmpty(station)) return undefined;
-    return now.level - needs < now.refillLevel ? { what, needs } : undefined;
+    if (
+      !needs ||
+      now === undefined ||
+      refillLevel === undefined ||
+      !state ||
+      isMaking(state) ||
+      hasKit() ||
+      isTankEmpty(station)
+    )
+      return undefined;
+    return now - needs < refillLevel ? { what, needs } : undefined;
   }
   /** Without a coffee, what's in the machine stands in for it. */
   function shotOf(kind: DrinkKind, own: OwnShot): Pick<CoffeeRecipe, "dose" | "targetYield"> {
@@ -98,9 +110,9 @@ export function createTank(
 
   return {
     get isLow() {
-      const now = water();
+      const now = level();
       // Rounded, as it's shown.
-      return now !== undefined && !hasKit() && !isTankEmpty(station) && Math.round(now.level) <= warnAt();
+      return now !== undefined && !hasKit() && !isTankEmpty(station) && Math.round(now) <= warnAt();
     },
     get warnAt() {
       return warnAt();
