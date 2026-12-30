@@ -8,27 +8,27 @@ What Ritual itself has to remember, because Decaid has no place for it. Decaid k
 
 `src/kitchen/` has what there is and the rules that go with it, and no screens. It's made once in `App.tsx`, and screens get it with `useKitchen()`.
 
-| In `useKitchen()` | What it is                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `steam`           | Time, flow and temperature for steam that's for no drink in particular                                                             |
-| `brewing`         | What to do with a shot when nothing lands on the scale                                                                             |
-| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk                                                       |
-| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen                                                    |
-| `drinks`          | Every drink, how much milk or water goes in each, its own shot, the favorites, and which one is chosen                             |
-| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen                                                            |
-| `drinkStyles`     | What's different about each style, such as "Extra Hot", and which one is on                                                        |
-| `mugs`            | Somebody's own mugs, and which one is chosen                                                                                       |
-| `shelf`           | Which coffee is in the drink, next or usual, the recipe of each, its bag in use, and which grinder                                 |
-| `shared`          | Which drinks had a recipe that [other apps can use](/design/sharing), and which of theirs somebody was asked about                 |
-| `water`           | When to warn that the tank is low                                                                                                  |
-| `waterUse`        | What each step took from the tank here, so that Ritual can tell whether a drink will fit                                           |
-| `cleanings`       | When each cleaning was last done, how long a run takes here, and one that's under way                                              |
-| `preferences`     | Ounces or milliliters                                                                                                              |
-| `paintings`       | Which are shown, since when, and which somebody has hidden                                                                         |
-| `link`            | Somebody's link that has worked, and since when its pictures are here                                                              |
-| `screensaver`     | A pattern, paintings, photos, a link, black or off, the clock, how long each photo stays, and how bright it is by day and at night |
-| `brightness`      | How bright the tablet is while nothing is dimmed                                                                                   |
-| `once`            | Which of Decaid's wake-up times are only for once, and when                                                                        |
+| In `useKitchen()` | What it is                                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `steam`           | Time, flow and temperature for steam that's for no drink in particular                                                                                                                 |
+| `brewing`         | What to do with a shot when nothing lands on the scale                                                                                                                                 |
+| `steamOptions`    | Whether steam stops by itself, its extra time, and what's done with the milk                                                                                                           |
+| `milks`           | Every milk, how hot it should get and how fast it does, and which one is chosen                                                                                                        |
+| `drinks`          | Every drink, how much milk or water goes in each, its own shot, the favorites, and which one is chosen                                                                                 |
+| `teas`            | Every tea, with its temperature, leaf and time, and which one is chosen                                                                                                                |
+| `drinkStyles`     | What's different about each style, such as "Extra Hot", and which one is on                                                                                                            |
+| `mugs`            | Somebody's own mugs, and which one is chosen                                                                                                                                           |
+| `shelf`           | Which coffee is in the drink, next or usual, the recipe of each, its bag in use, and which grinder                                                                                     |
+| `shared`          | Which drinks had a recipe that [other apps can use](/design/sharing), and which of theirs somebody was asked about                                                                     |
+| `water`           | When to warn that the tank is low                                                                                                                                                      |
+| `waterUse`        | What each step took from the tank here, so that Ritual can tell whether a drink will fit                                                                                               |
+| `cleanings`       | When each cleaning was last done, how long a run takes here, and one that's under way                                                                                                  |
+| `preferences`     | Ounces or milliliters                                                                                                                                                                  |
+| `paintings`       | Which are shown, since when, and which somebody has hidden                                                                                                                             |
+| `link`            | Somebody's link that has worked, and since when its pictures are here                                                                                                                  |
+| `screensaver`     | A pattern, paintings, photos, a link, black or off, the clock, how long each photo stays, and how bright it is by day and at night. [When it's night](/design/sleep#night) is Decaid's |
+| `brightness`      | How bright the tablet is while nothing is dimmed                                                                                                                                       |
+| `once`            | Which of Decaid's wake-up times are only for once, and when                                                                                                                            |
 
 Each is a `Kept`:
 

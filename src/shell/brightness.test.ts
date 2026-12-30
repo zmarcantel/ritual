@@ -6,7 +6,7 @@ import type { Screen } from "./asleep.ts";
 import { createBrightness } from "./brightness.ts";
 
 let dispose: () => void;
-beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 30, 20, 58) }));
+beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 30, 21, 58) }));
 afterEach(() => {
   dispose();
   vi.useRealTimers();

@@ -2,12 +2,14 @@ import { createSignal, For, Show } from "solid-js";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { written } from "../components/quantity.ts";
+import { Segments } from "../components/Segments.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import type { Milk } from "../kitchen/milks.ts";
 import { EXTRA_TIMES, extraTime, type SteamOptions } from "../kitchen/steaming.ts";
 import { AddMilk, EditMilk } from "./MilkSheet.tsx";
+import { createExtra } from "./machine-extra.ts";
 import { Option } from "./Settings.tsx";
 
 /** What's the same for every milk, and then the milks. */
@@ -49,10 +51,33 @@ export function MilkSettings() {
             />
           </Option>
         </Show>
+        <Purge />
       </Part>
       {/* Always last, because it grows with every milk. */}
       <Milks />
     </>
+  );
+}
+
+const PURGES = [
+  { value: "atOnce", name: "Purge at once" },
+  { value: "secondTap", name: "Tap again" },
+] as const;
+
+/** Steam that ran out of time always waits for a tap. */
+function Purge() {
+  const { chosen, choose, problem } = createExtra("steamPurge");
+  return (
+    <Show when={chosen()}>
+      {(purge) => (
+        <Option
+          name="When you stop the steam"
+          about={problem() ?? "A second tap gives you time to take the pitcher away"}
+        >
+          <Segments label="When you stop the steam" choices={PURGES} chosen={purge()} onChoose={choose} />
+        </Option>
+      )}
+    </Show>
   );
 }
 

@@ -12,11 +12,7 @@ test.for<[string, Change, Obstacle["type"] | undefined]>([
   ["it has a problem", { machine: { readings: { state: { type: "error", reason: "x" } } } }, "machineError"],
   ["it needs water", { machine: { readings: { state: { type: "needsWater" } } } }, "tankEmpty"],
   ["the water is at the refill level", { machine: { water: { level: 5, refillLevel: 5 } } }, "tankEmpty"],
-  [
-    "only the refill kit knows",
-    { machine: { water: { level: 5, refillLevel: 5 }, info: { hasRefillKit: true } } },
-    undefined,
-  ],
+  ["only the refill kit knows", { machine: { water: { level: 5, refillLevel: 5 }, hasRefillKit: true } }, undefined],
   [
     "it sleeps, without a scale",
     { machine: { readings: { state: { type: "sleeping" } } }, scale: undefined },

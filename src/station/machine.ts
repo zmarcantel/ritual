@@ -53,8 +53,25 @@ export interface MachineInfo {
   readonly model: string | undefined;
   readonly firmware: string | undefined;
   readonly serialNumber: string | undefined;
-  /** It fills its own tank. */
-  readonly hasRefillKit: boolean;
+}
+
+/** What Decaid's kit for refilling the tank is taken for. With `auto`, the machine finds out if it has one. */
+export type RefillKit = "auto" | "on" | "off";
+/** When the wand is purged after somebody stops the steam. */
+export type SteamPurge = "atOnce" | "secondTap";
+
+/** What somebody rarely changes, and the machine keeps. Without what it doesn't say. */
+export interface Extras {
+  readonly refillKit?: RefillKit;
+  readonly steamPurge?: SteamPurge;
+}
+
+/** Newer firmware than the machine has. Only Decaid can install it. */
+export interface FirmwareUpdate {
+  /** Such as "1360". */
+  readonly version: string;
+  /** What's new, in Decent's words. */
+  readonly notes: string | undefined;
 }
 
 /** The machine that Decaid is connected to. When it comes back after being gone, it's a new one. */
@@ -64,6 +81,14 @@ export interface Machine {
   readonly capabilities: ReadonlySet<Capability> | undefined;
   /** `undefined` until the machine has said. */
   readonly info: MachineInfo | undefined;
+  /** It fills its own tank. */
+  readonly hasRefillKit: boolean;
+  /** `undefined` until the machine has said. */
+  readonly extras: Extras | undefined;
+  /** What isn't in it stays as it is. */
+  changeExtras(change: Extras): Promise<CommandResult>;
+  /** `undefined` when there's none, or nobody knows. */
+  readonly update: FirmwareUpdate | undefined;
   /** `undefined` when the machine has gone quiet, so that old readings never look live. */
   readonly readings: Readings | undefined;
   /** `undefined` when the machine has gone quiet, too. */
@@ -143,6 +168,9 @@ export const MOST_HOT_WATER_ML = 255;
 /** After this long without a message, the last one no longer counts. A first guess, to check on a real machine. */
 export const QUIET_AFTER_MS = 3_000;
 
+/** Decaid looks for new firmware once a day, and only says so when it's asked. */
+export const ASK_FIRMWARE_EVERY_MS = 60 * 60_000;
+
 // With a Record, it doesn't compile when Decaid gets a new one and it's missing here.
 const CAPABILITIES: Readonly<Record<Capability, true>> = {
   cupWarmer: true,
@@ -186,6 +214,18 @@ export function createMachine(
   const [told, setTold] = createStore<Told>({});
   const [capabilities, setCapabilities] = createSignal<ReadonlySet<Capability>>();
   const [info, setInfo] = createSignal<MachineInfo>();
+  const [foundKit, setFoundKit] = createSignal(false);
+  const [extras, setExtras] = createSignal<Extras>();
+  const [update, setUpdate] = createSignal<FirmwareUpdate>();
+  let isClosed = false;
+  let firmwareTimer: ReturnType<typeof setTimeout> | undefined;
+  async function askFirmware(): Promise<void> {
+    const answer = await askUpdate(transport);
+    if (isClosed) return;
+    if (answer) setUpdate(answer.update);
+    firmwareTimer = setTimeout(() => void askFirmware(), ASK_FIRMWARE_EVERY_MS);
+  }
+  void askFirmware();
   const [starting, setStarting] = createSignal<Starting>({ type: "atGroupHead" });
 
   function remember<Name extends keyof Told>(name: Name, value: Told[Name] & object): void {
@@ -269,11 +309,13 @@ export function createMachine(
     }),
   ];
   const questions = [
+    keepAsking(() => askExtras(transport), setExtras),
     keepAsking(() => askCapabilities(transport), setCapabilities),
     keepAsking(
       () => askInfo(transport),
-      ({ hasGroupHeadController, ...info }) => {
+      ({ hasGroupHeadController, hasRefillKit, ...info }) => {
         setInfo(info);
+        setFoundKit(hasRefillKit);
         if (!hasGroupHeadController) setStarting({ type: "fromScreen", start });
       },
     ),
@@ -286,6 +328,34 @@ export function createMachine(
     },
     get info() {
       return info();
+    },
+    get hasRefillKit() {
+      const set = extras()?.refillKit ?? "auto";
+      return set === "auto" ? foundKit() : set === "on";
+    },
+    get extras() {
+      return extras();
+    },
+    async changeExtras({ refillKit, steamPurge }) {
+      const answers = await Promise.all([
+        refillKit &&
+          transport.request("POST /api/v1/machine/settings/advanced", {
+            body: { refillKitSetting: REFILL_KITS[refillKit] },
+          }),
+        steamPurge &&
+          transport.request("POST /api/v1/machine/settings", { body: { steamPurgeMode: STEAM_PURGES[steamPurge] } }),
+      ]);
+      const [problem] = answers.flatMap((answer) => (answer && whyNot(answer)) ?? []);
+      if (problem) return problem;
+      // Decaid only says that it heard it.
+      const now = await askExtras(transport);
+      if (!now) return { type: "unconfirmed" };
+      if (!isClosed) setExtras(now);
+      const isDone = (!refillKit || now.refillKit === refillKit) && (!steamPurge || now.steamPurge === steamPurge);
+      return { type: isDone ? "done" : "unconfirmed" };
+    },
+    get update() {
+      return update();
     },
     get readings() {
       return readings.latest;
@@ -379,6 +449,8 @@ export function createMachine(
     sleep: () => request("sleeping", ({ type }) => type === "sleeping"),
     wake: () => request("idle", ({ type }) => type !== "sleeping"),
     close() {
+      isClosed = true;
+      clearTimeout(firmwareTimer);
       listener.onGone();
       for (const channel of channels) channel.close();
       readings.close();
@@ -414,10 +486,37 @@ async function askCapabilities(transport: Transport): Promise<ReadonlySet<Capabi
   return Array.isArray(found) ? new Set(found.filter((each) => isOneOf(CAPABILITIES, each))) : undefined;
 }
 
+const REFILL_KITS = { auto: 2, on: 1, off: 0 } as const satisfies Record<RefillKit, number>;
+/** Decaid's API doesn't say what these mean. They're from Decent's own skin, which calls the second "Two Tap Stop". */
+const STEAM_PURGES = { atOnce: 0, secondTap: 1 } as const satisfies Record<SteamPurge, number>;
+const nameOf = <Name extends string>(all: Readonly<Record<Name, number>>, value: unknown): Name | undefined =>
+  (Object.keys(all) as Name[]).find((name) => all[name] === value);
+
+async function askExtras(transport: Transport): Promise<Extras | undefined> {
+  const [advanced, settings] = await Promise.all([
+    transport.request("GET /api/v1/machine/settings/advanced"),
+    transport.request("GET /api/v1/machine/settings"),
+  ]);
+  if (advanced.type !== "ok" || settings.type !== "ok") return undefined;
+  const refillKit = nameOf(REFILL_KITS, advanced.body?.refillKitSetting);
+  const steamPurge = nameOf(STEAM_PURGES, settings.body?.steamPurgeMode);
+  return { ...(refillKit && { refillKit }), ...(steamPurge && { steamPurge }) };
+}
+
+/** `undefined` without an answer. An answer without an update means that Decaid knows of none. */
+async function askUpdate(transport: Transport): Promise<{ readonly update: FirmwareUpdate | undefined } | undefined> {
+  const answer = await transport.request("GET /api/v1/machine/firmware");
+  if (answer.type !== "ok" || !answer.body) return undefined;
+  const { updateAvailable, recommendedArtifactId, artifacts } = answer.body;
+  const newer = updateAvailable === true && artifacts?.find(({ id }) => id === recommendedArtifactId);
+  const version = newer ? textOf(newer.versionLabel) : undefined;
+  return { update: newer && version ? { version, notes: textOf(newer.releaseNotes) } : undefined };
+}
+
 /** With a working group head controller, it can only be started there. An answer that doesn't say so isn't one yet. */
 async function askInfo(
   transport: Transport,
-): Promise<(MachineInfo & { readonly hasGroupHeadController: boolean }) | undefined> {
+): Promise<(MachineInfo & { readonly hasGroupHeadController: boolean; readonly hasRefillKit: boolean }) | undefined> {
   const answer = await transport.request("GET /api/v1/machine/info");
   const body = answer.type === "ok" ? answer.body : undefined;
   if (typeof body?.GHC !== "boolean") return undefined;

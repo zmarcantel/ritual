@@ -132,7 +132,7 @@ test("black is black, whatever photos there are", async () => {
 });
 
 test("photos turn black and white when the night begins, or as somebody likes", async () => {
-  vi.setSystemTime(new Date(2026, 11, 30, 20, 58));
+  vi.setSystemTime(new Date(2026, 11, 30, 21, 58));
   const photos = { photos: { all: ["a"] as PhotoId[] } };
   await show({}, photos);
   expect(page()).not.toHaveAttribute("data-gray");

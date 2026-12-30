@@ -196,6 +196,8 @@ export const noMachine = gap({
     "GET /api/v1/machine/state",
     "PUT /api/v1/machine/state/{newState}",
     "GET /api/v1/machine/capabilities",
+    "GET /api/v1/machine/settings",
+    "GET /api/v1/machine/settings/advanced",
   ],
   status: 500,
   ...notConnected,

@@ -57,7 +57,7 @@ test("only what a search finds can be connected to", async () => {
 });
 
 test("the gateway mode can be read and changed", async () => {
-  expect(await request(mock, "GET", "/api/v1/settings")).toEqual({
+  expect(await request(mock, "GET", "/api/v1/settings")).toMatchObject({
     status: 200,
     body: { gatewayMode: "disabled", blockOnNoScale: false },
   });
@@ -71,7 +71,7 @@ test("the gateway mode can be read and changed", async () => {
 
 test.for([
   [{ gatewayMode: "tracking", keepAwake: true }, "setting keepAwake"],
-  [{ gatewayMode: null }, "without a gateway mode"],
+  [{ gatewayMode: null }, "without gatewayMode"],
 ] as const)("a setting that isn't simulated fails the test: %o", async ([body, error]) => {
   await expect(request(mock, "POST", "/api/v1/settings", body)).rejects.toThrow("fetch failed");
   await expect(mock.close()).rejects.toThrow(error);

@@ -26,37 +26,75 @@ The cog at the top right opens them, on a page of their own.
 
 `SETTINGS_FOR` and `SETTINGS_FOR_STAGE` in `src/shell/Shell.tsx` say so. A new tab or step doesn't compile until it has a page too.
 
-The pages are in two sections:
+The pages are in three sections:
 
-| Section       | Page           | What's in it                                                                                                                                                                                  |
-| ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Making drinks | Brewing        | Stop if the scale is lost, which is Decaid's, so it counts for every skin. Stop if the weight doesn't go up. [Recipes from other apps](/design/sharing#bringing-recipes-in), if there are any |
-|               | Milk and Steam | Weigh the milk, stop automatically, the extra time, and the milks                                                                                                                             |
-|               | Water          | [When to warn and when to block](/design/water#the-two-settings), sizes in oz or ml, and what each drink takes                                                                                |
-| Ritual        | Appearance     | Dark or light                                                                                                                                                                                 |
-|               | Sleep and Wake | When the machine wakes and sleeps                                                                                                                                                             |
-|               | Screensaver    | What's shown while it sleeps                                                                                                                                                                  |
-|               | About          | What to read out when asking for help: versions, serial number, this tablet's address                                                                                                         |
+| Section       | Page              | What's in it                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Making drinks | Brewing           | Stop if the scale is lost, stop if the weight doesn't go up, and the [predictive stop](#predictive-stop). Whether the scale can be zeroed during a shot, and what it does while the machine sleeps. [Recipes from other apps](/design/sharing#bringing-recipes-in), if there are any |
+|               | Milk and Steam    | Weigh the milk, stop automatically, the extra time, [when the wand is purged](/design/milk#purging), and the milks                                                                                                                                                                   |
+|               | Water             | [When to warn and when to block](/design/water#the-two-settings), the refill kit, whether hot water stops by weight and how early, sizes in oz or ml, and what each drink takes                                                                                                      |
+| Ritual        | Appearance        | Dark or light                                                                                                                                                                                                                                                                        |
+|               | Sleep and Wake    | When the machine wakes and sleeps, and [when it's night](#night)                                                                                                                                                                                                                     |
+|               | Screensaver       | What's shown while it sleeps                                                                                                                                                                                                                                                         |
+| Decaid        | Battery           | [How full the tablet is kept](#battery)                                                                                                                                                                                                                                              |
+|               | Plugins           | [Which are on, and what's set in them](#plugins)                                                                                                                                                                                                                                     |
+|               | Updates and About | [Updates](#updates), and what to read out when asking for help: versions, serial number, this tablet's address                                                                                                                                                                       |
 
 <Screen
   name="settings-brewing"
-  alt="Brewing: stop if the scale is lost, stop if the weight doesn't go up, and recipes from other apps"
+  alt="Brewing: stop if the scale is lost, stop if the weight doesn't go up, predictive stop, no zeroing during a shot, when the machine sleeps, and recipes from other apps"
 />
 <Screen
   name="settings-milk"
-  alt="Milk and Steam: weigh the milk, stop automatically, extra time 4s, and each milk with Edit"
+  alt="Milk and Steam: weigh the milk, stop automatically, extra time 4s, when you stop the steam, and each milk with Edit"
 />
 <Screen name="settings-appearance" alt="Appearance: look, dark or light" />
-<Screen
-  name="settings-about"
-  alt="About: versions of Ritual and Decaid, the machine, its firmware and serial number, and this tablet"
-/>
 
+- **Decaid's own options are where somebody would look for them**, such as the scale's under Brewing. Only what has nothing to do with drinks is in the section Decaid. They count for every skin.
 - **Making drinks is first, in the order of a drink's steps**, because that's where the cog leads most often.
 - **A list that grows is last on its page**, such as the milks, or what each drink takes of the water. Nothing below it moves away then.
 - **An option is in one place.** Oz or ml was in the list of mugs, though it also counts for milk, so nobody would have looked for it there.
 - **Pages that belong together stay next to each other.** Sleep and Wake and Screensaver are two sides of the same thing, so if one moves, the other moves with it.
 - **An option that doesn't go with what's chosen is hidden**, not gray: without pictures there's no "Next picture every". The page stays short, and nobody wonders about something they can't use.
+
+### Predictive stop
+
+Coffee is still falling when a shot is stopped, so Decaid stops it early: the weight, plus the flow times this many seconds, has to reach the target. **It's in seconds and not in grams**, because a fast shot
+has more in the air than a slow one. The words below it say which way to turn it, since "higher" alone could mean either. At 0s they say that it stops at the target itself.
+
+Hot water has one of its own, under Water. A Bengle stops at the weight itself, so there it isn't shown for shots.
+
+### Battery
+
+<Screen
+  name="settings-battery"
+  alt="Battery: 80% and charging, keep it charged to 40–80%, pause charging at night, dim when it's low"
+/>
+
+- **"Pause charging at night" says what happens**, because Decaid's name for it, night mode, sounds like charging at night. Decaid charges to 95% before bedtime, and then not until morning.
+- It's hidden on Always charge, because Decaid ignores it then.
+- The tablet's own limit, in its system settings, can't be set from Decaid.
+
+### Plugins
+
+<Screen
+  name="settings-plugins"
+  alt="Plugins: four with a switch, and Visualizer upload unfolded with a username, a password, a switch and a number"
+/>
+
+- **One that's on unfolds, if there's something to set.** One that's off has no arrow, because nothing in it would count.
+- **What can be set comes from the plugin**, which says what each thing is and what it's called. Ritual draws it in its own style, and knows none of them by name.
+- **A tap counts at once, and what's typed needs Save**, because half of a password is no password. A password is never shown again: Decaid only says that there is one.
+- **Auto Flow Calibration opens its own page, in the place of Ritual.** It refuses to be shown inside another page. It's told where Ritual is, and its Close comes back.
+
+### Updates
+
+<Screen
+  name="settings-about"
+  alt="Updates and About: update automatically, firmware 1360 is out with How to install, then versions, the machine and its serial number"
+/>
+
+**Firmware is only looked for.** Decaid's own screens install it, and How to install says where they are. Until then a small gray "Firmware update" is in [the top bar](/design/shell#the-top-bar), but only while nothing else needs the space. It can wait for weeks, so it isn't yellow.
 
 ## Wake-up times
 
@@ -74,6 +112,10 @@ A time, the days, and how long the machine stays on afterward. **Without any day
 
 Leaving out tomorrow only isn't possible yet. Decaid can't, so Ritual would have to turn a time off and on again, and if it's closed in between, the machine stays cold.
 
+## Night
+
+Bedtime and Morning, under Sleep and Wake, from 10 PM to 7 AM at first. **There's one night for everything**: the screensaver goes darker, and [charging can pause](#battery). They're Decaid's own two times, so another skin has the same.
+
 ## The screensaver
 
 <Screen
@@ -86,7 +128,7 @@ It comes when the machine goes to sleep, and goes when that wakes, whoever woke 
 - **[Patterns](#patterns), [paintings](#paintings-and-links), photos, a link, black, or [off](#off).** Photos are somebody's own, from the tablet, and stay through restarts and updates. One that's there already isn't added again.
 - **Pictures and patterns are in black and white at night**, or always, or never. That's quieter in a dark room. Only how they're shown changes, so the color can come back.
 - **The clock is large in the middle, small at the bottom, or off.** Below it is when the machine wakes. If the machine isn't connected, it says that instead, since then nothing will wake it.
-- **It's dimmed the whole time**, which is easier on the display: 40% by day, so that photos can still be seen, and as dark as it goes from 21:00 to 7:00, because a tablet can light up a bedroom. Both can be set, because the lowest is easy to read on one tablet and nearly black on another.
+- **It's dimmed the whole time**, which is easier on the display: 40% by day, so that photos can still be seen, and as dark as it goes [at night](#night), because a tablet can light up a bedroom. Both can be set, because the lowest is easy to read on one tablet and nearly black on another.
 - The words move a little every minute, so that they don't burn into the screen.
 
 ### Patterns

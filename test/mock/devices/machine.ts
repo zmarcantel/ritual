@@ -1,4 +1,5 @@
 import type {
+  De1AdvancedSettingsResponseRefillKitSetting,
   MachineCapabilities,
   MachineSnapshot as RestSnapshot,
   Profile,
@@ -25,6 +26,11 @@ import {
 } from "../server/units.ts";
 
 type R =
+  | "GET /api/v1/machine/settings"
+  | "POST /api/v1/machine/settings"
+  | "GET /api/v1/machine/settings/advanced"
+  | "POST /api/v1/machine/settings/advanced"
+  | "GET /api/v1/machine/firmware"
   | "GET /api/v1/machine/info"
   | "GET /api/v1/machine/state"
   | "PUT /api/v1/machine/state/{newState}"
@@ -109,6 +115,10 @@ export class MockMachine implements Service<R, C> {
     profile: DEFAULT_PROFILE,
     shotSettings: DEFAULT_SHOT_SETTINGS,
     steamFlow: mlPerSecond(0.8),
+    steamPurgeMode: 0,
+    refillKitSetting: 2 as De1AdvancedSettingsResponseRefillKitSetting,
+    /** What Decaid knows to be newer than the machine has. */
+    newFirmware: undefined as { readonly version: string; readonly notes: string } | undefined,
     hotWaterFlow: mlPerSecond(10),
     flush: { flow: mlPerSecond(6), duration: 10 },
     /** Only a Bengle stops by itself at a weight. 0 turns it off. */
@@ -226,8 +236,12 @@ export class MockMachine implements Service<R, C> {
   stop(): void {
     const { activity } = this.state;
     if (activity.type === "espresso") activity.shot.stop();
-    else if (activity.type === "steam") activity.purging ??= millis(0);
-    else if (activity.type !== "needsWater" && activity.type !== "other") this.state.activity = { type: "idle" };
+    else if (activity.type === "steam") {
+      // Decaid's API only has a number for it. That it's this comes from what Decent's own skin calls it: "Two Tap Stop".
+      const isFirstTap = this.status.substate !== "puffing" && this.state.steamPurgeMode === 1;
+      if (isFirstTap) activity.elapsed = millis(Math.max(activity.elapsed, this.#steamEnds));
+      else activity.purging ??= millis(0);
+    } else if (activity.type !== "needsWater" && activity.type !== "other") this.state.activity = { type: "idle" };
   }
 
   #start(task: Task): void {
@@ -359,6 +373,42 @@ export class MockMachine implements Service<R, C> {
       this.request(wanted);
       return { status: 200, body: undefined };
     },
+    "GET /api/v1/machine/settings": () => {
+      if (!this.state.connected) return unspecified(noMachine);
+      return { status: 200, body: { steamPurgeMode: this.state.steamPurgeMode } };
+    },
+    "POST /api/v1/machine/settings": ({ body: { steamPurgeMode, ...others } }) => {
+      if (!this.state.connected) return { status: 500, body: undefined };
+      onlyKnown(others);
+      if (typeof steamPurgeMode === "number") this.state.steamPurgeMode = steamPurgeMode;
+      return { status: 202, body: undefined };
+    },
+    "GET /api/v1/machine/settings/advanced": () => {
+      if (!this.state.connected) return unspecified(noMachine);
+      return { status: 200, body: { refillKitSetting: this.state.refillKitSetting } };
+    },
+    "POST /api/v1/machine/settings/advanced": ({ body: { refillKitSetting, ...others } }) => {
+      if (!this.state.connected) return { status: 500, body: undefined };
+      onlyKnown(others);
+      if (typeof refillKitSetting === "number") this.state.refillKitSetting = refillKitSetting;
+      return { status: 202, body: undefined };
+    },
+    "GET /api/v1/machine/firmware": () => {
+      const { newFirmware, connected } = this.state;
+      const id = newFirmware && `de1-${newFirmware.version}`;
+      return {
+        status: 200,
+        body: {
+          artifacts: newFirmware
+            ? [{ id, source: "bundled", versionLabel: newFirmware.version, releaseNotes: newFirmware.notes }]
+            : [],
+          machine: connected ? { model: "DE1Pro", build: 1337 } : null,
+          recommendedArtifactId: id ?? null,
+          updateAvailable: connected ? id !== undefined : null,
+          operation: { state: "idle" },
+        },
+      };
+    },
     "GET /api/v1/machine/capabilities": () => {
       if (!this.state.connected) return unspecified(noMachine);
       return { status: 200, body: { capabilities: [...CAPABILITIES[this.model]] } };
@@ -401,6 +451,11 @@ export class MockMachine implements Service<R, C> {
     }
     this.#reportedSettings = settings;
   };
+}
+
+function onlyKnown(others: object): void {
+  const [other] = Object.keys(others);
+  if (other !== undefined) throw new Error(`The mock doesn't have the machine's setting ${other} yet.`);
 }
 
 type Capability = MachineCapabilities["capabilities"][number];

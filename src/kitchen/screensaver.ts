@@ -5,7 +5,7 @@ import type { Parts } from "./kept.ts";
 /** With `off`, Ritual stays on screen. */
 export const SHOWN = ["pattern", "paintings", "photos", "link", "black", "off"] as const;
 export const CLOCKS = ["large", "small", "off"] as const;
-/** When pictures are in black and white. The night is `NIGHT`. */
+/** When pictures are in black and white. The night is Decaid's bedtime and morning. */
 export const GRAY = ["always", "night", "never"] as const;
 /** In minutes. */
 export const PHOTO_TIMES = [1, 10, 60] as const;
@@ -66,8 +66,22 @@ export function readBrightness(value: unknown, otherwise: number): number {
   return typeof value === "number" && value >= 0 && value <= 100 ? Math.round(value) : otherwise;
 }
 
-/** From 21:00 to 7:00, by the tablet's clock. */
-export const NIGHT = { from: 21, to: 7 } as const;
-export const isNight = (now: Date): boolean => now.getHours() >= NIGHT.from || now.getHours() < NIGHT.to;
-export const isGray = ({ gray }: Screensaver, now: Date): boolean =>
-  gray === "always" || (gray === "night" && isNight(now));
+/** In minutes since midnight, by the tablet's clock. */
+export interface Night {
+  readonly bedtime: number;
+  readonly morning: number;
+}
+/** What Decaid has when nobody changed it, for as long as it hasn't answered. */
+const FIRST_NIGHT: Night = { bedtime: 22 * 60, morning: 7 * 60 };
+export const nightOf = ({ bedtime, morning }: Partial<Night>): Night => ({
+  bedtime: bedtime ?? FIRST_NIGHT.bedtime,
+  morning: morning ?? FIRST_NIGHT.morning,
+});
+const DAY = 24 * 60;
+/** Either can be after midnight. When both are the same, there's no night. */
+export function isNight(now: Date, { bedtime, morning }: Night): boolean {
+  const since = (from: number, to: number) => (to - from + DAY) % DAY;
+  return since(bedtime, now.getHours() * 60 + now.getMinutes()) < since(bedtime, morning);
+}
+export const isGray = ({ gray }: Screensaver, now: Date, night: Night): boolean =>
+  gray === "always" || (gray === "night" && isNight(now, night));

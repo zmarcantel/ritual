@@ -8,8 +8,11 @@ interface Props {
   readonly isLabelHidden?: boolean;
   readonly value: string;
   readonly placeholder?: string;
-  /** What's typed, so that the right keyboard comes. A date is "2026-12-14", and notes can have several lines. */
-  readonly kind?: "text" | "number" | "date" | "link" | "notes";
+  /**
+   * What's typed, so that the right keyboard comes. A date is "2026-12-14", and notes can have several lines.
+   * `exact` is no words, such as a username, so the keyboard leaves it alone. `secret` can't be read either.
+   */
+  readonly kind?: "text" | "number" | "date" | "link" | "notes" | "exact" | "secret";
   /** Why it can't be this. */
   readonly problem?: string | undefined;
   readonly onInput: (value: string) => void;
@@ -21,6 +24,7 @@ const LONGEST_NOTES = 2000;
 
 /** Something that somebody types. */
 export function TextField(props: Props) {
+  const isExact = () => props.kind === "link" || props.kind === "exact" || props.kind === "secret";
   return (
     <label class={styles.field}>
       <span hidden={props.isLabelHidden}>
@@ -39,11 +43,13 @@ export function TextField(props: Props) {
         }
       >
         <input
-          type={props.kind === "date" ? "date" : "text"}
+          type={props.kind === "date" ? "date" : props.kind === "secret" ? "password" : "text"}
           inputmode={props.kind === "number" ? "decimal" : props.kind === "link" ? "url" : undefined}
-          autocapitalize={props.kind === "link" ? "off" : undefined}
-          autocomplete="off"
-          maxlength={props.kind === "link" ? LONGEST_LINK : LONGEST}
+          autocapitalize={isExact() ? "off" : undefined}
+          autocorrect={isExact() ? "off" : undefined}
+          spellcheck={isExact() ? "false" : undefined}
+          autocomplete={props.kind === "secret" ? "new-password" : "off"}
+          maxlength={isExact() ? LONGEST_LINK : LONGEST}
           aria-label={props.isLabelHidden ? props.label : undefined}
           placeholder={props.isLabelHidden ? props.label : props.placeholder}
           value={props.value}

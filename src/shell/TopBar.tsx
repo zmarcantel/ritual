@@ -51,7 +51,12 @@ export function TopBar(props: Props) {
         <Show
           when={problem()}
           fallback={
-            <Show when={isTeaReady()} fallback={<Readings time={props.time} isWaiting={saving.isWaiting} />}>
+            <Show
+              when={isTeaReady()}
+              fallback={
+                <Readings time={props.time} isWaiting={saving.isWaiting} isIdle={props.onPress !== undefined} />
+              }
+            >
               <TeaReady time={props.time} />
             </Show>
           }
@@ -160,7 +165,7 @@ function TeaTimer() {
   );
 }
 
-function Readings(props: { readonly time: string; readonly isWaiting: boolean }) {
+function Readings(props: { readonly time: string; readonly isWaiting: boolean; readonly isIdle: boolean }) {
   const station = useStation();
   const tank = useTank();
   const { steeping } = useTea();
@@ -168,6 +173,14 @@ function Readings(props: { readonly time: string; readonly isWaiting: boolean })
   const isSteeping = () => steeping.running.length > 0;
   const has = (concern: Concern) => concernsOf(station, tank).has(concern);
   const state = (): MachineState | undefined => station.machine?.readings?.state;
+  /** It can wait for weeks, so it's only here when nothing else needs the space. */
+  const hasUpdate = () =>
+    station.machine?.update !== undefined &&
+    props.isIdle &&
+    !props.isWaiting &&
+    !isSteeping() &&
+    !weight.isShown &&
+    concernsOf(station, tank).size === 0;
   return (
     <>
       <Show when={state()}>
@@ -180,6 +193,9 @@ function Readings(props: { readonly time: string; readonly isWaiting: boolean })
         )}
       </Show>
       <TeaTimer />
+      <Show when={hasUpdate()}>
+        <span class={styles.news}>Firmware update</span>
+      </Show>
       <Show when={props.isWaiting}>
         <span class={styles.concern}>{NOT_YET}</span>
       </Show>

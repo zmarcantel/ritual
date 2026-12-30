@@ -4,7 +4,7 @@ import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { dayInWords } from "../kitchen/wake-ups.ts";
-import { isGray } from "../kitchen/screensaver.ts";
+import { isGray, nightOf } from "../kitchen/screensaver.ts";
 import { useFastEnough } from "../patterns/fast-enough.ts";
 import { PatternCanvas } from "../patterns/PatternCanvas.tsx";
 import { paintingWith } from "../pictures/paintings.ts";
@@ -126,7 +126,7 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
       style={toned("home")}
       data-clock={clock()}
       data-photo={pictures().length > 0}
-      data-gray={isGray(screensaver.now, now())}
+      data-gray={isGray(screensaver.now, now(), nightOf(station.options.now))}
       aria-label="Asleep"
       tabindex="-1"
       ref={page}
@@ -141,7 +141,7 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
           <PatternCanvas
             name={screensaver.now.pattern}
             speed={screensaver.now.patternSpeed}
-            isGray={isGray(screensaver.now, now())}
+            isGray={isGray(screensaver.now, now(), nightOf(station.options.now))}
           />
         </div>
       </Show>

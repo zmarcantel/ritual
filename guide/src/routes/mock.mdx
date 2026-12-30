@@ -25,27 +25,27 @@ requests and live channels, which a test starts and controls.
 
 **`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
 
-| File               | What it does                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `machine.ts`       | `MockMachine`                                                                                   |
-| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec                           |
-| `espresso.ts`      | How water goes through a puck of coffee, following a profile                                    |
-| `scale.ts`         | `MockScale`                                                                                     |
-| `sensors.ts`       | `MockSensors`: baskets and milk probes                                                          |
-| `profiles.ts`      | `MockProfiles`: a few made-up profiles, in folders and not, and some that aren't for espresso   |
-| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`                              |
-| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records, which can be added and changed |
-| `plugins.ts`       | `MockPlugins`: DYE2, which takes each dose out of its bag, and Visualizer, which uploads shots  |
-| `coffees.ts`       | `MockCoffees`: coffees and their bags                                                           |
-| `history.ts`       | `MockHistory`: the shots that Decaid has saved                                                  |
-| `store.ts`         | `MockStore`: where skins keep things of their own                                               |
-| `hot-water.ts`     | `MockHotWater`: stops hot water by weight                                                       |
-| `presence.ts`      | `MockPresence`: wake-up times and going to sleep                                                |
-| `display.ts`       | `MockDisplay`: the tablet's brightness                                                          |
-| `shots.ts`         | `MockShots`                                                                                     |
-| `settings.ts`      | Decaid's settings, of which it only has those that Ritual uses                                  |
-| `info.ts`          | What Decaid says about itself: its version, and the tablet's address                            |
-| `devices.ts`       | Decaid's list of devices, searching for them, and connecting to them                            |
+| File               | What it does                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `machine.ts`       | `MockMachine`                                                                                                     |
+| `machine-state.ts` | The states that Decaid really has, and which of them are in each spec                                             |
+| `espresso.ts`      | How water goes through a puck of coffee, following a profile                                                      |
+| `scale.ts`         | `MockScale`                                                                                                       |
+| `sensors.ts`       | `MockSensors`: baskets and milk probes                                                                            |
+| `profiles.ts`      | `MockProfiles`: a few made-up profiles, in folders and not, and some that aren't for espresso                     |
+| `workflow.ts`      | `MockWorkflow`, which also announces changes on `ws/v1/app/events`                                                |
+| `grinder.ts`       | `MockGrinder`: a grinder that's connected, and Decaid's records, which can be added and changed                   |
+| `plugins.ts`       | `MockPlugins`: what can be set in four of them. DYE2 takes each dose out of its bag, and Visualizer uploads shots |
+| `coffees.ts`       | `MockCoffees`: coffees and their bags                                                                             |
+| `history.ts`       | `MockHistory`: the shots that Decaid has saved                                                                    |
+| `store.ts`         | `MockStore`: where skins keep things of their own                                                                 |
+| `hot-water.ts`     | `MockHotWater`: stops hot water by weight                                                                         |
+| `presence.ts`      | `MockPresence`: wake-up times and going to sleep                                                                  |
+| `display.ts`       | `MockDisplay`: the tablet's brightness                                                                            |
+| `shots.ts`         | `MockShots`                                                                                                       |
+| `settings.ts`      | Decaid's settings, of which it only has those that Ritual uses                                                    |
+| `info.ts`          | What Decaid says about itself: its version, and the tablet's address                                              |
+| `devices.ts`       | Decaid's list of devices, searching for them, and connecting to them                                              |
 
 **`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
 
@@ -150,6 +150,8 @@ Some things that may surprise you, all from Decaid's source:
 - **If the scale is lost during a shot**, that shot no longer stops at the weight, even if the scale comes back.
 - **The scale is gone while a DE1 sleeps**, and comes back a little over 3 seconds after it wakes up, because Decaid
   disconnects it. A shot that starts in between doesn't stop at its weight.
+- **With `blockTareDuringShot`, zeroing is refused** until the last drops have landed, and not only while it pours.
+- **With `steamPurgeMode` 1, the first tap only stops the steam**, and the second purges. This follows Decaid's notes, and hasn't been seen on a machine yet.
 - **More than 255ml of hot water starts again from 0**, because the machine gets one byte.
 - **A machine that's disconnected goes silent**, and its channels stay open. A scale's channels say that it's gone.
 

@@ -74,7 +74,7 @@ test("every reading follows the machine", async () => {
 test("the level that it asks for water at can change, and shows at once", async () => {
   const machine = await start();
   await until(() => machine.water && machine.info);
-  expect(machine.info?.hasRefillKit).toBe(false);
+  expect(machine.hasRefillKit).toBe(false);
   expect(await machine.refillAt(8)).toEqual({ type: "done" });
   await until(() => machine.water?.refillLevel === 8);
   expect(machine.water).toEqual({ level: 50, refillLevel: 8 });

@@ -387,3 +387,66 @@ test("a wake-up time is one of Decaid's own", async ({ page }) => {
     for (const { id } of await added()) await ask("DELETE", `/presence/schedules/${id}`);
   }
 });
+
+test("what's set about the scale, the night and the machine is what Decaid has", async ({ page }) => {
+  const was = await ask<Record<string, unknown>>("GET", "/settings");
+  const before = {
+    blockTareDuringShot: was.blockTareDuringShot,
+    weightFlowMultiplier: was.weightFlowMultiplier,
+    nightModeSleepTime: was.nightModeSleepTime,
+  };
+  try {
+    await ask("POST", "/settings", { blockTareDuringShot: false, weightFlowMultiplier: 1, nightModeSleepTime: 1320 });
+    await page.goto(process.env.SKIN_URL!);
+    await press(page, "Settings");
+    await press(page, "Brewing");
+    await page.getByRole("switch", { name: "No zeroing during a shot" }).click();
+    await press(page, "More predictive stop");
+    await press(page, "Sleep and Wake");
+    await press(page, "Less bedtime");
+    await expect
+      .poll(() => ask("GET", "/settings"))
+      .toMatchObject({ blockTareDuringShot: true, weightFlowMultiplier: 1.1, nightModeSleepTime: 1305 });
+    await press(page, "Milk and Steam");
+    await press(page, "Tap again");
+    await expect.poll(() => ask("GET", "/machine/settings")).toMatchObject({ steamPurgeMode: 1 });
+    await press(page, "Purge at once");
+    await expect.poll(() => ask("GET", "/machine/settings")).toMatchObject({ steamPurgeMode: 0 });
+    await press(page, "Water");
+    await press(page, "On");
+    await expect.poll(() => ask("GET", "/machine/settings/advanced")).toMatchObject({ refillKitSetting: 1 });
+    await press(page, "Auto");
+    await expect.poll(() => ask("GET", "/machine/settings/advanced")).toMatchObject({ refillKitSetting: 2 });
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  } finally {
+    await ask("POST", "/settings", before);
+  }
+});
+
+test("a plugin is turned on and set", async ({ page }) => {
+  const plugin = "/plugins/time-to-ready.reaplugin";
+  const isLoaded = async () =>
+    (await ask<{ id: string; loaded: boolean }[]>("GET", "/plugins")).find(({ id }) => plugin.endsWith(id))?.loaded;
+  const wasOn = await isLoaded();
+  const { Stabilisation = null } = await ask<{ Stabilisation?: number | null }>("GET", `${plugin}/settings`);
+  await ask("POST", `${plugin}/disable`);
+  try {
+    await page.goto(process.env.SKIN_URL!);
+    await press(page, "Settings");
+    await press(page, "Plugins");
+    await page.getByRole("switch", { name: "Time To Ready" }).click();
+    await expect.poll(isLoaded).toBe(true);
+    await page.getByRole("button", { name: /^Time To Ready/ }).click();
+    await page
+      .getByRole("button", { name: /^More / })
+      .first()
+      .click();
+    await expect
+      .poll(() => ask("GET", `${plugin}/settings`))
+      .toMatchObject({ Stabilisation: (Stabilisation ?? 0) + 1 });
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  } finally {
+    await ask("POST", `${plugin}/settings`, { Stabilisation });
+    await ask("POST", `${plugin}/${wasOn ? "enable" : "disable"}`);
+  }
+});

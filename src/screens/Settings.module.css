@@ -2,8 +2,8 @@
   display: grid;
   flex: 1;
   grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: 224px minmax(0, 1fr);
-  gap: 14px 30px;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 14px 24px;
   min-height: 0;
   padding-top: 26px;
 }
@@ -15,7 +15,7 @@
 }
 
 .settings nav {
-  gap: 22px;
+  gap: 14px;
 }
 
 .settings nav > div {
@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 56px;
+  height: 48px;
   padding: 0 18px;
   border-radius: var(--round-row);
   color: var(--dim);
@@ -72,6 +72,11 @@
   gap: 16px;
   min-height: 62px;
   padding: 6px 0;
+}
+
+/* The words make room, never what sets it. */
+.option > :not(:first-child) {
+  flex: none;
 }
 
 .option b {

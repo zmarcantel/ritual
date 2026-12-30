@@ -26,9 +26,9 @@ export type Obstacle =
 export function isTankEmpty({ machine }: Station): boolean {
   const type = machine?.readings?.state.type;
   if (type === "needsWater") return true;
-  const { water, info } = machine ?? {};
+  const { water, hasRefillKit } = machine ?? {};
   const isWaiting = type === "ready" || type === "heating";
-  return isWaiting && !info?.hasRefillKit && water !== undefined && water.level <= water.refillLevel;
+  return isWaiting && !hasRefillKit && water !== undefined && water.level <= water.refillLevel;
 }
 
 /** The first thing that somebody has to do something about, or wait for. `undefined` when it can start. */

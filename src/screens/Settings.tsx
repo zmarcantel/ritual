@@ -4,14 +4,17 @@ import { Icon, type IconName } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { AboutSettings } from "./AboutSettings.tsx";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
+import { BatterySettings } from "./BatterySettings.tsx";
 import { BrewingSettings } from "./BrewingSettings.tsx";
 import { MilkSettings } from "./MilkSettings.tsx";
+import { PluginSettings } from "./PluginSettings.tsx";
 import { ScreensaverSettings } from "./ScreensaverSettings.tsx";
 import styles from "./Settings.module.css";
 import { SleepSettings } from "./SleepSettings.tsx";
 import { WaterSettings } from "./WaterSettings.tsx";
 
-export type SettingsPage = "brewing" | "milk" | "water" | "appearance" | "sleep" | "screensaver" | "about";
+export type SettingsPage =
+  "brewing" | "milk" | "water" | "appearance" | "sleep" | "screensaver" | "battery" | "plugins" | "about";
 interface Section {
   readonly name: string;
   readonly pages: readonly { readonly value: SettingsPage; readonly name: string; readonly icon: IconName }[];
@@ -32,7 +35,14 @@ const SECTIONS: readonly Section[] = [
       { value: "appearance", name: "Appearance", icon: "sun" },
       { value: "sleep", name: "Sleep and Wake", icon: "moon" },
       { value: "screensaver", name: "Screensaver", icon: "screen" },
-      { value: "about", name: "About", icon: "about" },
+    ],
+  },
+  {
+    name: "Decaid",
+    pages: [
+      { value: "battery", name: "Battery", icon: "battery" },
+      { value: "plugins", name: "Plugins", icon: "plug" },
+      { value: "about", name: "Updates and About", icon: "about" },
     ],
   },
 ];
@@ -85,6 +95,12 @@ export function Settings(props: { readonly startsAt: SettingsPage; readonly onDo
           </Match>
           <Match when={open() === "water"}>
             <WaterSettings />
+          </Match>
+          <Match when={open() === "battery"}>
+            <BatterySettings />
+          </Match>
+          <Match when={open() === "plugins"}>
+            <PluginSettings />
           </Match>
           <Match when={open() === "about"}>
             <AboutSettings />

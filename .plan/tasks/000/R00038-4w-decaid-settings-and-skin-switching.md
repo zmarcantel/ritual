@@ -2,8 +2,9 @@
 id: R00038
 title: Decaid settings and skin switching
 kind: task
-status: todo
+status: in-progress
 parent: R00006
+started: 2026-12-29
 ---
 
 # R00038: Decaid settings and skin switching
@@ -28,3 +29,13 @@ Link to Decaid's settings plugin with a working back button, and switch skins.
 - Updates: automatic or not, and a quiet word in the top bar when there's newer firmware. It isn't installed from here.
 
 Left out: voltage, heater, fan, sensor calibration, and anything that could break Ritual or is for developers. Drawn, not settled.
+
+**Built** (2026-12-29): all of the list above, on the pages Brewing, Milk and Steam, Water, Sleep and Wake, Battery, Plugins, and Updates and About. How far ahead a shot stops is called "Predictive stop".
+
+- Bedtime and Morning are Decaid's, and count for the screensaver's night too. It was 9 PM to 7 AM, and is 10 PM to 7 AM now, as in Decaid.
+- Auto Flow Calibration's page refuses to be embedded. It opens in the place of Ritual, and its Close comes back.
+
+**Still to do**
+
+- See on a real machine that "Tap again" waits for a second tap before it purges. Only the mock has done that.
+- Whether Ritual gets a way to change to another skin.

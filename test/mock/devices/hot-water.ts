@@ -6,8 +6,6 @@ import type { MockScale } from "./scale.ts";
 import type { MockShots } from "./shots.ts";
 import type { MockWorkflow } from "./workflow.ts";
 
-/** Decaid stops this many seconds of flow before the target, because the cup still fills. */
-const LOOKS_AHEAD = 0.3;
 /** It doesn't trust the scale until it's been zeroed, and that has settled. */
 const TARE_SETTLES = seconds(0.6);
 const COUNTS_AS_TARED = 3;
@@ -43,7 +41,8 @@ export class MockHotWater implements Service<never, never> {
       this.#hasStopped = false;
       return;
     }
-    if (!this.#scale.state.connected || this.#shots.state.gatewayMode === "full") {
+    const { gatewayMode, stopHotWaterAtWeight } = this.#shots.state;
+    if (!this.#scale.state.connected || gatewayMode === "full" || !stopHotWaterAtWeight) {
       this.state.pour = undefined;
       return;
     }
@@ -56,7 +55,8 @@ export class MockHotWater implements Service<never, never> {
     if (!pour || this.#hasStopped || this.#scale.state.isQuiet) return;
     if (this.#scale.weight <= COUNTS_AS_TARED) pour.isTared = true;
     if (!pour.isTared || now - pour.tareAsked < TARE_SETTLES) return;
-    const projected = grams(this.#scale.weight + Math.max(0, this.#scale.weightFlow) * LOOKS_AHEAD);
+    const ahead = Math.max(0, this.#scale.weightFlow) * this.#shots.state.hotWaterFlowMultiplier;
+    const projected = grams(this.#scale.weight + ahead);
     if (projected < pour.target) return;
     this.#hasStopped = true;
     this.#machine.stop();

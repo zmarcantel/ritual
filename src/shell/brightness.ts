@@ -1,6 +1,6 @@
 import { createEffect, createMemo } from "solid-js";
 import type { Kitchen } from "../kitchen/kitchen.ts";
-import { isNight } from "../kitchen/screensaver.ts";
+import { isNight, nightOf } from "../kitchen/screensaver.ts";
 import type { Station } from "../station/station.ts";
 import type { Sleeping } from "./asleep.ts";
 import { createMinutes } from "./clock.ts";
@@ -17,7 +17,9 @@ export function createBrightness(
   const now = createMinutes();
   const dimmedTo = createMemo(() => {
     if (sleeping.screen !== "asleep") return undefined;
-    return isNight(now()) ? screensaver.now.brightnessAtNight : screensaver.now.brightnessByDay;
+    return isNight(now(), nightOf(station.options.now))
+      ? screensaver.now.brightnessAtNight
+      : screensaver.now.brightnessByDay;
   });
   const usual = createMemo(() => brightness.now.usual);
   /** Also again after a lost connection, because Decaid forgets it when it restarts. */

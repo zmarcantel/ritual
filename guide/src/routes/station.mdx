@@ -41,6 +41,8 @@ interface Station {
   readonly store: Store; // what Ritual itself remembers
   readonly guard: Guard; // why Ritual stopped a shot, and what it noticed
   readonly safety: Safety; // the switch for that
+  readonly options: DecaidOptions; // how somebody has set Decaid, and how full the tablet is
+  readonly plugins: Plugins; // those of Decaid, and what can be set in them
   reconnect(id: DeviceId): Promise<ReconnectResult>;
 }
 
@@ -56,6 +58,9 @@ interface Machine {
   stop(): Promise<CommandResult>; // and sleep() and wake()
   readonly settings: MachineSettings | undefined; // the next steam, hot water and flush
   changeRecipe(change: RecipeOrder): Promise<CommandResult>;
+  readonly hasRefillKit: boolean; // found by the machine, unless somebody says otherwise
+  readonly extras: Extras | undefined; // the refill kit, and when the wand is purged
+  readonly update: FirmwareUpdate | undefined; // newer firmware
 }
 
 interface Scale {
@@ -324,7 +329,8 @@ They're only in `devices`, where `isShotScale` tells them apart.
 - **`battery` can be missing or old.** Not every scale says, and Decaid only asks an Acaia until it knows its unit, so after
   that it depends on the scale. Don't rely on it for more than a hint.
 - **`tare` is done when the scale is within 1 g of 0.** Not exactly 0, because coffee may already be dripping in. Decaid tares
-  by itself when a shot starts, and has a setting that refuses it during one.
+  by itself when a shot starts, and has a setting that refuses it during one. For Decaid, a shot isn't over until the last drops have landed,
+  so with that setting on, `tare` waits for that first. Otherwise a tap right after the shot would be refused.
 
 ## Shots
 
@@ -387,6 +393,16 @@ aren't obvious, and all are from Decaid's source:
 comes out, not from the tap. Espressos aren't in it, because Decaid has much more to say about [those](#shots).
 
 A [cleaning](/drink#cleaning) is in it, as `"cleaning"`, although the machine calls it an espresso. It isn't in `shots`, and Decaid doesn't save it either.
+
+## What somebody can set in Decaid
+
+- **`options`** are Decaid's settings that have a place in [Ritual's](/design/sleep#the-settings). `NAMES` in `options.ts` has Decaid's name for each, and doesn't compile when the type there is another one.
+- **`machine.extras`** are kept by the machine. They come from two routes, `/machine/settings` and `/machine/settings/advanced`, and are `undefined` until both have answered.
+- **`machine.update`** is asked for once an hour. Decaid looks for it itself, so this only reads what it found.
+- **`plugins`** aren't asked for until somebody opens their page. A plugin declares what can be set in it, and `plugins.ts` turns that into a switch, a number, a text, a secret or a choice.
+  Saving sends only what changed, and `null` is back to the plugin's own value.
+
+`createOptionsDraft` and the controls in `src/screens/DecaidOption.tsx` make a row for one of the `options`, which shows the new value at once and goes back if Decaid refuses.
 
 ## Coffees and bags
 
@@ -632,6 +648,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `rest.ts`, `display.ts`, `photos.ts` | [Sleeping, the screen and photos](#sleeping-the-screen-and-photos)                                              |
 | `store.ts`                           | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`                        | Asks Decaid for the settings that Ritual goes by                                                                |
+| `options.ts`, `plugins.ts`           | [What somebody can set in Decaid](#what-somebody-can-set-in-decaid)                                             |
 | `guard.ts`                           | [Watches each shot](#a-shot-that-nothing-would-stop)                                                            |
 | `time-of.ts`                         | When Decaid measured something                                                                                  |
 | `limited.ts`                         | `createLimited`: at most one request every 200ms, always with the latest                                        |

@@ -61,8 +61,6 @@ export const FOLLOWED_WITHIN_MS = 1_000;
 const STOP_AGAIN_AFTER_MS = 1_000;
 /** The flow to estimate with is the average over this long. A longer one is worse, because the flow changes. */
 const FLOW_OVER_MS = 1_000;
-/** Coffee that's on its way when the machine stops still ends up in the cup. Decaid stops this many seconds early, too. */
-const LOOKS_AHEAD_SECONDS = 1;
 
 /** In grams. */
 const NEARLY_NOTHING = 2;
@@ -87,6 +85,8 @@ interface Around {
   readonly dose: () => number | undefined;
   readonly targetYield: () => number | undefined;
   readonly hasScale: () => boolean;
+  /** How many seconds of flow before the target Decaid stops, for the coffee that's on its way. */
+  readonly shotAhead: () => number;
   readonly stop: () => void;
 }
 
@@ -185,13 +185,13 @@ export function createGuard(around: Around) {
     if (guess !== undefined) {
       // A cup that was lifted may be back in a moment, and what's in it is worth finishing.
       if (now.waterAtLift === undefined && nothingLands === "stop") return stop(at, "nothingLanded");
-      if (target !== undefined && guess + flow * LOOKS_AHEAD_SECONDS >= target) stop(at, "byWater");
+      if (target !== undefined && guess + flow * around.shotAhead() >= target) stop(at, "byWater");
       return;
     }
     if (!last || !now.isTared || target === undefined) return;
     // While Decaid watches too, it's the one to stop at the weight, and this is only for when it doesn't.
     const isAlone = now.isAlone || silence > FLAKY_AFTER_MS / 2;
-    const ahead = isAlone ? silence / 1_000 + LOOKS_AHEAD_SECONDS : 0;
+    const ahead = isAlone ? silence / 1_000 + around.shotAhead() : 0;
     if (last.weight + flowOf(now.weighings) * ahead >= target) stop(at);
   }
 

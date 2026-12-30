@@ -1427,7 +1427,22 @@ export const screens = {
     },
   },
   "settings-screensaver": { go: (d) => settings(d, "Screensaver") },
-  "settings-about": { go: (d) => settings(d, "About") },
+  "settings-battery": {
+    begin: ({ settings: { service } }) => void Object.assign(service.others, { chargingMode: "balanced" }),
+    go: (d) => settings(d, "Battery"),
+  },
+  "settings-plugins": {
+    go: async (d) => {
+      await settings(d, "Plugins");
+      await d.page.getByRole("button", { name: /^Visualizer/ }).tap();
+      await d.pass(1);
+    },
+  },
+  "settings-about": {
+    begin: ({ machine: { service } }) =>
+      void (service.state.newFirmware = { version: "1360", notes: "Better steam at low flow." }),
+    go: (d) => settings(d, "Updates and About"),
+  },
   asleep: {
     go: async (d) => {
       await open(d);

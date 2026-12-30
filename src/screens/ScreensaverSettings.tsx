@@ -7,7 +7,7 @@ import { Sheet } from "../components/Sheet.tsx";
 import { Slider } from "../components/Slider.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { NIGHT, PATTERN_SPEEDS, type Screensaver } from "../kitchen/screensaver.ts";
+import { nightOf, PATTERN_SPEEDS, type Screensaver } from "../kitchen/screensaver.ts";
 import { useFastEnough } from "../patterns/fast-enough.ts";
 import { PatternCanvas } from "../patterns/PatternCanvas.tsx";
 import { PATTERN_NAMES, PATTERNS } from "../patterns/patterns.ts";
@@ -58,6 +58,8 @@ const GRAYS = [
 /** An option that doesn't go with what's chosen isn't there. */
 export function ScreensaverSettings() {
   const { screensaver } = useKitchen();
+  const station = useStation();
+  const night = () => nightOf(station.options.now);
   const change = (part: Partial<Screensaver>) => screensaver.change((now) => ({ ...now, ...part }));
   const isFromElsewhere = () => screensaver.now.shows === "paintings" || screensaver.now.shows === "link";
   const hasPictures = () => screensaver.now.shows === "photos" || isFromElsewhere();
@@ -143,7 +145,7 @@ export function ScreensaverSettings() {
         </Option>
         <Option
           name="Brightness at night"
-          about={`From ${timeOnClock(NIGHT.from * 60)} to ${timeOnClock(NIGHT.to * 60)}`}
+          about={`From ${timeOnClock(night().bedtime)} to ${timeOnClock(night().morning)}. That's under Sleep and Wake.`}
         >
           <Stepper
             label="Brightness at night"

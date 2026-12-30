@@ -26,11 +26,15 @@ export function simulate(mock: MockDecaid, options?: MachineOptions) {
   const scale = mock.add(new MockScale(mock.clock, machine.service));
   const workflow = mock.add(new MockWorkflow(mock.clock, machine.service));
   const shots = mock.add(new MockShots(mock.clock, machine.service, scale.service, workflow.service));
+  scale.service.isTareBlocked = () => {
+    const { shot, blockTareDuringShot, gatewayMode } = shots.service.state;
+    return blockTareDuringShot && shot !== undefined && shot.state !== "finished" && gatewayMode !== "full";
+  };
   mock.add(new MockHotWater(mock.clock, machine.service, scale.service, workflow.service, shots.service));
   const presence = mock.add(new MockPresence(mock.clock, machine.service));
   const display = mock.add(new MockDisplay(machine.service));
   const store = mock.add(new MockStore());
-  const settings = mock.add(new MockSettings(shots.service));
+  const settings = mock.add(new MockSettings(shots.service, scale.service));
   const profiles = mock.add(new MockProfiles());
   const coffees = mock.add(new MockCoffees(mock.clock));
   const history = mock.add(new MockHistory(mock.clock, workflow.service, coffees.service));

@@ -14,10 +14,12 @@ import { CONFIRM_WITHIN_MS } from "./live.ts";
 import { createScale, listenToScale, type Scale } from "./scale.ts";
 import { createDisplay, type Display } from "./display.ts";
 import { createCurves, type Curves } from "./curves.ts";
+import { toRawOptions, type DecaidOptions, type Options, type TabletBattery } from "./options.ts";
 import { createPhotos, type Photos } from "./photos.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
 import { createRest, type Rest } from "./rest.ts";
+import { createPlugins, type Plugins } from "./plugins.ts";
 import { createProfiles, type Profiles } from "./profiles.ts";
 import { createSensors, type Sensor } from "./sensors.ts";
 import { createRuns, type Runs } from "./runs.ts";
@@ -93,6 +95,9 @@ export interface Station {
   readonly curves: Curves;
   /** Whether a shot that nothing would stop is held back and stopped, by Ritual and by Decaid. */
   readonly safety: Safety;
+  /** How somebody has set Decaid. */
+  readonly options: DecaidOptions;
+  readonly plugins: Plugins;
   /** Looks for a device that isn't connected, and connects to it. That can take most of a minute. */
   reconnect(id: DeviceId): Promise<ReconnectResult>;
   /** Stops listening, for good. */
@@ -111,6 +116,9 @@ export type LastBattery = Readonly<Record<ScaleId, number>>;
 /** Decaid doesn't tell us when its gateway mode, sensors, grinder records or wake-up times change, so we ask this often. */
 export const ASK_MODE_EVERY_MS = 30_000;
 
+/** Decaid waits a few seconds for the last drops. */
+const DRIPS_WITHIN_MS = 10_000;
+
 const NO_DEVICES: readonly Device[] = [];
 const NONE: readonly never[] = [];
 
@@ -125,6 +133,11 @@ export function createStation(transport: Transport): Station {
   });
   const runs = createRuns(() => scale.device?.readings?.weight, isForDrinking);
   const [needsScale, setNeedsScale] = createSignal<boolean>();
+  const [told, setTold] = createSignal<{ options: Partial<Options>; battery: TabletBattery | undefined }>(
+    { options: {}, battery: undefined },
+    // So that asking again doesn't redraw anything when nothing changed.
+    { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
   const guard = createGuard({
     isOn: () => needsScale() !== false,
     isForDrinking,
@@ -132,6 +145,8 @@ export function createStation(transport: Transport): Station {
     targetYield: () => machine.device?.recipe?.targetYield,
     // Not whether it has said anything yet: one that's connected can be slow at rest, and then a good shot would be stopped.
     hasScale: () => scale.current !== undefined,
+    // What Decaid has when nobody changed it.
+    shotAhead: () => told().options.shotAhead ?? 1,
     // If that doesn't work, it's told again.
     stop: () => void machine.current?.stop(),
   });
@@ -155,7 +170,19 @@ export function createStation(transport: Transport): Station {
     }),
   );
   const [batteries, setBatteries] = createStore<{ last: Record<ScaleId, number> }>({ last: {} });
-  const scale = createPlace((id: ScaleId) => createScale(transport, id));
+  /**
+   * If somebody wants it, Decaid refuses to zero during a shot. For Decaid that's also while the last drops fall, and by then the
+   * pitcher for the milk can be on the scale.
+   */
+  async function untilDripped(): Promise<void> {
+    if (told().options.keepsZero !== true) return;
+    try {
+      await until(() => !guard.isLastShotSettling, { timeout: DRIPS_WITHIN_MS });
+    } catch {
+      // Then Decaid says why not.
+    }
+  }
+  const scale = createPlace((id: ScaleId) => createScale(transport, id, untilDripped));
   const scaleChannel = listenToScale(transport, {
     onReadings(readings, at) {
       guard.onWeight(readings.weight, at);
@@ -197,6 +224,7 @@ export function createStation(transport: Transport): Station {
   const paintings = createPhotos(transport, "ritual-paintings");
   const linked = createPhotos(transport, "ritual-linked");
   const curves = createCurves(transport);
+  const plugins = createPlugins(transport);
   const isReady = () => connection().type === "ready";
 
   // Solid applies a change a moment later, and until then a signal still has its old value. So what the code below
@@ -213,7 +241,10 @@ export function createStation(transport: Transport): Station {
     // Another question, or losing the connection, has made this answer old.
     if (question !== lastQuestion) return settings;
     const mode = settings?.gatewayMode;
-    if (settings) setNeedsScale(settings.needsScale);
+    if (settings) {
+      setNeedsScale(settings.needsScale);
+      setTold({ options: settings.options, battery: settings.battery });
+    }
     if (mode === "tracking") {
       setConnection({ type: "ready" });
       void sensors.ask();
@@ -248,6 +279,19 @@ export function createStation(transport: Transport): Station {
       return needsScale();
     },
     turn: (isOn) => change({ blockOnNoScale: isOn }, (now) => now.needsScale === isOn),
+  };
+
+  const options: DecaidOptions = {
+    get now() {
+      return told().options;
+    },
+    get battery() {
+      return told().battery;
+    },
+    change(changes) {
+      const names = Object.keys(changes) as (keyof Options)[];
+      return change(toRawOptions(changes), (now) => names.every((name) => now.options[name] === changes[name]));
+    },
   };
 
   async function reconnectTo(id: DeviceId): Promise<ReconnectResult> {
@@ -288,6 +332,7 @@ export function createStation(transport: Transport): Station {
     history.forget();
     store.forget();
     rest.forget();
+    plugins.forget();
     for (const pictures of [photos, paintings, linked]) pictures.forget();
   }
 
@@ -358,6 +403,8 @@ export function createStation(transport: Transport): Station {
     runs,
     guard,
     safety,
+    options,
+    plugins,
     profiles,
     coffees,
     recipes,

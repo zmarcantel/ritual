@@ -1,0 +1,8 @@
+/* "10:30 PM" is wider than most numbers. */
+.time {
+  --between: 116px;
+}
+
+.below {
+  padding-bottom: 8px;
+}

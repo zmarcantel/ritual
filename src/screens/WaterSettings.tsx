@@ -15,26 +15,62 @@ import { BLOCK_LEVELS, WARN_LEVELS, waterFor } from "../kitchen/water.ts";
 import { useStation } from "../station/context.ts";
 import { secondsOf } from "./words.ts";
 import styles from "./WaterSettings.module.css";
+import { createExtra } from "./machine-extra.ts";
+import { createOptionsDraft, OptionSwitch, PredictiveStop } from "./DecaidOption.tsx";
 import { Option } from "./Settings.tsx";
 
 export function WaterSettings() {
   const { preferences } = useKitchen();
+  const draft = createOptionsDraft();
   return (
     <>
-      <Levels />
-      <Option name="Sizes in" about="Mugs, water, and the lines on a pitcher">
-        <Segments
-          label="Sizes in"
-          choices={[
-            { value: "oz", name: "oz" },
-            { value: "ml", name: "ml" },
-          ]}
-          chosen={preferences.now.volumeUnit}
-          onChoose={(volumeUnit) => preferences.change((now) => ({ ...now, volumeUnit }))}
+      <Part title="Tank">
+        <Levels />
+        <RefillKit />
+      </Part>
+      <Part title="Hot water">
+        <OptionSwitch
+          draft={draft}
+          of="weighsWater"
+          name="Stop by weight"
+          about="When there's a scale. Otherwise the machine stops by itself."
         />
-      </Option>
+        <Show when={draft.now.weighsWater}>
+          <PredictiveStop draft={draft} of="waterAhead" what="water" />
+        </Show>
+        <Option name="Sizes in" about="Mugs, water, and the lines on a pitcher">
+          <Segments
+            label="Sizes in"
+            choices={[
+              { value: "oz", name: "oz" },
+              { value: "ml", name: "ml" },
+            ]}
+            chosen={preferences.now.volumeUnit}
+            onChoose={(volumeUnit) => preferences.change((now) => ({ ...now, volumeUnit }))}
+          />
+        </Option>
+      </Part>
       <Estimates />
     </>
+  );
+}
+
+const KITS = [
+  { value: "auto", name: "Auto" },
+  { value: "on", name: "On" },
+  { value: "off", name: "Off" },
+] as const;
+
+function RefillKit() {
+  const { chosen, choose, problem } = createExtra("refillKit");
+  return (
+    <Show when={chosen()}>
+      {(kit) => (
+        <Option name="Refill kit" about={problem() ?? "Auto lets the machine find out if it has one"}>
+          <Segments label="Refill kit" choices={KITS} chosen={kit()} onChoose={choose} />
+        </Option>
+      )}
+    </Show>
   );
 }
 

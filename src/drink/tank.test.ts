@@ -80,7 +80,7 @@ test("nothing is short while the machine runs, and a refill kit fills by itself"
   level(6);
   station.change({ machine: { readings: { state: { type: "steam", phase: "pouring" } } } });
   expect(tank.shortage).toBeUndefined();
-  station.change({ machine: { readings: { state: { type: "ready" } }, info: { hasRefillKit: true } } });
+  station.change({ machine: { readings: { state: { type: "ready" } }, hasRefillKit: true } });
   expect(tank.shortage).toBeUndefined();
   expect(tank.isLow).toBe(false);
 });

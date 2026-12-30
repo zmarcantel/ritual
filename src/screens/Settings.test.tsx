@@ -19,6 +19,7 @@ import { version } from "../public/skin-manifest.json";
 import { createGatherings, GatheringsContext } from "../pictures/gathering.ts";
 import { createWakeUps, WakeUpsContext } from "../shell/wake-ups.ts";
 import { StationContext } from "../station/context.ts";
+import type { Plugin, PluginId } from "../station/plugins.ts";
 import type { WakeUpId } from "../station/rest.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
 import { Settings } from "./Settings.tsx";
@@ -172,7 +173,8 @@ test("the drink's pages come first, in the order of its steps, and sleep and the
       .getAllByRole("button")
       .map(({ textContent }) => textContent);
   expect(pagesOf("Making drinks")).toEqual(["Brewing", "Milk and Steam", "Water"]);
-  expect(pagesOf("Ritual")).toEqual(["Appearance", "Sleep and Wake", "Screensaver", "About"]);
+  expect(pagesOf("Ritual")).toEqual(["Appearance", "Sleep and Wake", "Screensaver"]);
+  expect(pagesOf("Decaid")).toEqual(["Battery", "Plugins", "Updates and About"]);
   expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "true");
   await press("Light");
   expect(document.documentElement.dataset.theme).toBe("light");
@@ -370,14 +372,171 @@ test("About has what somebody is asked for when they ask for help, and leaves ou
   const station = await show({
     machine: { info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" } },
   });
-  await press("About");
+  await press("Updates and About");
   for (const fact of [version, "0.9.5", "DE1Pro", "1352", "4127", "192.168.1.24"]) {
     expect(screen.getByText(fact)).toBeVisible();
   }
   station.change({ decaid: { version: undefined, address: undefined } });
   await pass();
-  expect(screen.queryByText("Decaid")).toBeNull();
+  expect(screen.queryByText("0.9.5")).toBeNull();
   expect(screen.queryByText("This tablet")).toBeNull();
+});
+
+const toggle = async (name: string) => {
+  fireEvent.click(screen.getByRole("switch", { name }));
+  await pass(SEND_EVERY_MS);
+};
+/** The words below its name. */
+const about = (name: string) => screen.getByText(name, { selector: "b" }).nextElementSibling;
+
+test("a predictive stop says what higher and lower do, for coffee and for water", async () => {
+  const station = await show({ options: { now: { shotAhead: 0.1 } } });
+  await press("Brewing");
+  expect(about("Predictive stop")).toHaveTextContent(
+    "Stops early for coffee that's still falling. Higher stops earlier, lower stops later.",
+  );
+  await press("Less predictive stop");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changeOptions).toHaveBeenLastCalledWith({ shotAhead: 0 });
+  station.change({ options: { now: { shotAhead: 0 } } });
+  await pass();
+  expect(about("Predictive stop")).toHaveTextContent("Stops when the scale reaches the target. Higher stops earlier.");
+  await press("Water");
+  expect(about("Predictive stop")).toHaveTextContent("Stops early for water that's still falling.");
+  station.change({ options: { now: { weighsWater: false } } });
+  await pass();
+  expect(screen.queryByText("Predictive stop")).toBeNull();
+});
+
+test("a Bengle stops at the weight itself, so there's nothing to predict", async () => {
+  await show({ machine: { capabilities: new Set(["stopAtWeight"] as const) } });
+  await press("Brewing");
+  expect(screen.queryByText("Predictive stop")).toBeNull();
+});
+
+test("one that Decaid doesn't take goes back, and only that one says so", async () => {
+  const station = await show();
+  station.commands.changeOptions.mockResolvedValue({ type: "refused", reason: "no" });
+  await press("Brewing");
+  await toggle("No zeroing during a shot");
+  expect(screen.getByRole("switch", { name: "No zeroing during a shot" })).toHaveAttribute("aria-checked", "false");
+  expect(screen.getAllByText("Decaid didn't allow it.")).toHaveLength(1);
+  expect(about("No zeroing during a shot")).toHaveTextContent("Decaid didn't allow it.");
+});
+
+test("the pause at night is only there when Decaid would do it, and it's the same night as the screensaver's", async () => {
+  const station = await show();
+  await press("Battery");
+  expect(screen.getByText("80% and charging")).toBeVisible();
+  expect(screen.queryByText("Pause charging at night")).toBeNull();
+  await press("40–80%");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changeOptions).toHaveBeenLastCalledWith({ charging: "balanced" });
+  station.change({ options: { now: { charging: "balanced" } } });
+  await press("Sleep and Wake");
+  await press("Less bedtime");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changeOptions).toHaveBeenLastCalledWith({ bedtime: 21 * 60 + 45 });
+  station.change({ options: { now: { bedtime: 21 * 60 + 45 } } });
+  await press("Battery");
+  expect(about("Pause charging at night")).toHaveTextContent("From 9:45 PM to 7:00 AM.");
+  await press("Screensaver");
+  expect(about("Brightness at night")).toHaveTextContent("From 9:45 PM to 7:00 AM.");
+});
+
+test("the machine keeps its refill kit and its purge, and they aren't there until it has said", async () => {
+  const station = await show();
+  await press("Water");
+  await press("On");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changeExtras).toHaveBeenLastCalledWith({ refillKit: "on" });
+  await press("Milk and Steam");
+  await press("Tap again");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changeExtras).toHaveBeenLastCalledWith({ steamPurge: "secondTap" });
+  station.change({ machine: { extras: undefined } });
+  await pass();
+  expect(screen.queryByText("When you stop the steam")).toBeNull();
+});
+
+test("newer firmware says how it gets on the machine", async () => {
+  await show({ machine: { update: { version: "1360", notes: "Better steam." } } });
+  await press("Updates and About");
+  expect(screen.getByText("You have 1352. It's installed from Decaid's own screens.")).toBeVisible();
+  await press("How to install");
+  expect(sheet()).toHaveTextContent("Better steam.");
+  expect(sheet()).toHaveTextContent("Check stable firmware");
+});
+
+const VISUALIZER = {
+  id: "visualizer" as PluginId,
+  name: "Visualizer upload",
+  about: "Uploads shots to Visualizer 1.5. Syncs your edits back.",
+  isOn: true,
+  settings: [
+    { type: "text", key: "Username", label: "Username", about: undefined, first: "" },
+    { type: "secret", key: "Password", label: "Password", about: undefined },
+    { type: "switch", key: "AutoUpload", label: "Upload by itself", about: undefined, first: true },
+    { type: "number", key: "Shortest", label: "Shortest shot", about: "In seconds", first: 5 },
+    { type: "choice", key: "Size", label: "Size", about: undefined, choices: ["small", "large"], first: "small" },
+  ],
+} as const satisfies Plugin;
+
+test("a plugin that's on unfolds, and a tap in it counts at once", async () => {
+  const station = await show({ plugins: { all: [VISUALIZER] } });
+  station.commands.pluginValues.mockResolvedValue({ Password: true, Shortest: 8 });
+  await press("Plugins");
+  expect(station.commands.askPlugins).toHaveBeenCalled();
+  expect(about("Visualizer upload")).toHaveTextContent(/^Uploads shots to Visualizer 1\.5\.$/);
+  expect(station.commands.pluginValues).not.toHaveBeenCalled();
+  await press(/^Visualizer upload/);
+  expect(screen.getByRole("switch", { name: "Upload by itself" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByRole("group", { name: "Shortest shot" })).toHaveTextContent("8");
+  await press("More shortest shot");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changePlugin).toHaveBeenLastCalledWith("visualizer", { Shortest: 9 });
+  await press("large");
+  await pass(SEND_EVERY_MS);
+  expect(station.commands.changePlugin).toHaveBeenLastCalledWith("visualizer", { Size: "large" });
+});
+
+test("what's typed for a plugin is saved with a button, and a password is never shown", async () => {
+  const station = await show({ plugins: { all: [VISUALIZER] } });
+  station.commands.pluginValues.mockResolvedValue({ Username: "me", Password: true });
+  await press("Plugins");
+  await press(/^Visualizer upload/);
+  const password = screen.getByLabelText("Password");
+  expect(password).toHaveAttribute("type", "password");
+  expect(password).toHaveAttribute("placeholder", "Saved. Type to replace it.");
+  expect(password).toHaveValue("");
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  fireEvent.input(password, { target: { value: "secret" } });
+  await pass();
+  station.commands.changePlugin.mockResolvedValueOnce({ type: "unreachable" });
+  await press("Save");
+  expect(password).toHaveValue("secret");
+  expect(screen.getByRole("alert")).toHaveTextContent("No answer from Decaid");
+  await press("Save");
+  // The username is as it was, so it isn't sent.
+  expect(station.commands.changePlugin).toHaveBeenLastCalledWith("visualizer", { Password: "secret" });
+  expect(password).toHaveValue("");
+  fireEvent.input(screen.getByLabelText("Username"), { target: { value: "" } });
+  await pass();
+  await press("Save");
+  expect(station.commands.changePlugin).toHaveBeenLastCalledWith("visualizer", { Username: null });
+});
+
+test("a plugin that's off, or has nothing to set, doesn't unfold", async () => {
+  const off = { ...VISUALIZER, isOn: false };
+  const empty = { ...VISUALIZER, id: "empty" as PluginId, name: "Empty", settings: [] };
+  const station = await show({ plugins: { all: [off, empty] } });
+  await press("Plugins");
+  expect(screen.queryByRole("button", { name: /^(Visualizer|Empty)/ })).toBeNull();
+  await toggle("Visualizer upload");
+  expect(station.commands.turnPlugin).toHaveBeenLastCalledWith("visualizer", true);
+  station.change({ plugins: { all: [VISUALIZER, empty] } });
+  await pass();
+  expect(screen.getByRole("button", { name: /^Visualizer/ })).toBeVisible();
 });
 
 test("paintings only come once somebody asks for them, and one can go", async () => {

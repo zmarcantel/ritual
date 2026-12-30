@@ -249,9 +249,21 @@ test("water that's low is yellow, and the panel says to refill it", () => {
   station.change({ machine: { water: { level: 5 } } });
   expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("Water tank empty");
   expect(panel()).toHaveTextContent("Fill the water tank.");
-  station.change({ machine: { info: { hasRefillKit: true } } });
+  station.change({ machine: { hasRefillKit: true } });
   expect(screen.getByRole("button", { expanded: true })).toHaveTextContent("Water 5mm");
   expect(panel()).not.toHaveTextContent("Refill it soon");
+});
+
+test("newer firmware is only in the bar when nothing else needs the space, and the panel says where to look", () => {
+  const station = show({
+    devices: [device("machine", "DE1Pro")],
+    machine: { update: { version: "1360", notes: undefined } },
+  });
+  expect(within(bar()).getByText("Firmware update")).not.toHaveClass(/concern/);
+  station.change({ machine: { water: { level: 10.4, refillLevel: 5 } } });
+  expect(bar()).not.toHaveTextContent("Firmware update");
+  openPanel();
+  expect(panel()).toHaveTextContent("Firmware 1360 is out. See Updates and About in the settings.");
 });
 
 test("a scale that's gone while the machine sleeps is nothing to warn about", () => {

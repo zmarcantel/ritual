@@ -46,7 +46,7 @@ interface Shot {
   settled: number;
 }
 
-/** Decaid stops this many seconds of flow before the target weight, because the scale lags behind and the cup still fills. */
+/** The same as `weightFlowMultiplier`, for a target volume. */
 const LOOKS_AHEAD = 1;
 /** A stopped shot is finished after this many ticks without flow. */
 const SETTLED_AFTER = 10;
@@ -62,7 +62,22 @@ export class MockShots implements Service<never, C> {
     /** Whether it refuses to make a shot without a scale. */
     blockOnNoScale: boolean;
     shot: Shot | undefined;
-  } = { gatewayMode: "disabled", blockOnNoScale: false, shot: undefined };
+    /** Whether a skin can't zero the scale while it follows one. */
+    blockTareDuringShot: boolean;
+    /** It stops this many seconds of flow before the target, because the cup still fills. */
+    weightFlowMultiplier: number;
+    /** The same for hot water, and whether it's stopped by weight at all. */
+    hotWaterFlowMultiplier: number;
+    stopHotWaterAtWeight: boolean;
+  } = {
+    gatewayMode: "disabled",
+    blockOnNoScale: false,
+    shot: undefined,
+    blockTareDuringShot: false,
+    weightFlowMultiplier: 1,
+    hotWaterFlowMultiplier: 0.3,
+    stopHotWaterAtWeight: true,
+  };
   readonly routes = {};
   /** Decaid saves it then, unless it was given up before the first water. */
   onFinished: (id: string, weight: Grams | undefined) => void = () => {};
@@ -189,7 +204,7 @@ export class MockShots implements Service<never, C> {
 
     const stopsItself = this.#machine.model === "Bengle";
     if (this.#usesScale(shot)) {
-      const projectedWeight = grams(this.#scale.weight + this.#scale.weightFlow * LOOKS_AHEAD);
+      const projectedWeight = grams(this.#scale.weight + this.#scale.weightFlow * this.state.weightFlowMultiplier);
       this.#skipStepAtWeight(shot, projectedWeight, profile.steps[profileFrame]?.weight ?? 0);
       const targetYield = context.targetYield ?? 0;
       if (!stopsItself && targetYield > 0 && projectedWeight >= targetYield) {

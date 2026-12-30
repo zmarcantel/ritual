@@ -40,7 +40,10 @@ const DEFAULTS = {
   machine: {
     id: "machine" as DeviceId,
     capabilities: new Set(),
-    info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127", hasRefillKit: false },
+    info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" },
+    hasRefillKit: false,
+    extras: { refillKit: "auto", steamPurge: "atOnce" },
+    update: undefined,
     readings: {
       state: { type: "ready" },
       pressure: 0,
@@ -77,6 +80,23 @@ const DEFAULTS = {
   store: { all: {} },
   guard: { stopped: undefined, isScaleFlaky: false, cup: "onScale", isLastShotSettling: false },
   safety: { isOn: true },
+  options: {
+    now: {
+      scaleAsleep: "disconnect",
+      keepsZero: false,
+      shotAhead: 1,
+      waterAhead: 0.3,
+      weighsWater: true,
+      charging: "disabled",
+      pausesAtNight: false,
+      bedtime: 22 * 60,
+      morning: 7 * 60,
+      dimsWhenLow: true,
+      updatesItself: true,
+    },
+    battery: { percent: 80, isCharging: true },
+  },
+  plugins: { all: undefined },
   rest: { wakeUps: [], sleepsAfter: 30 },
   display: {},
   photos: { all: [] },
@@ -146,6 +166,12 @@ function createCommands() {
     addPhoto: vi.fn<Station["photos"]["add"]>(async () => ({ type: "added", id: "new photo" as PhotoId })),
     removePhoto: command<[id: PhotoId]>(),
     readPhoto: vi.fn<Station["photos"]["read"]>(async (id) => `data:image/jpeg;base64,${id}`),
+    changeOptions: command<Parameters<Station["options"]["change"]>>(),
+    changeExtras: command<Parameters<Machine["changeExtras"]>>(),
+    askPlugins: vi.fn<Station["plugins"]["ask"]>(async () => {}),
+    turnPlugin: command<Parameters<Station["plugins"]["turn"]>>(),
+    pluginValues: vi.fn<Station["plugins"]["values"]>(async () => ({})),
+    changePlugin: command<Parameters<Station["plugins"]["change"]>>(),
     turnSafety: command<[isOn: boolean]>(),
     reconnect: vi.fn<Station["reconnect"]>(async () => ({ type: "done" })),
   };
@@ -193,6 +219,16 @@ export function createFakeStation(change: Change = {}): FakeStation {
     get info() {
       return data.now.machine?.info;
     },
+    get hasRefillKit() {
+      return data.now.machine?.hasRefillKit === true;
+    },
+    get extras() {
+      return data.now.machine?.extras;
+    },
+    get update() {
+      return data.now.machine?.update;
+    },
+    changeExtras: commands.changeExtras,
     get readings() {
       return data.now.machine?.readings;
     },
@@ -314,6 +350,24 @@ export function createFakeStation(change: Change = {}): FakeStation {
         return data.now.safety.isOn;
       },
       turn: turnSafety,
+    },
+    options: {
+      get now() {
+        return data.now.options.now;
+      },
+      get battery() {
+        return data.now.options.battery;
+      },
+      change: commands.changeOptions,
+    },
+    plugins: {
+      get all() {
+        return data.now.plugins.all;
+      },
+      ask: commands.askPlugins,
+      turn: commands.turnPlugin,
+      values: commands.pluginValues,
+      change: commands.changePlugin,
     },
     rest: {
       get wakeUps() {

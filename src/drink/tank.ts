@@ -59,7 +59,7 @@ export function createTank(
 ): Tank {
   const use = () => kitchen.waterUse.now;
   const water = () => station.machine?.water;
-  const hasKit = () => station.machine?.info?.hasRefillKit === true;
+  const hasKit = () => station.machine?.hasRefillKit === true;
   const warnAt = () => Math.max(kitchen.water.now.warnAt, water()?.refillLevel ?? 0);
   const ofShot = (dose: number, targetYield: number) => waterFor(use().espresso, dose + targetYield);
   const ofSteam = (seconds: number, flow: number) => waterFor(use().steam, Math.max(0, seconds) * flow);

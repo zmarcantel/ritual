@@ -63,8 +63,8 @@ export function listenToScale(transport: Transport, listener: ScaleListener) {
   });
 }
 
-/** `receive` is for each reading that it sends. */
-export function createScale(transport: Transport, id: ScaleId) {
+/** `receive` is for each reading that it sends. It only zeroes once `untilAllowed` is over. */
+export function createScale(transport: Transport, id: ScaleId, untilAllowed?: () => Promise<void>) {
   const live = createLive<ScaleReadings>(SCALE_QUIET_AFTER_MS);
   const [firmware, setFirmware] = createSignal<string>();
   const stopAsking = keepAsking(
@@ -81,6 +81,7 @@ export function createScale(transport: Transport, id: ScaleId) {
       return live.latest;
     },
     async tare(): Promise<CommandResult> {
+      if (untilAllowed) await untilAllowed();
       const answer = await transport.request("PUT /api/v1/scale/tare");
       return whyNot(answer) ?? live.confirm(({ weight }) => Math.abs(weight) < NEARLY_NOTHING);
     },

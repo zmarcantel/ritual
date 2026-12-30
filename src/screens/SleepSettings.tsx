@@ -10,6 +10,7 @@ import { createMinutes, timeOnClock } from "../shell/clock.ts";
 import { useWakeUps, type ListedWakeUp } from "../shell/wake-ups.ts";
 import { useStation } from "../station/context.ts";
 import type { CommandResult } from "../station/command.ts";
+import { createOptionsDraft, OptionTime } from "./DecaidOption.tsx";
 import { Option } from "./Settings.tsx";
 import styles from "./SleepSettings.module.css";
 import { WakeUpSheet } from "./WakeUpSheet.tsx";
@@ -26,6 +27,7 @@ export function SleepSettings() {
   const draft = createDraft<{ minutes: number }>(async ({ minutes }) =>
     minutes === undefined ? { type: "done" } : rest.sleepAfter(minutes),
   );
+  const options = createOptionsDraft();
   const [problem, setProblem] = createSignal<string>();
   const turn = async (wakeUp: ListedWakeUp, isOn: boolean): Promise<void> => {
     const result: CommandResult = await wakeUps.turn(wakeUp.id, isOn);
@@ -79,6 +81,16 @@ export function SleepSettings() {
           </Option>
         </Show>
         <p class={styles.note}>Leave Decaid open and the tablet plugged in, or nothing wakes the machine.</p>
+      </Part>
+      <Part title="Night">
+        <OptionTime
+          draft={options}
+          of="bedtime"
+          name="Bedtime"
+          about="The screensaver goes darker, and charging can pause"
+          write={timeOnClock}
+        />
+        <OptionTime draft={options} of="morning" name="Morning" write={timeOnClock} />
       </Part>
       <Show when={open()}>{(it) => <WakeUpSheet wakeUp={it().wakeUp} onClose={() => setOpen(undefined)} />}</Show>
     </>

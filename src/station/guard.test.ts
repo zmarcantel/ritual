@@ -21,6 +21,7 @@ beforeEach(() => {
   Object.assign(now, { isOn: true, isForDrinking: true, hasScale: true, dose: 20, targetYield: 36 });
   stop.mockClear();
   guard = createGuard({
+    shotAhead: () => 1,
     isOn: () => now.isOn,
     isForDrinking: () => now.isForDrinking,
     dose: () => now.dose,

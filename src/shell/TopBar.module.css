@@ -45,6 +45,14 @@
   color: var(--warn);
 }
 
+/* Nothing to worry about. */
+.news {
+  margin: 0 -6px;
+  padding: 3px 12px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+}
+
 .timer {
   display: flex;
   align-items: center;

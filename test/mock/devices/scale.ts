@@ -1,3 +1,4 @@
+import type { ReaSettingsScalePowerMode } from "../../../.decaid/rest.ts";
 import { TICK, type VirtualClock } from "../server/clock.ts";
 import { unspecified } from "../faults/deviation.ts";
 import { unknownScalesChannel } from "../faults/deviations.ts";
@@ -25,6 +26,11 @@ const BACK_AFTER = millis(3_200);
 
 const NO_SCALE = { status: 500, body: { error: "DeviceNotConnectedException: scale not connected" } } as const;
 
+const BLOCKED = {
+  status: 400,
+  body: { type: "block_tare_during_shot", details: "A shot is brewing" },
+} as const;
+
 /** The scale under the cup. */
 export class MockScale implements Service<R, C> {
   readonly id: string;
@@ -32,6 +38,8 @@ export class MockScale implements Service<R, C> {
     connected: true,
     /** Still connected, but it says nothing, as with a weak battery. */
     isQuiet: false,
+    /** What Decaid does with it while the machine sleeps. */
+    powerMode: "disconnect" as ReaSettingsScalePowerMode,
     /** Everything on it, whatever it was tared at. */
     load: grams(0),
     /** In percent, or `null` if it doesn't say. */
@@ -90,12 +98,15 @@ export class MockScale implements Service<R, C> {
     this.#history = this.#history.filter(({ at }) => now - at <= FLOW_WINDOW);
   }
 
-  /** Decaid disconnects the scale while the machine is asleep, to save its battery. That's `scalePowerMode`'s default. */
+  /** Whether Decaid keeps a skin from zeroing it now. */
+  isTareBlocked = () => false;
+
+  /** Decaid disconnects the scale while the machine is asleep, to save its battery, unless somebody changed `scalePowerMode`. */
   #followSleep(now: Millis): void {
     // A Bengle has a scale of its own, and Decaid treats that in another way.
     if (this.#machine.model === "Bengle") return;
     const isAsleep = this.#machine.status.state === "sleeping";
-    if (isAsleep && (this.state.connected || this.#away)) {
+    if (isAsleep && this.state.powerMode === "disconnect" && (this.state.connected || this.#away)) {
       this.state.connected = false;
       this.#away = { type: "asleep" };
     } else if (this.#away?.type === "asleep") {
@@ -104,6 +115,10 @@ export class MockScale implements Service<R, C> {
       this.state.connected = true;
       this.#away = undefined;
     }
+  }
+
+  #skinTares() {
+    return this.isTareBlocked() ? BLOCKED : this.#command(() => this.tare());
   }
 
   #command(run: () => void) {
@@ -119,9 +134,9 @@ export class MockScale implements Service<R, C> {
       return { status: 200, body: { firmwareVersion: "1.0", ...(battery === null ? {} : { batteryLevel: battery }) } };
     },
     // Without a scale, the spec also has a 404 for this, but Decaid never sends it.
-    "PUT /api/v1/scale/tare": () => this.#command(() => this.tare()),
+    "PUT /api/v1/scale/tare": () => this.#skinTares(),
     "PUT /api/v1/scales/{id}/tare": ({ params: { id } }) =>
-      this.#isHere(id) ? this.#command(() => this.tare()) : { status: 404, body: undefined },
+      this.#isHere(id) ? this.#skinTares() : { status: 404, body: undefined },
     "PUT /api/v1/scale/timer/start": () => this.#command(() => this.startTimer()),
     "PUT /api/v1/scale/timer/stop": () => this.#command(() => this.stopTimer()),
     "PUT /api/v1/scale/timer/reset": () => this.#command(() => this.resetTimer()),
