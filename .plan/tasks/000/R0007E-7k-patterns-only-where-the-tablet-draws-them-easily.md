@@ -3,7 +3,6 @@ id: R0007E
 title: Patterns only where the tablet draws them easily
 kind: task
 status: in-progress
-parent: R0007B
 started: 2026-12-28
 ---
 
@@ -36,3 +35,5 @@ Open: the limit itself, when it's measured, and whether it's ever measured again
 **Built** (2026-12-28), with the suggested limit of 5ms for a frame. It is measured when the settings are opened or a pattern should be shown, kept on the tablet, and measured again when the browser is a newer one. Still to do: the iPad mini, and an inexpensive Android tablet.
 
 **The first limit was wrong** (2026-12-28). @zach's iPad mini (A17) didn't get patterns. Now it draws for two seconds before it measures, and the limit is 20ms. The measurement read the same canvas several times, after which Chrome stops using the graphics chip. That a canvas isn't on the page makes no difference: Safari goes by its size, and Chrome by whether the whole page is hidden. A tablet that has none only says so in a small note at the end of the page. Still to do: the iPad's own number, and an inexpensive Android tablet.
+
+Moved out of v0.6.0, to be done some time after it (@zach, 2026-12-30).

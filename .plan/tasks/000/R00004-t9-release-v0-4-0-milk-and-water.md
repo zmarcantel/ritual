@@ -2,9 +2,10 @@
 id: R00004
 title: "Release: v0.4.0 (Milk and water)"
 kind: milestone
-status: todo
+status: done
 requires:
   - R00003
+finished: 2026-12-30
 ---
 
 # R00004: Release: v0.4.0 (Milk and water)

@@ -2,9 +2,10 @@
 id: R00003
 title: "Release: v0.3.0 (First ritual)"
 kind: milestone
-status: todo
+status: done
 requires:
   - R00002
+finished: 2026-12-30
 ---
 
 # R00003: Release: v0.3.0 (First ritual)

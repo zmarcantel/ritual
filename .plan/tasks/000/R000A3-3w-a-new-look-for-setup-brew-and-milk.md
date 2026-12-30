@@ -65,9 +65,11 @@ then says Stop now. Stop is an outline until then, and tapping it ends the flash
 **Setup has no Zero button**, with or without coffee: the scale in front of people has its own, and Ritual sees when it's pressed. The band starts level with
 the list beside it. Milk keeps Zero, in the headline's row.
 
+Brew has no Zero button either: a shot zeroes the scale by itself when it starts.
+
 ## Open
 
-- A Bengle's scale is built in, and may have no button of its own. Then Setup needs another way to zero it there.
+Nothing. A Bengle's built-in scale may need a way to be zeroed on Setup, which is a task of its own.
 
 ## Done when
 

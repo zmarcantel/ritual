@@ -3,7 +3,6 @@ id: R00090
 title: A vocabulary page in the guide
 kind: task
 status: todo
-parent: R00006
 labels: [design]
 ---
 
@@ -34,3 +33,7 @@ One page in the developer guide says what each of Ritual's own words means, and 
 
 - The page is in the guide, and the page about words and numbers links to it.
 - Every word on Ritual's screens was checked against it.
+
+## Notes
+
+Moved out of v0.6.0, to be done some time after it (@zach, 2026-12-30).

@@ -39,3 +39,5 @@ Left out: voltage, heater, fan, sensor calibration, and anything that could brea
 
 - See on a real machine that "Tap again" waits for a second tap before it purges. Only the mock has done that.
 - Whether Ritual gets a way to change to another skin.
+
+Changing to another skin is a task of its own now, and isn't part of v0.6.0 (@zach, 2026-12-30).

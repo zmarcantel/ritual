@@ -3,7 +3,6 @@ id: R00083
 title: Stop a flush when there's probably a fresh puck in
 kind: task
 status: todo
-parent: R00006
 labels: [design]
 ---
 
@@ -32,6 +31,8 @@ Nothing can feel the portafilter, and Flush is tapped at the machine. But Ritual
 ## Notes
 
 @zach agreed to stopping it and then asking, if the stop is quick enough, and only when there's probably a fresh puck. How the question looks is drawn first.
+
+Moved out of v0.6.0, to be done some time after it (@zach, 2026-12-30).
 
 ## Links
 

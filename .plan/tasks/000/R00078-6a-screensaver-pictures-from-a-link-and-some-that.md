@@ -3,7 +3,6 @@ id: R00078
 title: Screensaver pictures from a link, and some that come with Ritual
 kind: task
 status: in-progress
-parent: R00006
 labels: [design]
 started: 2026-12-28
 ---
@@ -67,6 +66,8 @@ The museum's search also gives altarpieces and portraits, which don't fit the sc
 **Built** (2026-12-28): Paintings and Link on the Screensaver page. The museum's old search was retired in October 2026, so Ritual has its own list of 20 chosen landscapes with the addresses of their pictures, and uses no API. All are by American painters of the 19th century, because the museum's site stopped answering before others could be looked up. Ten are shown at a time, for 1, 3 or 7 days. A tap shows the title and artist, and one can be hidden in the settings. A link is only kept once it works, and the settings say why if it does not.
 
 Not built: pictures that are there without ever having had a network, and showing a link's pictures live when its site does not let them be kept.
+
+Moved out of v0.6.0, to be done some time after it (@zach, 2026-12-30).
 
 ## Links
 

@@ -3,7 +3,6 @@ id: R00052
 title: Measure what the pitcher and the flow do to steam time
 kind: task
 status: todo
-parent: R00006
 ---
 
 # R00052: Measure what the pitcher and the flow do to steam time
@@ -24,3 +23,7 @@ flow and steam temperature. Two things are left out on purpose, until real measu
 
 - Steaming on a real DE1 has been measured with a cold and a warm pitcher, small and large amounts, and at least two flows.
 - It's decided which of the three Ritual uses.
+
+## Notes
+
+Moved out of v0.6.0, to be done some time after it (@zach, 2026-12-30).

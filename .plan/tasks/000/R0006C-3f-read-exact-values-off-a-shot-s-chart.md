@@ -3,7 +3,6 @@ id: R0006C
 title: Read exact values off a shot's chart
 kind: task
 status: todo
-parent: R00006
 requires:
   - R0002F
 ---
@@ -24,6 +23,8 @@ beside them if it's drawn too. Asked for by @zach, 2026-12-27.
 The chart is our own SVG, without a library, and that stays so for now: this is small, and a library would have to be bent to the
 design. Look again, starting with uPlot, when there's a need for zooming, many kinds of chart, or thousands of points, such as trends
 over months. `ShotChart` is the only place that would change.
+
+Moved out of v0.6.0, to be done some time after it (@zach, 2026-12-30).
 
 ## Done when
 
