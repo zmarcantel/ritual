@@ -77,6 +77,9 @@ The first two use [Stylelint](https://stylelint.io). Its settings, in `stylelint
 
 **Write `[data-long]`, not `[data-long="true"]`.** Solid writes `data-long={true}` as an empty attribute, unlike React, so the second never matches. Stylelint says so.
 
+**A button that covers something needs a `width` and a `height`.** Today's browsers stretch it between `left: 0` and `right: 0`, but Chromium 92 made it 0 wide, so a tap went to what's below it. Lint can't see that, and only a
+test in the old browser did.
+
 ### To allow something new
 
 If lint refuses something, check it on [caniuse](https://caniuse.com) for Chrome 91 and Safari 16.6.
