@@ -2,9 +2,10 @@
 id: R00075
 title: The tests in WebKit, at an iPad's size, use up the Mac's graphics memory
 kind: task
-status: todo
+status: done
 parent: R00006
 labels: [testing]
+finished: 2026-12-29
 ---
 
 # R00075: The tests in WebKit, at an iPad's size, use up the Mac's graphics memory
