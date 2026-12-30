@@ -17,6 +17,8 @@ import { createSteady, type UnderSpout } from "./weighing.ts";
 
 /** What somebody does by hand before the machine does its part. */
 export type StepName = "setup" | "brew" | Addition;
+/** A step whose page is still there once it's done. Water has nothing that the summary doesn't say. */
+export type LookBack = Exclude<StepName, "water">;
 
 /** How far the drink is. */
 export type Stage =
@@ -59,7 +61,7 @@ export interface Drink {
   become(kind: DrinkKind): void;
   readonly stage: Stage;
   /** An earlier step that somebody looks back at, after the shot. */
-  readonly looksAt: "setup" | "brew" | undefined;
+  readonly looksAt: LookBack | undefined;
   /** What it still needs, once everything before that is done. */
   readonly waitsFor: Addition | undefined;
   readonly milk: MilkStep;
@@ -78,6 +80,8 @@ export interface Drink {
   readonly isSteamed: boolean;
   /** Its milk is steamed, and still in the pitcher. Everything else is done, so the next tap at the machine is for the next drink. */
   readonly isToPour: boolean;
+  /** In how many seconds the summary opens by itself, because whoever pours has no hand free. */
+  readonly summaryIn: number | undefined;
   /** Goes on without the rest, or once the milk is in the cup. */
   finish(): void;
   /** What the next tap on the group head should make. */
@@ -97,7 +101,7 @@ export interface Drink {
   /** The old puck is still in the machine. */
   readonly hasOldPuck: boolean;
   /** Opens a step. After the shot, that's only to look. The milk or water before there's a shot takes the spare one. */
-  open(step: StepName): void;
+  open(step: StepName | "summary"): void;
   /** Takes a shot that was stopped early as it is. Or says that one is over, when Decaid lost the machine. */
   accept(): void;
   /** Begins the next one. */
@@ -117,6 +121,9 @@ export interface Drink {
 /** How long after a shot it's offered for another drink. */
 export const FRESH_MS = 2 * 60_000;
 
+/** In seconds, for swirling the milk and pouring it. */
+export const TIME_TO_POUR = 10;
+
 const LOOK_EVERY_MS = 100;
 
 /** `isElsewhere` is while steam and water are for something else than a drink, such as calibrating a milk. */
@@ -135,10 +142,11 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   const [undo, setUndo] = createSignal<() => void>();
   const kind = () => kitchen.drinks.now.chosen;
   const about = createMemo(() => aboutDrink(kitchen.drinks.now, kind()));
-  const [looksAt, setLooksAt] = createSignal<"setup" | "brew">();
+  const [looksAt, setLooksAt] = createSignal<LookBack>();
   /** How the steam or water went. */
   const [addition, setAddition] = createSignal<"waiting" | "stopped" | "done">("waiting");
   const [isToPour, setIsToPour] = createSignal(false);
+  const [summaryIn, setSummaryIn] = createSignal(TIME_TO_POUR);
   const [water, setWater] = createSignal(0);
   const [spareShot, setSpareShot] = createSignal<Shot>();
   const [isJustOver, setIsJustOver] = createSignal(false);
@@ -254,6 +262,7 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
       milk.setSteamed(seconds);
       if (!untrack(() => isLongEnough(seconds))) return void setAddition("stopped");
       setAddition("done");
+      setSummaryIn(TIME_TO_POUR);
       setIsToPour(true);
       milk.remember(seconds);
       return;
@@ -324,6 +333,16 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
   createEffect(run, (now) => {
     if (now) setLooksAt(undefined);
   });
+  createEffect(isToPour, (waits) => {
+    if (!waits) return;
+    let left = TIME_TO_POUR;
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left > 0) setSummaryIn(left);
+      else setIsToPour(false);
+    }, 1_000);
+    return () => clearInterval(timer);
+  });
   createEffect(
     () => isBrewing(),
     (brews) => {
@@ -383,22 +402,10 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     const before = untrack(kind);
     if (next === before) return;
     setBecame({ from: before });
-    const { isDone, hasShot } = untrack(() => ({ isDone: stage() === "done", hasShot: shot() !== undefined }));
     setUndo(undefined);
     setLooksAt(undefined);
     // It's finished, so this is about the next one. And a hot chocolate can't do anything with a shot.
-    if (isDone || !hasCoffee(next) || !hasCoffee(before)) {
-      const back = untrack(shotsBefore);
-      const wasDone = isDone || !hasShot;
-      startNew();
-      if (!wasDone) {
-        setUndo(() => () => {
-          kitchen.drinks.change((now) => ({ ...now, chosen: before }));
-          setShotsBefore(back);
-          setUndo(undefined);
-        });
-      }
-    }
+    if (untrack(stage) === "done" || !hasCoffee(next) || !hasCoffee(before)) startNew();
     kitchen.drinks.change((now) => ({ ...now, chosen: next }));
   }
 
@@ -440,6 +447,9 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     get isToPour() {
       return isToPour();
     },
+    get summaryIn() {
+      return isToPour() ? summaryIn() : undefined;
+    },
     finish: () => {
       if (untrack(isToPour)) return void setIsToPour(false);
       setLooksAt(undefined);
@@ -479,11 +489,18 @@ export function createDrink(station: Station, kitchen: Kitchen, isElsewhere: () 
     },
     open(next) {
       setUndo(undefined);
+      if (next === "summary") {
+        setIsToPour(false);
+        setLooksAt(undefined);
+        return;
+      }
       // Somebody who pulled an espresso and wants milk in it after all.
       const { adds, hasCoffee } = untrack(about);
       if (next === adds && hasCoffee && untrack(() => !shot())) return useSpareShot();
       if (next === "milk") setMovedOn(untrack(shot)?.number);
-      if (untrack(waitsFor) && untrack(shot)) {
+      if (untrack(stage) === "done") {
+        if (next !== "water") setLooksAt(next);
+      } else if (untrack(waitsFor) && untrack(shot)) {
         // While it drips, Brew is where they are.
         const isHere = next === "brew" && untrack(stage) === "dripping";
         setLooksAt((next === "setup" || next === "brew") && !isHere ? next : undefined);

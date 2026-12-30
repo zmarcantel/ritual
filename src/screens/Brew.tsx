@@ -11,7 +11,7 @@ import type { StopReason } from "../station/guard.ts";
 import styles from "./Brew.module.css";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
-import { BackToAddition } from "./Setup.tsx";
+import { BackToStep } from "./BackToStep.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { Course, Notice, ShotNumbers, SmallNumber } from "./ShotPage.tsx";
 import { ratioOf, resultOf, turnGrinder } from "./words.ts";
@@ -75,7 +75,7 @@ export function BrewLookBack() {
   const drink = useDrink();
   const width = usePageWidth();
   return (
-    <Frame top={<DrinkSteps />} onward={<BackToAddition />}>
+    <Frame top={<DrinkSteps />} onward={<BackToStep />}>
       <Show when={drink.shot}>
         {(shot) => (
           <>

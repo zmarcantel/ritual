@@ -225,7 +225,7 @@ What was made, and that not all of it is for the cup.
   </Mark>
   <Mark at="finish">
 
-Opens the [summary](/design/summary). A tap on Espresso does too: it's the next drink then, and nothing is lost.
+Opens the [summary](/design/summary), which also **comes by itself after 10 seconds**: whoever pours has no hand free. The last step counts down, "in 7s". A tap on Espresso opens it too: it's the next drink then, and nothing is lost.
 
   </Mark>
 </Screen>
@@ -236,6 +236,9 @@ Somebody who steamed 160g for a drink of 130g has to know why there's milk left.
 - **Its parts are to scale**: what stays in, the milk, and the foam. The foam is what the milk grew by, which is the least for a flat white and the most for a cappuccino. Those are estimates, in `growsTo` in `src/kitchen/drinks.ts`.
 - **It has no numbers and no lines.** Nobody can measure 126ml while they pour, and it isn't anybody's own pitcher. "Pour 145g" isn't any better, with the pitcher in one hand and the cup in the other.
 - **When nothing is left over, that part isn't there.**
+
+**Nothing stops the countdown.** There was going to be a Wait button. But a tap on Milk brings this page back from the summary, and then it stays, so opening it too soon does no harm. It doesn't count when the steam was stopped early,
+because somebody may want the rest.
 
 ### If it's stopped early
 
@@ -253,6 +256,14 @@ From 60% of the time on, a stop simply finishes the steam. Most people who stop 
 
 If you stop early or late again and again, at least 3 of the last 5 times and by more than 5%, the [summary](/design/summary#when-you-keep-stopping-early) offers to
 change the time.
+
+### Another drink after all
+
+<Screen name="milk-other-drink" alt="The drinks, with every one that has no milk in gray" />
+
+The first step has the name of the drink and an arrow while the milk waits, because a Flat White can still become a Latte.
+
+**Only drinks with coffee and milk can be chosen.** The others are gray, and not gone, or somebody would look for them. For the espresso alone there's **Skip Milk**. An Americano is the same with drinks that add water.
 
 ### If espresso is tapped
 

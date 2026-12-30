@@ -37,6 +37,8 @@ export function TextField(props: Props) {
           <textarea
             rows={2}
             maxlength={LONGEST_NOTES}
+            aria-label={props.isLabelHidden ? props.label : undefined}
+            placeholder={props.isLabelHidden ? props.label : props.placeholder}
             value={props.value}
             onInput={(event) => props.onInput(event.currentTarget.value)}
           />

@@ -21,6 +21,7 @@ import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
 import type { Device } from "../station/devices.ts";
 import { BAND, BandPage, useBandWidth } from "./BandPage.tsx";
+import { BackToStep } from "./BackToStep.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { FineTuning } from "./FineTuning.tsx";
 import { Frame } from "./Frame.tsx";
@@ -363,6 +364,20 @@ function ToPour() {
   return (
     <Frame tone="steam" top={<DrinkSteps />} next={<Finish />}>
       <BandPage headline="Pour the milk into the cup">
+        <Steamed seconds={drink.added} target={drink.milk.time}>
+          <MilkPitcher />
+        </Steamed>
+      </BandPage>
+    </Frame>
+  );
+}
+
+/** Once more, from the summary. */
+export function MilkLookBack() {
+  const drink = useDrink();
+  return (
+    <Frame tone="steam" top={<DrinkSteps />} onward={<BackToStep />}>
+      <BandPage headline="The milk you steamed">
         <Steamed seconds={drink.added} target={drink.milk.time}>
           <MilkPitcher />
         </Steamed>

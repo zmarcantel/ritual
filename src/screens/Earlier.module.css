@@ -143,8 +143,12 @@
   min-width: 0;
 }
 
-.said input {
+/* One line. Longer notes scroll, a whole line at a time. */
+.said textarea {
+  display: block;
   height: 42px;
+  padding: 0 16px;
+  line-height: 42px;
 }
 
 .end {

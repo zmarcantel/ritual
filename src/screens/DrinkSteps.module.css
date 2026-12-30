@@ -1,7 +1,7 @@
 /* The steps are in the middle of the page, whatever is at the end of the row. */
 .row {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) 130px;
+  grid-template-columns: 110px minmax(0, 1fr) 110px;
   align-items: start;
   padding-top: 14px;
 }
@@ -9,14 +9,6 @@
 .row > ol {
   grid-row: 1;
   grid-column: 2;
-}
-
-/* It may be wider than its column, because the first step has room at its left. */
-.drink {
-  z-index: 1;
-  grid-row: 1;
-  grid-column: 1;
-  width: max-content;
 }
 
 .end {

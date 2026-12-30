@@ -1,9 +1,10 @@
 .rating {
   display: grid;
-  grid-auto-rows: min-content;
+  /* Notes have whatever is left. */
+  grid-template-rows: repeat(3, min-content) minmax(88px, 1fr);
   gap: 10px;
   min-width: 0;
-  padding: 18px 24px 12px;
+  padding: 18px 24px;
   border-radius: var(--round-panel);
   background: var(--raise);
 }
@@ -13,8 +14,22 @@
   font-weight: 600;
 }
 
-.rating input {
-  height: 44px;
+/* As high as without the tips, so nothing moves when there are some. */
+.rating header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 36px;
+}
+
+.rating h2 {
+  flex: none;
+}
+
+.rating textarea {
+  height: 100%;
+  padding: 10px 16px;
   background: var(--page);
 }
 
@@ -37,16 +52,6 @@
   background: var(--ink);
   box-shadow: none;
   color: var(--page);
-}
-
-/* It's there from the start, so that nothing moves when it says something. */
-.after {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: var(--touch);
-  color: var(--dim);
-  font-size: var(--text-small);
 }
 
 .which {

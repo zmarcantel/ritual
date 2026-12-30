@@ -1,4 +1,4 @@
-import { createSignal, Match, Show, Switch, type ParentProps } from "solid-js";
+import { createSignal, Show, type ParentProps } from "solid-js";
 import { ChoiceButton, ChoiceList } from "../components/ChoiceButton.tsx";
 import { GrindDial } from "../components/GrindDial.tsx";
 import { InTheWay, MainButton } from "../components/NextThing.tsx";
@@ -15,6 +15,7 @@ import { DOSES, GRINDS, TEMPERATURES, YIELDS } from "../drink/recipe.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { CHOCOLATE_AMOUNTS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
 import { DoseBand } from "./DoseBand.tsx";
+import { BackToStep } from "./BackToStep.tsx";
 import { DrinkButton } from "./DrinkButton.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
@@ -342,13 +343,14 @@ export function SetupLookBack() {
   return (
     <Frame
       top={<DrinkSteps />}
-      notices={<Message text={LOCKED[drink.waitsFor ?? "water"]} />}
+      notices={<Message text={LOCKED[drink.waitsFor ?? "done"]} />}
       onward={
         <div class={styles.onward}>
-          <BackToAddition />
+          <BackToStep />
         </div>
       }
     >
+      <div class={styles.strip} data-empty />
       <Columns
         choices={
           <>
@@ -386,23 +388,5 @@ export function SetupLookBack() {
 const LOCKED = {
   milk: "The shot is pulled, so only the milk can change.",
   water: "The shot is pulled.",
+  done: "What it was made with.",
 } as const;
-
-/** From an earlier step to the one that's under way, in that one's color. */
-export function BackToAddition() {
-  const drink = useDrink();
-  return (
-    <Switch>
-      <Match when={drink.waitsFor === "milk"}>
-        <MainButton goesOn tone="steam" onPress={() => drink.open("milk")}>
-          Back to Milk
-        </MainButton>
-      </Match>
-      <Match when={drink.waitsFor === "water"}>
-        <MainButton goesOn tone="water" onPress={() => drink.open("water")}>
-          Back to Water
-        </MainButton>
-      </Match>
-    </Switch>
-  );
-}

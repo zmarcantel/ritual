@@ -9,10 +9,10 @@ import { Pouring } from "./Pouring.tsx";
 import { Setup, SetupLookBack } from "./Setup.tsx";
 import { StoppedEarly } from "./StoppedEarly.tsx";
 import { Summary } from "./Summary.tsx";
-import { MilkPage } from "./MilkPage.tsx";
+import { MilkLookBack, MilkPage } from "./MilkPage.tsx";
 import { WaterPage } from "./WaterPage.tsx";
 import { Earlier } from "./Earlier.tsx";
-import { DrinkSteps } from "./DrinkSteps.tsx";
+import { drinkInSteps, DrinkSteps } from "./DrinkSteps.tsx";
 
 /** How far along the drink is. The next step comes in from the right, and an earlier one from the left. */
 const PLACES: Readonly<Record<Stage, number>> = {
@@ -40,7 +40,10 @@ export function DrinksTab() {
     () => ({ stage: drink.looksAt ?? (drink.isToPour ? "milk" : drink.stage) }),
     ({ stage }, before) => {
       const middle = middleOfPage();
-      if (!middle || !before || RUNNING.has(stage)) return;
+      if (!middle || !before) return;
+      const name = drinkInSteps();
+      if (before.stage === "setup" && stage !== "setup" && name) comeIn(name, "left");
+      if (RUNNING.has(stage)) return;
       const steps = PLACES[stage] - PLACES[before.stage];
       if (steps !== 0) comeIn(middle, steps > 0 ? "right" : "left");
     },
@@ -63,6 +66,9 @@ export function DrinksTab() {
       </Match>
       <Match when={drink.looksAt === "brew"}>
         <BrewLookBack />
+      </Match>
+      <Match when={drink.looksAt === "milk"}>
+        <MilkLookBack />
       </Match>
       <Match when={drink.stage === "setup"}>
         <Setup onEarlier={() => setIsLookingBack(true)} />

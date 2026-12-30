@@ -46,7 +46,8 @@ test("an espresso by mistake becomes a flat white with a tap on Milk", async ({ 
   await attach(page, info, "its milk");
   // It's a part of this drink again, which isn't finished.
   await expect(page.getByText("Rate the last Espresso?")).toHaveCount(0);
-  await page.getByRole("button", { name: /Setup/ }).tap();
+  await page.getByRole("button", { name: /Brew \d/ }).tap();
+  await page.getByRole("button", { name: /^Flat White 18g/ }).tap();
   await expect(page.getByText("Rate the last Espresso?")).toHaveCount(0);
   expect(await cutOff(page)).toEqual([]);
 });
@@ -83,10 +84,10 @@ test("a flat white, from the drinks to the summary", async ({ page, tablet }, in
   });
   await tablet.reachText("Empty pitcher on the scale");
   await look("02 milk");
-  await page.getByRole("button", { name: /Setup/ }).tap();
-  await look("02a back to setup");
   await page.getByRole("button", { name: /Brew \d/ }).tap();
-  await look("02b back to brew");
+  await look("02a back to brew");
+  await page.getByRole("button", { name: /^Flat White 18g/ }).tap();
+  await look("02b back to setup");
   await tablet.press("Back to Milk");
   await tablet.press("Start over");
   await look("02c start over");
@@ -369,7 +370,7 @@ test("after 15 minutes, there's a new drink with the usual milk", async ({ page,
   await expect(page.getByRole("button", { name: "Brew 36g (1:2)" })).toBeVisible();
   await brew(tablet, decaid);
   await tablet.reachText("Empty pitcher on the scale");
-  await expect(page.getByRole("button", { name: /^Milk Oat, [\d.]+ fl oz \(\d+s\)$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Milk Oat, \d+s$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^✓?\s*Brew [\d.]+g in \d+s$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Milk: Oat/ })).toBeVisible();
   await page.clock.fastForward("14:00");

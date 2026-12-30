@@ -6,7 +6,7 @@ import type { Run } from "../station/runs.ts";
 import type { MachineState } from "../station/machine-state.ts";
 import type { ShotId } from "../station/history.ts";
 import type { Shot } from "../station/shots.ts";
-import { createDrink, ENOUGH, FRESH_MS, type Drink } from "./drink.ts";
+import { TIME_TO_POUR, createDrink, ENOUGH, FRESH_MS, type Drink } from "./drink.ts";
 
 const RECIPE = { dose: 18, targetYield: 36, grind: "2.4", temperature: 93 };
 const POURING = { type: "espresso", phase: "pouring" } as const;
@@ -207,7 +207,7 @@ test("an americano adds up its water, and either can be left out", () => {
   expect([drink.stage, drink.added]).toEqual(["done", 0]);
 });
 
-test("another drink keeps the shot, and a hot chocolate can't, but it can be undone", () => {
+test("another drink keeps the shot, and a hot chocolate can't", () => {
   brew(1);
   expect(drink.stage).toBe("done");
   act(() => drink.become("latte"));
@@ -219,8 +219,6 @@ test("another drink keeps the shot, and a hot chocolate can't, but it can be und
   expect([drink.stage, drink.shot?.number]).toEqual(["water", 1]);
   act(() => drink.become("hotChocolate"));
   expect([drink.stage, drink.shot]).toEqual(["setup", undefined]);
-  act(() => drink.undo?.());
-  expect([drink.kind, drink.stage]).toEqual(["americano", "water"]);
 });
 
 test("opening the milk step takes the espresso that was just pulled", () => {
@@ -276,6 +274,43 @@ test("after the shot, the earlier steps are only to look at", () => {
   act(() => drink.open("setup"));
   run(1, "steam", 2, "running");
   expect(drink.looksAt).toBeUndefined();
+});
+
+test("the summary opens by itself once there was time to pour the milk", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 25);
+  expect([drink.isToPour, drink.summaryIn]).toEqual([true, TIME_TO_POUR]);
+  act(() => vi.advanceTimersByTime((TIME_TO_POUR - 1) * 1_000));
+  expect([drink.isToPour, drink.summaryIn]).toEqual([true, 1]);
+  act(() => vi.advanceTimersByTime(1_000));
+  expect([drink.stage, drink.isToPour, drink.summaryIn]).toEqual(["done", false, undefined]);
+});
+
+test("steam that was stopped early waits, because somebody may want the rest", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 8);
+  act(() => vi.advanceTimersByTime(TIME_TO_POUR * 2_000));
+  expect([drink.stage, drink.summaryIn]).toEqual(["steamStopped", undefined]);
+});
+
+test("from the summary, somebody can look back at each step, and it stays open", () => {
+  act(() => drink.become("flatWhite"));
+  brew(1);
+  run(1, "steam", 25);
+  act(() => drink.open("summary"));
+  expect([drink.stage, drink.isToPour]).toEqual(["done", false]);
+  for (const step of ["milk", "brew", "setup"] as const) {
+    act(() => drink.open(step));
+    act(() => vi.advanceTimersByTime(TIME_TO_POUR * 2_000));
+    expect([drink.stage, drink.looksAt]).toEqual(["done", step]);
+  }
+  act(() => drink.open("summary"));
+  expect(drink.looksAt).toBeUndefined();
+  act(() => drink.open("milk"));
+  act(() => drink.startNew());
+  expect([drink.stage, drink.looksAt]).toEqual(["setup", undefined]);
 });
 
 test("milk that waits to be poured doesn't stop the next shot, and is gone with it", () => {

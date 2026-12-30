@@ -70,7 +70,8 @@ test.describe("when motion is welcome", () => {
     await moved(page);
     await tablet.press("Next: Brew");
     await tablet.reachText("Start over");
-    expect(await moved(page)).toEqual([page24("")]);
+    // The name of the drink, in the first step, and then the page.
+    expect(await moved(page)).toEqual([page24("-"), page24("")]);
     machine.service.tapGroupHead("espresso");
     await tablet.reach(async () => (await tablet.weight()) > 15);
     expect(await moved(page)).toEqual([]);

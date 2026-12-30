@@ -66,7 +66,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await tap("Save");
   await expect(box.getByRole("button", { name: "Unsaved 4" })).toBeVisible();
   await look("07 saved");
-  await tap("Summary");
+  await box.getByRole("button", { name: "Summary", exact: true }).tap();
   await look("08 summary");
   expect(await chart.boundingBox()).toEqual(place);
 

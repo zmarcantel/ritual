@@ -57,8 +57,9 @@ somebody adds, has its steps, its cup and its summary without any code of its ow
 - **5 seconds of steam or less is a purge**, and 5ml of water is a drip. The drink still waits.
 - **Another tap on Steam after an early stop does only the rest.** `settings` takes off what's been steamed already, so the machine knows before anybody taps.
 - **`isToPour`** is after the steam, while the milk is still in the pitcher. It's beside the stage, which is `done` by then: whoever taps Espresso wants the next drink, and isn't stopped for a mistake.
-- **Changing the drink keeps the shot.** After a summary, or to or from a hot chocolate, it can't, so that begins a new one. If a shot was under way, there's Undo.
-- **Earlier steps are only to look at** once the shot is over. That's `looksAt`, beside the stage and not one itself, because the milk still waits meanwhile.
+- **`summaryIn`** counts down meanwhile, and then the summary opens. It's here and not on the page, so it goes on while another tab is open.
+- **Changing the drink keeps the shot.** After a summary, or to or from a hot chocolate, it can't, so that begins a new one. On the page, [only drinks that add the same](/design/milk#another-drink-after-all) can be chosen once there's a shot.
+- **Earlier steps are only to look at** once the shot is over. That's `looksAt`, beside the stage and not one itself, because the milk still waits meanwhile. From the summary, it can be Milk too.
 
 ## What's on the scale
 

@@ -91,7 +91,7 @@ test("lifting the cup with the beans opens Brew, but not under somebody who's ch
   await holds(18);
   await holds(-84);
   await expect(page.getByRole("group", { name: "Yield" }).first()).toBeVisible();
-  await page.getByRole("button", { name: /^Setup/ }).tap();
+  await page.getByRole("button", { name: /^Espresso 18g/ }).tap();
   await holds(-84);
   await expect(page.getByRole("button", { name: "Next: Brew" })).toBeVisible();
 });

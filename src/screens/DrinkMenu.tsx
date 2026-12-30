@@ -7,7 +7,15 @@ import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { inVolume, useUnits } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
-import { aboutDrink, allDrinks, likeOrNot, settingsOf, type DrinkKind, type Section } from "../kitchen/drinks.ts";
+import {
+  aboutDrink,
+  allDrinks,
+  likeOrNot,
+  settingsOf,
+  type Addition,
+  type DrinkKind,
+  type Section,
+} from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { chosenMilk } from "../kitchen/milks.ts";
 import { DrinkForm } from "./DrinkForm.tsx";
@@ -24,8 +32,14 @@ const COLUMNS: readonly (readonly Section[])[] = [["espresso"], ["strong"], ["mi
 /** One line of large ones. Favorites come first, and can take more than one. */
 const ON_TOP = 5;
 
+interface Props {
+  /** The shot is made, so only a drink that adds the same to it can still be chosen. Otherwise it's any. */
+  readonly withOnly?: Addition | undefined;
+  readonly onClose: () => void;
+}
+
 /** Everything that can be made. The ones that somebody usually makes are at the top, one tap away. */
-export function DrinkMenu(props: { readonly onClose: () => void }) {
+export function DrinkMenu(props: Props) {
   const units = useUnits();
   const drink = useDrink();
   const { drinks, milks } = useKitchen();
@@ -46,6 +60,8 @@ export function DrinkMenu(props: { readonly onClose: () => void }) {
     drink.become(kind);
     props.onClose();
   }
+  const isTooLate = (kind: DrinkKind) =>
+    props.withOnly !== undefined && (!about(kind).hasCoffee || about(kind).adds !== props.withOnly);
   const details = (kind: DrinkKind): string => {
     const { milk, water, shot } = settingsOf(drinks.now, kind);
     switch (about(kind).adds) {
@@ -62,6 +78,7 @@ export function DrinkMenu(props: { readonly onClose: () => void }) {
     <button
       type="button"
       class={styles.tile}
+      disabled={isTooLate(kind)}
       aria-pressed={kind === drink.kind ? "true" : "false"}
       onClick={() => choose(kind)}
     >
@@ -74,6 +91,7 @@ export function DrinkMenu(props: { readonly onClose: () => void }) {
       <button
         type="button"
         class={styles.choose}
+        disabled={isTooLate(kind)}
         aria-pressed={kind === drink.kind ? "true" : "false"}
         onClick={() => choose(kind)}
       >
@@ -109,7 +127,9 @@ export function DrinkMenu(props: { readonly onClose: () => void }) {
           tools={
             <div class={styles.tools}>
               <Pill onPress={() => setForm({ kind: drink.kind })}>Edit {drink.about.name}</Pill>
-              <Pill onPress={() => setForm({ kind: undefined })}>Add a drink</Pill>
+              <Show when={!props.withOnly}>
+                <Pill onPress={() => setForm({ kind: undefined })}>Add a drink</Pill>
+              </Show>
             </div>
           }
         >

@@ -585,7 +585,7 @@ export const screens = {
     begin: shelf,
     go: async (d) => {
       await flatWhite(d);
-      await d.press(/Setup/);
+      await d.press(/Brew \d/, /^Flat White \d+g/);
       await d.pass(1);
     },
     marks: {
@@ -732,7 +732,7 @@ export const screens = {
       await toBrew(d);
     },
     marks: {
-      drink: button(/^Drink:/),
+      drink: button(/^Flat White \d+g/),
       cup: around(text("In the cup")),
       time: around(text("Time")),
       yield: group("Yield"),
@@ -993,6 +993,14 @@ export const screens = {
     },
     marks: { "the rest": text(/^Tap Steam again/) },
   },
+  "milk-other-drink": {
+    begin: shelf,
+    go: async (d) => {
+      await flatWhite(d);
+      await d.press(/^Flat White \d+g/);
+      await d.pass(1);
+    },
+  },
   "milk-mistake": {
     begin: shelf,
     go: async (d) => {
@@ -1123,7 +1131,16 @@ export const screens = {
       d.decaid.plugins.service.state.visualizer.lastUpload = "shot-1";
       await passUntil(d, "Uploaded to Visualizer");
     },
-    marks: { "what may help": text(/can help\.$/), visualizer: text("Uploaded to Visualizer") },
+    marks: { tips: button("Tips!"), visualizer: text("Uploaded to Visualizer") },
+  },
+  "summary-tips": {
+    begin: shelf,
+    go: async (d) => {
+      await huila(d);
+      await espresso(d);
+      await d.press("4 stars", "Sour", "Tips!");
+      await d.pass(1);
+    },
   },
   "summary-learn": {
     go: async (d) => {

@@ -60,12 +60,20 @@ test("a shot is rated, and what was changed is saved to the coffee", async ({ pa
   await page.getByRole("textbox", { name: "Grind" }).blur();
   await tablet.reachMock(() => decaid.workflow.service.state.current.context.grinderSetting === "2.3");
   await pull(tablet, decaid);
-  await tablet.press("Summary");
+  await page.getByRole("group", { name: "What to show" }).getByRole("button", { name: "Summary" }).tap();
   await tablet.reachText("last 24s");
   await look("02 how was it");
   await tap(page, "3 stars");
   await tap(page, "Sour");
   await look("03 sour");
+  await tablet.press("Tips!");
+  const tip = page.getByRole("dialog", { name: "Tips!" });
+  await expect(tip).toHaveText("Finer, hotter or more yield can help.");
+  await look("03a tips");
+  // Beside it.
+  const beside = (await page.getByRole("heading", { name: "How was it?" }).boundingBox())!;
+  await page.mouse.click(beside.x + 5, beside.y + 5);
+  await expect(tip).toHaveCount(0);
   await tap(page, "5 stars");
   await tap(page, "Sour");
   await page.getByRole("textbox", { name: "Notes" }).fill("Sweet, cocoa");

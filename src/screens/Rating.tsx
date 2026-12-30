@@ -3,6 +3,7 @@ import { Pill } from "../components/Pill.tsx";
 import { Stars } from "../components/Stars.tsx";
 import { Strip } from "../components/Strip.tsx";
 import { TextField } from "../components/TextField.tsx";
+import { Tip } from "../components/Tip.tsx";
 import { useUnits } from "../components/units.ts";
 import { useTasting } from "../drink/tasting.ts";
 import { TASTES, type Rating as RatingSaid, type Taste } from "../station/history.ts";
@@ -14,12 +15,12 @@ export function Rating(props: { readonly rating: RatingSaid }) {
   const tasting = useTasting();
   return (
     <section class={styles.rating} aria-label="How was it?">
-      <h2>How was it?</h2>
+      <header>
+        <h2>How was it?</h2>
+        <Show when={whatMayHelp(props.rating.tastes)}>{(tip) => <Tip label="Tips!" text={tip()} />}</Show>
+      </header>
       <Stars stars={props.rating.stars} onRate={(stars) => tasting.rate({ stars })} />
       <Said rating={props.rating} onRate={(change) => tasting.rate(change)} />
-      <div class={styles.after} role="status">
-        {whatMayHelp(props.rating.tastes)}
-      </div>
     </section>
   );
 }
@@ -54,6 +55,7 @@ export function Said(props: SaidProps) {
       </div>
       <TextField
         label="Notes"
+        kind="notes"
         isLabelHidden
         value={notes()}
         onInput={(text) => {

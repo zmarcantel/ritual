@@ -11,9 +11,11 @@ import { useUnsaved } from "../drink/unsaved.ts";
 import type { SavedShot } from "../station/history.ts";
 import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
+import { toStop } from "../shell/StopNow.tsx";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
 import { EditDrink } from "./EditDrink.tsx";
+import { DrinkSteps } from "./DrinkSteps.tsx";
 import { StopOffer } from "./StopOffer.tsx";
 import { Frame } from "./Frame.tsx";
 import { Rating } from "./Rating.tsx";
@@ -31,6 +33,7 @@ export function Summary() {
   return (
     <>
       <Frame
+        top={<DrinkSteps />}
         notices={<UploadNote shot={drink.shot?.id} />}
         onward={
           <>
@@ -141,14 +144,17 @@ function About(props: Props) {
         </SummaryBox>
         <Show when={tasting.rating}>{(rating) => <Rating rating={rating()} />}</Show>
       </div>
-      <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
-      <ShotChart
-        width={width()}
-        height={habit() ? 100 : 170}
-        shot={props.shot}
-        behind={tasting.behind}
-        caption="This shot"
-      />
+      {/* There's no room for both, or for Stop, which comes when nobody knows what the machine does. And the chart is on Brew too, one tap away. */}
+      <Show
+        when={habit()}
+        fallback={
+          <Show when={!toStop(station)}>
+            <ShotChart width={width()} height={140} shot={props.shot} behind={tasting.behind} caption="This shot" />
+          </Show>
+        }
+      >
+        {(now) => <StopOffer habit={now()} />}
+      </Show>
     </>
   );
 }
@@ -183,7 +189,7 @@ function AddedStats() {
         </Show>
         <Stat
           label="Steam time"
-          number={String(Math.round(drink.added))}
+          number={String(Math.floor(drink.added))}
           kind="s"
           note={drink.milk.grams ? "" : drink.milk.milk.name}
         />
@@ -204,12 +210,14 @@ function Chocolate() {
   const habit = useHabit();
   return (
     <>
-      <SummaryBox name={drink.about.name} detail={drink.turned.style?.name}>
-        <div class={styles.stats}>
-          <Stat label="Chocolate" number={units.number("weight", drink.chocolate)} kind="weight" note="" />
-          <AddedStats />
-        </div>
-      </SummaryBox>
+      <div class={styles.panels}>
+        <SummaryBox name={drink.about.name} detail={drink.turned.style?.name}>
+          <div class={styles.stats}>
+            <Stat label="Chocolate" number={units.number("weight", drink.chocolate)} kind="weight" note="" />
+            <AddedStats />
+          </div>
+        </SummaryBox>
+      </div>
       <Show when={habit()}>{(now) => <StopOffer habit={now()} />}</Show>
     </>
   );
