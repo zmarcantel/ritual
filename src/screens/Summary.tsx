@@ -11,7 +11,6 @@ import { useUnsaved } from "../drink/unsaved.ts";
 import type { SavedShot } from "../station/history.ts";
 import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
-import { toStop } from "../shell/StopNow.tsx";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
 import { EditDrink } from "./EditDrink.tsx";
@@ -144,13 +143,11 @@ function About(props: Props) {
         </SummaryBox>
         <Show when={tasting.rating}>{(rating) => <Rating rating={rating()} />}</Show>
       </div>
-      {/* There's no room for both, or for Stop, which comes when nobody knows what the machine does. And the chart is on Brew too, one tap away. */}
+      {/* There's no room for both. And the chart is on Brew too, one tap away. */}
       <Show
         when={habit()}
         fallback={
-          <Show when={!toStop(station)}>
-            <ShotChart width={width()} height={140} shot={props.shot} behind={tasting.behind} caption="This shot" />
-          </Show>
+          <ShotChart width={width()} height={140} shot={props.shot} behind={tasting.behind} caption="This shot" />
         }
       >
         {(now) => <StopOffer habit={now()} />}

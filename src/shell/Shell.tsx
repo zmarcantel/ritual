@@ -93,6 +93,8 @@ export function Shell(props: Props) {
     setAreSettingsOpen(false);
     setOpen(name);
   }
+  const isOnSummary = () =>
+    openTab() === "drinks" && drink.stage === "done" && !drink.isToPour && drink.looksAt === undefined;
   const [isPanelOpen, setIsPanelOpen] = createSignal(false);
   const [areGrindersOpen, setAreGrindersOpen] = createSignal(false);
   const tab = createMemo(() => tabCalled(open()));
@@ -208,8 +210,8 @@ export function Shell(props: Props) {
                   )}
                 </Show>
               </Show>
-              {/* The sheet has its own. */}
-              <Show when={!calibrating.milk}>
+              {/* The sheet has its own. On the summary everything is done, and whatever runs has another page. */}
+              <Show when={!calibrating.milk && !isOnSummary()}>
                 <StopNow />
               </Show>
             </main>

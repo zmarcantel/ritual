@@ -74,10 +74,14 @@ test("the first step says which drink it is, and the summary comes by itself and
   await step(/^Cappuccino/).tap();
   await look("10 looking back at Setup");
   await tablet.press("Back to Summary");
-  // Nothing is heard of the machine, so there's Stop.
+  // Nothing is heard of the machine. Everywhere else there's Stop then, but here everything is done.
   await page.clock.runFor(10_000);
+  await tablet.reachStatus("Machine unavailable");
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
+  await look("11 summary without the machine");
+  await step(/Brew/).tap();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
-  await look("11 summary with Stop");
+  await tablet.press("Back to Summary");
   await expect(page.getByRole("button", { name: "Next drink" })).toBeVisible();
 });
 

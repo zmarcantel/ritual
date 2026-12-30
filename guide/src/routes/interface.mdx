@@ -80,7 +80,7 @@ units.number("temperature", 93); // "93", or "199", for a <Figure>, which adds t
 ## Add a screen to a tab
 
 `src/App.tsx` decides what each tab shows. What you return goes in the middle of the page, 865 wide on an iPad mini, and up to 978 on a
-wider tablet. Don't add a Stop button: the shell has it on every tab, whenever the machine runs or has gone quiet.
+wider tablet. Don't add a Stop button: the shell has it on every tab, whenever the machine runs or has gone quiet. Only the summary has none, because everything is done by then.
 
 `src/shell/tabs.ts` lists the tabs, with their icons and colors.
 

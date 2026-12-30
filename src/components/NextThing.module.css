@@ -15,6 +15,7 @@
 }
 
 .main {
+  position: relative;
   gap: 10px;
   max-width: 100%;
 }
@@ -25,18 +26,20 @@
   text-overflow: ellipsis;
 }
 
+/* At the end of the button, so that what it's called stays in the middle. */
 .left {
+  position: absolute;
+  right: 28px;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: 8px;
   font-variant-numeric: tabular-nums;
 }
 
-/* As wide as "10s", so that nothing moves at 9. */
+/* As wide as "10s", so that the clock doesn't move at 9. */
 .left span {
   min-width: 3ch;
-  text-align: left;
+  text-align: right;
 }
 
 .main[data-quiet] {
