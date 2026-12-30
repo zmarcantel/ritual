@@ -1,7 +1,7 @@
 import type { ParentProps } from "solid-js";
 import type { Range } from "./range.ts";
 import styles from "./Typable.module.css";
-import { nearest, WAYS, type TypedAs } from "./typed.ts";
+import { longestIn, nearest, WAYS, widthIn, type TypedAs } from "./typed.ts";
 import { createTyping } from "./typing.ts";
 
 interface Props {
@@ -22,6 +22,11 @@ interface Props {
 export function Typable(props: ParentProps<Props>) {
   const way = () => WAYS[props.typedAs ?? "number"];
   const text = () => way().text(props.value);
+  // Another app can have put something longer in it.
+  const longest = () => {
+    const expected = longestIn(props.range, props.typedAs ?? "number");
+    return text().length > expected.length ? text() : expected;
+  };
   const typing = createTyping({
     text,
     read(typed) {
@@ -37,10 +42,11 @@ export function Typable(props: ParentProps<Props>) {
       <span class={styles.shown}>{props.children}</span>
       <input
         class={styles.field}
-        style={{ "font-size": `${props.size}px` }}
+        style={{ "font-size": `${props.size}px`, "--longest": `${widthIn(longest())}em` }}
         type={props.typedAs === "timeOfDay" ? "time" : "text"}
         inputmode="decimal"
         autocomplete="off"
+        maxlength={longest().length}
         aria-label={props.label}
         value={text()}
         {...typing}

@@ -30,6 +30,8 @@
 }
 
 .number:focus {
+  /* "128.5". Most grinds are shorter, and a longer one scrolls while it's typed. */
+  min-width: 2.7em;
   border-bottom-color: var(--ink);
   outline: none;
 }

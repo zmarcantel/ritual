@@ -67,3 +67,41 @@ test("times are typed as times", async ({ page, tablet }, info) => {
   await page.getByRole("button", { name: "More time" }).tap();
   await expect(page.getByText(/^6:50/)).toBeVisible();
 });
+
+test("a field is as wide as its longest value, and takes no more", async ({ page, tablet }, info) => {
+  await tablet.open("normalShot");
+  await tablet.reachText("Next: Brew");
+  const fits = async (name: string, longest: string) => {
+    const field = page.getByRole("textbox", { name, exact: true });
+    await field.tap();
+    const { width } = (await field.boundingBox())!;
+    // All of the old number is selected, so that typing replaces it.
+    const selected = await field.evaluate((it: HTMLInputElement) => [
+      it.selectionStart,
+      it.selectionEnd,
+      it.value.length,
+    ]);
+    expect(selected, name).toEqual([0, selected[2], selected[2]]);
+    await page.keyboard.type(`${longest}99`);
+    await expect(field).toHaveValue(longest);
+    expect(await field.evaluate((it) => it.scrollWidth - it.clientWidth), name).toBe(0);
+    expect((await field.boundingBox())!.width).toBeCloseTo(width);
+    await attach(page, info, name);
+  };
+  // It can be longer, for a grinder that counts in its own way. Then it's smaller once it's typed.
+  const grind = page.getByRole("textbox", { name: "Grind", exact: true });
+  await grind.tap();
+  await page.keyboard.type("128.5");
+  expect(await grind.evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
+  await attach(page, info, "Grind on Setup");
+  await page.getByRole("button", { name: "Brew", exact: true }).first().tap();
+  await fits("Dose", "20.8");
+  await fits("Yield", "108");
+  await fits("Temperature", "90.5");
+  await fits("Grind", "128.3");
+  await page.getByRole("button", { name: "Hot Water", exact: true }).tap();
+  await page.getByRole("button", { name: /^Green Tea/ }).tap();
+  await fits("Temperature", "80");
+  await fits("Water", "20.8");
+  await fits("Steep", "10:00");
+});

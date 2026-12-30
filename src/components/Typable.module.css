@@ -13,12 +13,12 @@
   visibility: hidden;
 }
 
-/* At least as large as a finger, also over a small number. */
+/* As wide as the longest value, and at least as large as a finger, also over a small number. */
 .field {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100%, 78px);
+  width: max(100%, 78px, var(--longest) + 6px);
   height: max(100%, var(--touch));
   padding: 0;
   border: 0;

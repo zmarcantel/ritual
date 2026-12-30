@@ -15,9 +15,21 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
   /** The field, while somebody types in it. */
   let typing: HTMLInputElement | undefined;
   // Safari leaves the keyboard open when a button is tapped, and that button may need what was typed, such as Save.
-  const leave = ({ target }: PointerEvent) => target !== typing && typing?.blur();
+  const leave = ({ target }: PointerEvent) => {
+    keepCursor();
+    if (target !== typing) typing?.blur();
+  };
+  // Safari puts the cursor where the finger was, even after the click, and what's typed would end up in the middle of the old number.
+  // So the first time that it does, all of it is selected again. From the next touch or key on, the cursor stays where it's put.
+  function selectAgain(): void {
+    if (!typing || typing.selectionStart !== typing.selectionEnd) return;
+    keepCursor();
+    typing.select();
+  }
+  const keepCursor = () => document.removeEventListener("selectionchange", selectAgain);
   function stop(): void {
     typing = undefined;
+    keepCursor();
     document.removeEventListener("pointerdown", leave, true);
   }
   // The page can change under the keyboard, when a shot starts at the group head. Safari doesn't say then that the field lost
@@ -35,8 +47,12 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
       document.addEventListener("pointerdown", leave, true);
       currentTarget.value = text();
       currentTarget.select();
+      document.addEventListener("selectionchange", selectAgain);
     },
+    // A keyboard on the screen doesn't always say which key it was, but always that something is about to change.
+    onBeforeInput: keepCursor,
     onKeyDown({ key, currentTarget }: { readonly key: string; readonly currentTarget: HTMLInputElement }) {
+      keepCursor();
       if (key === "Enter") currentTarget.blur();
     },
     onBlur({ currentTarget }: { readonly currentTarget: HTMLInputElement }) {
