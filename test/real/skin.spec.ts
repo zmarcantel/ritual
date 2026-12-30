@@ -130,7 +130,12 @@ test("a shot can be stopped, and the scale tared", LONG, async ({ page }) => {
   await expect(bar(page)).toContainText("Ready");
   await isSettled();
   expect(await weightOn(page)).toBeLessThan(TARGET * 0.75);
-  await press(page, "Brew again");
+  // Where the leaf for a tea is weighed.
+  await press(page, "Hot Water");
+  await page.getByRole("button", { name: /^Green Tea/ }).click();
+  await press(page, "All settings");
+  await press(page, "Loose");
+  await press(page, "Done");
   await press(page, "Zero");
   await expect.poll(() => weightOn(page)).toBeLessThan(1);
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -178,25 +183,28 @@ test(
 
 test("a profile that's chosen is what Decaid brews with, at the temperature that's set", async ({ page }) => {
   const before = await ask<object>("GET", "/workflow");
-  await page.goto(process.env.SKIN_URL!);
-  await page.getByRole("button", { name: /^Profile:/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Profile" });
-  await sheet.getByRole("button", { name: /^D-Flow/ }).click();
-  await sheet.getByRole("button", { name: /^default/ }).click();
-  await press(page, "Use this profile");
-  await expect(sheet).toHaveCount(0);
-  await press(page, "Next: Brew");
-  const temperatures = async () => {
-    const { profile } = (await ask("GET", "/workflow")) as { profile: Profile };
-    expect(profile.title).toMatch(/^D-Flow/);
-    return profile.steps.map(({ temperature }) => temperature);
-  };
-  const [first, ...others] = await temperatures();
-  await press(page, "Less temperature");
-  await expect.poll(async () => (await temperatures())[0]).toBe(first! - 0.5);
-  expect((await temperatures()).slice(1)).toEqual(others.map((temperature) => temperature - 0.5));
-  // The simulated machine never gets past this one's soak, so the next shot would have nothing in the cup.
-  await ask("PUT", "/workflow", before);
+  try {
+    await page.goto(process.env.SKIN_URL!);
+    await page.getByRole("button", { name: /^Profile:/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Profile" });
+    await sheet.getByRole("button", { name: /^D-Flow/ }).click();
+    await sheet.getByRole("button", { name: /^default/ }).click();
+    await press(page, "Use this profile");
+    await expect(sheet).toHaveCount(0);
+    const temperatures = async () => {
+      const { profile } = (await ask("GET", "/workflow")) as { profile: Profile };
+      expect(profile.title).toMatch(/^D-Flow/);
+      return profile.steps.map(({ temperature }) => temperature);
+    };
+    const [first, ...others] = await temperatures();
+    await page.getByRole("button", { name: /^Temperature: / }).click();
+    await press(page, "Less temperature");
+    await expect.poll(async () => (await temperatures())[0]).toBe(first! - 0.5);
+    expect((await temperatures()).slice(1)).toEqual(others.map((temperature) => temperature - 0.5));
+  } finally {
+    // The simulated machine never gets past this one's soak, so the next shot would have nothing in the cup.
+    await ask("PUT", "/workflow", before);
+  }
 });
 
 test("a cleaning runs without a scale, and the recipe comes back", LONG, async ({ page }) => {
