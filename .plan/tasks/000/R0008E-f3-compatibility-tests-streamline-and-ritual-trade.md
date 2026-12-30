@@ -2,12 +2,13 @@
 id: R0008E
 title: "Compatibility tests: Streamline and Ritual trade recipes on one Decaid"
 kind: task
-status: in-progress
+status: done
 parent: R00005
 assignees: [zach]
 requires:
   - R0008F
 started: 2026-12-28
+finished: 2026-12-30
 ---
 
 # R0008E: Compatibility tests: Streamline and Ritual trade recipes on one Decaid
@@ -55,6 +56,8 @@ Then, along with the feature:
 Built on 2026-12-29: `test/real/streamline.spec.ts` taps in Streamline 0.2.54, in the pinned Decaid, as part of the nightly `npm run real`. It passed 10 times out of 10 on a Mac. On GitHub it hasn't run yet.
 
 Streamline does nothing when somebody taps the recipe that's already highlighted, so that it never undoes a change. If Ritual changes that recipe meanwhile, somebody has to choose another one there first. That's how Streamline wants it, and isn't a mistake in the recipe.
+
+**Seen on GitHub** (2026-12-30): both suites pass, on every push. The one with Streamline is part of "Real Decaid", which also runs every night on `main`, with the newest Streamline and DYE2. On a Mac it passed with DYE2 0.1.55.
 
 ## Links
 

@@ -2,12 +2,13 @@
 id: R0008D
 title: The design guide says what 0.5 really does
 kind: task
-status: todo
+status: done
 parent: R00005
 requires:
   - R00089
   - R00034
   - R00086
+finished: 2026-12-30
 ---
 
 # R0008D: The design guide says what 0.5 really does

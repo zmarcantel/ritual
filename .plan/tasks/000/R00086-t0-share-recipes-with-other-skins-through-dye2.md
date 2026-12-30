@@ -2,11 +2,12 @@
 id: R00086
 title: Share recipes with other skins through DYE2
 kind: task
-status: in-progress
+status: done
 parent: R00005
 requires:
   - R0008E
 started: 2026-12-29
+finished: 2026-12-30
 ---
 
 # R00086: Share recipes with other skins through DYE2

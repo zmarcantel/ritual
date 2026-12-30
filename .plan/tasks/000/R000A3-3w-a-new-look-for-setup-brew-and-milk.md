@@ -2,11 +2,12 @@
 id: R000A3
 title: A new look for Setup, Brew and Milk
 kind: task
-status: in-progress
+status: done
 parent: R00006
 labels: [design]
 assignees: [zach]
 started: 2026-12-30
+finished: 2026-12-30
 ---
 
 # R000A3: A new look for Setup, Brew and Milk
@@ -77,3 +78,7 @@ Nothing. A Bengle's built-in scale may need a way to be zeroed on Setup, which i
 
 - Setup, Brew, Milk and the Steam tab have the design that was chosen, dark and light, with and without a scale, and with the tablet's own Start button.
 - The guide shows and explains it.
+
+## Notes
+
+**Built** (2026-12-30), and seen on GitHub: 427 tests in four browsers, a real Decaid, and Android at the sizes of two tablets. With its own Start button it was only tried in the mock.
