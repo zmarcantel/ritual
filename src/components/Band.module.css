@@ -1,0 +1,151 @@
+.band {
+  position: relative;
+  flex: none;
+  color: var(--ink);
+}
+
+.band[data-filling="beans"] {
+  --fill: var(--in-beans);
+  --on-fill: var(--on-real);
+}
+
+.band[data-filling="milk"] {
+  --fill: var(--in-milk);
+  --on-fill: var(--on-real);
+  --edge: var(--milk-edge);
+}
+
+.band[data-filling="steam"] {
+  --fill: var(--steam);
+  --on-fill: var(--on);
+}
+
+.band[data-state="right"]:not([data-filling="steam"]) {
+  --on-fill: var(--on);
+}
+
+.band[data-state="done"] {
+  --on-fill: var(--ink);
+}
+
+.box {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--round-strip);
+  background: var(--raise);
+  /* A gap to the spill, because yellow beside milk is hard to see. */
+  box-shadow: 0 0 0 3px var(--page);
+}
+
+.spill {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 40px);
+  height: 100%;
+  border-radius: 0 var(--round-strip) var(--round-strip) 0;
+  background: var(--warn);
+  box-shadow: inset 0 0 0 2px var(--warn-rim);
+  visibility: hidden;
+  transition: transform var(--slow) var(--ease);
+}
+
+.spill[data-there] {
+  visibility: visible;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  color: var(--on-fill);
+}
+
+/* All of it at once, or each strip would show where it overlaps the next. */
+.band[data-state="done"] .colors {
+  opacity: 0.3;
+}
+
+/* The scale has a new number about ten times a second, and the edge gets there just before the next one. */
+.flat,
+.back {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--follow) linear;
+}
+
+.flat {
+  overflow: hidden;
+  background: var(--fill);
+}
+
+.right {
+  position: absolute;
+  inset: 0;
+  background: var(--good);
+  opacity: 0;
+  transition: opacity var(--quick) var(--ease);
+}
+
+.band[data-state="right"]:not([data-filling="steam"]) .right {
+  opacity: 1;
+}
+
+.light {
+  position: absolute;
+  inset: 0;
+  background: var(--flash);
+  opacity: 0;
+}
+
+.words {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding-left: 30px;
+}
+
+.number {
+  font-size: 136px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.number small {
+  margin-left: 7px;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+
+.below {
+  margin-top: 8px;
+  font-size: var(--text-title);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.band[data-low] .number {
+  font-size: 96px;
+}
+
+.band[data-low] .number small {
+  font-size: 30px;
+}
+
+.band[data-low] .below {
+  margin-top: 4px;
+  font-size: var(--text-action);
+}
+
+.beside {
+  position: absolute;
+  top: 0;
+  right: 34px;
+  height: 100%;
+  display: grid;
+  align-content: center;
+}

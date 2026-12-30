@@ -1,0 +1,32 @@
+.strip {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Slanted from its top left corner, where the strip above it ends. */
+.color {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  border-right: 1.5px solid var(--edge, transparent);
+  background: var(--fill);
+  transform-origin: 100% 0;
+  will-change: transform;
+}
+
+.text {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.whole {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}

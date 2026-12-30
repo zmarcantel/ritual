@@ -31,5 +31,5 @@ test.for([
 test("nothing moves for longer than 0.3s, and nothing moves at all with reduced motion", () => {
   expect([dark.get("quick"), dark.get("slow")]).toEqual(["0.2s", "0.3s"]);
   const reduced = css.split("(prefers-reduced-motion: reduce)")[1];
-  expect(reduced).toMatch(/--quick: 0s;\s+--slow: 0s;/);
+  expect(reduced).toMatch(/--quick: 0s;\s+--slow: 0s;\s+--turn: 0s;\s+--follow: 0s;/);
 });

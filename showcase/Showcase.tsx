@@ -2,6 +2,7 @@
 // showcase.test.ts fails if one is missing.
 
 import { createSignal, For, Show, type ParentProps } from "solid-js";
+import { Band } from "../src/components/Band.tsx";
 import { Battery } from "../src/components/Battery.tsx";
 import { ChoiceButton } from "../src/components/ChoiceButton.tsx";
 import { ChoiceRow } from "../src/components/ChoiceRow.tsx";
@@ -35,6 +36,8 @@ import { Scrolls } from "../src/components/Scrolls.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
 import { TextField } from "../src/components/TextField.tsx";
+import { WavyFill } from "../src/components/WavyFill.tsx";
+import { createOpenWater } from "../src/components/waves.ts";
 import { TimerRing } from "../src/components/TimerRing.tsx";
 import { MUG_SHAPES } from "../src/kitchen/mugs.ts";
 import type { CommandResult } from "../src/station/command.ts";
@@ -52,6 +55,7 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       </header>
       <Dials />
       <Rings />
+      <Bands />
       <Steppers />
       <Charts />
       <NextThings />
@@ -194,6 +198,37 @@ function Rings() {
         <Pitcher width={144} steamed={160} inDrink={120} growsTo={1.5} />
         <Pitcher width={144} steamed={180} inDrink={180} growsTo={1.33} />
       </Beside>
+    </Shown>
+  );
+}
+
+/** Each fills up to its right end. */
+function Bands() {
+  const [grams, setGrams] = createSignal(77);
+  const low = { width: 457, height: 216, filling: "beans", kind: "weight" } as const;
+  const tall = { width: 736, height: 240 } as const;
+  return (
+    <Shown name="Band" tone="steam">
+      <Beside>
+        <Band {...low} number="12.4" below="5.6g to go" part={0.57} />
+        <Band {...low} number="18.0" below="On target" part={1} state="right" />
+      </Beside>
+      <Band {...low} number="18.5" below="0.5g over" part={1} over={0.4} />
+      <Band
+        {...tall}
+        filling="milk"
+        number={String(grams())}
+        kind="weight"
+        below={`${160 - grams()}g to go`}
+        part={grams() / 160}
+      />
+      <Pill onPress={() => setGrams((now) => (now + 20) % 160)}>Pour 20g</Pill>
+      <Band {...tall} filling="milk" number="190" kind="weight" below="30g over" part={1} over={1} />
+      <Band {...tall} filling="steam" number="14" kind="s" below="16s to go" part={14 / 30} />
+      <Band {...tall} filling="steam" number="35" kind="s" below="30s and 5s extra" part={1} state="done" />
+      <div style={{ position: "relative", width: "300px", height: "60px", "--fill": "var(--steam)" }}>
+        <WavyFill width={300} height={60} to={200} waves={createOpenWater(60)} fastest={160} />
+      </div>
     </Shown>
   );
 }

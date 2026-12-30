@@ -25,6 +25,24 @@ Shows a live number on its way to a target. Used for the dose, the cup, milk, ti
   fit. The top bar has it. Closer than 2g to 0 is only a scale that drifts, so that still shows.
 - Without a reading: "Unavailable" in orange, an empty ring, and no Zero.
 
+## Band
+
+A number on its way to a target, as a wide band that fills from left to right. It's for what somebody watches from beside the machine: beans, milk, and the
+time of the steam. The Setup, Milk and Steam pages still have rings, and get it one after the other.
+
+- **The target is the band's right end.** A full band means done, so it needs no mark.
+- **Too much spills out of that end in yellow.** The band breaks its shape, which is easier to see than a color alone. It stops growing at some point, and the
+  words below the number say how much it is.
+- **Green at the target** for what's weighed, because green says "stop now". Steam doesn't turn green, because a person has to stop it: it flashes instead.
+- **Beans have a flat edge.** Bean shapes, crumbs, ticks and slices in different shades were all tried, and looked worse.
+- **Milk and steam have waves.** Milk is open water, which no reading of the scale pushes. Steam sloshes.
+
+The waves are plain numbers in [`waves.ts`](https://github.com/zmarcantel/ritual/blob/main/src/components/waves.ts), so they can be tested without a screen. `WavyFill` draws them as low strips
+that are only moved and slanted. An old tablet does that without drawing anything again, which it would have to for a new shape in each frame. Once the
+edge is at rest, no frame runs. With reduced motion there are no waves, and the edge jumps to each new weight.
+
+The words are there twice, dark on the fill and light beside it, and the edge cuts both. A screen reader only has the first.
+
 ## Dial
 
 <Screen name="part-dial" alt="The yield dial at 36g, with a minus and a plus beside it" />

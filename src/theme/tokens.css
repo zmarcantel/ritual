@@ -44,6 +44,14 @@
   --in-water: #5cb2ff;
   --in-milk: #e6d2b5;
   --in-foam: #fffaf0;
+  --in-beans: #a9714b;
+  /* For words on any of these. */
+  --on-real: #101214;
+  /* Where milk ends. It needs a line on a light page only. */
+  --milk-edge: transparent;
+  /* Around yellow, likewise. */
+  --warn-rim: transparent;
+  --flash: #f6fbfa;
 
   /* How it's going */
   --good: #93d17f;
@@ -88,6 +96,8 @@
   /* Motion: what answers a tap, what moves by itself, and the one curve for both. Nothing takes longer. */
   --quick: 0.2s;
   --slow: 0.3s;
+  /* From one reading of the scale to the next */
+  --follow: 0.095s;
   /* Once around, for what turns while something is on its way. */
   --turn: 1s;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -122,6 +132,8 @@
   --near: #a86400;
   --warn-text: #985a00;
   --fault: #a84300;
+  --milk-edge: rgb(107 64 35 / 45%);
+  --warn-rim: #a86400;
   --stop: #c62828;
 }
 
@@ -131,5 +143,6 @@
     --quick: 0s;
     --slow: 0s;
     --turn: 0s;
+    --follow: 0s;
   }
 }

@@ -46,6 +46,8 @@ export default {
       {
         "/^(transition|animation)/": [
           "/^[\\w-]+ var\\(--(quick|slow)\\) var\\(--ease\\)$/",
+          // What follows the scale goes evenly from one reading to the next.
+          "transform var(--follow) linear",
           "/^(?=.*\\bvar\\(--turn\\))(?=.*\\blinear\\b)(?=.*\\binfinite\\b)/",
         ],
       },

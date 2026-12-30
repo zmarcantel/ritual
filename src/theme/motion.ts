@@ -20,6 +20,9 @@ function millisecondsOf(pace: Pace): number {
   return seconds > 0 ? seconds * 1000 : 0;
 }
 
+/** Whether nothing should move by itself, as with reduced motion. */
+export const isStill = (): boolean => millisecondsOf("quick") === 0;
+
 /** Moves with the times and the curve in `tokens.css`. Undefined when nothing should move, as with reduced motion. */
 function move(element: Element, frames: Keyframe[], pace: Pace = "quick"): Animation | undefined {
   const duration = millisecondsOf(pace);
@@ -42,6 +45,14 @@ export function comeIn(element: Element, side: Side): void {
 /** Goes out and comes back, twice, for something that somebody should have seen. */
 export function flash(element: Element): void {
   move(element, [{}, { opacity: 0.2 }, {}, { opacity: 0.2 }, {}], "slow");
+}
+
+/** Up at once and slower down again, so that it's seen from the side and doesn't flicker. */
+export function flashLight(light: Element): void {
+  light.animate([{ opacity: 0 }, { opacity: 0.96, offset: 0.07 }, { opacity: 0.96, offset: 0.15 }, { opacity: 0 }], {
+    duration: 880,
+    easing: "ease-out",
+  });
 }
 
 /** Something that was `x` px further to the right on the page before, and moves to where it is now. */
