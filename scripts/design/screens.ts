@@ -35,7 +35,18 @@ const text =
   (words: string | RegExp): Find =>
   (within) =>
     within.getByText(words, { exact: true });
-type Role = "group" | "region" | "slider" | "switch" | "list" | "img" | "checkbox" | "status" | "heading" | "paragraph";
+type Role =
+  | "group"
+  | "dialog"
+  | "region"
+  | "slider"
+  | "switch"
+  | "list"
+  | "img"
+  | "checkbox"
+  | "status"
+  | "heading"
+  | "paragraph";
 const role =
   (kind: Role, name?: string | RegExp): Find =>
   (within) =>
@@ -86,7 +97,6 @@ const DAY_MS = 86_400_000;
 const TODAY = Date.UTC(2026, 0, 1, 8);
 const daysAgo = (days: number) => new Date(TODAY - days * DAY_MS).toISOString();
 const PITCHER = 312;
-const CUP = 95;
 
 interface Before {
   readonly days: number;
@@ -500,16 +510,15 @@ export const screens = {
     },
     marks: {
       earlier: button("Earlier drinks"),
-      dose: around(text("Dose")),
-      zero: button("Zero"),
-      "dose buttons": group("Dose"),
+      dose: css("[data-filling]"),
+      values: around(button(/^Dose:/)),
       drink: button(/^Drink:/),
       style: button(/^Style:/),
       coffee: button(/^Coffee:/),
       profile: button(/^Profile:/),
       milk: button(/^Milk:/),
       grind: group("Grind"),
-      grinder: around(text("Niche Zero")),
+      grinder: text("Niche Zero"),
       next: button("Next: Brew"),
     },
   },
@@ -519,17 +528,17 @@ export const screens = {
       await setup("Flat White")(d);
       await d.put(18);
     },
-    marks: { ring: css("[data-fit]") },
+    marks: { band: css("[data-filling]") },
   },
   "setup-changed": {
     begin: shelf,
     go: async (d) => {
       await setup("Flat White")(d);
       await d.type("Grind", "2.3");
-      await d.press("Less dose");
+      await d.press(/^Temperature:/, "More temperature");
       await d.pass(1);
     },
-    marks: { dot: first(role("img", "not saved")), "what changed": text(/changed from/), reset: button("Reset") },
+    marks: { dot: first(role("img", "not saved")), panel: role("dialog", "Temperature"), reset: button("Reset") },
   },
   "setup-last-taste": {
     begin: (decaid) => shelf(decaid, HUILA_SHOTS.slice(0, 1)),
@@ -579,7 +588,7 @@ export const screens = {
       await d.chooseDrink("Hot Chocolate");
       await d.pass(1);
     },
-    marks: { chocolate: around(text("Chocolate")), "milk amount": group("Milk") },
+    marks: { chocolate: css("[data-filling]"), amounts: around(button(/^Chocolate:/)) },
   },
   "setup-water": {
     begin: (decaid) => {
@@ -707,38 +716,19 @@ export const screens = {
   brew: {
     begin: shelf,
     go: async (d) => {
-      await setup("Flat White")(d);
-      await d.put(18);
+      await afterAnEspresso("Flat White")(d);
       await toBrew(d);
-      await d.put(CUP);
-      await d.zero("Zero");
     },
     marks: {
-      cup: around(text("In the cup")),
       drink: button(/^Drink:/),
-      "what's loaded": saying(css("main b"), "18g at 2.4"),
-      temperature: group("Temperature"),
+      cup: around(text("In the cup")),
+      time: around(text("Time")),
       yield: group("Yield"),
+      temperature: group("Temperature"),
+      chart,
       "what to tap": toTap,
       "start over": button("Start over"),
     },
-  },
-  "brew-not-weighed": {
-    begin: shelf,
-    go: async (d) => {
-      await setup("Flat White")(d);
-      await toBrew(d);
-    },
-  },
-  "brew-changed": {
-    begin: shelf,
-    go: async (d) => {
-      await setup("Flat White")(d);
-      await toBrew(d);
-      await d.press("More yield", "More yield");
-      await d.pass(1);
-    },
-    marks: { "what changed": text(/changed from/), reset: button("Reset") },
   },
   "brew-heating": {
     begin: ({ machine }) => (machine.service.state.groupTemperature = celsius(71)),
@@ -756,9 +746,9 @@ export const screens = {
       await pour(d, 21);
     },
     marks: {
-      weight: around(text("of 36g")),
-      time: around(text(/^last shot \d+s$/)),
-      "pressure and flow": all(around(text("Pressure")), around(text("Flow"))),
+      weight: around(text("In the cup")),
+      time: around(text("Time")),
+      "pressure and flow": all(group("Pressure"), group("Flow")),
       chart,
       stop: button("Stop"),
     },
@@ -803,7 +793,7 @@ export const screens = {
       await d.press(/Brew \d/);
       await d.pass(1);
     },
-    marks: { result: saying(role("paragraph"), "last time"), chart, back: button("Back to Milk") },
+    marks: { result: saying(role("paragraph"), "previous"), chart, back: button("Back to Milk") },
   },
   "brew-no-scale": {
     begin: shelf,
@@ -1544,21 +1534,40 @@ export const screens = {
     marks: { needs: role("region") },
   },
   // --- Parts that are used on many screens
-  "part-ring": {
+  "part-band": {
     begin: shelf,
     go: async (d) => {
       await setup("Espresso")(d);
-      await d.put(10.8);
+      await d.put(12.4);
     },
-    crop: css("[data-fit]"),
+    crop: css("[data-filling]"),
+  },
+  "part-values": {
+    begin: shelf,
+    go: async (d) => {
+      await setup("Espresso")(d);
+      await d.press(/^Temperature:/, "More temperature");
+      await d.pass(1);
+    },
+    crop: all(button(/^Temperature:/), role("dialog", "Temperature")),
+  },
+  "part-grind": {
+    begin: shelf,
+    go: async (d) => {
+      await setup("Espresso")(d);
+      await d.type("Grind", "2.2");
+      await d.pass(1);
+    },
+    crop: group("Grind"),
   },
   "part-dial": {
-    begin: shelf,
     go: async (d) => {
-      await setup("Espresso")(d);
-      await toBrew(d);
+      await tab(d, "Hot Water");
+      await d.press("More temperature");
+      await d.press("Less temperature");
+      await d.pass(1);
     },
-    crop: group("Yield"),
+    crop: group("Temperature"),
   },
   "part-dial-extra": {
     begin: shelf,
@@ -1615,15 +1624,16 @@ export const screens = {
   "part-pitcher": { begin: shelf, go: flatWhite, crop: around(role("list", "In the pitcher")) },
   "part-switch": { go: (d) => settings(d, "Brewing"), crop: around(role("switch", "Stop if the scale is lost")) },
   "part-segments": { begin: shelf, go: (d) => tab(d, "Coffee"), crop: group("Show") },
-  "part-notice": {
+  "part-message": {
     begin: shelf,
     go: async (d) => {
-      await setup("Flat White")(d);
-      await d.type("Grind", "2.3");
-      await d.press("Less dose");
+      await huila(d);
+      await espresso(d);
+      await d.press("Next drink");
+      await d.chooseDrink("Flat White");
       await d.pass(1);
     },
-    crop: all(text(/changed from/), button("Reset")),
+    crop: all(text(/^You just pulled/), button("Convert last shot")),
   },
   "part-strip": {
     begin: shelf,

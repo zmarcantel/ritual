@@ -17,6 +17,8 @@ interface Props {
   readonly isLow?: boolean | undefined;
   /** In a form: as wide as that, with the corners of a field. */
   readonly isField?: boolean | undefined;
+  /** In a list: for what's hardly ever changed. */
+  readonly isQuiet?: boolean | undefined;
   /** The color of its icon. */
   readonly tone?: Tone;
   readonly onPress: () => void;
@@ -32,6 +34,7 @@ export function ChoiceButton(props: Props) {
       class={styles.choice}
       data-low={props.isLow}
       data-field={props.isField}
+      data-quiet={props.isQuiet}
       style={props.tone && toned(props.tone)}
       aria-label={`${props.label}: ${props.name}${props.isLocked ? "" : ". Change"}`}
       disabled={props.isLocked}
@@ -58,4 +61,9 @@ export function ChoiceButton(props: Props) {
       </Show>
     </button>
   );
+}
+
+/** Several of them as the rows of one block. They get lower together when there's less room. */
+export function ChoiceList(props: ParentProps) {
+  return <div class={styles.list}>{props.children}</div>;
 }

@@ -22,6 +22,7 @@
   /* The sheet covers it instead of the whole page. */
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 20px;
   border-radius: var(--round-page);
@@ -32,6 +33,15 @@
   color: var(--dim);
   font-size: var(--text-control);
   font-weight: 500;
+}
+
+/* What has a width of its own, because its page tells it. A phone has to scroll it. */
+.wide {
+  display: grid;
+  gap: 24px;
+  /* Room for what spills out at the right. */
+  padding: 4px 68px 4px 4px;
+  overflow-x: auto;
 }
 
 .beside {

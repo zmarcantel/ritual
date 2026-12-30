@@ -35,10 +35,10 @@ test("a flat white in ounces, Fahrenheit and psi", async ({ page, tablet }, info
   await tablet.press("Done");
   await look("3 setup");
 
+  const before = workflow.service.state.current.context.targetYield ?? 0;
+  await tablet.change("Yield", "More yield");
   await tablet.press("Next: Brew");
   await look("4 brew");
-  const before = workflow.service.state.current.context.targetYield ?? 0;
-  await tablet.press("More yield");
   // It's kept and sent in grams, and as a round number of them.
   await tablet.reachMock(() => workflow.service.state.current.context.targetYield !== before);
   const after = workflow.service.state.current.context.targetYield ?? 0;

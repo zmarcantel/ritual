@@ -1,7 +1,6 @@
 // Which grinder, the list of them, and the form for one.
 
 import { createSignal, For, Match, Show, Switch, untrack } from "solid-js";
-import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { createCommand } from "../components/command.ts";
 import { Icon } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
@@ -27,7 +26,7 @@ import { Form, FormCaption, FormLine } from "./Form.tsx";
 import styles from "./GrinderSheet.module.css";
 import { grinderName } from "./words.ts";
 
-/** Which grinder, and its burrs. It's only a button if there's another to choose. */
+/** Which grinder, beside its grind. It's only a button if there's another to choose. */
 export function GrinderButton() {
   const station = useStation();
   const shelf = useShelf();
@@ -37,19 +36,17 @@ export function GrinderButton() {
     return shelf.grinder === undefined || records.length > 1 || records.some(({ burrs }) => burrs.length > 1);
   };
   const name = () => (shelf.grinder ? grinderName(shelf.grinder.grinder) : "Choose a grinder");
-  const burrs = () => shelf.grinder && burrsText(shelf.grinder.burrs);
   return (
     <Show when={station.grinder.records.length > 0}>
-      <Show
-        when={hasOther()}
-        fallback={
-          <p class={styles.only}>
-            <b>{name()}</b>
-            <small>{burrs()}</small>
-          </p>
-        }
-      >
-        <ChoiceButton label="Grinder" name={name()} detail={burrs()} onPress={() => setIsOpen(true)} />
+      <Show when={hasOther()} fallback={<span>{name()}</span>}>
+        <button
+          type="button"
+          class={styles.choose}
+          aria-label={`Grinder: ${name()}. Change`}
+          onClick={() => setIsOpen(true)}
+        >
+          {name()}
+        </button>
       </Show>
       <Show when={isOpen()}>
         <GrinderSheet onClose={() => setIsOpen(false)} />

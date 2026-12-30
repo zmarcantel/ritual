@@ -1,0 +1,84 @@
+/* Each has a width of its own, so that nothing moves when a number gets another digit. */
+.numbers {
+  display: grid;
+  flex: none;
+  grid-template-columns: 428px 1fr auto;
+  padding: 14px 0;
+}
+
+.numbers > div {
+  display: grid;
+  align-content: flex-start;
+}
+
+.numbers small {
+  height: 22px;
+  color: var(--dim);
+  font-size: var(--text-small);
+  line-height: 22px;
+}
+
+.numbers .unavailable {
+  padding-top: 34px;
+  color: var(--fault);
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+.numbers .beside {
+  gap: 8px;
+  text-align: right;
+}
+
+.small {
+  display: grid;
+  height: 70px;
+}
+
+.small[data-quiet] > span {
+  color: var(--dim);
+}
+
+.small i {
+  margin-right: 8px;
+  color: var(--dim);
+  font-size: var(--text);
+  font-style: normal;
+}
+
+.numbers small[data-line="pressure"] {
+  color: var(--pressure);
+}
+
+.numbers small[data-line="flow"] {
+  color: var(--flow);
+}
+
+.course {
+  position: relative;
+  display: grid;
+  padding-top: 22px;
+}
+
+.notice {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--touch);
+  padding: 0 20px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.notice[data-alert] {
+  color: var(--fault);
+  font-weight: 600;
+}

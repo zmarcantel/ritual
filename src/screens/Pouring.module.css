@@ -1,66 +1,10 @@
-/* Each has a width of its own, so that nothing moves when a number gets another digit. */
-.numbers {
-  display: grid;
-  flex: none;
-  grid-template-columns: 236px 1fr 130px 118px;
-  align-items: end;
-  padding-bottom: 14px;
-}
-
-.main,
-.measured {
-  display: grid;
-}
-
-.main small,
-.measured small {
-  min-height: 25px;
-  color: var(--dim);
-  font-size: var(--text-control);
-}
-
-.measured .pressure {
-  color: var(--pressure);
-}
-
-.measured .flow {
-  color: var(--flow);
-}
-
-.unavailable {
-  color: var(--fault);
-  font-size: var(--text-title);
-  font-weight: 600;
-}
-
-.chart {
-  position: relative;
-  display: grid;
-}
-
-/* Over the chart, so that nothing moves when it comes. */
-.warning {
-  position: absolute;
-  top: -22px;
-  left: 50%;
-  width: max-content;
-  max-width: 100%;
-  padding: 8px 20px;
-  border-radius: var(--round-full);
-  background: var(--raise);
-  color: var(--fault);
-  font-size: var(--text-control);
-  font-weight: 600;
-  transform: translateX(-50%);
-}
-
 .settling {
   color: var(--dim);
   font-size: var(--text-action);
   font-weight: 600;
 }
 
-.lift {
-  color: var(--dim);
-  font-size: var(--text-control);
+/* It ends where the way on from Setup does. */
+.onward {
+  margin-right: 63px;
 }

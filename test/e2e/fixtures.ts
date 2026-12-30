@@ -129,6 +129,15 @@ export class Tablet {
   press(name: string): Promise<void> {
     return this.#page.getByRole("button", { name, exact: true }).tap();
   }
+
+  /** A value that has a panel of its own, such as "Dose", with one of the buttons in there. Then it closes the panel. */
+  async change(value: string, button: string, times = 1): Promise<void> {
+    const opener = this.#page.getByRole("button", { name: new RegExp(`^${value}: .*Change$`) });
+    await opener.tap();
+    for (let time = 0; time < times; time++) await this.press(button);
+    await opener.tap();
+    await expect(this.#page.getByRole("dialog", { name: value })).toHaveCount(0);
+  }
 }
 
 /** What a project says about its tablet. */

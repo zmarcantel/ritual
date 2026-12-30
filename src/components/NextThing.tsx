@@ -18,6 +18,9 @@ interface MainButtonProps extends ParentProps {
   readonly tone?: Tone;
   /** It goes to the next step or page, so it has an arrow. */
   readonly goesOn?: boolean;
+  /** It starts the machine, or says that something is done, by hands that are busy. It's where Stop is, and as wide. */
+  readonly isWide?: boolean;
+  readonly icon?: IconName;
 }
 
 /** When the next thing happens on the tablet. */
@@ -29,11 +32,13 @@ export function MainButton(props: MainButtonProps) {
       style={props.tone && toned(props.tone)}
       data-quiet={props.isQuiet}
       data-adding={props.isAdding}
+      data-wide={props.isWide}
       onClick={() => props.onPress()}
     >
       <Show when={props.isAdding}>
         <Icon name="add" size={22} />
       </Show>
+      <Show when={props.icon}>{(icon) => <Icon name={icon()} size={26} />}</Show>
       <span class={styles.label}>{props.children}</span>
       <Show when={props.goesOn}>
         <Icon name="next" size={22} />
@@ -53,17 +58,12 @@ const AT_GROUP_HEAD: Readonly<Record<Operation, { readonly name: string; readonl
 /** When the next thing happens at the machine. It mustn't look like a button, because it isn't one. */
 export function TapPrompt(props: { readonly what: Operation }) {
   return (
-    <p class={styles.line}>
+    <p class={[styles.line, styles.tap]}>
+      Tap
       <span class={styles.toned}>
-        <Icon name="tap" size={30} />
+        <Icon name={AT_GROUP_HEAD[props.what].icon} size={26} />
       </span>
-      <span class={styles.words}>
-        Tap
-        <span class={styles.toned}>
-          <Icon name={AT_GROUP_HEAD[props.what].icon} size={30} />
-        </span>
-        {AT_GROUP_HEAD[props.what].name} on the group head
-      </span>
+      {AT_GROUP_HEAD[props.what].name} <span class={styles.where}>on the group head</span>
     </p>
   );
 }

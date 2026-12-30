@@ -29,9 +29,9 @@ test("a pressure or flow above the usual gets a taller scale, rather than being 
   expect(secondMarks(area)).toEqual([10, 20, 30]);
 });
 
-test("the weight's line is at the top mark at the target yield", () => {
+test("the weight's line is just below the top mark at the target yield", () => {
   const shot = (weight: number, targetYield: number | undefined) => ({ samples: [sample(0, { weight })], targetYield });
-  const top = yAt(area, 9).toFixed(1);
+  const top = yAt(area, 8.1).toFixed(1);
   expect(lineOf(area, "weight", shot(50, 50))).toBe(`M44.0 ${top}`);
   // Without a target, as if it were a usual one.
   expect(lineOf(area, "weight", shot(36, undefined))).toBe(`M44.0 ${top}`);

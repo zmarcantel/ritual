@@ -11,7 +11,7 @@ pop-up can take an order here without going anywhere else.
 
 Weighing and grinding are one step, because people do them as one.
 
-<Screen name="setup" alt="Setup for a Flat White: the dose ring at the left, drink, style, coffee, profile and milk in the middle, grind at the right">
+<Screen name="setup" alt="Setup for a Flat White: drink, style, coffee, milk and profile in a list at the left. At the right the dose on a wide band, then dose, yield and temperature, and the grind on a scale">
   <Mark at="earlier">
 
 [Every drink from before](/design/summary#earlier-drinks), to look at one or make it again.
@@ -19,28 +19,29 @@ Weighing and grinding are one step, because people do them as one.
   </Mark>
   <Mark at="dose">
 
-**Live weight** of the beans, large, with the target below it. The ring fills in the color of coffee, and then says how close it is:
+**Live weight** of the beans, on [a band](/design/components#band) that fills up to its right end. That end is the dose, so there's no line to look for.
 
-| On the scale        | Color  | For 20g        |
-| ------------------- | ------ | -------------- |
-| Less                | Coffee | Below 19.9g    |
-| Within 0.1g         | Green  | 19.9g to 20.1g |
-| 0.2g over           | Yellow | 20.2g          |
-| More than 0.2g over | Red    | From 20.3g     |
+| On the scale          | It looks                           | It says                           |
+| --------------------- | ---------------------------------- | --------------------------------- |
+| Nothing               | Empty                              | Cup on the scale, then Zero       |
+| Less than the dose    | Brown                              | 5.6g to go                        |
+| Within 0.1g           | Green, once the scale is still     | On target                         |
+| From 0.2g over        | Yellow spills out at the end       | 0.5g over                         |
+| Half as much too much | Empty                              | Zero the scale with the cup on it |
+| No scale              | Empty, with the dose as its number | Nothing                           |
 
-It's grams and not a part of the dose, because it's about a bean or two too many. It was red from 5% once, so 20.8g of 20g was only yellow.
+It's grams and not a part of the dose, because it's about a bean or two too many.
 
-Too little has no color of its own, because beans may still be going in. More than half again is a cup that isn't zeroed yet, so that keeps the color of coffee.
+**The last 2g take about 20% of the band**, on one smooth curve, so that a single bean is seen where it matters.
+
+**It's only as high as its words need.** It was half as high again once, and looked heavy beside everything else.
+
+**There's no Zero here.** The scale is right in front of people and has its own button, and Ritual sees when that's pressed.
 
   </Mark>
-  <Mark at="zero">
+  <Mark at="values">
 
-Zeroes the scale with the empty cup on it. When the cup goes to the grinder with the beans, all of the ring's middle becomes this button.
-
-  </Mark>
-  <Mark at="dose buttons">
-
-The dose, by 0.1g. The yield follows, because the coffee keeps its ratio.
+Dose, yield and temperature. A tap opens [a small panel](/design/components#value-buttons) to change one. The yield follows the dose, because the coffee keeps its ratio.
 
   </Mark>
   <Mark at="drink">
@@ -60,7 +61,7 @@ The coffee. **Choosing one brings everything that belongs to it**: dose, grind, 
   </Mark>
   <Mark at="profile">
 
-[How the machine pours](/design/profiles). The coffee's own, or else the drink's.
+[How the machine pours](/design/profiles). The coffee's own, or else the drink's. It's last in the list and quieter, because it's hardly ever changed.
 
   </Mark>
   <Mark at="milk">
@@ -70,32 +71,36 @@ The milk, for drinks that have it. An espresso shows no milk button, and an amer
   </Mark>
   <Mark at="grind">
 
-The grind, in the grinder's own steps. It's a plain number, because a grinder's dial isn't a machine's.
+**The grind, on a scale like the grinder's own.** It turns under a fixed mark, and one notch is one step of that grinder. Drag it, or tap anywhere at one side for one notch:
+nobody has to hit a small minus or plus with coffee on their hands. Tap the number to type it.
+
+Its notches close up toward both ends, as on a collar that's seen from the front.
 
   </Mark>
   <Mark at="grinder">
 
-Which grinder, and its burrs. A button only when there's another to choose. It also balances the screen.
+Which grinder. It's a button only when there's another to choose.
 
   </Mark>
   <Mark at="next">
 
-Goes to Brew. A tap on espresso at the machine does the same and starts the shot, so nobody has to use this. At its left is room for two lines, empty when there's nothing to say.
+Goes to Brew. A tap on espresso at the machine does the same and starts the shot, so nobody has to use this. At its left is room for one line, empty when there's nothing to say.
 
   </Mark>
 </Screen>
 
 - **Next: Brew is at the bottom right**, with an arrow, and what there is to say is at its left with its buttons. The middle needed the room, and every page that goes on by a tap on the tablet has it there.
   What to tap at the machine stays in the middle.
+- **The choices are at the left and the numbers at the right**, both from the same height down to the same height, with room between everything.
 - **After the shot, changing the drink keeps the shot too**: a Flat White can become a latte.
 - What's here is what the machine will do. There's nothing to apply or confirm.
 
 ## Weighing
 
-<Screen name="setup-weighing" alt="18.0g of 18g on the scale, with the ring full and green">
-  <Mark at="ring">
+<Screen name="setup-weighing" alt="18.0g on the scale, and the band full and green: On target">
+  <Mark at="band">
 
-The number follows the scale, and the ring follows the number. Here it's right, so it's green.
+The number follows the scale, and the band's edge follows the number. Here it's right, so it's green.
 
   </Mark>
 </Screen>
@@ -114,25 +119,23 @@ The grinder may still have to be turned, so Brew has the grind in large numbers,
 
 ## What you changed
 
-<Screen name="setup-changed" alt="Dose changed from 18g and grind changed from 2.4, each with a yellow dot, and Reset">
+<Screen name="setup-changed" alt="The panel for the temperature: minus, 90.5° and plus, Was 90° and Reset. The grind was changed too">
   <Mark at="dot">
 
-[Not saved](/design/saving#a-yellow-dot). It's after a dial's name or number, and before the line about it.
+[Not saved](/design/saving#a-yellow-dot). It's on the value's button, and beside "Grind", with one more on the scale where it was.
 
   </Mark>
-  <Mark at="what changed">
+  <Mark at="panel">
 
-One line for each change, always in the same place: dose first, then grind. If you go back to the old value, its line empties and nothing moves.
+One value at a time, with what it was. A change counts at once, so there's nothing to confirm. A tap beside the panel closes it.
 
   </Mark>
   <Mark at="reset">
 
-Puts all of them back to what's saved. One button, because several small ones are easy to miss.
+Only this value goes back to what's saved. The grind has its own, beside its number.
 
   </Mark>
 </Screen>
-
-These are notices, not instructions. You turned the grinder yourself.
 
 ## When the grinder has to be turned
 
@@ -149,8 +152,7 @@ One thing at a time matters most, so they come in this order:
 4. "New bag: the grind may need a change."
 5. "First time on the DF64. 24 is only a guess."
 6. "Set the grinder to 2.2. It was at 2.4."
-7. Your own changes
-8. The last shot's taste
+7. The last shot's taste
 
 <Screen name="setup-last-taste" alt="Last one was sour. Finer, hotter or more yield can help">
   <Mark at="what may help">
@@ -183,10 +185,10 @@ Only if another open bag has enough.
 **A grinder that was never used with this coffee has no right number.** It says so, and doesn't show another grinder's shots as if they could be compared. Each grinder keeps its own setting for
 each coffee, so going back brings back the old number.
 
-<Screen name="setup-use-last-shot" alt="You just pulled an Espresso, with Convert last shot. Above it, Rate the last Espresso">
+<Screen name="setup-use-last-shot" alt="You just pulled an Espresso, with Convert last shot. Above the band, Rate the last Espresso">
   <Mark at="rate the last one">
 
-If the last drink was never rated, it asks once, here, and says which shot it means: "Huila, 35.9g in 22s". **Later** hides it until the next shot is pouring, when there's time. **×** means don't ask
+The strip takes its room from the band and the list, so what's below them stays where it is. If the last drink was never rated, it asks once, here, and says which shot it means: "Huila, 35.9g in 22s". **Later** hides it until the next shot is pouring, when there's time. **×** means don't ask
 about that one.
 
   </Mark>
@@ -229,15 +231,15 @@ In the color of the step it goes to.
 
 ## Hot chocolate
 
-<Screen name="setup-chocolate" alt="Setup for a Hot Chocolate: 24g of chocolate, Whole Milk, and 200g of milk">
+<Screen name="setup-chocolate" alt="Setup for a Hot Chocolate: drink, style and milk at the left, and the band for the chocolate at the right, with 24g of chocolate and 200g of milk below it">
   <Mark at="chocolate">
 
-The same ring weighs chocolate instead of coffee. Below it, 12g for every 100g of milk. Change either, and the other follows.
+The same band weighs chocolate instead of coffee. Within 0.5g is right, because nobody weighs cocoa to a tenth.
 
   </Mark>
-  <Mark at="milk amount">
+  <Mark at="amounts">
 
-The milk takes the grind's place.
+12g of chocolate for every 100g of milk. Change either, and the other follows.
 
   </Mark>
 </Screen>
@@ -307,5 +309,5 @@ Whether its time was measured on this machine. See [Calibrating a milk](/design/
   alt="Add a grinder: brand, model, what you call it, burrs with their size and shape, and one step on its dial"
 />
 
-It opens from the grinder below the grind, and from [the panel below the top bar](/design/shell#machine-and-devices). Each set of burrs is a row of its own in the list, because they're chosen in the same way.
+It opens from the grinder beside the grind, and from [the panel below the top bar](/design/shell#machine-and-devices). Each set of burrs is a row of its own in the list, because they're chosen in the same way.
 A grind is only shown in its own grinder's steps: 2.4 on one, 24 on another.

@@ -209,7 +209,8 @@ test("the cup is put back before the milk, and the scale is still right", async 
   await tablet.press("Next: Brew");
   await tablet.reach(async () => !Number.isNaN(await tablet.weight()));
   scale.service.state.load = grams(CUP);
-  await tablet.press("Zero");
+  // With the button on the scale.
+  scale.service.tare();
   await tablet.reach(async () => (await tablet.weight()) === 0);
   machine.service.tapGroupHead("espresso");
   await tablet.reachText("Next: Milk");

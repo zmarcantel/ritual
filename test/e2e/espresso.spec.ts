@@ -15,21 +15,21 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   await page.keyboard.press("Enter");
   scale.service.state.load = grams(12.3);
   await tablet.reach(async () => (await tablet.weight()) === 12.3);
-  await page.getByRole("button", { name: "Less dose" }).tap();
+  await tablet.change("Dose", "Less dose");
   await attach(page, info, "setup, weighing");
   scale.service.state.load = grams(18);
   await tablet.reach(async () => (await tablet.weight()) === 18);
   expect(await cutOff(page)).toEqual([]);
-  // Green, yellow and red.
-  for (const [weight, fit] of [
-    [17.9, "right"],
-    [18.1, "over"],
-    [19.4, "tooFar"],
+  // Green, and then it spills out at the end.
+  for (const [weight, words] of [
+    [17.9, "On target"],
+    [18.1, "0.2g over"],
+    [19.4, "1.5g over"],
   ] as const) {
     scale.service.state.load = grams(weight);
     await tablet.reach(async () => (await tablet.weight()) === weight);
-    await expect(page.locator(`[data-fit="${fit}"]`)).toBeVisible();
-    await attach(page, info, `setup, dose ${fit}`);
+    await expect(page.getByText(words, { exact: true }).first()).toBeVisible();
+    await attach(page, info, `setup, ${words}`);
   }
   scale.service.state.load = grams(18);
 
@@ -38,18 +38,12 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
   scale.service.state.load = grams(-97.8);
   await tablet.reachText("Scale −115.8g");
   await attach(page, info, "setup, cup taken off");
+  // A number below 0 helps nobody.
+  await expect(page.getByRole("main").getByText("0.0g", { exact: true }).first()).toBeVisible();
+  await tablet.change("Yield", "More yield");
+  await tablet.reachMock(() => workflow.service.state.current.context.targetYield === 37);
   await tablet.press("Next: Brew");
   await expect(page.getByRole("main").getByText("115.8")).toHaveCount(0);
-  await attach(page, info, "brew, cup taken off");
-  expect(await cutOff(page)).toEqual([]);
-  // Anywhere in the ring will do.
-  const zero = page.getByRole("button", { name: "Zero", exact: true });
-  expect((await zero.boundingBox())!.width).toBeGreaterThan(100);
-  await zero.tap();
-  await tablet.reach(async () => (await tablet.weight()) === 0);
-  await tablet.reach(async () => (await tablet.weight()) === 0);
-  await page.getByRole("button", { name: "More yield" }).tap();
-  await tablet.reachMock(() => workflow.service.state.current.context.targetYield === 37);
   await attach(page, info, "brew");
   expect(await cutOff(page)).toEqual([]);
 
@@ -70,7 +64,7 @@ test("from the beans to the summary, and another one", async ({ page, tablet }, 
 
   await tablet.press("Next drink");
   await tablet.press("Next: Brew");
-  await expect(page.getByText(/^Last shot: 3\d/)).toBeVisible();
+  await expect(page.getByText(/^Previous: \d+s$/)).toBeVisible();
   // Decaid misses a shot that starts right as the last one ends, and Ritual would stop it.
   await tablet.reach(async () => shots.service.state.shot === undefined);
   machine.service.tapGroupHead("espresso");

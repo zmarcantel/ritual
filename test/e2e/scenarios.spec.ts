@@ -77,8 +77,8 @@ for (const [name, run] of Object.entries(TESTS)) {
 test("a machine without a group head controller is started from the screen", async ({ tablet }) => {
   await tablet.open("normalShot", { groupHeadController: false });
   await tablet.press("Next: Brew");
-  await tablet.reachText("Start");
-  await tablet.press("Start");
+  await tablet.reachText("Start espresso");
+  await tablet.press("Start espresso");
   await tablet.reachStatus("Pouring");
   await expectToStopAtTarget(tablet);
 });
@@ -88,6 +88,6 @@ test("one with a group head controller can only be stopped from the screen", asy
   await tablet.reach(async () => (await tablet.weight()) > 3);
   await tablet.press("Stop");
   await tablet.reachText("Brew again");
-  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start espresso", exact: true })).toHaveCount(0);
   expect(await tablet.weight()).toBeLessThan(TARGET / 2);
 });

@@ -12,20 +12,23 @@ test("a number is typed where it is, and counts with the next tap", async ({ pag
   const made = () => workflow.service.state.current.context;
   await tablet.reachText("Next: Brew");
   await chooseDrink(page, "Flat White");
+  await page.getByRole("button", { name: /^Dose: / }).tap();
   await field("Dose").tap();
   await expect(field("Dose")).toHaveValue("18");
   await field("Dose").fill("20,5");
   await look("01 dose");
   // With the keyboard still open.
-  await tablet.press("Next: Brew");
+  await page.getByRole("button", { name: /^Dose: / }).tap();
   await tablet.reachMock(() => made().targetDoseWeight === 20.5);
+  await page.getByRole("button", { name: /^Yield: / }).tap();
   await field("Yield").tap();
   await field("Yield").fill("44");
-  await look("02 yield, in its dial");
+  await look("02 yield, in its panel");
   await field("Yield").press("Enter");
   await tablet.reachMock(() => made().targetYield === 44);
-  await expect(page.getByText("Yield changed from 36g")).toBeVisible();
+  await expect(page.getByText("Was 36g")).toBeVisible();
   await look("03 typed");
+  await page.getByRole("button", { name: /^Yield: / }).tap();
   await page.getByRole("button", { name: "Brew", exact: true }).first().tap();
   await field("Grind").tap();
   await field("Grind").fill("31");

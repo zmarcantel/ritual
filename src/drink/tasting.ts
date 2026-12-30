@@ -41,6 +41,8 @@ export interface Tasting {
   readonly last: SavedShot | Shot | undefined;
   /** The same, to draw behind this one. Only since Ritual was opened. */
   readonly behind: Shot | undefined;
+  /** What that one was brewed with. */
+  readonly profileBehind: string | undefined;
   readonly lastTastes: readonly Taste[];
   /** What was different in this drink's shot, and isn't saved. */
   readonly changes: readonly RecipeChange[];
@@ -277,6 +279,9 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
     },
     get behind() {
       return behind();
+    },
+    get profileBehind() {
+      return profileUsed(behind())?.title ?? undefined;
     },
     get lastTastes() {
       const id = behind()?.id;

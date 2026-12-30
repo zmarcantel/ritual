@@ -36,14 +36,15 @@
   height: var(--touch);
 }
 
-/* Where the button would be, but there's nothing to choose. */
-.only {
-  display: grid;
-  gap: 2px;
-  text-align: center;
-}
-
-.only small {
-  color: var(--dim);
-  font-size: var(--text-caption);
+/* Beside the grind, where it's a line of words. */
+.choose {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--track);
+  text-overflow: ellipsis;
+  text-underline-offset: 4px;
 }

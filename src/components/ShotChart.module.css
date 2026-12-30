@@ -10,6 +10,14 @@
   stroke: var(--line);
 }
 
+/* What to compare with: the target, and when the shot before it ended. */
+.goal {
+  fill: none;
+  opacity: 0.35;
+  stroke: var(--weight);
+  stroke-dasharray: 4 6;
+}
+
 .lines {
   fill: none;
   stroke-width: 3;
@@ -55,6 +63,10 @@
 
 .seconds[data-side="left"] {
   text-anchor: start;
+}
+
+.seconds[data-side="right"] {
+  text-anchor: end;
 }
 
 /* The page's color around it, so that a line behind it doesn't cross the letters. */

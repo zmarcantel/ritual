@@ -26,7 +26,11 @@ const stickingOut = (page: Page) =>
   page.locator(".shown").evaluateAll((sections) =>
     sections.flatMap((section) => {
       const { left, right } = section.getBoundingClientRect();
-      const isScrolled = (element: Element) => getComputedStyle(element.parentElement!).overflowX === "auto";
+      /** Or cut off, such as the notches of a scale that go on. */
+      const isScrolled = (element: Element): boolean =>
+        element.parentElement !== null &&
+        element.parentElement !== section &&
+        (getComputedStyle(element.parentElement).overflowX !== "visible" || isScrolled(element.parentElement));
       return [...section.querySelectorAll("button, p, small, b")]
         .filter((element) => !isScrolled(element) && !element.closest('[role="group"][data-height]'))
         .filter((element) => {

@@ -4,10 +4,11 @@
 import { createSignal, For, Show, type ParentProps } from "solid-js";
 import { Band } from "../src/components/Band.tsx";
 import { Battery } from "../src/components/Battery.tsx";
-import { ChoiceButton } from "../src/components/ChoiceButton.tsx";
+import { ChoiceButton, ChoiceList } from "../src/components/ChoiceButton.tsx";
 import { ChoiceRow } from "../src/components/ChoiceRow.tsx";
 import { Dial } from "../src/components/Dial.tsx";
 import { Figure } from "../src/components/Figure.tsx";
+import { GrindDial } from "../src/components/GrindDial.tsx";
 import { GrindField } from "../src/components/GrindField.tsx";
 import { Icon, ICON_NAMES } from "../src/components/Icon.tsx";
 import { InTheWay, MainButton, StopButton, TapPrompt } from "../src/components/NextThing.tsx";
@@ -15,7 +16,6 @@ import { Comparison } from "../src/components/Comparison.tsx";
 import { CupPicture } from "../src/components/CupPicture.tsx";
 import { aboutDrink, FIRST_DRINKS, STANDARD_DRINKS } from "../src/kitchen/drinks.ts";
 import { MugPicture } from "../src/components/MugPicture.tsx";
-import { Notices } from "../src/components/Notices.tsx";
 import { Typable } from "../src/components/Typable.tsx";
 import { Pitcher } from "../src/components/Pitcher.tsx";
 import { settledNumber } from "../src/components/quantity.ts";
@@ -30,6 +30,7 @@ import type { StarCount } from "../src/station/history.ts";
 import { Stat } from "../src/components/Stat.tsx";
 import { Slider } from "../src/components/Slider.tsx";
 import { Stepper } from "../src/components/Stepper.tsx";
+import { ValueButton, ValueRow } from "../src/components/ValueButton.tsx";
 import { UnsavedDot } from "../src/components/UnsavedDot.tsx";
 import { Steps } from "../src/components/Steps.tsx";
 import { Scrolls } from "../src/components/Scrolls.tsx";
@@ -57,6 +58,7 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       <Rings />
       <Bands />
       <Steppers />
+      <Values />
       <Charts />
       <NextThings />
       <Choices />
@@ -124,7 +126,13 @@ function Charts() {
   const sizes = { width: 860, height: 250 };
   return (
     <Shown name="Shot chart" tone="brew">
-      <ShotChart {...sizes} shot={shotOf(26, 18)} behind={shotOf(29)} caption="Faint: last shot, grind 2.4" />
+      <ShotChart
+        {...sizes}
+        shot={shotOf(26, 18)}
+        behind={{ ...shotOf(29), seconds: 27 }}
+        caption="Faint: previous shot, grind 2.4"
+        target={36}
+      />
       <ShotChart {...sizes} shot={shotOf(28)} caption="This shot, grind 2.4" />
       <ShotChart {...sizes} shot={undefined} />
     </Shown>
@@ -205,30 +213,31 @@ function Rings() {
 /** Each fills up to its right end. */
 function Bands() {
   const [grams, setGrams] = createSignal(77);
-  const low = { width: 457, height: 216, filling: "beans", kind: "weight" } as const;
+  const low = { width: 457, height: 140, filling: "beans", kind: "weight" } as const;
   const tall = { width: 736, height: 240 } as const;
   return (
     <Shown name="Band" tone="steam">
-      <Beside>
+      <div class="wide">
         <Band {...low} number="12.4" below="5.6g to go" part={0.57} />
         <Band {...low} number="18.0" below="On target" part={1} state="right" />
-      </Beside>
-      <Band {...low} number="18.5" below="0.5g over" part={1} over={0.4} />
-      <Band
-        {...tall}
-        filling="milk"
-        number={String(grams())}
-        kind="weight"
-        below={`${160 - grams()}g to go`}
-        part={grams() / 160}
-      />
+
+        <Band {...low} number="18.5" below="0.5g over" part={1} over={0.4} />
+        <Band
+          {...tall}
+          filling="milk"
+          number={String(grams())}
+          kind="weight"
+          below={`${160 - grams()}g to go`}
+          part={grams() / 160}
+        />
+        <Band {...tall} filling="milk" number="190" kind="weight" below="30g over" part={1} over={1} />
+        <Band {...tall} filling="steam" number="14" kind="s" below="16s to go" part={14 / 30} />
+        <Band {...tall} filling="steam" number="35" kind="s" below="30s and 5s extra" part={1} state="done" />
+        <div style={{ position: "relative", width: "300px", height: "60px", "--fill": "var(--steam)" }}>
+          <WavyFill width={300} height={60} to={200} waves={createOpenWater(60)} fastest={160} />
+        </div>
+      </div>{" "}
       <Pill onPress={() => setGrams((now) => (now + 20) % 160)}>Pour 20g</Pill>
-      <Band {...tall} filling="milk" number="190" kind="weight" below="30g over" part={1} over={1} />
-      <Band {...tall} filling="steam" number="14" kind="s" below="16s to go" part={14 / 30} />
-      <Band {...tall} filling="steam" number="35" kind="s" below="30s and 5s extra" part={1} state="done" />
-      <div style={{ position: "relative", width: "300px", height: "60px", "--fill": "var(--steam)" }}>
-        <WavyFill width={300} height={60} to={200} waves={createOpenWater(60)} fastest={160} />
-      </div>
     </Shown>
   );
 }
@@ -276,6 +285,41 @@ function Steppers() {
   );
 }
 
+function Values() {
+  const [dose, setDose] = createSignal(18);
+  const [grind, setGrind] = createSignal("2.2");
+  const [clicks, setClicks] = createSignal<string>();
+  return (
+    <Shown name="Values and the grind">
+      <ValueRow>
+        <ValueButton
+          label="Dose"
+          value={dose()}
+          kind="weight"
+          range={{ min: 7, max: 25, step: 0.1 }}
+          onChange={setDose}
+        />
+        <ValueButton
+          label="Yield"
+          value={36}
+          note="1:2"
+          kind="weight"
+          range={{ min: 15, max: 120, step: 1 }}
+          was={40}
+          isUnsaved
+          onChange={nothing}
+        />
+      </ValueRow>
+      <Beside>
+        <GrindDial value={grind()} range={{ min: 0, max: 999, step: 0.1 }} was="2.4" width={457} onChange={setGrind} />
+        <GrindDial value={clicks()} range={{ min: 0, max: 999, step: 1 }} width={457} onChange={setClicks}>
+          <span>Mazzer Philos</span>
+        </GrindDial>
+      </Beside>
+    </Shown>
+  );
+}
+
 function NextThings() {
   const refuse = async (): Promise<CommandResult> => ({ type: "unconfirmed" });
   return (
@@ -286,6 +330,9 @@ function NextThings() {
           Done
         </MainButton>
       </Beside>
+      <MainButton isWide icon="brew" onPress={nothing}>
+        Start espresso
+      </MainButton>
       <TapPrompt what="espresso" />
       <InTheWay
         action={
@@ -326,6 +373,10 @@ function Choices() {
         <ChoiceButton label="Milk" name="Whole Milk" icon="pitcher" tone="steam" onPress={nothing} />
         <ChoiceButton label="Milk" name="Whole Milk" icon="pitcher" tone="steam" isLocked onPress={nothing} />
       </Beside>
+      <ChoiceList>
+        <ChoiceButton label="Coffee" name="Huila" detail="Coffee" icon="coffee" tone="coffee" onPress={nothing} />
+        <ChoiceButton label="Profile" name="Simple" detail="Profile" icon="brew" isQuiet onPress={nothing} />
+      </ChoiceList>
       <ChoiceRow
         label="Drink"
         choices={[
@@ -430,15 +481,6 @@ function Words() {
   const [isThere, setIsThere] = createSignal(true);
   return (
     <Shown name="Words">
-      <Notices
-        lines={[
-          <>
-            Dose is <b>18.5g</b>, was 18g
-          </>,
-          "Grind is as usual",
-        ]}
-        right={<Pill onPress={nothing}>Reset</Pill>}
-      />
       <Show when={isThere()}>
         <Strip actions={<Pill onPress={nothing}>Later</Pill>} onClose={() => setIsThere(false)}>
           Rate the last Flat White

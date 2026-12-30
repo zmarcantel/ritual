@@ -1,9 +1,11 @@
 import { createMemo, For, Show } from "solid-js";
 import {
   areaFor,
+  endOf,
   lineOf,
   namePlaces,
   secondMarks,
+  TARGET_AT,
   unitMarks,
   xAt,
   yAt,
@@ -20,8 +22,10 @@ interface Props {
   readonly shot: ChartShot | undefined;
   /** Another shot behind it, faint, to compare with. */
   readonly behind?: ChartShot | undefined;
-  /** What it shows, in a few words, such as "Faint: last shot, grind 2.4". */
+  /** What it shows, in a few words, such as "Faint: previous shot, grind 2.4". Without it, the end of the one behind isn't named either. */
   readonly caption?: string | undefined;
+  /** In grams. It has a line where the weight gets there. */
+  readonly target?: number | undefined;
 }
 
 const NAMES: Readonly<Record<LineName, string>> = { pressure: "Pressure", flow: "Flow", weight: "Weight" };
@@ -40,6 +44,12 @@ export function ShotChart(props: Props) {
   });
   /** Without a shot yet, the one behind has the names. */
   const named = () => (props.shot && props.shot.samples.length > 0 ? props.shot : props.behind);
+  /** Where the water stopped, the time before. */
+  const endsAt = () => {
+    const { behind } = props;
+    const seconds = behind && endOf(behind);
+    return seconds ? { seconds, x: xAt(area(), seconds) } : undefined;
+  };
   return (
     <svg
       class={styles.chart}
@@ -68,6 +78,28 @@ export function ShotChart(props: Props) {
           </text>
         )}
       </For>
+      <Show when={props.target}>
+        {(grams) => (
+          <>
+            <path class={styles.goal} d={`M${area().left} ${yAt(area(), TARGET_AT)}H${area().right}`} />
+            <text class={styles.seconds} data-side="right" x={area().right - 6} y={yAt(area(), TARGET_AT) + 17}>
+              {units.written("weight", grams())}
+            </text>
+          </>
+        )}
+      </Show>
+      <Show when={endsAt()}>
+        {(end) => (
+          <>
+            <path class={styles.goal} d={`M${end().x} ${area().top}V${area().bottom}`} />
+            <Show when={props.caption}>
+              <text class={styles.seconds} x={end().x} y="4">
+                Previous: {Math.round(end().seconds)}s
+              </text>
+            </Show>
+          </>
+        )}
+      </Show>
       <Show when={props.behind}>{(shot) => <Lines area={area()} shot={shot()} isBehind />}</Show>
       <Show when={props.shot}>{(shot) => <Lines area={area()} shot={shot()} />}</Show>
       <Show when={named()}>
@@ -83,7 +115,7 @@ export function ShotChart(props: Props) {
       </Show>
       <Show when={props.caption}>
         {(text) => (
-          <text class={styles.seconds} data-side="left" x={area().left + 6} y="14">
+          <text class={styles.seconds} data-side="left" x={area().left + 6} y={props.behind ? 4 : 14}>
             {text()}
           </text>
         )}

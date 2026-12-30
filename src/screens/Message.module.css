@@ -1,0 +1,26 @@
+.message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.message p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 12px 2px 0;
+  border-radius: 50%;
+  background: var(--tone, var(--home));
+}
+
+.message span[data-leaving] {
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease);
+}

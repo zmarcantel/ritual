@@ -9,8 +9,10 @@ export interface ChartSample {
 
 export interface ChartShot {
   readonly samples: readonly ChartSample[];
-  /** The weight's line reaches 9 bar at this weight, in grams. */
+  /** The weight's line reaches `TARGET_AT` at this weight, in grams. */
   readonly targetYield: number | undefined;
+  /** How long the water ran, if that's known better than from its samples. */
+  readonly seconds?: number;
 }
 
 export type LineName = "pressure" | "flow" | "weight";
@@ -36,13 +38,15 @@ const ROOM_FOR_NAMES = 3;
 const LONGER_BY = 10;
 const USUAL_UNITS = 10;
 const HIGH_UNITS = 13;
-/** Where the weight's line is at the target yield, on the scale of the pressure. */
-const TARGET_AT = 9;
+/** Where the weight's line is at the target yield, on the scale of the pressure. Not at a line of the grid, or it couldn't be told from that. */
+export const TARGET_AT = 8.1;
 /** For a shot without a target. */
 const USUAL_YIELD = 36;
 const NAMES_APART = 20;
 
 const lengthOf = (shot: ChartShot | undefined) => shot?.samples[shot.samples.length - 1]?.seconds ?? 0;
+/** When its water stopped. */
+export const endOf = (shot: ChartShot): number => shot.seconds ?? lengthOf(shot);
 
 /**
  * It fits both shots. While one pours, it only changes when there's no more room, and then at once by a lot: an axis that keeps

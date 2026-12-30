@@ -1,14 +1,36 @@
 .columns {
-  display: grid;
-  grid-template-columns: 1fr 264px 1fr;
-  align-items: center;
-  gap: 16px;
+  display: flex;
+  flex: 1;
+  gap: 41px;
+  min-height: 0;
+  /* It isn't in the middle, or a strip that comes or goes would move all of it. */
+  margin-bottom: 6px;
 }
 
+.columns > :first-child {
+  flex: none;
+  align-self: flex-start;
+  width: 300px;
+  max-height: 100%;
+}
+
+/* It ends level with the list. When a strip comes, only what's at its top gives way. */
 .column {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.column > :nth-child(2) {
+  margin: auto 0 40px;
+}
+
+.column > :nth-child(2):last-child {
+  margin: 28px 0 auto;
+}
+
+.used {
+  display: flex;
+  gap: 80px;
 }
 
 .label {
@@ -16,25 +38,18 @@
   font-size: var(--text-control);
 }
 
-.choices {
-  display: grid;
-  gap: 14px;
-}
-
-.locked {
-  color: var(--dim);
-  text-align: center;
-}
-
-.bags {
-  display: flex;
-  gap: 10px;
-}
-
-/* Its room is always kept, so that a strip that comes or goes doesn't move the dials. */
+/* A strip takes its room from the band and the list, so that what's below them doesn't move. */
 .strip {
-  min-height: 76px;
-  padding-top: 12px;
+  padding: 8px 0 10px;
+}
+
+.strip[data-empty] {
+  padding: 19px 0 0;
+}
+
+/* It ends where the band does. */
+.onward {
+  margin-right: 63px;
 }
 
 .offer[data-leaving] {

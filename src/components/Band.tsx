@@ -43,7 +43,7 @@ export function Band(props: Props) {
   const units = useUnits();
   const to = () => props.width * Math.max(0, Math.min(1, props.part));
   const state = () => props.state ?? "filling";
-  const isLow = () => props.height < 220;
+  const look = () => (props.height < 120 ? "lowest" : props.height < 220 ? "low" : undefined);
   const isCovered = createMemo(() => state() !== "filling" || to() >= Math.min(props.width, BEHIND_WORDS));
   const over = () => Math.max(0, Math.min(1, props.over ?? 0));
   const words = () => (
@@ -70,7 +70,7 @@ export function Band(props: Props) {
       class={styles.band}
       data-filling={props.filling}
       data-state={state()}
-      data-low={isLow()}
+      data-look={look()}
       style={{ width: `${props.width}px`, height: `${props.height}px` }}
     >
       <div

@@ -1,41 +1,4 @@
-.columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  align-items: center;
-  gap: 16px;
-}
-
-.loaded {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  color: var(--dim);
-  font-size: var(--text);
-  text-align: center;
-}
-
-/* Large, because the grinder may still have to be set. */
-.loaded > b {
-  margin-top: 10px;
-  color: var(--ink);
-  font-size: var(--text-heading);
-  font-weight: 600;
-}
-
-.dials {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-}
-
 .unwatched {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding-top: 14px;
-}
-
-.unwatched p {
   color: var(--warn-text);
 }
 

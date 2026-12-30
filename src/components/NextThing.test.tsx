@@ -26,6 +26,6 @@ test("it says when it didn't work", async () => {
 
 test("what to tap at the machine isn't a button", () => {
   render(() => <TapPrompt what="hotWater" />);
-  expect(screen.getByText(/Hot Water on the group head/)).toBeVisible();
+  expect(screen.getByText("on the group head").closest("p")).toHaveTextContent(/Tap\s*Hot Water\s*on the group head/);
   expect(screen.queryByRole("button")).toBeNull();
 });

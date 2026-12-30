@@ -27,13 +27,14 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   const grind = page.getByRole("textbox", { name: "Grind" });
   await grind.fill("2.3");
   await grind.blur();
-  await tap("Less dose");
-  await reach(/Grind changed from 2.4/);
-  await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(4);
+  await tablet.change("Dose", "Less dose");
+  await reach(/^Was 2.4/);
+  // The yield only followed the dose.
+  await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(2);
+  await tablet.change("Yield", "More yield");
+  await expect(page.getByRole("img", { name: "not saved" })).toHaveCount(3);
   await look("01 setup");
   await tablet.press("Next: Brew");
-  await tap("More yield");
-  await reach(/Yield changed from/);
   await look("02 brew");
   const made = () => workflow.service.state.current.context;
   await tablet.reachMock(() => made().grinderSetting === "2.3" && made().targetYield === 37);
@@ -85,7 +86,7 @@ test("one change is saved with one tap, and a hot chocolate has no shot to save"
   };
   await tablet.reachText("Next: Brew");
   await chooseDrink(page, "Hot Chocolate");
-  await page.getByRole("button", { name: "More chocolate" }).tap();
+  await tablet.change("Chocolate", "More chocolate");
   await look("01 setup");
   await tablet.press("Next: Milk");
   scale.service.state.load = grams(PITCHER);
@@ -186,10 +187,10 @@ test("a row that's cut off counts as one more", async ({ page, tablet }, info) =
   const grind = page.getByRole("textbox", { name: "Grind" });
   await grind.fill("2.3");
   await grind.blur();
-  await tap("Less dose");
+  await tablet.change("Dose", "Less dose");
+  await tablet.change("Yield", "More yield");
+  await tablet.change("Temperature", "More temperature");
   await tablet.press("Next: Brew");
-  await tap("More yield");
-  await tap("More temperature");
   await tablet.reachMock(() => workflow.service.state.current.context?.targetYield === 37);
   machine.service.tapGroupHead("espresso");
   await tablet.reachText("Next drink");

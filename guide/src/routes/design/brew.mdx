@@ -6,39 +6,43 @@ import { Screen, Mark } from "../../design/Screen";
 
 # Brew
 
-The shot. The coffee is ground, so what's left to set is what the machine does: how hot, and how much.
+The shot. The coffee is ground, and there's nothing left to set. **Dose, yield, temperature and grind are all on Setup**, so Brew only shows what's worth watching from beside the machine.
 
-**Nothing larger can change here.** Coffee, dose, grind and milk are on Setup. By now they're facts. Only [the drink](/design/drinks) can still be another.
-
-<Screen name="brew" alt="Brew: the cup at the left, the drink above 18g at 2.4 in the middle, temperature and yield dials at the right">
-  <Mark at="cup">
-
-The same ring in the same place, now for what's in the cup.
-
-  </Mark>
+<Screen name="brew" alt="Brew before the shot: 0.0g in the cup and 0 seconds, very large. Yield and temperature at the right, and the shot before it, faint, on the chart">
   <Mark at="drink">
 
 It can still be another. The shot is the same.
 
   </Mark>
-  <Mark at="what's loaded">
+  <Mark at="cup">
 
-The dose at its grind, large, because the grinder may still have to be set. Below it the profile.
+What will be in the cup. It's 0 until the shot starts, because the machine zeroes the scale then, whatever is on it. That's why there's no Zero here.
 
   </Mark>
-  <Mark at="temperature">
+  <Mark at="time">
 
-By 0.5°, from 80° to 98°.
+Just as large as the weight. Those two say whether a shot is going well.
 
   </Mark>
   <Mark at="yield">
 
-In grams, with the ratio in its label. What's kept is the ratio.
+What the machine stops at, with the ratio before it. It's quieter than what's measured, and it can't be changed here.
+
+  </Mark>
+  <Mark at="temperature">
+
+What it brews at.
+
+  </Mark>
+  <Mark at="chart">
+
+**The shot before this one is there already**, faint, and this one is drawn over it. The caption says how it was ground and with which profile. A dashed line says when it ended, "Previous: 22s", and another one is
+the yield.
 
   </Mark>
   <Mark at="what to tap">
 
-The machine starts it. This isn't a button.
+The machine starts it. This isn't a button, so it isn't filled like one. On a machine that can be started from the tablet, there's a wide **Start espresso** instead.
 
   </Mark>
   <Mark at="start over">
@@ -48,60 +52,41 @@ Begins the drink again. It turns into Undo.
   </Mark>
 </Screen>
 
-## If the beans weren't weighed
+**It looks the same before the shot and during it**, so nothing jumps when the coffee starts to flow. Brew had dials for the yield and the temperature once, and two rings, and nobody could say what to look at.
 
-<Screen name="brew-not-weighed" alt="Brew opened from the steps: the ring shows the dose, 0.0g of 18g" />
-
-If you skipped weighing, the ring still weighs the dose. Setup has `=` before its name: as usual.
-
-## What you changed
-
-<Screen name="brew-changed" alt="Yield changed from 36g, with a yellow dot, and Reset">
-  <Mark at="what changed">
-
-The same as on Setup: a line for each, temperature first.
-
-  </Mark>
-  <Mark at="reset">
-
-Goes back to what's saved.
-
-  </Mark>
-</Screen>
-
-What's kept of it is decided [on the summary](/design/saving#on-the-summary), once it's been tasted.
+**What has to be said first is over the chart**, in the caption's place: "Set the grinder to 2.2. It was at 2.4.", or why the last shot was stopped. So nothing moves when it comes.
 
 ## Pouring
 
-<Screen name="brew-pouring" alt="20.8g of 36g after 15 seconds, with pressure, flow and a chart, and Stop">
+<Screen name="brew-pouring" alt="20.8g after 15 seconds, with pressure and flow at the right, a chart, and a wide Stop">
   <Mark at="weight">
 
-The most important number, first, at 80. "of 36g" below it.
+The most important number, first, at 128.
 
   </Mark>
   <Mark at="time">
 
-The seconds, just as large, with what the last shot took.
+The seconds. What the shot before took is on the chart, where both can be compared.
 
   </Mark>
   <Mark at="pressure and flow">
 
-Smaller, at the other side, in the colors of their lines.
+In the place of the yield and the temperature, in the colors of their lines.
 
   </Mark>
   <Mark at="chart">
 
-This shot, with the last one faint behind it. That's how you see that it runs too fast while there's still something to do about it.
+This shot, over the one before it. That's how you see that it runs too fast while there's still something to do about it.
 
   </Mark>
   <Mark at="stop">
 
-It stops by itself at the yield. Stop is for when you don't want that.
+It stops by itself at the yield. Stop is for when you don't want that. It's as wide as the page allows and in the same place on every page, so that a hand finds it.
 
   </Mark>
 </Screen>
 
-All the numbers stand on one baseline, and none of them moves when another gets wider.
+None of the numbers moves when another gets wider.
 
 <Screen name="brew-rate-last" alt="A shot pouring, with Rate the last Espresso where the steps were">
   <Mark at="rate the last one">
@@ -157,10 +142,10 @@ If Ritual stopped it, the title says why: "The weight didn't go up", or "The cup
 
 ## Looking back
 
-<Screen name="brew-look-back" alt="The finished shot: 35.9g in 22s, last time 35.9g in 22s, with its chart, and Back to Milk">
+<Screen name="brew-look-back" alt="The finished shot: 35.9g in 22s, previous 35.9g in 22s, with its chart, and Back to Milk">
   <Mark at="result">
 
-What it came to, and the last one for comparison.
+What it came to, and the one before it for comparison.
 
   </Mark>
   <Mark at="chart">
@@ -190,7 +175,7 @@ And in the top bar, where only the group's temperature is yellow.
   </Mark>
 </Screen>
 
-<Screen name="brew-no-scale" alt="Unavailable in the ring, and Scale unavailable with Reconnect at the bottom">
+<Screen name="brew-no-scale" alt="Unavailable in the place of the weight, and Scale unavailable with Reconnect at the bottom">
   <Mark at="unavailable">
 
 No old number, no zero, no dash. The word, in orange.

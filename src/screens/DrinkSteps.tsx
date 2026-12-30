@@ -14,8 +14,8 @@ export function DrinkSteps(props: { readonly onEarlier?: () => void }) {
   const drink = useDrink();
   const [isAsking, setIsAsking] = createSignal(false);
   const about = () => drink.about;
-  /** Setup and Brew have it in the middle. */
-  const isInMiddle = () => !drink.looksAt && (drink.stage === "setup" || drink.stage === "brew");
+  /** Setup has it in its list. */
+  const isInList = () => !drink.looksAt && drink.stage === "setup";
   /** The one that's under way. */
   const now = (): StepName => {
     const { stage } = drink;
@@ -71,7 +71,7 @@ export function DrinkSteps(props: { readonly onEarlier?: () => void }) {
   return (
     <>
       <div class={styles.row}>
-        <Show when={!isInMiddle()}>
+        <Show when={!isInList()}>
           <div class={styles.drink}>
             <DrinkButton isSmall />
           </div>

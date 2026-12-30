@@ -11,21 +11,16 @@ a different one, change the component or ask, but don't make a second version.
 
 ## Ring
 
-<Screen name="part-ring" alt="The dose ring at 10.8g of 18g, with a Zero button at its bottom" />
+A number on its way to a target, as an arc of 275° that's open at the bottom, with a raised disc in its middle. **It's for water and for other timers**, where it has the page to itself. Beans, milk
+and steam have a [band](#band), which is seen better from the side and from further away.
 
-Shows a live number on its way to a target. Used for the dose, the cup, milk, timers and water.
-
-- An arc of 275°, open at the bottom, 8 thick with round ends, 10 from the edge. A raised disc fills the middle.
-- The unfilled part is `track`, and the filled part is the color of the step. The dose, milk and timers turn green on target, and yellow or red past it.
-- The number is in the middle, with "of 18g" below it, smaller and quiet.
-- Sizes: 190 for the scale on Setup and Brew, 172 on Milk, 316 for the steam timer in a drink and 340 on its tab, 300 for other timers, and 236 when several
-  teas steep.
-- **Zero** sits on the opening at the bottom, because that's what you do to a scale.
-- **With something taken off, the whole middle is Zero.** That's the cup going to the grinder with the beans. A number such as −115.8g helps nobody, and doesn't
-  fit. The top bar has it. Closer than 2g to 0 is only a scale that drifts, so that still shows.
-- Without a reading: "Unavailable" in orange, an empty ring, and no Zero.
+- The unfilled part is `track`, and the filled part is the color of the step.
+- The number is in the middle, with "of 250ml" below it, smaller and quiet.
+- Sizes: 300 for timers, and 236 when several teas steep.
 
 ## Band
+
+<Screen name="part-band" alt="The dose band at 12.4g, brown up to a bit more than half: 5.6g to go" />
 
 A number on its way to a target, as a wide band that fills from left to right. It's for what somebody watches from beside the machine: beans, milk, and the
 time of the steam. The Setup, Milk and Steam pages still have rings, and get it one after the other.
@@ -43,16 +38,48 @@ edge is at rest, no frame runs. With reduced motion there are no waves, and the 
 
 The words are there twice, dark on the fill and light beside it, and the edge cuts both. A screen reader only has the first.
 
+## Value buttons
+
+<Screen
+  name="part-values"
+  alt="Temp 90.5° with a yellow dot, and below it a panel with minus, 90.5°, plus, Was 90° and Reset"
+/>
+
+A value on a small round button. A tap opens a panel beside it with a minus, a plus, and the number, which can be typed.
+
+- **A page can show many values without a minus and a plus for each**, which was most of what made Setup and Milk look busy.
+- A change counts at once. A tap beside the panel closes it, and there's nothing to confirm.
+- **Was 90°** and **Reset** come once it's changed, and the button has a [yellow dot](/design/saving#a-yellow-dot).
+- The panel opens below its button, or above it where there's no room, and stays between the ends of the row.
+- What's behind it is only a little darker, so that the number on the scale can still be read.
+
+## Grind
+
+<Screen
+  name="part-grind"
+  alt="2.2, large, with a yellow dot, Was 2.4 and Reset. Below it a scale with notches, with 2.2 at the mark and a yellow dot at 2.4"
+/>
+
+A scale like the one on a grinder, which turns under a fixed mark.
+
+- **One notch is one step of that grinder.** They're close enough together to see where it goes, and far enough apart to stop at each.
+- **A tap anywhere at one side turns it by one notch.** The arrows at its ends only say so, and don't have to be hit.
+- It can be dragged, and a push goes on for ten notches at most. The notches hold it a little, so it feels like the real thing.
+- They close up toward both ends, as on a round collar that's seen from the front. That's plain geometry in
+  [`grind-scale.ts`](https://github.com/zmarcantel/ritual/blob/main/src/components/grind-scale.ts).
+- Tap the number to type it, which is quicker for a long way.
+- Where it was has a yellow dot on the scale.
+
 ## Dial
 
-<Screen name="part-dial" alt="The yield dial at 36g, with a minus and a plus beside it" />
+<Screen name="part-dial" alt="The temperature dial of the water, with a minus and a plus" />
 
 A ring that can be set. It has a round handle in the color of text, so white on dark, and − and + beside or under it.
 
 - Drag the handle, or tap − and +, or hold them. All three do the same.
 - The ring's own numbers never change size while it's dragged.
-- Sizes: 124 on Brew, 172 on Milk, 206 on the tabs, and 220 for the water in a drink.
-- The label is above it. A ratio belongs in the label: "Yield, 1:2".
+- It's for the water, where one or two values have all of the page. Where there are more, they're [value buttons](#value-buttons).
+- The label is above it.
 
 <Screen
   name="part-dial-extra"
@@ -81,16 +108,15 @@ One tap is one step of that value. [How it behaves](/design/behavior#ranges-and-
 
 <Screen
   name="part-choices"
-  alt="Five buttons below each other: Flat White, As Usual, Huila, Simple and Whole. Each has an icon, what it is, and a small arrow"
+  alt="Five rows in one block: Flat White, As Usual, Huila, Whole and Simple. Each has an icon and what it is below its name"
 />
 
-What's chosen, with an icon in its own color and an arrow that says there's more. It opens a [sheet](#sheet). Used for the
-drink, style, coffee, profile and milk, always in that order, and for the mug. The drink has a small cup instead of an icon.
+What's chosen, with an icon in its own color. It opens a [sheet](#sheet).
 
-- 264 × 58, fully round, on the raised color. On the Brew and Hot Water tabs it's lower and wider, 296 × 54, with what it is at the right.
-- **Locked**, it loses its background and arrow, and stays readable. It looks like information, not like a broken button.
-
-**The grinder** has two lines as well, its name and its burrs. With only one grinder it isn't a button, so it has no background or arrow.
+- **On Setup they're the rows of one list**, always in the order of drink, style, coffee, milk and profile. The drink has a small cup instead of an icon. The profile is quieter, because it's hardly ever changed.
+- A list has no arrows. All of its rows can be tapped, and five arrows below each other were only noise.
+- **By itself**, on the Brew and Hot Water tabs, it's 296 × 54 and fully round, with what it is at the right and an arrow that says there's more.
+- **Locked**, it can't be tapped, and stays readable. It looks like information, not like a broken button.
 
 ## Slider
 
@@ -137,14 +163,14 @@ At the bottom, on every screen that makes something. It's always one of these:
 **A button, at the right**, when the next thing happens on the tablet. It has an arrow, and the color of the step it's on. **Back to Milk** has the color of where it goes. What there is to say is at its left. A quiet version, on the raised
 color, is for a second choice beside it, and for Done.
 
-<Screen name="part-tap" alt="A hand icon and the words Tap Espresso on the group head" />
+<Screen name="part-tap" alt="Tap Espresso on the group head, with a thin outline" />
 
-**What to tap, in the middle**, when the next thing happens at the machine. **It must not look like a button**: no background, no outline. On a machine
-without a group head controller, a Start button takes its place.
+**What to tap, in the middle**, when the next thing happens at the machine. **It must not look like a button**: it's only outlined, and
+"on the group head" is quieter. On a machine without a group head controller, a wide button such as **Start espresso** is there instead.
 
 <Screen name="part-stop" alt="A wide red Stop button with a square in it" />
 
-**Stop, in the middle**, while the machine runs. It's red, the widest and tallest button there is, and it's always there. Nothing covers it.
+**Stop, in the middle**, while the machine runs. It's red and the widest button there is, 736 × 64, and it's always there. Nothing covers it.
 
 <Screen name="part-in-the-way" alt="Scale unavailable, in orange with a warning icon, and a Reconnect button" />
 
@@ -153,7 +179,7 @@ without a group head controller, a Start button takes its place.
 
 ## Pill
 
-A small round button for everything else: Zero, Reset, Edit, or what the steam is set to. 44 tall, with an outline and no fill. The one that
+A small round button for everything else: Zero, Reset or Edit. 44 tall, with an outline and no fill. The one that
 matters most in its group is filled with the step's color, and there's at most one.
 
 **A pill never shrinks to fit.** Its text stays on one line, with 20 at each side.
@@ -179,14 +205,13 @@ Segments are for two to five short choices that belong together: Bags or Shots, 
 
 ## Words
 
-<Screen name="part-notice" alt="Two lines about what changed, with Reset at the right" />
+<Screen name="part-message" alt="You just pulled an Espresso, with Convert last shot after it" />
 
-Two lines at the left of the main button, for notices, tips and what's left in the bag.
+One line at the left of the main button, after a small dot, for what to do first, tips, and what's left in the bag.
 
-- **Its height is always kept**, 66, so text that comes or goes moves nothing.
-- Each line has its own place. If only the grind changed, the line for the dose stays empty above it.
-- Buttons that belong to it are right after it: Reset, New bag, Convert last shot.
-- What has to be done is bold. A change has [a yellow dot](/design/saving#a-yellow-dot) before it. The rest is quiet.
+- **One thing at a time.** What matters most comes first, and the rest waits. There were two lines once, and nobody read the second.
+- It doesn't say what was changed. That's on the value itself.
+- Buttons that belong to it are right after it: New bag, Convert last shot.
 
 ## Strip
 
@@ -241,9 +266,10 @@ For choosing from a list, and for small forms. It's 600 wide, or 1000 for drinks
 Pressure, flow and weight over time, in their own colors, on one grid.
 
 - Each name stands **at the end of its line**, so there's no legend. Names stay 20 apart, so they never overlap.
-- While pouring, the last shot is **behind it, faint**, at 28%. The names move along with the new lines.
+- The shot before is **behind it, faint**, at 28%, also before this one starts. The names move along with the new lines.
+- **A dashed line says when that one ended**, with "Previous: 22s" at its top, and another one is the yield. What's to be compared is where the lines are, and not in a sentence beside them.
 - **Both sides say what they measure**, in the color of the line: pressure in bar on the left, flow in ml/s on the right. Weight has no scale of its
-  own. Its line reaches the top at the yield, and the number is large above the chart.
+  own. Its line reaches the dashed one at the yield, and the number is large above the chart.
 - The time axis fits the longer of the two shots, and doesn't rescale while pouring.
 - Only the names carry the meaning besides color, so they're never left out.
 

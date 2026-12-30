@@ -128,17 +128,26 @@
   white-space: nowrap;
 }
 
-.band[data-low] .number {
-  font-size: 96px;
+.band[data-look] .number {
+  font-size: 80px;
 }
 
-.band[data-low] .number small {
-  font-size: 30px;
+.band[data-look] .number small {
+  margin-left: 6px;
+  font-size: 26px;
 }
 
-.band[data-low] .below {
-  margin-top: 4px;
-  font-size: var(--text-action);
+.band[data-look] .below {
+  margin-top: 2px;
+  font-size: var(--text);
+}
+
+.band[data-look="lowest"] .number {
+  font-size: 56px;
+}
+
+.band[data-look="lowest"] .below {
+  margin-top: 0;
 }
 
 .beside {

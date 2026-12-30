@@ -68,3 +68,49 @@
 .more {
   color: var(--dim);
 }
+
+.list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--round-panel);
+  background: var(--raise);
+}
+
+.list > .choice {
+  flex: 0 1 84px;
+  width: 100%;
+  min-height: 60px;
+  border-radius: 0;
+  background: none;
+  /* The list cuts off what's around it. */
+  outline-offset: -4px;
+}
+
+.list > .choice + .choice {
+  border-top: 1px solid var(--line);
+}
+
+.list > .choice:active {
+  background: var(--track);
+}
+
+.list > .choice:disabled {
+  background: none;
+}
+
+.list > .choice b {
+  font-size: var(--text-action);
+}
+
+.list > .choice[data-quiet] b {
+  color: var(--dim);
+  font-size: var(--text-choice);
+  font-weight: 500;
+}
+
+/* A list of what's chosen says well enough that it can be changed. */
+.list > .choice > .more {
+  display: none;
+}

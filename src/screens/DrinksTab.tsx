@@ -4,7 +4,7 @@ import { comeIn } from "../theme/motion.ts";
 import { middleOfPage } from "./Frame.tsx";
 import { useTasting } from "../drink/tasting.ts";
 import { RateLast } from "./Rating.tsx";
-import { Brew, BrewLookBack } from "./Brew.tsx";
+import { Brew, BrewLookBack, CHART } from "./Brew.tsx";
 import { Pouring } from "./Pouring.tsx";
 import { Setup, SetupLookBack } from "./Setup.tsx";
 import { StoppedEarly } from "./StoppedEarly.tsx";
@@ -77,7 +77,7 @@ export function DrinksTab() {
               <RateLast canWait={false} />
             </Show>
           }
-          chartHeight={250}
+          chartHeight={CHART}
         />
       </Match>
       <Match when={drink.stage === "stoppedEarly"}>

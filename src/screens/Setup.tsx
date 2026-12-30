@@ -1,26 +1,27 @@
-import { createSignal, Match, Show, Switch } from "solid-js";
-import { ChoiceButton } from "../components/ChoiceButton.tsx";
-import { GrindField } from "../components/GrindField.tsx";
+import { createSignal, Match, Show, Switch, type ParentProps } from "solid-js";
+import { ChoiceButton, ChoiceList } from "../components/ChoiceButton.tsx";
+import { GrindDial } from "../components/GrindDial.tsx";
 import { InTheWay, MainButton } from "../components/NextThing.tsx";
 import { Figure } from "../components/Figure.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { UnsavedDot } from "../components/UnsavedDot.tsx";
-import { Stepper } from "../components/Stepper.tsx";
+import { ValueButton, ValueRow } from "../components/ValueButton.tsx";
 import { useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useTasting } from "../drink/tasting.ts";
 import { useUnsaved } from "../drink/unsaved.ts";
-import { DOSES, GRINDS } from "../drink/recipe.ts";
+import { DOSES, GRINDS, TEMPERATURES, YIELDS } from "../drink/recipe.ts";
+import { usePageWidth } from "../shell/page-width.ts";
 import { CHOCOLATE_AMOUNTS, MILK_AMOUNTS } from "../kitchen/drinks.ts";
+import { DoseBand } from "./DoseBand.tsx";
 import { DrinkButton } from "./DrinkButton.tsx";
-import { Changed } from "./Changed.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
 import { CoffeeButton } from "./CoffeeSheet.tsx";
 import { NewBag } from "./CoffeeForms.tsx";
 import { GrinderButton } from "./GrinderSheet.tsx";
+import { Message } from "./Message.tsx";
 import { MilkButton } from "./MilkSheet.tsx";
 import { RateLast } from "./Rating.tsx";
 import { RinseFirst, useWaterProblem } from "./WhatsNext.tsx";
@@ -32,13 +33,33 @@ import { useSharing } from "../drink/sharing.ts";
 import { ImportOffer } from "./ImportSheet.tsx";
 import { SettleDrink } from "./SettleDrink.tsx";
 import { SettleGrinder } from "./SettleGrinder.tsx";
-import { doseFit } from "../drink/dose.ts";
-import { WeighingRing } from "./WeighingRing.tsx";
-import { grinderName, tastesInWords, turnGrinder, whatMayHelp } from "./words.ts";
+import { grinderName, ratioOf, tastesInWords, turnGrinder, whatMayHelp } from "./words.ts";
 import { grams } from "../kitchen/units.ts";
 
 interface Props {
   readonly onEarlier: () => void;
+}
+
+/** In g. Nobody has to weigh cocoa to a tenth. */
+const NEAR_CHOCOLATE = 0.5;
+/** The list of choices with the gap beside it, and what's kept free at the page's right side. */
+const BESIDE = 300 + 41;
+const FREE = 63;
+
+/** What's beside the list is as wide as the page allows. A band and a dial have to know that in px. */
+function useColumnWidth(): () => number {
+  const page = usePageWidth();
+  return () => page() - BESIDE - FREE;
+}
+
+/** The choices at the left, and at the right what's weighed and ground. */
+function Columns(props: ParentProps<{ readonly choices: ParentProps["children"] }>) {
+  return (
+    <div class={styles.columns}>
+      <ChoiceList>{props.choices}</ChoiceList>
+      <div class={styles.column}>{props.children}</div>
+    </div>
+  );
 }
 
 /** The whole order on one screen, and weighing and grinding, which people do as one. */
@@ -60,6 +81,19 @@ function CoffeeSetup(props: Props) {
   const tasting = useTasting();
   const sharing = useSharing();
   const waterProblem = useWaterProblem();
+  const width = useColumnWidth();
+  const hasStrip = () =>
+    shelf.unsettled !== undefined || sharing.changed !== undefined || sharing.importing.isNew || tasting.asksNow;
+  /** For a value's panel. */
+  const changed = (field: "dose" | "targetYield" | "temperature") => ({
+    get was() {
+      return recipe.was(field);
+    },
+    get isUnsaved() {
+      return recipe.was(field) !== undefined;
+    },
+    onReset: () => recipe.reset([field]),
+  });
   const [isChoosing, setIsChoosing] = createSignal(false);
   const [hasNewBag, setHasNewBag] = createSignal(false);
   const offer = createStay(() => drink.isSpareShotFresh);
@@ -100,7 +134,7 @@ function CoffeeSetup(props: Props) {
         top={
           <>
             <DrinkSteps onEarlier={() => props.onEarlier()} />
-            <div class={styles.strip}>
+            <div class={styles.strip} data-empty={!hasStrip()}>
               <Show
                 when={shelf.unsettled}
                 fallback={
@@ -122,96 +156,110 @@ function CoffeeSetup(props: Props) {
           </>
         }
         notices={
-          <Changed
-            fields={["dose", "grind"]}
-            first={first()}
-            isLeaving={isLeaving()}
-            otherwise={lastTaste()}
-            isBeside
-            left={
-              <>
-                <Show when={offersShot() && !cleaning.hasDetergent}>
-                  <div class={styles.offer} data-leaving={isLeaving()}>
-                    <Pill tone={drink.about.adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
-                      Convert last shot
-                    </Pill>
-                  </div>
-                </Show>
-                <Show when={isLow() || needsBag()}>
-                  <div class={styles.bags}>
-                    <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
-                    <Show when={fuller()}>
-                      {(now) => (
-                        <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>
-                          Use the {units.written("heap", now().left)} bag
-                        </Pill>
-                      )}
-                    </Show>
-                  </div>
-                </Show>
-              </>
-            }
-          />
+          <Message
+            text={recipe.problem ?? first() ?? lastTaste()}
+            isLeaving={recipe.problem === undefined && isLeaving()}
+          >
+            <Show when={offersShot() && !cleaning.hasDetergent}>
+              <div class={styles.offer} data-leaving={isLeaving()}>
+                <Pill tone={drink.about.adds === "milk" ? "steam" : "water"} onPress={() => drink.useSpareShot()}>
+                  Convert last shot
+                </Pill>
+              </div>
+            </Show>
+            <Show when={isLow() || needsBag()}>
+              <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
+              <Show when={fuller()}>
+                {(now) => (
+                  <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>
+                    Use the {units.written("heap", now().left)} bag
+                  </Pill>
+                )}
+              </Show>
+            </Show>
+          </Message>
         }
         onward={
-          <Show when={!cleaning.hasDetergent} fallback={<RinseFirst />}>
-            <Show
-              when={waterProblem()}
-              fallback={
-                <MainButton goesOn onPress={() => drink.open("brew")}>
-                  Next: Brew
-                </MainButton>
-              }
-            >
-              {(problem) => <InTheWay>{problem()}</InTheWay>}
+          <div class={styles.onward}>
+            <Show when={!cleaning.hasDetergent} fallback={<RinseFirst />}>
+              <Show
+                when={waterProblem()}
+                fallback={
+                  <MainButton goesOn onPress={() => drink.open("brew")}>
+                    Next: Brew
+                  </MainButton>
+                }
+              >
+                {(problem) => <InTheWay>{problem()}</InTheWay>}
+              </Show>
             </Show>
-          </Show>
+          </div>
         }
       >
-        <div class={styles.columns}>
-          <div class={styles.column}>
-            <WeighingRing label="Dose" target={recipe.dose} fit={doseFit} />
-            <Stepper
+        <Columns
+          choices={
+            <>
+              <DrinkButton />
+              <StyleButton />
+              <CoffeeButton />
+              <Show when={drink.about.adds === "milk"}>
+                <MilkButton />
+              </Show>
+              <ChoiceButton
+                label="Profile"
+                name={cleaning.coffeeProfile ?? "Unavailable"}
+                detail="Profile"
+                icon="brew"
+                isQuiet
+                isLocked={!cleaning.coffeeProfile}
+                onPress={() => setIsChoosing(true)}
+              />
+            </>
+          }
+        >
+          <DoseBand target={recipe.dose} width={width()} isLower={hasStrip()} />
+          <ValueRow>
+            <ValueButton
               label="Dose"
               value={recipe.dose}
               kind="weight"
               range={DOSES}
-              showsValue
-              isUnsaved={recipe.was("dose") !== undefined}
+              {...changed("dose")}
               onChange={(dose) => recipe.change({ dose })}
             />
-          </div>
-          <div class={styles.choices}>
-            <DrinkButton />
-            <StyleButton />
-            <CoffeeButton />
-            <ChoiceButton
-              label="Profile"
-              name={cleaning.coffeeProfile ?? "Unavailable"}
-              detail="Profile"
-              icon="brew"
-              isLocked={!cleaning.coffeeProfile}
-              onPress={() => setIsChoosing(true)}
+            <ValueButton
+              label="Yield"
+              value={recipe.targetYield}
+              note={ratioOf(recipe.dose, recipe.targetYield)}
+              kind="weight"
+              range={YIELDS}
+              {...changed("targetYield")}
+              onChange={(targetYield) => recipe.change({ targetYield })}
             />
-            <Show when={drink.about.adds === "milk"}>
-              <MilkButton />
+            <Show when={recipe.temperature}>
+              {(temperature) => (
+                <ValueButton
+                  label="Temperature"
+                  shortName="Temp"
+                  value={temperature()}
+                  kind="temperature"
+                  range={TEMPERATURES}
+                  {...changed("temperature")}
+                  onChange={(value) => recipe.change({ temperature: value })}
+                />
+              )}
             </Show>
-          </div>
-          <div class={styles.column}>
-            <div class={styles.label}>
-              Grind
-              <Show when={recipe.was("grind") !== undefined}>
-                <UnsavedDot />
-              </Show>
-            </div>
-            <GrindField
-              value={recipe.grind}
-              range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
-              onChange={(grind) => recipe.change({ grind })}
-            />
+          </ValueRow>
+          <GrindDial
+            value={recipe.grind}
+            range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
+            was={recipe.was("grind")}
+            width={width()}
+            onChange={(grind) => recipe.change({ grind })}
+          >
             <GrinderButton />
-          </div>
-        </div>
+          </GrindDial>
+        </Columns>
       </Frame>
       <Show when={isChoosing()}>
         <ProfileSheet onClose={() => setIsChoosing(false)} />
@@ -223,8 +271,9 @@ function CoffeeSetup(props: Props) {
   );
 }
 
-/** The chocolate takes the place of the coffee, and the milk that of the grind. */
+/** The chocolate takes the place of the coffee, and there's nothing to grind. */
 function ChocolateSetup(props: Props) {
+  const width = useColumnWidth();
   const drink = useDrink();
   const unsaved = useUnsaved();
   const waterProblem = useWaterProblem();
@@ -233,53 +282,53 @@ function ChocolateSetup(props: Props) {
       top={
         <>
           <DrinkSteps onEarlier={() => props.onEarlier()} />
-          <div class={styles.strip} />
+          <div class={styles.strip} data-empty />
         </>
       }
       onward={
-        <Show
-          when={waterProblem()}
-          fallback={
-            <MainButton goesOn onPress={() => drink.open("milk")}>
-              Next: Milk
-            </MainButton>
-          }
-        >
-          {(problem) => <InTheWay>{problem()}</InTheWay>}
-        </Show>
+        <div class={styles.onward}>
+          <Show
+            when={waterProblem()}
+            fallback={
+              <MainButton goesOn onPress={() => drink.open("milk")}>
+                Next: Milk
+              </MainButton>
+            }
+          >
+            {(problem) => <InTheWay>{problem()}</InTheWay>}
+          </Show>
+        </div>
       }
     >
-      <div class={styles.columns}>
-        <div class={styles.column}>
-          <WeighingRing label="Chocolate" target={drink.chocolate} />
-          <Stepper
+      <Columns
+        choices={
+          <>
+            <DrinkButton />
+            <StyleButton />
+            <MilkButton />
+          </>
+        }
+      >
+        <DoseBand target={drink.chocolate} near={NEAR_CHOCOLATE} width={width()} />
+        <ValueRow>
+          <ValueButton
             label="Chocolate"
             value={drink.chocolate}
             kind="weight"
             range={CHOCOLATE_AMOUNTS}
-            showsValue
             {...unsaved.about("chocolate")}
             onChange={(value) => drink.changeChocolate(value)}
           />
-        </div>
-        <div class={styles.choices}>
-          <DrinkButton />
-          <StyleButton />
-          <MilkButton />
-        </div>
-        <div class={styles.column}>
-          <div class={styles.label}>Milk</div>
-          <Stepper
+          <ValueButton
             label="Milk"
             value={drink.milk.inDrink}
             kind={drink.milk.milk}
             range={MILK_AMOUNTS}
-            showsValue
             {...unsaved.about("milk")}
             onChange={(value) => drink.milk.changeInDrink(grams(value))}
           />
-        </div>
-      </div>
+        </ValueRow>
+      </Columns>
     </Frame>
   );
 }
@@ -293,33 +342,43 @@ export function SetupLookBack() {
   return (
     <Frame
       top={<DrinkSteps />}
-      notices={<p class={styles.locked}>{LOCKED[drink.waitsFor ?? "water"]}</p>}
-      onward={<BackToAddition />}
+      notices={<Message text={LOCKED[drink.waitsFor ?? "water"]} />}
+      onward={
+        <div class={styles.onward}>
+          <BackToAddition />
+        </div>
+      }
     >
-      <div class={styles.columns}>
-        <div class={styles.column}>
-          <div class={styles.label}>Dose</div>
-          <Figure number={units.number("weight", used()?.dose ?? drink.recipe.dose)} kind="weight" size={44} />
+      <Columns
+        choices={
+          <>
+            <CoffeeButton isLocked />
+            <Show when={drink.waitsFor === "milk"}>
+              <MilkButton />
+            </Show>
+            <ChoiceButton
+              label="Profile"
+              name={cleaning.coffeeProfile ?? "Unavailable"}
+              detail="Profile"
+              icon="brew"
+              isQuiet
+              isLocked
+              onPress={() => {}}
+            />
+          </>
+        }
+      >
+        <div class={styles.used}>
+          <div>
+            <div class={styles.label}>Dose</div>
+            <Figure number={units.number("weight", used()?.dose ?? drink.recipe.dose)} kind="weight" size={72} />
+          </div>
+          <div>
+            <div class={styles.label}>Grind</div>
+            <Figure number={used()?.grind ?? drink.recipe.grind ?? "–"} kind="none" size={72} />
+          </div>
         </div>
-        <div class={styles.choices}>
-          <CoffeeButton isLocked />
-          <ChoiceButton
-            label="Profile"
-            name={cleaning.coffeeProfile ?? "Unavailable"}
-            detail="Profile"
-            icon="brew"
-            isLocked
-            onPress={() => {}}
-          />
-          <Show when={drink.waitsFor === "milk"}>
-            <MilkButton />
-          </Show>
-        </div>
-        <div class={styles.column}>
-          <div class={styles.label}>Grind</div>
-          <Figure number={used()?.grind ?? drink.recipe.grind ?? "–"} kind="none" size={44} />
-        </div>
-      </div>
+      </Columns>
     </Frame>
   );
 }

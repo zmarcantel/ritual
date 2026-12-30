@@ -6,7 +6,7 @@
 }
 
 .unit {
-  margin-left: 1px;
+  margin-left: max(1px, 0.04em);
   color: var(--dim);
   font-size: max(18px, 0.36em);
   font-weight: 400;

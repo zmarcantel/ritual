@@ -1,5 +1,6 @@
 import { Match, Show, Switch, useContext } from "solid-js";
 import { createCommand } from "../components/command.ts";
+import type { IconName } from "../components/Icon.tsx";
 import { InTheWay, MainButton, TapPrompt } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { useUnits } from "../components/units.ts";
@@ -36,16 +37,34 @@ export function WhatsNext(props: { readonly what: Operation | "cleaning" }) {
         <Match when={inTheWayOf(props.what, station, cleaning.hasDetergent, tank.shortageFor(props.what))}>
           {(obstacle) => <Blocked obstacle={obstacle()} />}
         </Match>
-        <Match when={fromScreen()}>{(starting) => <Start command={() => starting().start(operation())} />}</Match>
+        <Match when={fromScreen()}>
+          {(starting) => <Start what={props.what} command={() => starting().start(operation())} />}
+        </Match>
       </Switch>
     </Show>
   );
 }
 
-function Start(props: { readonly command: () => Promise<CommandResult> }) {
+/** Each says what comes out of the machine. */
+const STARTS: Readonly<Record<Operation | "cleaning", { readonly name: string; readonly icon: IconName }>> = {
+  espresso: { name: "Start espresso", icon: "brew" },
+  steam: { name: "Start steam", icon: "steam" },
+  hotWater: { name: "Start hot water", icon: "water" },
+  flush: { name: "Start flush", icon: "clean" },
+  cleaning: { name: "Start cleaning", icon: "clean" },
+};
+
+function Start(props: { readonly what: Operation | "cleaning"; readonly command: () => Promise<CommandResult> }) {
   const command = createCommand(() => props.command());
   return (
-    <Show when={command.problem()} fallback={<MainButton onPress={command.run}>Start</MainButton>}>
+    <Show
+      when={command.problem()}
+      fallback={
+        <MainButton isWide icon={STARTS[props.what].icon} onPress={command.run}>
+          {STARTS[props.what].name}
+        </MainButton>
+      }
+    >
       {(problem) => <InTheWay action={<Pill onPress={command.run}>Try again</Pill>}>{problem()}</InTheWay>}
     </Show>
   );

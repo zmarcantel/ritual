@@ -67,6 +67,8 @@ the list beside it. Milk keeps Zero, in the headline's row.
 
 Brew has no Zero button either: a shot zeroes the scale by itself when it starts.
 
+**Setup's dose band is lower, 140px**, so that everything beside the list has room to breathe: the band starts level with the list, the grind's scale ends level with it, and what's between them is spread evenly. The band was 216px at first, which looked heavy.
+
 ## Open
 
 Nothing. A Bengle's built-in scale may need a way to be zeroed on Setup, which is a task of its own.

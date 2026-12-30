@@ -103,7 +103,10 @@ const SHOT: Shot = {
 
 test("without a scale nothing can be started, and it can be brought back from here", async () => {
   const station = show(DrinksTab, { scale: undefined, devices: [SCALE] });
-  expect(screen.getByText("Unavailable")).toBeVisible();
+  // There's nothing to weigh with, so the band only says how much it should be.
+  const [dose] = document.querySelectorAll("[data-filling]");
+  expect(dose).toHaveTextContent("18g");
+  expect(dose).not.toHaveTextContent(/to go|Zero/);
   press("Next: Brew");
   expect(screen.queryByText(/on the group head/)).toBeNull();
   station.commands.reconnect.mockResolvedValue({ type: "notFound" });
@@ -128,7 +131,7 @@ test("a cold machine says how warm it is, and of what", () => {
 
 test("a machine that can be started from the screen has a button for it", () => {
   const station = show(BrewTab, { machine: { starting: { type: "fromScreen" } } });
-  press("Start");
+  press("Start espresso");
   expect(station.commands.start).toHaveBeenCalledExactlyOnceWith("espresso");
 });
 
@@ -194,7 +197,8 @@ test("the grind can be typed, with a comma too, and an empty one changes nothing
   expect(field).toHaveValue("2.4");
   type(" ");
   expect(field).toHaveValue("2.4");
-  press("More grind");
+  fireEvent.keyDown(screen.getByRole("slider", { name: "Grinder's dial" }), { key: "ArrowRight" });
+  flush();
   expect(field).toHaveValue("2.5");
   expect(station.commands.changeRecipe).not.toHaveBeenCalled();
 });

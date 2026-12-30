@@ -25,6 +25,8 @@
   --dim: #98a0a8;
   --on: #101214;
   --scrim: rgb(0 0 0 / 62%);
+  /* Behind a small panel, where the page should still be seen. */
+  --scrim-soft: rgb(0 0 0 / 34%);
 
   /* One for each kind of work */
   --home: #ead2ac;

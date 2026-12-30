@@ -1,0 +1,153 @@
+.top {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+}
+
+.number {
+  height: 60px;
+  padding: 0;
+  border: 0;
+  /* It says that this can be tapped and typed. */
+  border-bottom: 2px dotted var(--dim);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 72px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 56px;
+}
+
+.number[data-long] {
+  font-size: 44px;
+}
+
+.number::placeholder {
+  color: var(--dim);
+}
+
+.number:focus {
+  border-bottom-color: var(--ink);
+  outline: none;
+}
+
+.about {
+  display: grid;
+  flex: 1;
+  color: var(--dim);
+  font-size: var(--text-small);
+  line-height: 23px;
+  white-space: nowrap;
+}
+
+/* Turning the scale sideways mustn't move the page. */
+.scale {
+  position: relative;
+  height: 76px;
+  margin-top: 16px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.notches {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent 24px,
+    #000 66px,
+    #000 calc(100% - 66px),
+    transparent calc(100% - 24px)
+  );
+}
+
+.notch,
+.before {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+}
+
+.notch b {
+  position: absolute;
+  left: -1px;
+  width: 2px;
+  height: 16px;
+  background: var(--dim);
+}
+
+.notch[data-mark="middle"] b {
+  height: 21px;
+}
+
+.notch[data-mark="long"] b {
+  height: 28px;
+  background: var(--ink);
+}
+
+.notch span {
+  position: absolute;
+  top: 32px;
+  left: -40px;
+  width: 80px;
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* Where it was. */
+.before::after {
+  content: "";
+  position: absolute;
+  top: 39px;
+  left: -4.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 1.5px var(--warn-rim);
+}
+
+.arrow {
+  position: absolute;
+  top: 13px;
+  left: 1px;
+  width: 14px;
+  height: 22px;
+  fill: none;
+  stroke: var(--dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrow + .arrow {
+  right: 1px;
+  left: auto;
+}
+
+.mark {
+  position: absolute;
+  top: 5px;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 41px;
+  border-radius: 2px;
+  background: var(--tone, var(--home));
+}
+
+.mark::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -7.5px;
+  border: 9px solid transparent;
+  border-top: 11px solid var(--tone, var(--home));
+  border-bottom: 0;
+}

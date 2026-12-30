@@ -23,7 +23,7 @@ const press = (page: Page, name: string) => page.getByRole("button", { name, exa
 /** Goes to Brew and starts a shot, which this machine allows because it has no group head controller. */
 async function startShot(page: Page): Promise<void> {
   await press(page, "Next: Brew");
-  await press(page, "Start");
+  await press(page, "Start espresso");
 }
 
 let errors: string[];
@@ -219,14 +219,14 @@ test("a cleaning runs without a scale, and the recipe comes back", LONG, async (
   await expect(page.getByRole("button", { name: /^Spring Clean/ })).toBeVisible();
   await page.getByRole("button", { name: /^Forward Flush\s*(Not|Last)/ }).click();
   await press(page, "Next: Run");
-  await press(page, "Start");
+  await press(page, "Start cleaning");
   await expect(bar(page)).toContainText("Cleaning");
   await expect(page.getByText("3s", { exact: true })).toBeVisible();
   await press(page, "Stop");
   await expect(page.getByText("There may still be detergent inside.")).toBeVisible();
   expect((await inDecaid()).targetYield).toBe(0);
   await press(page, "Next: Water Only");
-  await press(page, "Start");
+  await press(page, "Start cleaning");
   await expect(page.getByText("Your recipe is loaded again.")).toBeVisible({ timeout: 120_000 });
   expect(await inDecaid()).toEqual(recipe);
   expect(await shotIds()).toEqual(before);
