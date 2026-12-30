@@ -96,20 +96,20 @@ These three are only for what's measured, on the chart and in the numbers above 
 <Colors
   uses={{
     good: "On target, on time, tea that's ready",
-    near: "Over the target, and the extra time on a steam dial",
+    near: "Over the target: what spills out of a band's end",
     warn: "The top bar when something needs attention, with dark text on it in both themes. And the dot beside what isn't saved",
     fault: "Unavailable, and why something can't start",
-    stop: "The Stop button, steam well past its time, and what's risky, such as Skip rinse",
+    stop: "The Stop button, and what's risky, such as Skip rinse",
   }}
 />
 
-- **Red is only for Stop, for going well past a target, and for skipping a rinse.** An ordinary value is never red or pink: next to a number, red
+- **Red is only for Stop, and for skipping a rinse.** Even far over a target is yellow, or Stop would no longer stand out. An ordinary value is never red or pink: next to a number, red
   says that something is wrong.
 - **Orange text means "I can't"**: no scale, still heating, not enough water.
 - **Color is never the only sign.** "20g over" is yellow, and it also says so.
 
-A ring that fills toward a target goes **gray, then the step's color, then green on target, then yellow, then red**. Green comes at the
-target, so reaching it feels right. Yellow and red come only after it.
+A [band](/design/components#band) goes from **gray to the color of what's in it, then green on target**, and what's too much is **yellow**. Green comes at the
+target, so reaching it feels right. Steam flashes instead of turning green.
 
 **No color is mixed from others.** The oldest tablets can't do `color-mix()`, and the build can't translate it, so a mixed color is a color of its own, with a name in
 `src/theme/tokens.css`. [Writing CSS](/styles) says what the build does translate.
@@ -130,7 +130,6 @@ Ritual: a tablet can be offline. It's free to include, under the SIL Open Font L
 | A timer in a ring                               | 0.3 × ring  | 500        |
 | Live weight and time in a shot                  | 80          | 500        |
 | A number in a dial                              | 0.27 × ring | 500        |
-| Live weight in the dose and milk rings          | 52          | 500        |
 | A set number between − and +, on Setup          | 44          | 500        |
 | Pressure and flow in a shot                     | 40          | 500        |
 | The four numbers on Brew                        | 38          | 500        |

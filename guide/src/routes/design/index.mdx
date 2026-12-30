@@ -13,7 +13,7 @@ designed. Every screen is here, in dark and in light.
 
 <Screen
   name="setup"
-  alt="Setup for a Flat White: the dose ring at the left, the choices in the middle, the grind at the right, and Next: Brew"
+  alt="Setup for a Flat White: the choices at the left, the dose and the grind at the right, and Next: Brew"
 />
 
 ## What Ritual is
@@ -31,7 +31,7 @@ drink: weigh and grind, pull the shot, steam the milk, and say how it was.
 
 1. **One thing to do next, always in the same place.** Going on by a tap on the tablet is at the bottom right. What happens at the machine is at the
    bottom in the middle: what to tap on the group head, and then Stop.
-2. **Nothing moves unless it means something.** A dial stays where it was from one step to the next. A line of text that
+2. **Nothing moves unless it means something.** The band on Milk stays where it is from the first drop of milk to the last second of steam. A line of text that
    comes and goes has its own empty place waiting for it.
 3. **Numbers first, words second.** The number that matters is big enough to read from a step away. A sentence is there
    only when a number can't say it.
@@ -84,7 +84,7 @@ It builds Ritual, and opens it against [our own simulated Decaid](/testing). `sc
     await setup("Flat White")(d);
     await d.put(18);
   },
-  marks: { ring: css("[data-fit]") },
+  marks: { band: css("[data-filling]") },
 },
 ```
 
@@ -92,7 +92,7 @@ It builds Ritual, and opens it against [our own simulated Decaid](/testing). `sc
 - **`go`** uses `Drive`, in `scripts/design/drive.ts`: it presses buttons by their names, puts something on the scale, or taps the group head.
 - **`marks`** finds parts by their role and name, as a screen reader does. A part that's gone makes the script fail, so an old mark never stays by accident.
 
-A page shows it with `<Screen name="setup-weighing">`, and writes about a part with `<Mark at="ring">`. `npm run check` fails for a
+A page shows it with `<Screen name="setup-weighing">`, and writes about a part with `<Mark at="band">`. `npm run check` fails for a
 name that doesn't exist, a picture that no page shows, and a mark that no page explains.
 
 **Time only moves when the script moves it**, for the machine, the scale and Ritual, so taking the pictures again shows the same states. The colors on
