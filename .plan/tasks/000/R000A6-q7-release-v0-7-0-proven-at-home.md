@@ -23,6 +23,8 @@ Seen to work (@zach, 2026-12-30): it was installed from GitHub, and the waves on
 
 The week of daily use may move to a later release, so that it doesn't hold this one up (@zach, 2026-12-30).
 
+Steaming the rest after stopping early isn't tried on purpose, because hardly anybody will do it (@zach, 2026-12-30). Calibrating a milk moved to v1.0.0.
+
 ## Links
 
 - Requires: [R00006: Release: v0.6.0 (At home in Decaid)](R00006-0z-release-v0-6-0-at-home-in-decaid.md)

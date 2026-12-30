@@ -43,6 +43,10 @@ Built, and part of v0.6.0. What's left is a check that needs the release, a real
 
 **The level is read when the machine starts** (@zach, 2026-12-30), and what one step leaves is what the next one starts with. After the last one it is read 10 seconds later. It no longer has to stand still. Whether that was why nothing was learned is not known until a drink was made with it on the real machine. Asleep, the level moves by 0.04mm.
 
+**Why nothing was learned** (recorded on the DE1XL, 2026-12-30, with an espresso, steam and a flush): while the machine runs, the level that it reports jumps by 2mm to 4mm. Ritual takes a rise of more than 1mm for a refill, and skips the step. So it skipped all of them.
+
+Reading it 10 seconds after a step wouldn't be right either. The level reads too low at first, and climbs back for 3 to 4 minutes: 10.9mm 10 seconds after the flush, and 12.4mm 4 minutes later. All three together took about 1.6mm, from 14.0mm.
+
 ## Links
 
 - Requires: [R00055: Warn and block when the water is low](R00055-3l-warn-and-block-when-the-water-is-low.md)
