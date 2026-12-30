@@ -21,3 +21,11 @@ export function fitTo(screen: ScreenSize): Fit {
   const scale = Math.min(screen.height / PAGE.height, screen.width / PAGE.width);
   return { type: "tablet", scale, width: Math.min(PAGE.widest, screen.width / scale) };
 }
+
+/** How much of the page a keyboard of this height covers, in px of the page. The space below the page goes first. */
+export function coveredBy(keyboard: number, screen: ScreenSize): number {
+  const fit = fitTo(screen);
+  if (fit.type !== "tablet") return 0;
+  const below = (screen.height - PAGE.height * fit.scale) / 2;
+  return Math.max(0, (keyboard - below) / fit.scale);
+}

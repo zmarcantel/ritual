@@ -51,6 +51,7 @@ page at 744 tall, and scales it with a `transform`. Inside it, a pixel is always
 - **A tablet** is at least 500 tall, and wider than it is tall. Anything else is a companion.
 - A screen of another shape, such as an old iPad, gets space around the page. Nothing is cut off.
 - **While you're typing, it stays the size it is.** On some tablets the keyboard makes the window lower, and the page would shrink just then. On an iPad the window even gets as low as a phone's. It's also still low when the focus has left a field, for the next one or for a button, so Ritual waits until the window has its height back. Otherwise it would take the iPad for a phone, and close the form somebody is filling in.
+- **What you type in is always above the keyboard.** The page stays where it was, not in the middle of the lower window, which would hide its top and its bottom. An open sheet gets lower, to fit above the keyboard with its buttons, and scrolls to the field. On a page without a sheet, the whole page moves up as far as the field needs. `fit.ts` works it out for every field, so a new form needs nothing of its own. `test/e2e/keyboard.spec.ts` types in all of them.
 
 `getBoundingClientRect()` gives sizes after scaling, and CSS sizes are from before it. So don't mix them. The dial only uses the direction from its middle, which is the same in both.
 

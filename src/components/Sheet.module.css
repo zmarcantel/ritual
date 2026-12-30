@@ -3,7 +3,8 @@
   z-index: 5;
   top: 0;
   right: 0;
-  bottom: 0;
+  /* Above the tablet's keyboard. */
+  bottom: var(--covered, 0px);
   left: 0;
   display: grid;
   place-content: center;
@@ -20,12 +21,18 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-height: 700px;
+  max-height: min(700px, 720px - var(--covered, 0px));
   padding: 26px 30px;
   border-radius: var(--round-page);
   background: var(--page);
   box-shadow: 0 0 0 1px var(--line);
   font-size: var(--text);
+}
+
+/* The keyboard leaves less than half the page, and what's typed needs most of that. */
+[data-typing] .sheet {
+  gap: 10px;
+  padding: 14px 30px;
 }
 
 /* It only has the focus so that a keyboard and a screen reader are in it. */

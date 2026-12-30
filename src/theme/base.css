@@ -60,3 +60,10 @@ button:enabled:active {
   outline: 2px solid var(--tone, var(--home));
   outline-offset: 3px;
 }
+
+/* As much as a list fades out at its end, so that a field that's scrolled to isn't in that part. */
+label,
+input,
+textarea {
+  scroll-margin: 40px 0;
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fitTo, PAGE } from "./screen-size.ts";
+import { coveredBy, fitTo, PAGE } from "./screen-size.ts";
 
 test("an iPad mini is what it's designed for", () => {
   expect(fitTo({ width: 1133, height: 744 })).toEqual({ type: "tablet", scale: 1, width: 1133 });
@@ -32,4 +32,14 @@ test.for([
   ["a tablet held upright", 744, 1133],
 ] as const)("%s is a companion", ([, width, height]) => {
   expect(fitTo({ width, height })).toEqual({ type: "companion" });
+});
+
+test("a keyboard covers the bottom of the page, after the space below it", () => {
+  expect(coveredBy(0, { width: 1133, height: 744 })).toBe(0);
+  expect(coveredBy(400, { width: 1133, height: 744 })).toBe(400);
+  // Drawn smaller, so it covers more of it.
+  expect(coveredBy(301, { width: 1007, height: 602 })).toBeCloseTo(372);
+  const { width } = PAGE;
+  expect(coveredBy(100, { width, height: PAGE.height + 100 })).toBe(50);
+  expect(coveredBy(40, { width, height: PAGE.height + 100 })).toBe(0);
 });

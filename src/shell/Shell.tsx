@@ -15,6 +15,7 @@ import { toned } from "../theme/tone.ts";
 import { createClock } from "./clock.ts";
 import { contentWidth, PageWidthContext } from "./page-width.ts";
 import { DevicePanel } from "./DevicePanel.tsx";
+import type { Keyboard } from "./fit.ts";
 import type { Fit } from "./screen-size.ts";
 import styles from "./Shell.module.css";
 import { OpenTabContext } from "./open-tab.ts";
@@ -28,6 +29,7 @@ import { TopBar } from "./TopBar.tsx";
 
 interface Props {
   readonly fit: Extract<Fit, { type: "tablet" }>;
+  readonly keyboard?: Keyboard;
   /** While the screensaver is over it. Nothing on it can be reached then, also not with a keyboard or a screen reader. */
   readonly isCovered?: boolean;
   /** What's on a tab. */
@@ -148,7 +150,14 @@ export function Shell(props: Props) {
         <div
           class={styles.shell}
           data-covered={props.isCovered}
-          style={{ width: `${props.fit.width}px`, transform: `translate(-50%, -50%) scale(${props.fit.scale})` }}
+          data-typing={(props.keyboard?.covers ?? 0) > 0}
+          style={{
+            width: `${props.fit.width}px`,
+            transform: `translate(-50%, -50%) scale(${props.fit.scale})`,
+            // The middle of the window as it is without the keyboard, so that the page stays where it was.
+            top: `calc(50% + ${(props.keyboard?.height ?? 0) / 2 - (props.keyboard?.lift ?? 0)}px)`,
+            "--covered": `${props.keyboard?.covers ?? 0}px`,
+          }}
         >
           <SideTabs side="left" tabs={TABS.left} open={openTab()} onOpen={openFromSide} isLocked={isRunning()} />
           <div

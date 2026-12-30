@@ -1,7 +1,6 @@
 /* Made for 1133 × 744, and scaled as a whole. The page takes what extra width there is. */
 .shell {
   position: fixed;
-  top: 50%;
   left: 50%;
   display: flex;
   gap: 12px;

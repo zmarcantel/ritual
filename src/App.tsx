@@ -166,14 +166,14 @@ function Ready(props: { readonly sleeping: Sleeping }) {
   const hasScreensaver = () => screensaver.now.shows !== "off";
   /** Narrowed to the kind that the shell is for. */
   const tablet = () => {
-    const now = fit();
+    const now = fit.now();
     return now.type === "tablet" ? now : undefined;
   };
   return (
     <Show when={tablet()} fallback={<Companion />}>
       {(now) => (
         <>
-          <Shell fit={now()} isCovered={isAsleep() && hasScreensaver()}>
+          <Shell fit={now()} keyboard={fit.keyboard()} isCovered={isAsleep() && hasScreensaver()}>
             {(tab) => (
               <Switch>
                 <Match when={tab.value === "drinks"}>
