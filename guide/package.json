@@ -1,7 +1,7 @@
 {
   "name": "ritual-guide",
   "private": true,
-  "description": "Ritual's developer guide. Kept apart from the skin so its dependencies never reach it.",
+  "description": "Ritual's guides, for people who use it and for people who work on it. Kept apart from the skin so its dependencies never reach it.",
   "license": "MIT",
   "type": "module",
   "scripts": {

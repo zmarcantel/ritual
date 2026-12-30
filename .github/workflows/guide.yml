@@ -1,0 +1,60 @@
+name: Guide
+
+# Publishes the guides, for people who use Ritual and for people who work on it: https://zmarcantel.github.io/ritual/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and one that has begun is finished.
+concurrency:
+  group: guide
+  cancel-in-progress: false
+
+jobs:
+  # Apart from publishing, because what's installed here runs code of its own.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: guide/package-lock.json
+      - run: npm ci --prefix guide
+      # GitHub serves it under the repository's name.
+      - run: npm --prefix guide run build -- --base=/ritual/
+      # Neither a page that's missing nor another base makes the build fail.
+      - name: Every page is there, and finds its files
+        run: |
+          grep -q '"/ritual/assets/' guide/dist/client/index.html || { echo "::error::It wasn't built for /ritual/"; exit 1; }
+          for page in guide/src/routes/**/*.mdx guide/src/routes/*.mdx; do
+            name="${page#guide/src/routes/}"; name="${name%.mdx}"; name="${name%index}"
+            test -f "guide/dist/client/${name%/}/index.html" || { echo "::error::$name wasn't built"; exit 1; }
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: guide/dist/client
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

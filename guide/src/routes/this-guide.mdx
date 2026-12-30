@@ -8,7 +8,8 @@ This guide is here so that you can work on Ritual without knowing its code close
 
 - **It changes in the same commit as the code it describes.** A feature isn't done until the guide covers it.
 - It says **why**, not only what, above all for decisions and surprises.
-- It's for people who work on Ritual. **What makes Ritual worth using goes in the README**, under "Why Ritual".
+- **The first pages are for people who make coffee with it**, in `using/` and on the front page. They have no code, and only what's in the last release or the next one. Everything else is for people who work on Ritual.
+- **What makes Ritual worth using goes in the README**, under "Why Ritual".
 - Pages are short, and name the files they're about.
 
 ## Add or change a page
@@ -31,6 +32,13 @@ name is its address, so `testing.mdx` is `/testing`.
 4. Run `npm run check` for broken links, and `npm run guide:build` to check that it builds. If you changed its code, also run `npm run guide:check`.
 
 In MDX, `{` and `<` start code. To show them as text, put them in backticks.
+
+## Where it's published
+
+`.github/workflows/guide.yml` puts it on [zmarcantel.github.io/ritual](https://zmarcantel.github.io/ritual/) after every push to `main`. It's served under `/ritual/` there, so that's the base that the
+workflow builds with. In pages, write links from the root all the same, such as `/testing`: the router adds the base. A picture or a file that isn't a link in a page needs `import.meta.env.BASE_URL` in front.
+
+To see it as it'll be there, build it with `npm run guide:build -- --base=/ritual/`.
 
 ## The design guide
 

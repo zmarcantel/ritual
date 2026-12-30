@@ -1,114 +1,48 @@
 ---
-title: Getting started
+title: Making coffee with Ritual
 ---
 
-# Getting started
+import { Screen } from "../design/Screen";
 
-Ritual is a skin for [Decaid](https://github.com/decentespresso/decaid), the companion app for Decent Espresso machines.
-A skin is a web page: Decaid shows it full-screen on the tablet, and the page talks to Decaid's API.
+# Making coffee with Ritual
 
-## Set up
+**Ritual takes you through one drink at a time** on a [Decent Espresso](https://decentespresso.com) machine: weigh, grind, brew, steam. There's one thing to do next, and it's always
+in the same place.
 
-You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and up. In the repository:
+<Screen
+  name="brew-pouring"
+  alt="A shot pouring: 20.8g after 15 seconds, with pressure, flow and weight on a chart, and a large Stop button"
+/>
 
-```sh
-npm install
-npm run dev
-```
+It's a _skin_ for [Decaid](https://github.com/decentespresso/decaid), the app that connects your tablet to the machine. It takes the place of Decaid's own screens, and you can go back whenever you like.
 
-Open [http://localhost:5173](http://localhost:5173). The page reloads as you edit `src/`.
+## What you need
 
-## The commands
+- **A DE1** of any kind, and a tablet with a recent Decaid. Ritual is tested with 0.9.5.
+- **A scale that Decaid knows.** Ritual stops the shot at its weight. You can look around without one, but an espresso doesn't start.
+- The tablet held sideways. There's no layout for a phone yet.
 
-| Command                   | What it does                                                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Serves the skin at port 5173, and updates it as you edit                                                |
-| `npm test`                | Runs the tests, apart from the long ones                                                                |
-| `npm run test:long`       | Runs only the [long tests](/testing)                                                                    |
-| `npm run test:watch`      | Runs the tests again as you edit                                                                        |
-| `npm run record`          | Records what a Decaid sends, [for the mock to replay](/mock#recordings-of-a-real-decaid)                |
-| `npm run e2e`             | Tests the built skin in a real browser                                                                  |
-| `npm run e2e:watch`       | The same, in a window where you can watch and step through                                              |
-| `npm run android`         | Tests the skin [inside Decaid's own window](/testing#inside-decaids-own-window), on an Android emulator |
-| `npm run showcase`        | Opens [a page with every component](/interface#see-every-component)                                     |
-| `npm run e2e:report`      | Opens the report of the last end-to-end tests                                                           |
-| `npm run check`           | Runs everything a commit has to pass: types, lint, formatting and tests                                 |
-| `npm run lint`            | Looks for likely mistakes                                                                               |
-| `npm run format`          | Formats every file                                                                                      |
-| `npm run typecheck`       | Checks the types                                                                                        |
-| `npm run decaid:sync`     | Downloads Decaid's API specs. Runs by itself when it's needed                                           |
-| `npm run decaid:update`   | Pins a [newer Decaid](/decaid#move-to-another-release), if there is one                                 |
-| `npm run decaid:manual`   | Lists what someone has to check on a real device before a release                                       |
-| `npm run build`           | Checks the types, builds the skin into `build/`, and zips it                                            |
-| `npm run guide`           | Serves this guide at port 5174                                                                          |
-| `npm run real`            | Tests the built skin [in a real Decaid](/testing#against-a-real-decaid)                                 |
-| `npm run real:long`       | The same, but only the tests that wait for a shot                                                       |
-| `npm run recipes`         | Tests the recipes that skins share, [in a real Decaid](/testing#recipes-in-a-real-decaid)               |
-| `npm run mock`            | Runs a simulated Decaid. See [Without a machine](#without-a-machine)                                    |
-| `npm run release:version` | Sets the version. `CONTRIBUTING.md` has [all the steps of a release](/this-guide#whats-elsewhere)       |
-| `npm run release:tag`     | Tags a release, with its notes                                                                          |
-| `npm run guide:check`     | Checks the types in this guide's own code                                                               |
-| `npm run design:pictures` | Takes the pictures in [the design guide](/design) again                                                 |
-| `npm run guide:build`     | Builds this guide into `guide/dist/client/`                                                             |
+## Install it
 
-The end-to-end tests need two browsers, which `npx playwright install chromium webkit` downloads. They take several
-hundred megabytes, kept outside the repository, and have to be downloaded again when Playwright is updated.
+1. In Decaid, open **Launcher → Skins**.
+2. Tap the cogwheel, then **Install skin → GitHub Release**.
+3. For the repository, type `zmarcantel/ritual`. Leave the asset name empty, and tap **Install**.
+4. Choose Ritual in the list of skins.
 
-This guide has its own dependencies. Install them once, with `npm install --prefix guide`. `npm run check` needs them too,
-because it checks the guide's code.
+Decaid keeps it up to date from then on. To use another skin again, choose it in the same place.
 
-## Connect to Decaid
+## The first time
 
-The dev server passes requests for `/api` and `/ws` on to Decaid. It looks for Decaid on this computer, at
-`http://localhost:8080`. To use one somewhere else, such as on the tablet, put its address in a file named `.env.local`,
-which git ignores:
+<Screen name="welcome" alt="Welcome to Ritual, with a scale, tracking mode and stop if the scale is lost" />
 
-```sh
-DECAID_URL=http://192.168.1.20:8080
-```
+One page has the three things that have to be right before the first coffee:
 
-Then restart `npm run dev`. Without Decaid, the page says that it's looking for it. The first time, it shows a welcome page and asks for [tracking mode](/station#ritual-needs-decaids-tracking-mode).
+- **A scale.** Switch it on, and its name appears.
+- **Tracking mode.** Tap **Turn on**. Without it, Decaid puts its own screen over Ritual while a shot pours.
+- **Stop if the scale is lost.** It's on already. Leave it on, because otherwise nothing stops the shot when the scale's battery runs out.
 
-### Without a machine
+Then tap **Make a coffee**. [Your first espresso](/using/first-drink) goes on from there.
 
-`npm run mock` runs [our stand-in for Decaid](/mock) with a simulated DE1 and scale, in real time. In another terminal,
-point the dev server at it:
+## If you'd like to look behind it
 
-```sh
-npm run mock
-DECAID_URL=http://localhost:8090 npm run dev
-```
-
-It starts from its group head, as nearly all machines do: press Enter in that terminal to tap it. For an older one, which
-starts from the screen, use `npm run mock -- --no-group-head-controller`. `--scenario` makes [something go wrong](/mock#scenarios), `--bengle` simulates the other model, and `--port` changes the port.
-
-### On another device
-
-The dev server only answers to its own address. To open the page through something that passes requests on to it, such as
-`tailscale serve`, put that address in `DEV_ORIGIN`:
-
-```sh
-DEV_ORIGIN=https://my-computer.example.ts.net:5173 npm run dev
-```
-
-Whoever can open that address can control the machine that the dev server is connected to.
-
-### Why there's a proxy
-
-Decaid refuses requests from web pages it didn't serve, and the dev page is one of those. So the dev server makes the
-request for the page, without the `Origin` header that would give it away.
-
-It does that **only for the dev page**. If it did it for any page, every website open in your browser could control the
-machine through it. That's also why the port is fixed at 5173: the proxy recognizes the dev page by its address. The
-rules are in `vite.config.ts`.
-
-## Install it in Decaid
-
-`npm run build` writes `build/ritual-v<version>.zip`. In Decaid, open **Launcher → Skins**, then the cogwheel menu,
-then **Install skin → ZIP file**.
-
-From the first release with a zip in it, there's a second way: **Install skin → GitHub Release**, with `zmarcantel/ritual` as the repository
-and nothing as the asset name. Only that one [updates by itself](https://github.com/zmarcantel/ritual/blob/main/CONTRIBUTING.md#releases).
-A skin from a ZIP file stays as it is, and so does one from a link to one version's zip.
-
-The version is in both `package.json` and `src/public/skin-manifest.json`, and the build fails if they differ.
+Ritual is open source. [The part for developers](/develop) says how it's built, and [the design guide](/design) why every screen looks like it does.

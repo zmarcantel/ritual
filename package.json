@@ -22,7 +22,7 @@
     "showcase": "vite --config showcase/vite.config.ts",
     "guide": "npm --prefix guide run dev",
     "guide:check": "npm --prefix guide run typecheck",
-    "guide:build": "npm --prefix guide run build",
+    "guide:build": "npm --prefix guide run build --",
     "design:pictures": "node scripts/design/capture.ts",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives && npm run lint:css",
     "lint:css": "stylelint \"{src,showcase}/**/*.css\"",

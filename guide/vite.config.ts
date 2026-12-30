@@ -17,8 +17,8 @@ export default defineConfig({
   },
   plugins: [
     solidBase.plugin({
-      title: "Ritual developer guide",
-      description: "How Ritual is built, and how to work on it.",
+      title: "Ritual",
+      description: "How to make coffee with Ritual, how it's built, and why it looks like it does.",
       lang: "en",
       lastUpdated: false,
       themeConfig: {
@@ -27,9 +27,19 @@ export default defineConfig({
         sidebar: {
           "/": [
             {
-              title: "Start here",
+              title: "Using Ritual",
               items: [
-                { title: "Getting started", link: "/" },
+                { title: "Making coffee with Ritual", link: "/" },
+                { title: "Your first espresso", link: "/using/first-drink" },
+                { title: "Milk drinks", link: "/using/milk" },
+                { title: "Every day", link: "/using/everyday" },
+                { title: "When something's wrong", link: "/using/problems" },
+              ],
+            },
+            {
+              title: "Working on Ritual",
+              items: [
+                { title: "Getting started", link: "/develop" },
                 { title: "How the project is laid out", link: "/layout" },
               ],
             },

@@ -2,7 +2,7 @@
 
 Thanks for helping. This covers how the work is planned, what a change needs before it's committed, how commit
 messages are written, and how releases are made. How the code is laid out, and the commands that build and test it,
-are in the [developer guide](guide/src/routes/index.mdx). The [README](README.md) says what Ritual is.
+are in the [developer guide](guide/src/routes/develop.mdx). The [README](README.md) says what Ritual is.
 
 ## The plan
 

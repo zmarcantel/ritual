@@ -17,9 +17,11 @@ const percent = (part: number | undefined) => `${(part ?? 0) * 100}%`;
 /** A picture of Ritual, with numbers on the parts that the `<Mark>`s inside it write about. */
 export function Screen(props: ParentProps<{ name: ScreenName; alt: string }>) {
   const picture = () => pictureOf(props.name);
-  const marks = () => Object.entries(picture().marks);
+  // Numbers that nothing below explains would only be in the way. Asking for the children themselves would make them a second time.
+  const isExplained = "children" in props;
+  const marks = () => (isExplained ? Object.entries(picture().marks) : []);
   const [pointed, setPointed] = createSignal<string>();
-  const file = () => `/pictures/${props.name}-${theme()}.webp`;
+  const file = () => `${import.meta.env.BASE_URL}pictures/${props.name}-${theme()}.webp`;
 
   const marked: Marked = {
     // A getter, so that it's read where it's used, and stays up to date.

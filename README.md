@@ -84,6 +84,8 @@ From version 0.6, Decaid installs Ritual from GitHub and keeps it up to date.
 
 The first time, Ritual asks for Decaid's tracking mode. You can go back to another skin in the same place.
 
+**[The user guide](https://zmarcantel.github.io/ritual/)** goes on from there: your first espresso, milk drinks, and what to do when something's wrong.
+
 **If nothing is found**, there's no version to install yet. [Look at the releases](https://github.com/zmarcantel/ritual/releases), or build it yourself.
 
 ## Build it yourself
@@ -113,8 +115,8 @@ Press Enter in the first terminal to tap the group head.
 
 ## Work on it
 
-- **The [developer guide](guide/src/routes/index.mdx)** explains how Ritual works, how it should look, and why. It's best read as a site: `npm install --prefix guide`,
-  then `npm run guide`.
+- **The [developer guide](https://zmarcantel.github.io/ritual/develop)** explains how Ritual works, and why.
+- **The [design guide](https://zmarcantel.github.io/ritual/design)** shows every screen, and says why it looks like that.
 - **[Contributing](CONTRIBUTING.md)** covers the plan, commits and releases.
 
 ## License
