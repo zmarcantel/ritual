@@ -192,7 +192,10 @@ export function createGuard(around: Around) {
     // While Decaid watches too, it's the one to stop at the weight, and this is only for when it doesn't.
     const isAlone = now.isAlone || silence > FLAKY_AFTER_MS / 2;
     const ahead = isAlone ? silence / 1_000 + around.shotAhead() : 0;
-    if (last.weight + flowOf(now.weighings) * ahead >= target) stop(at);
+    // Coffee can't come out faster than water goes in. When Decaid was busy for a moment, the weight catches up all at once, which
+    // looks like far more.
+    const landing = Math.min(flowOf(now.weighings), flow);
+    if (last.weight + landing * ahead >= target) stop(at);
   }
 
   return {

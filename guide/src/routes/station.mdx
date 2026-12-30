@@ -477,6 +477,8 @@ profile ends, which can be over 100g. `guard.ts` watches each shot by itself, an
   those 2 seconds.
 - **Decaid has to say that it follows the shot**, before there's water. It misses one that starts while the last drops fall, and also one
   that starts in the moment after that. Then it doesn't zero the scale either, so the weight means nothing.
+- **While the scale is silent, the weight goes on with the last flow, but never faster than the machine's water.** When Decaid is busy
+  for a moment, the weight catches up in one jump. Taken for the flow, that once stopped a good shot at 7g.
 - **Whether a tap was a mistake is the drink's to say**, because only that knows that the milk waits. It gives the guard a question with
   `stopsMistakes`, which is asked once for each shot. Such a shot isn't in `station.shots`, not even with a few drops of water.
 - **Everything else it decides on the second reading of a shot**, not the first. Each kind of message has a connection of its own, so what Decaid says

@@ -282,3 +282,21 @@ test("when Decaid loses the machine and finds it again, Ritual stops the shot at
   pour(18_000, 18_000);
   expect(stop).toHaveBeenCalledOnce();
 });
+
+test("a weight that catches up in a jump isn't taken for the flow", () => {
+  begin();
+  // Decaid was busy for a moment, twice, as on a slow tablet. After the first time, the scale's weight came all at once.
+  for (const at of [1_000, 1_200, 1_400]) {
+    guard.onWeight(0, at);
+    read(POURING, at, 8);
+  }
+  for (const [at, weight] of [
+    [2_450, 1.5],
+    [2_700, 7.2],
+  ] as const) {
+    guard.onWeight(weight, at);
+    read(POURING, at, 8);
+  }
+  read(POURING, 3_360, 8);
+  expect(stop).not.toHaveBeenCalled();
+});
