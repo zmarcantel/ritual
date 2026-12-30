@@ -75,6 +75,8 @@ test("a finger lands on the tab that it's on, at every side", async () => {
 test("a shot is live, and Stop stops it", async () => {
   const page = await ritual();
   await step("Starting a shot, until there's more than 3g in the cup", async () => {
+    // More than it reaches in the meantime, however slow the emulator is. Or it would stop by itself, before the tap.
+    await ask("PUT", "/workflow", { context: { targetYield: 300 } });
     await ask("PUT", "/machine/state/espresso");
     await expect(stop(page)).toBeVisible();
     await expect.poll(() => weightOn(page)).toBeGreaterThan(3);

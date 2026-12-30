@@ -3,6 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ask, forgetKept, connectSimulatedDevices, hear, LONG, OLD_PHOTO, shotIds } from "./decaid.ts";
 import { weightOn } from "./weight-on.ts";
+import { DEFAULT_PROFILE } from "../mock/devices/machine.ts";
 import type { Profile } from "../../.decaid/rest.ts";
 import { WELCOMED_KEY } from "../../src/screens/welcomed.ts";
 import type { DeviceInfo, ShotStateEvent } from "../../.decaid/websocket-schemas.ts";
@@ -43,7 +44,8 @@ test.beforeEach(async ({ page }) => {
   await isSettled();
   await ask("POST", "/settings", { gatewayMode: "tracking", blockOnNoScale: true });
   // A coffee that an earlier run left there may be gone from the list, and its shots can't be made again.
-  await ask("PUT", "/workflow", { context: { ...NO_COFFEE, targetYield: TARGET } });
+  // And the profile that a new Decaid has pours so fast in the simulated machine that it's stopped at 29g.
+  await ask("PUT", "/workflow", { profile: DEFAULT_PROFILE, context: { ...NO_COFFEE, targetYield: TARGET } });
   await forgetKept();
 });
 test.afterEach(() => expect(errors).toEqual([]));
