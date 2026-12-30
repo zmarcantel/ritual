@@ -4,9 +4,9 @@ import { GrindField } from "../components/GrindField.tsx";
 import { InTheWay, MainButton } from "../components/NextThing.tsx";
 import { Figure } from "../components/Figure.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { settledNumber } from "../components/quantity.ts";
 import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { Stepper } from "../components/Stepper.tsx";
+import { useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
@@ -48,6 +48,7 @@ export function Setup() {
 }
 
 function CoffeeSetup() {
+  const units = useUnits();
   const cleaning = useCleaning();
   const drink = useDrink();
   const { recipe } = drink;
@@ -64,7 +65,7 @@ function CoffeeSetup() {
   const first = () => {
     if (drink.hasOldPuck) return "Knock out the old puck.";
     if (offersShot()) return "You just pulled an Espresso.";
-    if (isLow()) return `Only ${settledNumber(shelf.tooLittle ?? 0)}g left in this bag.`;
+    if (isLow()) return `Only ${units.written("weight", shelf.tooLittle ?? 0)} left in this bag.`;
     if (shelf.hasNoBag) return "No open bag.";
     if (shelf.isBagFresh) return "New bag: the grind may need a change.";
     const { grinder, grinderWasAt } = shelf;
@@ -137,7 +138,9 @@ function CoffeeSetup() {
                     <Pill onPress={() => setHasNewBag(true)}>New bag</Pill>
                     <Show when={fuller()}>
                       {(now) => (
-                        <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>Use the {now().left}g bag</Pill>
+                        <Pill onPress={() => shelf.useBag(now().coffee, now().bag)}>
+                          Use the {units.written("heap", now().left)} bag
+                        </Pill>
                       )}
                     </Show>
                   </div>
@@ -167,7 +170,7 @@ function CoffeeSetup() {
             <Stepper
               label="Dose"
               value={recipe.dose}
-              unit="g"
+              kind="weight"
               range={DOSES}
               showsValue
               isUnsaved={recipe.was("dose") !== undefined}
@@ -248,7 +251,7 @@ function ChocolateSetup() {
           <Stepper
             label="Chocolate"
             value={drink.chocolate}
-            unit="g"
+            kind="weight"
             range={CHOCOLATE_AMOUNTS}
             showsValue
             {...unsaved.about("chocolate")}
@@ -265,7 +268,7 @@ function ChocolateSetup() {
           <Stepper
             label="Milk"
             value={drink.milk.inDrink}
-            unit="g"
+            kind={drink.milk.milk}
             range={MILK_AMOUNTS}
             showsValue
             {...unsaved.about("milk")}
@@ -279,6 +282,7 @@ function ChocolateSetup() {
 
 /** Setup after the shot: what it was made with, as plain numbers. */
 export function SetupLookBack() {
+  const units = useUnits();
   const cleaning = useCleaning();
   const drink = useDrink();
   const used = () => drink.shot?.recipe;
@@ -291,7 +295,7 @@ export function SetupLookBack() {
       <div class={styles.columns}>
         <div class={styles.column}>
           <div class={styles.label}>Dose</div>
-          <Figure number={settledNumber(used()?.dose ?? drink.recipe.dose)} unit="g" size={44} />
+          <Figure number={units.number("weight", used()?.dose ?? drink.recipe.dose)} kind="weight" size={44} />
         </div>
         <div class={styles.choices}>
           <CoffeeButton isLocked />
@@ -309,7 +313,7 @@ export function SetupLookBack() {
         </div>
         <div class={styles.column}>
           <div class={styles.label}>Grind</div>
-          <Figure number={used()?.grind ?? drink.recipe.grind ?? "–"} unit="none" size={44} />
+          <Figure number={used()?.grind ?? drink.recipe.grind ?? "–"} kind="none" size={44} />
         </div>
       </div>
     </Frame>

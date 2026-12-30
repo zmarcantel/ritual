@@ -2,7 +2,6 @@ import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { MugPicture } from "../components/MugPicture.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber } from "../components/quantity.ts";
 import { within } from "../components/range.ts";
 import { Sheet, SheetLine, SheetRow } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
@@ -21,18 +20,23 @@ import {
   type OwnMug,
 } from "../kitchen/mugs.ts";
 import { newId } from "../kitchen/new-id.ts";
-import { inUnit, toMl, volumeOf, volumeRange, writtenVolume } from "../kitchen/volume.ts";
+import { toMl, type VolumeUnit } from "../kitchen/volume.ts";
+import { useUnits } from "../components/units.ts";
+import type { Range } from "../components/range.ts";
 import { useStation } from "../station/context.ts";
 import { Form, FormLine, FormPanel } from "./Form.tsx";
 import styles from "./MugSheet.module.css";
 import { grams, milliliters, volumeOfWeight, WATER, type Milliliters } from "../kitchen/units.ts";
 
+const IN_MUG: Range = { min: 60, max: 700, step: 10 };
+const NEW_MUG = { oz: toMl(12, "oz"), ml: milliliters(350) } as const satisfies Record<VolumeUnit, Milliliters>;
+
 /** Which mug it is, so how much water goes in. */
 export function MugSheet(props: { readonly onClose: () => void }) {
-  const { mugs, preferences } = useKitchen();
+  const { mugs } = useKitchen();
   const { hotWater } = useTea();
   const [form, setForm] = createSignal<{ readonly mug: OwnMug | undefined }>();
-  const unit = () => preferences.now.volumeUnit;
+  const units = useUnits();
   function choose({ id }: Mug): void {
     mugs.change((now) => ({ ...now, chosen: id }));
     hotWater.changeAmount(undefined);
@@ -44,7 +48,7 @@ export function MugSheet(props: { readonly onClose: () => void }) {
         {(now) => (
           <MugForm
             mug={now().mug}
-            pours={now().mug?.pours ?? toMl(unit() === "oz" ? 12 : 350, unit())}
+            pours={now().mug?.pours ?? NEW_MUG[units.now.water]}
             shape={now().mug?.shape ?? "travel"}
             onClose={() => setForm(undefined)}
             onSaved={() => {
@@ -66,8 +70,8 @@ export function MugSheet(props: { readonly onClose: () => void }) {
                 <SheetRow
                   picture={<MugPicture shape={mug().shape} size={34} />}
                   name={nameOf(mug())}
-                  detail={mug().type === "standard" ? `${mugName(mug(), unit())} to the brim` : "Your own"}
-                  figure={`${writtenVolume(pourFor(mug(), unit()), unit())} of water`}
+                  detail={mug().type === "standard" ? `${mugName(mug(), units)} to the brim` : "Your own"}
+                  figure={`${units.written("water", pourFor(mug(), units.now.water))} of water`}
                   isChosen={mug().id === chosenMug(mugs.now).id}
                   onPress={() => choose(mug())}
                 />
@@ -96,17 +100,19 @@ interface FormProps {
 /** Somebody's own mug: how it looks, and how much to pour. */
 export function MugForm(props: FormProps) {
   const station = useStation();
-  const { mugs, preferences } = useKitchen();
+  const { mugs } = useKitchen();
   const [name, setName] = createSignal(() => props.mug?.name ?? "");
   const [shape, setShape] = createSignal(() => props.shape);
   const [pours, setPours] = createSignal(() => props.pours);
-  const unit = () => preferences.now.volumeUnit;
-  const range = () => volumeRange(milliliters(60), milliliters(700), unit());
+  const units = useUnits();
   /** What's on the scale, as an amount that can be poured. */
   const measured = () => {
     const weight = station.scale?.readings?.weight;
-    if (weight === undefined || weight < 60) return undefined;
-    return within(range(), inUnit(volumeOfWeight(grams(weight), WATER), unit()));
+    if (weight === undefined || weight < IN_MUG.min) return undefined;
+    const range = units.range("water", IN_MUG);
+    return milliliters(
+      units.counted("water", within(range, units.shown("water", volumeOfWeight(grams(weight), WATER)))),
+    );
   };
   const zero = createCommand(async () => (await station.scale?.tare()) ?? { type: "unreachable" });
   function save(): void {
@@ -159,28 +165,24 @@ export function MugForm(props: FormProps) {
           Water to pour
           <Stepper
             label="Water to pour"
-            value={volumeOf(pours(), unit()).value}
-            unit={unit()}
-            range={range()}
+            value={pours()}
+            kind="water"
+            range={IN_MUG}
             showsValue
-            onChange={(value) => setPours(toMl(value, unit()))}
+            onChange={(value) => setPours(milliliters(value))}
           />
         </FormLine>
         <Show when={station.scale?.readings}>
           {(scale) => (
             <FormPanel>
               <span>
-                On the scale: <b>{liveNumber(scale().weight, 0)}g</b>
+                On the scale: <b>{units.writtenLive("heap", scale().weight)}</b>
               </span>
               <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
                 Zero
               </Pill>
               <Show when={measured()}>
-                {(value) => (
-                  <Pill onPress={() => setPours(toMl(value(), unit()))}>
-                    Use {writtenVolume(toMl(value(), unit()), unit())}
-                  </Pill>
-                )}
+                {(value) => <Pill onPress={() => setPours(value())}>Use {units.written("water", value())}</Pill>}
               </Show>
             </FormPanel>
           )}

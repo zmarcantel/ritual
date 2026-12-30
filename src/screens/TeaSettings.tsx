@@ -9,19 +9,21 @@ import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { useTea } from "../drink/hot-water.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { LEAF_GRAMS, LEAF_NAMES, LEAVES, WATER_FLOWS } from "../kitchen/teas.ts";
-import { toMl, volumeOf, volumeRange } from "../kitchen/volume.ts";
+import { useUnits } from "../components/units.ts";
+import type { Range } from "../components/range.ts";
 import { Frame } from "./Frame.tsx";
 import { SaveAdjusted, UndoAdjusted } from "./SaveAdjusted.tsx";
 import styles from "./TeaSettings.module.css";
-import { milliliters, type Milliliters } from "../kitchen/units.ts";
+import { milliliters } from "../kitchen/units.ts";
+
+const BAG_MAKES: Range = { min: 150, max: 700, step: 10 };
 
 /** What's rarely changed about a tea. */
 export function TeaSettings(props: { readonly top: ParentProps["children"]; readonly onDone: () => void }) {
   const { hotWater } = useTea();
-  const { teas, preferences } = useKitchen();
-  const unit = () => preferences.now.volumeUnit;
+  const { teas } = useKitchen();
+  const units = useUnits();
   const tea = () => hotWater.tea.now;
-  const shown = (ml: Milliliters | undefined) => ml && volumeOf(ml, unit()).value;
   function remove(): void {
     const { id } = tea();
     teas.change((now) => ({ ...now, all: now.all.filter((each) => each.id !== id) }));
@@ -43,7 +45,7 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
           label="Flow"
           size={206}
           value={tea().flow}
-          unit="ml/s"
+          kind="ml/s"
           range={WATER_FLOWS}
           {...hotWater.tea.about("flow")}
           onChange={(flow) => hotWater.tea.turn({ flow })}
@@ -66,13 +68,12 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
                 <span>One bag makes up to</span>
                 <Stepper
                   label="One bag makes up to"
-                  value={volumeOf(tea().bagMakes, unit()).value}
-                  unit={unit()}
-                  range={volumeRange(milliliters(150), milliliters(700), unit())}
+                  value={tea().bagMakes}
+                  kind="water"
+                  range={BAG_MAKES}
                   showsValue
-                  was={shown(hotWater.tea.about("bagMakes").was)}
-                  isUnsaved={hotWater.tea.about("bagMakes").isUnsaved}
-                  onChange={(value) => hotWater.tea.turn({ bagMakes: toMl(value, unit()) })}
+                  {...hotWater.tea.about("bagMakes")}
+                  onChange={(value) => hotWater.tea.turn({ bagMakes: milliliters(value) })}
                 />
               </Match>
               <Match when={tea().leaf !== "none"}>
@@ -80,7 +81,7 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
                 <Stepper
                   label="For every 100ml"
                   value={tea().grams}
-                  unit="g"
+                  kind="weight"
                   range={LEAF_GRAMS}
                   showsValue
                   {...hotWater.tea.about("grams")}
@@ -90,7 +91,7 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
             </Either>
           </div>
           <Switch
-            label={`Leave room for milk (${unit() === "oz" ? "1oz" : "30ml"})`}
+            label={`Leave room for milk (${units.written("water", 30)})`}
             isOn={hotWater.hasRoomForMilk}
             onChange={(leaves) => hotWater.leaveRoom(leaves)}
           />

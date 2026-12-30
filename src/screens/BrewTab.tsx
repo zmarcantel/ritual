@@ -1,12 +1,12 @@
 import { createSignal, Match, Show, Switch } from "solid-js";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { Figure } from "../components/Figure.tsx";
-import { settledNumber, type Unit } from "../components/quantity.ts";
 import type { Range } from "../components/range.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { Typable } from "../components/Typable.tsx";
 import { Stepper } from "../components/Stepper.tsx";
+import { useUnits, type Kind } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useDrink } from "../drink/drink.ts";
@@ -36,6 +36,7 @@ export function BrewTab() {
 }
 
 function Ready() {
+  const units = useUnits();
   const cleaning = useCleaning();
   const drink = useDrink();
   const shelf = useShelf();
@@ -47,7 +48,7 @@ function Ready() {
     const last = shot();
     if (!last) return "Your last shot will be here";
     const grind = last.recipe?.grind;
-    return `Last shot${grind === undefined ? "" : `, grind ${grind}`}: ${resultOf(last)}`;
+    return `Last shot${grind === undefined ? "" : `, grind ${grind}`}: ${resultOf(units, last)}`;
   };
   /** Decaid has it as text, and some grinders aren't at a plain number. */
   const grind = () => Number.parseFloat(recipe.grind ?? "") || 0;
@@ -71,7 +72,7 @@ function Ready() {
           <Setting
             label="Dose"
             value={recipe.dose}
-            unit="g"
+            kind="weight"
             range={DOSES}
             was={recipe.was("dose")}
             isUnsaved={recipe.was("dose") !== undefined}
@@ -81,7 +82,7 @@ function Ready() {
             label="Grind"
             value={grind()}
             text={recipe.grind ?? "–"}
-            unit="none"
+            kind="none"
             range={{ ...GRINDS, step: shelf.grinder?.grinder.step ?? GRINDS.step }}
             isUnsaved={recipe.was("grind") !== undefined}
             onChange={(value) => recipe.change({ grind: String(value) })}
@@ -90,7 +91,7 @@ function Ready() {
             label="Yield"
             title={`Yield, ${ratioOf(recipe.dose, recipe.targetYield)}`}
             value={recipe.targetYield}
-            unit="g"
+            kind="weight"
             range={YIELDS}
             was={recipe.was("targetYield")}
             isUnsaved={recipe.was("targetYield") !== undefined}
@@ -101,7 +102,7 @@ function Ready() {
               <Setting
                 label="Temperature"
                 value={temperature()}
-                unit="°"
+                kind="temperature"
                 range={TEMPERATURES}
                 was={recipe.was("temperature")}
                 isUnsaved={recipe.was("temperature") !== undefined}
@@ -124,12 +125,13 @@ function Setting(props: {
   readonly value: number;
   /** If it's shown as something else than the number. */
   readonly text?: string;
-  readonly unit: Unit;
+  readonly kind: Kind;
   readonly range: Range;
   readonly was?: number | undefined;
   readonly isUnsaved: boolean;
   readonly onChange: (value: number) => void;
 }) {
+  const units = useUnits();
   return (
     <div class={styles.setting}>
       <small>
@@ -139,12 +141,12 @@ function Setting(props: {
         </Show>
       </small>
       <Typable {...props} size={38}>
-        <Figure number={props.text ?? settledNumber(props.value)} unit={props.unit} size={38} />
+        <Figure number={props.text ?? units.number(props.kind, props.value)} kind={props.kind} size={38} />
       </Typable>
       <Stepper
         label={props.label}
         value={props.value}
-        unit={props.unit}
+        kind={props.kind}
         range={props.range}
         was={props.was}
         onChange={(value) => props.onChange(value)}

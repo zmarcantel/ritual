@@ -7,6 +7,7 @@ import { Pill } from "../components/Pill.tsx";
 import { Scrolls } from "../components/Scrolls.tsx";
 import { Sheet, SheetRow } from "../components/Sheet.tsx";
 import { Strip } from "../components/Strip.tsx";
+import { useUnits } from "../components/units.ts";
 import type { OtherRecipe, Picked } from "../drink/importing.ts";
 import { useSharing } from "../drink/sharing.ts";
 import { aboutDrink, allDrinks, type DrinkKind } from "../kitchen/drinks.ts";
@@ -41,6 +42,7 @@ export function ImportOffer() {
 
 /** Which ones to take over, and what drink each becomes. */
 export function ImportSheet(props: { readonly onClose: () => void }) {
+  const units = useUnits();
   const { importing } = useSharing();
   const { drinks } = useKitchen();
   // The list shouldn't change under somebody's finger.
@@ -71,13 +73,13 @@ export function ImportSheet(props: { readonly onClose: () => void }) {
     isTicked(from) ? setTicked((now) => now.filter((id) => id !== from.id)) : tick(from);
 
   const detail = (from: OtherRecipe): string => {
-    const words = `${from.coffee.name}, ${shotInWords(from.recipe)}`;
+    const words = `${from.coffee.name}, ${shotInWords(units, from.recipe)}`;
     const rival = isTicked(from) ? undefined : rivalOf(from);
     if (rival) return `${from.coffee.name} already gets “${rival.name}”`;
     const mine = pickedOf(from);
     const before = mine && importing.before(mine);
-    const old = before && shotInWords(before);
-    return old === undefined || old === shotInWords(from.recipe) ? words : `${words}. In Ritual: ${old}`;
+    const old = before && shotInWords(units, before);
+    return old === undefined || old === shotInWords(units, from.recipe) ? words : `${words}. In Ritual: ${old}`;
   };
   function later(): void {
     importing.notNow();

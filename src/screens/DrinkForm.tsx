@@ -35,8 +35,8 @@ import {
 } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { newId } from "../kitchen/new-id.ts";
-import { grams } from "../kitchen/units.ts";
-import { toMl, volumeOf, volumeRange } from "../kitchen/volume.ts";
+import { grams, milliliters } from "../kitchen/units.ts";
+import { chosenMilk } from "../kitchen/milks.ts";
 import styles from "./DrinkForm.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
 import { ProfileField } from "./ProfileField.tsx";
@@ -57,7 +57,7 @@ interface Props {
 export function DrinkForm(props: Props) {
   const drink = useDrink();
   const shelf = useShelf();
-  const { drinks, preferences } = useKitchen();
+  const { drinks, milks } = useKitchen();
   const kind = untrack(() => props.kind);
   const own = untrack(() => kind && ownDrink(drinks.now, kind));
   const made = untrack(() => props.made);
@@ -81,7 +81,6 @@ export function DrinkForm(props: Props) {
       (other) => other !== kind && aboutDrink(drinks.now, other).name.toLowerCase() === wanted,
     );
   };
-  const unit = () => preferences.now.volumeUnit;
   const change = (part: OwnShot) => setShot((now) => ({ ...now, ...part }));
   /** Where a value starts that the drink has had from the coffee so far. */
   const coffees = () => (shelf.chosen && shelf.recipeOf(shelf.chosen.id)) ?? shelf.current;
@@ -171,7 +170,7 @@ export function DrinkForm(props: Props) {
                 <Stepper
                   label="Milk in the drink"
                   value={milk()}
-                  unit="g"
+                  kind={chosenMilk(milks.now)}
                   range={MILK_AMOUNTS}
                   showsValue
                   onChange={(value) => setMilk(grams(value))}
@@ -183,11 +182,11 @@ export function DrinkForm(props: Props) {
                 Water in the drink
                 <Stepper
                   label="Water in the drink"
-                  value={volumeOf(water().amount, unit()).value}
-                  unit={unit()}
-                  range={volumeRange(WATER_IN_DRINK.min, WATER_IN_DRINK.max, unit())}
+                  value={water().amount}
+                  kind="water"
+                  range={WATER_IN_DRINK}
                   showsValue
-                  onChange={(value) => setWater((now) => ({ ...now, amount: toMl(value, unit()) }))}
+                  onChange={(value) => setWater((now) => ({ ...now, amount: milliliters(value) }))}
                 />
               </FormLine>
             </Show>
@@ -225,7 +224,7 @@ export function DrinkForm(props: Props) {
                 <Stepper
                   label="Ratio"
                   value={shot().ratio ?? RATIOS.min}
-                  unit="none"
+                  kind="none"
                   write={(value) => `1:${settledNumber(value)}`}
                   range={RATIOS}
                   showsValue
@@ -241,7 +240,7 @@ export function DrinkForm(props: Props) {
                 <Stepper
                   label="Dose"
                   value={shot().dose ?? DOSES.min}
-                  unit="g"
+                  kind="weight"
                   range={DOSES}
                   showsValue
                   onChange={(dose) => change({ dose })}
@@ -260,7 +259,7 @@ export function DrinkForm(props: Props) {
                 <Stepper
                   label="Temperature"
                   value={shot().temperature ?? TEMPERATURES.min}
-                  unit="°"
+                  kind="temperature"
                   range={TEMPERATURES}
                   showsValue
                   onChange={(temperature) => change({ temperature })}

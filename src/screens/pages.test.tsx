@@ -15,6 +15,7 @@ import { createSharing, SharingContext } from "../drink/sharing.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTasting, TastingContext } from "../drink/tasting.ts";
 import { createUnsaved, UnsavedContext } from "../drink/unsaved.ts";
+import { createUnits, UnitsContext } from "../components/units.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PageWidthContext } from "../shell/page-width.ts";
 import { StationContext } from "../station/context.ts";
@@ -45,25 +46,27 @@ function show(Page: typeof DrinksTab, ...change: Parameters<typeof createFakeSta
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
-          <CleaningContext value={createCleaning(station, kitchen)}>
-            <CalibratingContext value={createCalibrating(station, kitchen)}>
-              <DrinkContext value={drink}>
-                <ShelfContext value={shelf}>
-                  <TastingContext value={tasting}>
-                    <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
-                      <UnsavedContext value={createUnsaved(kitchen, drink, tasting)}>
-                        <PageWidthContext value={() => 861}>
-                          <TankContext value={tank}>
-                            <Page />
-                          </TankContext>
-                        </PageWidthContext>
-                      </UnsavedContext>
-                    </SharingContext>
-                  </TastingContext>
-                </ShelfContext>
-              </DrinkContext>
-            </CalibratingContext>
-          </CleaningContext>
+          <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
+            <CleaningContext value={createCleaning(station, kitchen)}>
+              <CalibratingContext value={createCalibrating(station, kitchen)}>
+                <DrinkContext value={drink}>
+                  <ShelfContext value={shelf}>
+                    <TastingContext value={tasting}>
+                      <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                        <UnsavedContext value={createUnsaved(kitchen, drink, tasting)}>
+                          <PageWidthContext value={() => 861}>
+                            <TankContext value={tank}>
+                              <Page />
+                            </TankContext>
+                          </PageWidthContext>
+                        </UnsavedContext>
+                      </SharingContext>
+                    </TastingContext>
+                  </ShelfContext>
+                </DrinkContext>
+              </CalibratingContext>
+            </CleaningContext>
+          </UnitsContext>
         </KitchenContext>
       </StationContext>
     );

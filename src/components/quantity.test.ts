@@ -1,11 +1,10 @@
 import { expect, test } from "vitest";
-import { liveNumber, written } from "./quantity.ts";
+import { liveNumber, settledNumber } from "./quantity.ts";
 
-test("something that was set has its unit, and no decimal that says nothing", () => {
-  expect(written({ value: 18, unit: "g" })).toBe("18g");
-  expect(written({ value: 18.1, unit: "g" })).toBe("18.1g");
-  expect(written({ value: 93, unit: "°" })).toBe("93°");
-  expect(written({ value: 2.4, unit: "none" })).toBe("2.4");
+test("something that was set has no decimal that says nothing", () => {
+  expect(settledNumber(18)).toBe("18");
+  expect(settledNumber(18.1)).toBe("18.1");
+  expect(settledNumber(0.634, 2)).toBe("0.63");
 });
 
 test("something that's measured keeps its decimal", () => {

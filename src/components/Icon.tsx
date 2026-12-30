@@ -19,6 +19,7 @@ const PATHS = {
   moon: "M20 14a8 8 0 1 1-9-11 6.5 6.5 0 0 0 9 11z",
   battery: "M3.5 7.5h14.5v9H3.5zM21 10.5v3M6.5 10.5v3M9.5 10.5v3",
   plug: "M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4",
+  ruler: "M3 8.5h18v7H3zM7 8.5v3M11 8.5v4M15 8.5v3",
   power: "M12 3v9M6.5 7a8 8 0 1 0 11 0",
   warning: "M12 4L2.5 20h19zM12 10v5M12 17.5v.5",
   more: "M6 9l6 6 6-6",

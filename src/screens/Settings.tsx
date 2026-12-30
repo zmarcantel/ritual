@@ -11,10 +11,11 @@ import { PluginSettings } from "./PluginSettings.tsx";
 import { ScreensaverSettings } from "./ScreensaverSettings.tsx";
 import styles from "./Settings.module.css";
 import { SleepSettings } from "./SleepSettings.tsx";
+import { UnitSettings } from "./UnitSettings.tsx";
 import { WaterSettings } from "./WaterSettings.tsx";
 
 export type SettingsPage =
-  "brewing" | "milk" | "water" | "appearance" | "sleep" | "screensaver" | "battery" | "plugins" | "about";
+  "brewing" | "milk" | "water" | "appearance" | "units" | "sleep" | "screensaver" | "battery" | "plugins" | "about";
 interface Section {
   readonly name: string;
   readonly pages: readonly { readonly value: SettingsPage; readonly name: string; readonly icon: IconName }[];
@@ -33,6 +34,7 @@ const SECTIONS: readonly Section[] = [
     name: "Ritual",
     pages: [
       { value: "appearance", name: "Appearance", icon: "sun" },
+      { value: "units", name: "Units", icon: "ruler" },
       { value: "sleep", name: "Sleep and Wake", icon: "moon" },
       { value: "screensaver", name: "Screensaver", icon: "screen" },
     ],
@@ -80,6 +82,9 @@ export function Settings(props: { readonly startsAt: SettingsPage; readonly onDo
         <Switch>
           <Match when={open() === "appearance"}>
             <AppearanceSettings />
+          </Match>
+          <Match when={open() === "units"}>
+            <UnitSettings />
           </Match>
           <Match when={open() === "sleep"}>
             <SleepSettings />

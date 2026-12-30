@@ -2,7 +2,7 @@ import { Match, Show, Switch, useContext } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { InTheWay, MainButton, TapPrompt } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber } from "../components/quantity.ts";
+import { useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { OpenTabContext } from "../shell/open-tab.ts";
 import { useTank } from "../drink/tank.ts";
@@ -117,6 +117,7 @@ function ReconnectScale(props: { readonly scale: Device }) {
 }
 
 function describe(obstacle: Obstacle): string {
+  const units = useUnits();
   switch (obstacle.type) {
     case "noMachine":
       return "Machine unavailable";
@@ -137,6 +138,6 @@ function describe(obstacle: Obstacle): string {
     case "settling":
       return "The last shot is still settling";
     case "heating":
-      return `Heating, ${liveNumber(obstacle.now, 0)}° of ${liveNumber(obstacle.target, 0)}°`;
+      return `Heating, ${units.writtenLive("temperature", obstacle.now)} of ${units.writtenLive("temperature", obstacle.target)}`;
   }
 }

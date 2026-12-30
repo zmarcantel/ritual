@@ -16,7 +16,15 @@ beforeEach(() => {
 function show(start: number) {
   const [value, setValue] = createSignal(start);
   render(() => (
-    <Dial label="Temperature" value={value()} unit="°" range={RANGE} size={SIZE} was={93} onChange={setValue} />
+    <Dial
+      label="Temperature"
+      value={value()}
+      kind="temperature"
+      range={RANGE}
+      size={SIZE}
+      was={93}
+      onChange={setValue}
+    />
   ));
   return value;
 }

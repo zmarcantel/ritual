@@ -136,7 +136,7 @@ export function ScreensaverSettings() {
           <Stepper
             label="Brightness by day"
             value={screensaver.now.brightnessByDay}
-            unit="none"
+            kind="none"
             write={inWords}
             range={BRIGHTNESS}
             showsValue
@@ -150,7 +150,7 @@ export function ScreensaverSettings() {
           <Stepper
             label="Brightness at night"
             value={screensaver.now.brightnessAtNight}
-            unit="none"
+            kind="none"
             write={inWords}
             range={BRIGHTNESS}
             showsValue

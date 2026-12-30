@@ -3,6 +3,7 @@ import { Pill } from "../components/Pill.tsx";
 import { Stars } from "../components/Stars.tsx";
 import { Strip } from "../components/Strip.tsx";
 import { TextField } from "../components/TextField.tsx";
+import { useUnits } from "../components/units.ts";
 import { useTasting } from "../drink/tasting.ts";
 import { TASTES, type Rating as Said, type Taste } from "../station/history.ts";
 import styles from "./Rating.module.css";
@@ -52,6 +53,7 @@ export function Rating(props: { readonly rating: Said }) {
 
 /** Asks once more about a drink that wasn't rated. */
 export function RateLast(props: { readonly canWait: boolean }) {
+  const units = useUnits();
   const tasting = useTasting();
   return (
     <Show when={tasting.unrated}>
@@ -69,7 +71,7 @@ export function RateLast(props: { readonly canWait: boolean }) {
         >
           Rate the last {unrated().name}?{" "}
           <small class={styles.which}>
-            {[unrated().coffee, resultOf(unrated().shot)].filter((part) => part !== undefined).join(", ")}
+            {[unrated().coffee, resultOf(units, unrated().shot)].filter((part) => part !== undefined).join(", ")}
           </small>
         </Strip>
       )}

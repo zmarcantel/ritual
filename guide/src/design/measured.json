@@ -1887,6 +1887,11 @@
       "height": 744,
       "marks": {}
     },
+    "settings-units": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
     "settings-brewing": {
       "width": 1133,
       "height": 744,
@@ -1915,7 +1920,7 @@
         ],
         "learned": [
           0.3495,
-          0.9846,
+          0.8905,
           0.5305,
           0.3031
         ]

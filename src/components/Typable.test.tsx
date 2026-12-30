@@ -9,7 +9,7 @@ function show() {
     <Stepper
       label="Dose"
       value={value()}
-      unit="g"
+      kind="weight"
       range={{ min: 5, max: 30, step: 1 }}
       onChange={setValue}
       showsValue

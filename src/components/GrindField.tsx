@@ -37,7 +37,7 @@ export function GrindField(props: Props) {
     <Stepper
       label="Grind"
       value={number()}
-      unit="none"
+      kind="none"
       range={props.range}
       onChange={(value) => props.onChange(String(value))}
     >

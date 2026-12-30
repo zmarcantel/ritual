@@ -1,17 +1,18 @@
 import { Match, Show, Switch, type ParentProps } from "solid-js";
 import { createHold } from "./hold.ts";
-import { written, type Unit } from "./quantity.ts";
 import { stepped, type Range } from "./range.ts";
+import { useShown } from "./shown.ts";
 import styles from "./Stepper.module.css";
 import { Typable } from "./Typable.tsx";
 import type { TypedAs } from "./typed.ts";
+import type { Kind } from "./units.ts";
 import { UnsavedDot } from "./UnsavedDot.tsx";
 
 export interface Setting {
   /** What it is, such as "Dose". */
   readonly label: string;
   readonly value: number;
-  readonly unit: Unit;
+  readonly kind: Kind;
   readonly range: Range;
   readonly onChange: (value: number) => void;
   /** How it's typed, if that isn't as a number. */
@@ -41,10 +42,8 @@ interface Props extends ParentProps<Setting> {
  * empty place of the same width.
  */
 export function Stepper(props: Props) {
-  const step = (steps: number) => {
-    const next = stepped(props.range, props.value, steps);
-    if (next !== props.value) props.onChange(next);
-  };
+  const shown = useShown(props);
+  const step = (steps: number) => shown.set(stepped(shown.range, shown.value, steps));
   const less = createHold(() => step(-1));
   const more = createHold(() => step(1));
   const what = () => props.label.toLowerCase();
@@ -62,15 +61,23 @@ export function Stepper(props: Props) {
 }
 
 function Between(props: Props) {
+  const shown = useShown(props);
   const isChanged = () => props.was !== undefined && props.was !== props.value;
   const goBack = () => props.onChange(props.was ?? props.value);
   const backTo = () => `Go back to ${text(props.was ?? 0)}`;
-  const text = (value: number) => props.write?.(value) ?? written({ value, unit: props.unit });
+  const text = (value: number) => shown.written(value);
   return (
     <span class={styles.between}>
       <Switch>
         <Match when={props.showsValue && isChanged()}>
-          <Typable {...props} size={NUMBER}>
+          <Typable
+            label={props.label}
+            typedAs={props.typedAs}
+            value={shown.value}
+            range={shown.range}
+            size={NUMBER}
+            onChange={shown.set}
+          >
             <b>{text(props.value)}</b>
           </Typable>
           <button type="button" class={styles.back} aria-label={backTo()} onClick={goBack}>
@@ -81,7 +88,14 @@ function Between(props: Props) {
           </button>
         </Match>
         <Match when={props.showsValue}>
-          <Typable {...props} size={NUMBER}>
+          <Typable
+            label={props.label}
+            typedAs={props.typedAs}
+            value={shown.value}
+            range={shown.range}
+            size={NUMBER}
+            onChange={shown.set}
+          >
             <b>
               {text(props.value)}
               <Show when={props.isUnsaved}>

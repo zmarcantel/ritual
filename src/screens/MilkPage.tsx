@@ -7,7 +7,6 @@ import { Figure } from "../components/Figure.tsx";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { createCommand } from "../components/command.ts";
-import { liveNumber } from "../components/quantity.ts";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { TimerRing } from "../components/TimerRing.tsx";
@@ -35,8 +34,8 @@ import { Setting, SettingsRow, SteamSettings } from "./SteamSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { calibratedElsewhere, secondsOf } from "./words.ts";
 import { grams, volumeOfWeight } from "../kitchen/units.ts";
-import { writtenBeside } from "../kitchen/volume.ts";
 import { Pitcher } from "../components/Pitcher.tsx";
+import { useUnits } from "../components/units.ts";
 
 export function MilkPage() {
   const drink = useDrink();
@@ -100,8 +99,10 @@ const WhichMilk = () => (
 );
 
 function Rows(props: { readonly onSettings: () => void }) {
+  const units = useUnits();
   const drink = useDrink();
-  const steam = () => `${drink.milk.steam.flow}ml/s at ${drink.milk.steam.temperature}°`;
+  const steam = () =>
+    `${units.written("ml/s", drink.milk.steam.flow)} at ${units.written("temperature", drink.milk.steam.temperature)}`;
   const { steamOptions } = useKitchen();
   return (
     <Frame
@@ -138,6 +139,7 @@ const RING = 172;
 type Amount = "tooLittle" | "right" | "tooMuch";
 
 function HowMuch() {
+  const units = useUnits();
   const unsaved = useUnsaved();
   const station = useStation();
   const drink = useDrink();
@@ -160,8 +162,8 @@ function HowMuch() {
     const now = amount();
     if (!readings()) return "No scale";
     if (now === "right") return "On target";
-    if (now === "tooMuch") return `${(step.grams ?? 0) - step.target}g over`;
-    if (now === "tooLittle") return `${step.target - (step.grams ?? 0)}g to go`;
+    if (now === "tooMuch") return `${units.written(step.milk, (step.grams ?? 0) - step.target)} over`;
+    if (now === "tooLittle") return `${units.written(step.milk, step.target - (step.grams ?? 0))} to go`;
     if (step.weighing.type === "pitcher") return "Is this the empty pitcher?";
     if (hasCup()) return "Swap the cup for the empty pitcher";
     return step.weighing.type === "zeroing" ? "Zeroing" : "Empty pitcher on the scale";
@@ -174,7 +176,7 @@ function HowMuch() {
         label="Milk to steam"
         size={RING}
         value={step.target}
-        unit="g"
+        kind={step.milk}
         range={IN_PITCHER}
         filledTo={readings() ? (step.grams ?? 0) : 0}
         onChange={(value) => step.changeTarget(grams(within(MILK_AMOUNTS, value)))}
@@ -184,8 +186,10 @@ function HowMuch() {
             when={needsZero()}
             fallback={
               <>
-                <Figure number={liveNumber(shown(), 0)} unit="g" size={52} />
-                <small class={styles.below}>{isSomethingElse() ? "on the scale" : `of ${step.target}g`}</small>
+                <Figure number={units.live(step.milk, shown())} kind={step.milk} size={52} />
+                <small class={styles.below}>
+                  {isSomethingElse() ? "on the scale" : `of ${units.written(step.milk, step.target)}`}
+                </small>
               </>
             }
           >
@@ -216,7 +220,7 @@ function HowMuch() {
           <Stepper
             label="Milk in the drink"
             value={step.inDrink}
-            unit="g"
+            kind={step.milk}
             range={MILK_AMOUNTS}
             showsValue
             note="for the drink"
@@ -241,19 +245,26 @@ function HowMuch() {
 
 /** A scale has grams, and a pitcher has lines for ml or ounces. With both, people notice that they aren't the same. */
 function ToSteam() {
-  const { preferences } = useKitchen();
+  const units = useUnits();
   const step = useDrink().milk;
-  const volume = () => writtenBeside(volumeOfWeight(step.inPitcher, step.milk.density), preferences.now.volumeUnit);
-  return (
-    <>
-      {Math.round(step.inPitcher)}g = {volume()} to steam
-    </>
-  );
+  /** Beside a weight, "oz" alone would be taken for one. */
+  const fluid = (volume: string) => volume.replace("oz", " fl oz");
+  const both = () => {
+    const weight = `${Math.round(step.inPitcher)}g`;
+    if (units.now.milk !== "g") return `${fluid(units.written(step.milk, step.inPitcher))} = ${weight}`;
+    return `${weight} = ${fluid(units.written("water", volumeOfWeight(step.inPitcher, step.milk.density)))}`;
+  };
+  return <>{both()} to steam</>;
 }
 
 function TooLittle() {
+  const units = useUnits();
   const drink = useDrink();
-  return <span class={styles.off}>Under {drink.milk.least}g may be too shallow to steam well</span>;
+  return (
+    <span class={styles.off}>
+      Under {units.written(drink.milk.milk, drink.milk.least)} may be too shallow to steam well
+    </span>
+  );
 }
 
 function Reconnect(props: { readonly scale: Device }) {
@@ -283,7 +294,7 @@ function HowLong() {
         label="Time"
         size={weighs() ? RING : 236}
         value={step.time}
-        unit="s"
+        kind="s"
         range={STEAM_TIMES}
         extra={steamOptions.now.stopsItself ? step.extra : undefined}
         usual={step.isFitted ? step.usualTime : undefined}
@@ -304,7 +315,7 @@ function HowLong() {
           <Stepper
             label="Time"
             value={step.time}
-            unit="s"
+            kind="s"
             range={STEAM_TIMES}
             was={step.was}
             isUnsaved={step.was !== undefined}
@@ -373,11 +384,12 @@ function NotCalibrated() {
 
 /** It warns, and doesn't correct the time, because nobody has measured yet how it would have to. */
 function CalibrationOff() {
+  const units = useUnits();
   const drink = useDrink();
   const calibrating = useCalibrating();
   return (
     <>
-      <span class={styles.off}>Calibrated at {calibratedElsewhere(drink.milk.milk)}. The time may be off.</span>
+      <span class={styles.off}>Calibrated at {calibratedElsewhere(units, drink.milk.milk)}. The time may be off.</span>
       <Pill onPress={() => calibrating.begin(drink.milk.milk.id)}>Calibrate</Pill>
     </>
   );
@@ -385,6 +397,7 @@ function CalibrationOff() {
 
 /** The pitcher is in somebody's hand, and they look from the side. */
 function Lifted() {
+  const units = useUnits();
   const drink = useDrink();
   const step = drink.milk;
   return (
@@ -393,7 +406,7 @@ function Lifted() {
         <Stepper
           label="Time"
           value={step.time}
-          unit="s"
+          kind="s"
           range={STEAM_TIMES}
           isLarge
           onChange={(seconds) => step.changeTime(seconds)}
@@ -401,7 +414,7 @@ function Lifted() {
           <TimerRing
             size={TIMER}
             number={String(Math.floor(drink.added))}
-            unit="s"
+            kind="s"
             below={`of ${step.time}s`}
             part={drink.added / step.end}
             targetAt={step.time / step.end}
@@ -412,7 +425,7 @@ function Lifted() {
             when={step.isCalibrationOff}
             fallback={
               <p>
-                {step.grams}g of {step.milk.name} Milk. Stops at {step.end}s
+                {units.written(step.milk, step.grams ?? 0)} of {step.milk.name} Milk. Stops at {step.end}s
               </p>
             }
           >
@@ -473,7 +486,7 @@ function Settings(props: { readonly onDone: () => void }) {
           <Stepper
             label="Minimum to steam"
             value={step.least}
-            unit="g"
+            kind={step.milk}
             range={LEAST_MILKS}
             showsValue
             {...unsaved.about("leastMilk")}
@@ -500,6 +513,7 @@ function Settings(props: { readonly onDone: () => void }) {
 
 /** What a higher minimum costs. Of the plan, because what was poured this time is only this time. */
 function LeftOver() {
+  const units = useUnits();
   const drink = useDrink();
   const amount = () => {
     const { settings } = drink.turned;
@@ -508,7 +522,7 @@ function LeftOver() {
   return (
     <Show when={amount() > 0}>
       <span>
-        About {amount()}g is left over from each {drink.about.name}
+        About {units.written(drink.milk.milk, amount())} is left over from each {drink.about.name}
       </span>
     </Show>
   );
@@ -516,6 +530,7 @@ function LeftOver() {
 
 /** Somebody who has just weighed what steams well doesn't have to type it. */
 function MakeItTheLeast() {
+  const units = useUnits();
   const step = useDrink().milk;
   const weighed = () => {
     const now = step.weighing;
@@ -528,7 +543,11 @@ function MakeItTheLeast() {
   };
   return (
     <Show when={offered()}>
-      {(weight) => <Pill onPress={() => step.makeLeast(grams(weight()))}>Make {weight()}g the minimum</Pill>}
+      {(weight) => (
+        <Pill onPress={() => step.makeLeast(grams(weight()))}>
+          Make {units.written(step.milk, weight())} the minimum
+        </Pill>
+      )}
     </Show>
   );
 }

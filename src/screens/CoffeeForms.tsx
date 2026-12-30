@@ -9,6 +9,7 @@ import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { TextField } from "../components/TextField.tsx";
+import { useUnits, type UnitChoices, type Units } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
 import { asOwn } from "../drink/dial-in.ts";
@@ -136,21 +137,28 @@ function BeanFields(props: BeansProps) {
 
 /** What's typed about a bag. */
 interface BagText {
-  readonly grams: string;
+  /** In the unit that somebody chose for coffee. */
+  readonly amount: string;
   readonly date: string;
 }
-const NEW_BAG: BagText = { grams: "250", date: "" };
-const isAmount = ({ grams }: BagText) => gramsIn(grams) !== undefined;
+/** What most bags are sold as. */
+const NEW_BAG = {
+  g: { amount: "250", date: "" },
+  oz: { amount: "12", date: "" },
+} as const satisfies Record<UnitChoices["weight"], BagText>;
+/** `null` if nobody said, and `undefined` if it isn't an amount. */
+const gramsOf = ({ amount }: BagText, units: Units) => gramsIn(amount, units.now.weight);
 
 function BagFields(props: { readonly label: string; readonly bag: BagText; readonly onInput: (bag: BagText) => void }) {
+  const units = useUnits();
   return (
     <div class={styles.two}>
       <TextField
-        label={props.label}
+        label={`${props.label} (${units.name("weight")})`}
         kind="number"
-        value={props.bag.grams}
-        problem={isAmount(props.bag) ? undefined : "A number, please"}
-        onInput={(grams) => props.onInput({ ...props.bag, grams })}
+        value={props.bag.amount}
+        problem={gramsOf(props.bag, units) !== undefined ? undefined : "A number, please"}
+        onInput={(amount) => props.onInput({ ...props.bag, amount })}
       />
       <TextField
         label="Roasted on, if you know"
@@ -163,9 +171,10 @@ function BagFields(props: { readonly label: string; readonly bag: BagText; reado
 }
 
 export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId) => void }) {
+  const units = useUnits();
   const shelf = useShelf();
   const [names, setNames] = createSignal<CoffeeNames>({ roaster: "", name: "" });
-  const [bag, setBag] = createSignal(NEW_BAG);
+  const [bag, setBag] = createSignal<BagText>(untrack(() => NEW_BAG[units.now.weight]));
   const [isPicking, setIsPicking] = createSignal(false);
   const [like, setLike] = createSignal(untrack(() => shelf.chosen?.id));
   /** Without one, there's nothing to start from. */
@@ -174,8 +183,12 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   const isTaken = () => shelf.isTaken(names());
   const saving = createSaving(
     async () => {
-      const { grams, date } = bag();
-      const added = await shelf.add(trimmed(names()), { size: gramsIn(grams) ?? null, roastedAt: dayIn(date) }, like());
+      const { date } = bag();
+      const added = await shelf.add(
+        trimmed(names()),
+        { size: gramsOf(bag(), units) ?? null, roastedAt: dayIn(date) },
+        like(),
+      );
       if (added.type !== "added") return added;
       props.onAdded?.(added.id);
       return { type: "done" };
@@ -193,7 +206,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
             <Pill onPress={() => props.onClose()}>Cancel</Pill>
             <Pill
               isMain
-              isDisabled={!isNamed(names()) || isTaken() || !isAmount(bag()) || saving.isBusy()}
+              isDisabled={!isNamed(names()) || isTaken() || gramsOf(bag(), units) === undefined || saving.isBusy()}
               onPress={saving.run}
             >
               Add
@@ -203,7 +216,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
       >
         <Form>
           <Names names={names()} onInput={setNames} isTaken={isTaken()} />
-          <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
+          <BagFields label="In the bag" bag={bag()} onInput={setBag} />
           <Show when={shelf.all?.some(hasRecipe)}>
             <div class={styles.like}>
               <FormCaption>Start with the recipe of</FormCaption>
@@ -314,7 +327,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
               name="Dose"
               value={recipe().dose}
               was={before().dose}
-              unit="g"
+              kind="weight"
               range={DOSES}
               onChange={(dose) => change({ dose, targetYield: yieldFor(recipe(), dose) })}
             />
@@ -323,7 +336,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
               name="Yield"
               value={recipe().targetYield}
               was={yieldFor(before(), recipe().dose)}
-              unit="g"
+              kind="weight"
               range={YIELDS}
               onChange={(targetYield) => change({ targetYield })}
             />
@@ -332,7 +345,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
                 name="Temp"
                 value={recipe().temperature ?? 0}
                 was={before().temperature ?? recipe().temperature ?? 0}
-                unit="°"
+                kind="temperature"
                 range={TEMPERATURES}
                 onChange={(temperature) => change({ temperature })}
               />
@@ -348,19 +361,20 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
 type OldBag = "finished" | "open";
 
 export function NewBag(props: FormProps & { readonly coffee: Coffee }) {
+  const units = useUnits();
   const shelf = useShelf();
   const drink = useDrink();
   const old = () => shelf.bagsOf(props.coffee)[0];
   const left = () => (shelf.countsBags ? old()?.left : undefined);
-  const [bag, setBag] = createSignal(NEW_BAG);
+  const [bag, setBag] = createSignal<BagText>(untrack(() => NEW_BAG[units.now.weight]));
   /** With a dose in it, it isn't finished unless somebody says so. */
   const [oldBag, setOldBag] = createSignal<OldBag>(
     untrack(() => ((left() ?? 0) >= drink.recipe.dose ? "open" : "finished")),
   );
   const saving = createSaving(
     () => {
-      const { grams, date } = bag();
-      const change = { size: gramsIn(grams) ?? null, roastedAt: dayIn(date) };
+      const { date } = bag();
+      const change = { size: gramsOf(bag(), units) ?? null, roastedAt: dayIn(date) };
       return shelf.addBag(props.coffee, change, oldBag() === "finished" ? old() : undefined);
     },
     () => props.onClose(),
@@ -373,17 +387,17 @@ export function NewBag(props: FormProps & { readonly coffee: Coffee }) {
         <>
           <Problem text={saving.problem()} />
           <Pill onPress={() => props.onClose()}>Cancel</Pill>
-          <Pill isMain isDisabled={!isAmount(bag()) || saving.isBusy()} onPress={saving.run}>
+          <Pill isMain isDisabled={gramsOf(bag(), units) === undefined || saving.isBusy()} onPress={saving.run}>
             Add
           </Pill>
         </>
       }
     >
       <Form>
-        <BagFields label="In the bag (g)" bag={bag()} onInput={setBag} />
+        <BagFields label="In the bag" bag={bag()} onInput={setBag} />
         <Show when={old()}>
           <FormLine>
-            {left() === undefined ? "The old bag" : `The old bag, ${Math.round(left() ?? 0)}g left`}
+            {left() === undefined ? "The old bag" : `The old bag, ${units.written("heap", left() ?? 0)} left`}
             <Segments<OldBag>
               label="The old bag"
               choices={[
@@ -401,19 +415,23 @@ export function NewBag(props: FormProps & { readonly coffee: Coffee }) {
 }
 
 export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonly bag: Bag }) {
+  const units = useUnits();
   const shelf = useShelf();
-  const [bag, setBag] = createSignal<BagText>(
-    untrack(() => {
-      const { left, roastedAt } = props.bag;
-      return { grams: left === undefined ? "" : String(left), date: roastedAt ? dateText(roastedAt) : "" };
-    }),
-  );
+  const before: BagText = untrack(() => {
+    const { left, roastedAt } = props.bag;
+    return {
+      amount: left === undefined ? "" : units.number("weight", left),
+      date: roastedAt ? dateText(roastedAt) : "",
+    };
+  });
+  const [bag, setBag] = createSignal(before);
   const [roastLevel, setRoastLevel] = createSignal(untrack(() => props.bag.roastLevel ?? ""));
   const close = () => props.onClose();
   const saving = createSaving(() => {
-    const { grams, date } = bag();
+    const { date } = bag();
     return shelf.correctBag(props.bag.id, {
-      left: gramsIn(grams) ?? null,
+      // What wasn't typed stays as exact as it was.
+      left: bag().amount === before.amount ? (props.bag.left ?? null) : (gramsOf(bag(), units) ?? null),
       roastedAt: dayIn(date),
       roastLevel: roastLevel().trim() || null,
     });
@@ -428,14 +446,14 @@ export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonl
         <>
           <Problem text={saving.problem() ?? finishing.problem()} />
           <Pill onPress={close}>Cancel</Pill>
-          <Pill isMain isDisabled={!isAmount(bag()) || isBusy()} onPress={saving.run}>
+          <Pill isMain isDisabled={gramsOf(bag(), units) === undefined || isBusy()} onPress={saving.run}>
             Save
           </Pill>
         </>
       }
     >
       <Form>
-        <BagFields label="Left in the bag (g)" bag={bag()} onInput={setBag} />
+        <BagFields label="Left in the bag" bag={bag()} onInput={setBag} />
         <TextField
           label="Roast level"
           placeholder="Such as medium-light"

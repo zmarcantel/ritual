@@ -5,8 +5,8 @@ import { Icon } from "../components/Icon.tsx";
 import { MainButton } from "../components/NextThing.tsx";
 import { Part } from "../components/Part.tsx";
 import { curveOf } from "../components/profile-curve.ts";
-import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
+import { useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useStation } from "../station/context.ts";
@@ -175,6 +175,7 @@ function Preview(props: {
   readonly onPick?: ((profile: SavedProfile) => void) | undefined;
   readonly onUsed: () => void;
 }) {
+  const units = useUnits();
   const shelf = useShelf();
   const curve = createMemo(() => curveOf(props.profile.steps, CURVE.width, CURVE.height));
   const command = createCommand(async () => {
@@ -207,10 +208,10 @@ function Preview(props: {
           </svg>
           <dl class={styles.facts}>
             <Show when={props.profile.temperature}>
-              {(temperature) => <Fact name="Temperature" value={`${settledNumber(temperature())}°`} />}
+              {(temperature) => <Fact name="Temperature" value={units.written("temperature", temperature())} />}
             </Show>
             <Show when={props.profile.targetYield}>
-              {(amount) => <Fact name="Yield" value={`${settledNumber(amount())}g`} />}
+              {(amount) => <Fact name="Yield" value={units.written("weight", amount())} />}
             </Show>
             <Fact name="Steps" value={String(props.profile.steps.length)} />
           </dl>

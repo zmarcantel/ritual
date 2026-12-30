@@ -3,31 +3,29 @@ import { CupPicture } from "../components/CupPicture.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
-import type { Unit } from "../components/quantity.ts";
+import type { KindName } from "../components/units.ts";
+import { useKindOf } from "./kind-of.ts";
 import type { Range } from "../components/range.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
 import { useUnsaved, type Editable, type EditKey, type Edits, type Source } from "../drink/unsaved.ts";
 import { CHOCOLATE_AMOUNTS, MILK_AMOUNTS, WATER_IN_DRINK } from "../kitchen/drinks.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
 import { MILK_TARGETS } from "../kitchen/milks.ts";
 import { WATER_TEMPERATURES } from "../kitchen/teas.ts";
-import { milliliters } from "../kitchen/units.ts";
-import { toMl, volumeOf, volumeRange } from "../kitchen/volume.ts";
 import { useSourceName } from "./source-names.ts";
 import { GrindValue, NumberValue, Values } from "./Values.tsx";
 
 type NumberKey = Exclude<EditKey, "grind">;
-const ABOUT: Readonly<Record<NumberKey, { readonly name: string; readonly unit: Unit; readonly range: Range }>> = {
-  dose: { name: "Dose", unit: "g", range: DOSES },
-  targetYield: { name: "Yield", unit: "g", range: YIELDS },
-  temperature: { name: "Temp", unit: "°", range: TEMPERATURES },
-  chocolate: { name: "Chocolate", unit: "g", range: CHOCOLATE_AMOUNTS },
-  milk: { name: "Milk", unit: "g", range: MILK_AMOUNTS },
-  milkTemperature: { name: "Temp", unit: "°", range: MILK_TARGETS },
-  waterAmount: { name: "Water", unit: "ml", range: { ...WATER_IN_DRINK, step: 10 } },
-  waterTemperature: { name: "Temp", unit: "°", range: WATER_TEMPERATURES },
+const ABOUT: Readonly<Record<NumberKey, { readonly name: string; readonly kind: KindName; readonly range: Range }>> = {
+  dose: { name: "Dose", kind: "weight", range: DOSES },
+  targetYield: { name: "Yield", kind: "weight", range: YIELDS },
+  temperature: { name: "Temp", kind: "temperature", range: TEMPERATURES },
+  chocolate: { name: "Chocolate", kind: "weight", range: CHOCOLATE_AMOUNTS },
+  milk: { name: "Milk", kind: "milk", range: MILK_AMOUNTS },
+  milkTemperature: { name: "Temp", kind: "temperature", range: MILK_TARGETS },
+  waterAmount: { name: "Water", kind: "water", range: WATER_IN_DRINK },
+  waterTemperature: { name: "Temp", kind: "temperature", range: WATER_TEMPERATURES },
 };
 /** Who else gets it. Nobody can guess that from the name alone. */
 const FOR: Readonly<Record<Source["type"], string>> = {
@@ -141,15 +139,10 @@ interface Props {
 }
 
 function Value(props: Props) {
-  const { preferences } = useKitchen();
-  const unit = () => preferences.now.volumeUnit;
+  const kindOf = useKindOf();
   const text = (value: Editable["now"]) => (value === undefined ? undefined : String(value));
   const number = (value: Editable["now"]) => (typeof value === "number" ? value : 0);
   const about = () => ABOUT[props.of as NumberKey];
-  /** Volumes are kept in ml, and shown as this tablet shows them. */
-  const isVolume = () => props.of === "waterAmount";
-  const shown = (value: Editable["now"]) =>
-    isVolume() ? volumeOf(milliliters(number(value)), unit()).value : number(value);
   return (
     <Show
       when={props.of !== "grind"}
@@ -159,11 +152,11 @@ function Value(props: Props) {
     >
       <NumberValue
         name={about().name}
-        value={shown(props.value)}
-        was={shown(props.was)}
-        unit={isVolume() ? unit() : about().unit}
-        range={isVolume() ? volumeRange(WATER_IN_DRINK.min, WATER_IN_DRINK.max, unit()) : about().range}
-        onChange={(value) => props.onChange(isVolume() ? toMl(value, unit()) : value)}
+        value={number(props.value)}
+        was={number(props.was)}
+        kind={kindOf(about().kind)}
+        range={about().range}
+        onChange={(value) => props.onChange(value)}
       />
     </Show>
   );

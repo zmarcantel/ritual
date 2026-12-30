@@ -1,5 +1,5 @@
 import { Figure } from "./Figure.tsx";
-import type { Unit } from "./quantity.ts";
+import type { Kind } from "./units.ts";
 import { Ring } from "./Ring.tsx";
 import styles from "./TimerRing.module.css";
 
@@ -10,7 +10,7 @@ interface Props {
   readonly size: number;
   /** As it's shown. */
   readonly number: string;
-  readonly unit: Unit;
+  readonly kind: Kind;
   /** What it's on its way to, such as "of 25s". */
   readonly below: string;
   /** How far it is, and where that target is, from 0 to 1. After it comes the extra time. */
@@ -30,7 +30,7 @@ export function TimerRing(props: Props) {
         extraTo={props.targetAt === undefined ? undefined : 1}
         markAt={props.targetAt}
       >
-        <Figure number={props.number} unit={props.unit} size={props.size * 0.3} />
+        <Figure number={props.number} kind={props.kind} size={props.size * 0.3} />
         <span class={styles.below} style={{ "font-size": `${Math.round(props.size * 0.075)}px` }}>
           {props.below}
         </span>

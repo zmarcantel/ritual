@@ -12,7 +12,8 @@ import { createSharing, SharingContext } from "../drink/sharing.ts";
 import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createSteeping } from "../drink/steeping.ts";
 import { createTank, TankContext } from "../drink/tank.ts";
-import { createKitchen, KitchenContext, type Kitchen } from "../kitchen/kitchen.ts";
+import { createUnits, UnitsContext } from "../components/units.ts";
+import { FIRST_UNITS, createKitchen, KitchenContext, type Kitchen } from "../kitchen/kitchen.ts";
 import { withMilk } from "../kitchen/milks.ts";
 import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts";
 import { version } from "../public/skin-manifest.json";
@@ -57,27 +58,29 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
       <ThemeContext value={createTheme()}>
         <StationContext value={station}>
           <KitchenContext value={kitchen}>
-            <WakeUpsContext value={createWakeUps(station, kitchen)}>
-              <FastEnoughContext value={createFastEnough(async () => frameMs)}>
-                <GatheringsContext value={gatherings(station, kitchen)}>
-                  <ShelfContext value={shelf}>
-                    <TeaContext value={{ hotWater, steeping }}>
-                      <CleaningContext value={createCleaning(station, kitchen)}>
-                        <TankContext value={tank}>
-                          <DrinkContext value={drink}>
-                            <CalibratingContext value={calibrating}>
-                              <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
-                                <Settings startsAt="appearance" onDone={() => {}} />
-                              </SharingContext>
-                            </CalibratingContext>
-                          </DrinkContext>
-                        </TankContext>
-                      </CleaningContext>
-                    </TeaContext>
-                  </ShelfContext>
-                </GatheringsContext>
-              </FastEnoughContext>
-            </WakeUpsContext>
+            <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
+              <WakeUpsContext value={createWakeUps(station, kitchen)}>
+                <FastEnoughContext value={createFastEnough(async () => frameMs)}>
+                  <GatheringsContext value={gatherings(station, kitchen)}>
+                    <ShelfContext value={shelf}>
+                      <TeaContext value={{ hotWater, steeping }}>
+                        <CleaningContext value={createCleaning(station, kitchen)}>
+                          <TankContext value={tank}>
+                            <DrinkContext value={drink}>
+                              <CalibratingContext value={calibrating}>
+                                <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                                  <Settings startsAt="appearance" onDone={() => {}} />
+                                </SharingContext>
+                              </CalibratingContext>
+                            </DrinkContext>
+                          </TankContext>
+                        </CleaningContext>
+                      </TeaContext>
+                    </ShelfContext>
+                  </GatheringsContext>
+                </FastEnoughContext>
+              </WakeUpsContext>
+            </UnitsContext>
           </KitchenContext>
         </StationContext>
       </ThemeContext>
@@ -173,7 +176,7 @@ test("the drink's pages come first, in the order of its steps, and sleep and the
       .getAllByRole("button")
       .map(({ textContent }) => textContent);
   expect(pagesOf("Making drinks")).toEqual(["Brewing", "Milk and Steam", "Water"]);
-  expect(pagesOf("Ritual")).toEqual(["Appearance", "Sleep and Wake", "Screensaver"]);
+  expect(pagesOf("Ritual")).toEqual(["Appearance", "Units", "Sleep and Wake", "Screensaver"]);
   expect(pagesOf("Decaid")).toEqual(["Battery", "Plugins", "Updates and About"]);
   expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "true");
   await press("Light");
@@ -360,12 +363,27 @@ test("a milk that was calibrated with other steam says so as soon as that's chan
   expect(screen.getByText("At 160°. The time may be off.")).toBeVisible();
 });
 
-test("sizes are in ounces or milliliters everywhere", async () => {
+test("every unit can be chosen, and only that one changes", async () => {
   const station = await show();
-  await press("Water");
-  await press("ml");
+  await press("Units");
+  const row = within(screen.getByRole("group", { name: "Water and mugs" }));
+  expect(row.getByRole("button", { name: "fl oz" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(row.getByRole("button", { name: "ml" }));
+  await press("°F");
   await pass(SEND_EVERY_MS);
-  expect(station.commands.keep).toHaveBeenLastCalledWith("preferences", expect.objectContaining({ volumeUnit: "ml" }));
+  expect(kitchen.preferences.now.units).toEqual({ ...FIRST_UNITS, water: "ml", temperature: "°F" });
+  expect(station.commands.keep).toHaveBeenLastCalledWith("preferences", kitchen.preferences.now);
+});
+
+test("what's saved about a milk stays in Celsius when it's shown in Fahrenheit", async () => {
+  await show();
+  kitchen.preferences.change((now) => ({ units: { ...now.units, temperature: "°F" } }));
+  await press("Milk and Steam");
+  await press("Edit Whole");
+  await press("More milk temperature");
+  await press("Save");
+  // 140° is 60°C. 141° has no whole degree of Celsius.
+  expect(kitchen.milks.now.all.find(({ id }) => id === "whole")?.target).toBe(60.5);
 });
 
 test("About has what somebody is asked for when they ask for help, and leaves out what isn't known", async () => {

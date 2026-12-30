@@ -3,7 +3,7 @@ import { useTea } from "../drink/hot-water.ts";
 import { clockTime } from "../kitchen/teas.ts";
 import { Contained } from "../components/Contained.tsx";
 import { Icon } from "../components/Icon.tsx";
-import { liveNumber } from "../components/quantity.ts";
+import { useUnits } from "../components/units.ts";
 import { useTank } from "../drink/tank.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { useStation } from "../station/context.ts";
@@ -166,6 +166,7 @@ function TeaTimer() {
 }
 
 function Readings(props: { readonly time: string; readonly isWaiting: boolean; readonly isIdle: boolean }) {
+  const units = useUnits();
   const station = useStation();
   const tank = useTank();
   const { steeping } = useTea();
@@ -203,7 +204,7 @@ function Readings(props: { readonly time: string; readonly isWaiting: boolean; r
       <Show when={((!weight.isShown && !props.isWaiting) || has("battery")) && station.scale?.readings}>
         {(scale) => (
           <span class={has("battery") ? styles.concern : undefined}>
-            Scale {liveNumber(scale().weight)}g
+            Scale {units.writtenLive("weight", scale().weight)}
             <Show when={has("battery")}>
               <span class={styles.unseen}>, battery low</span>
             </Show>
@@ -213,14 +214,16 @@ function Readings(props: { readonly time: string; readonly isWaiting: boolean; r
       <b>{props.time}</b>
       <Show when={(!(isSteeping() && has("heating")) || has("water")) && station.machine?.water}>
         {(water) => (
-          <span class={has("water") ? styles.concern : undefined}>Water {liveNumber(water().level, 0)}mm</span>
+          <span class={has("water") ? styles.concern : undefined}>
+            Water {units.writtenLive("tank", water().level)}
+          </span>
         )}
       </Show>
       <Show when={(!isSteeping() || has("heating")) && station.machine?.readings}>
         {(readings) => (
           <span class={has("heating") ? styles.concern : undefined}>
             {/* Rounded down, because 93° has to mean that it's there. */}
-            Group {liveNumber(Math.floor(readings().groupTemperature), 0)}°
+            Group {units.writtenReached(readings().groupTemperature)}
           </span>
         )}
       </Show>

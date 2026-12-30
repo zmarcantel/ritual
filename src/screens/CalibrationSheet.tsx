@@ -3,12 +3,12 @@ import { createCommand } from "../components/command.ts";
 import { Figure } from "../components/Figure.tsx";
 import { StopButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber } from "../components/quantity.ts";
 import { Ring } from "../components/Ring.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
+import { useUnits, type Kind } from "../components/units.ts";
 import {
   HIGHEST_TEMPERATURES,
   LEAST_MILK,
@@ -41,11 +41,13 @@ const NUMBERS: Readonly<Record<CalibrationStep["type"], number>> = {
 
 /** Four steps with one thing to do on each. All of them have their title, ring and buttons in the same places. */
 export function CalibrationSheet() {
+  const units = useUnits();
   const station = useStation();
   const calibrating = useCalibrating();
   const [alsoOthers, setAlsoOthers] = createSignal(false);
   const step = () => calibrating.step;
   const weight = () => station.scale?.readings?.weight;
+  const milk = (): Kind => calibrating.milk ?? "heap";
   const name = () => calibrating.milk?.name ?? "";
   const zero = createCommand(() => calibrating.zero());
   const needsScale = () => (step().type === "pitcher" || step().type === "milk") && weight() === undefined;
@@ -111,16 +113,20 @@ export function CalibrationSheet() {
           <Match when={step().type === "pitcher"}>
             <h3>{zero.problem() ?? "Empty pitcher on the scale"}</h3>
             <Ring size={210} part={(weight() ?? 0) / HEAVY} below="the pitcher">
-              <Figure number={liveNumber(weight() ?? 0, 0)} unit="g" size={56} />
+              <Figure number={units.live(milk(), weight() ?? 0)} kind={milk()} size={56} />
             </Ring>
             <p>You need a thermometer, a cold pitcher and cold milk.</p>
           </Match>
           <Match when={step().type === "milk"}>
             <h3>
-              Add about {ABOUT}g of {name()} Milk
+              Add about {units.written(milk(), ABOUT)} of {name()} Milk
             </h3>
-            <Ring size={210} part={Math.max(0, (weight() ?? 0) / ABOUT)} below={`about ${ABOUT}g`}>
-              <Figure number={liveNumber(weight() ?? 0, 0)} unit="g" size={56} />
+            <Ring
+              size={210}
+              part={Math.max(0, (weight() ?? 0) / ABOUT)}
+              below={`about ${units.written(milk(), ABOUT)}`}
+            >
+              <Figure number={units.live(milk(), weight() ?? 0)} kind={milk()} size={56} />
             </Ring>
             <p>You need the thermometer next.</p>
           </Match>
@@ -132,7 +138,7 @@ export function CalibrationSheet() {
                 <Stepper
                   label="Temperature before steaming"
                   value={calibrating.start}
-                  unit="°"
+                  kind="temperature"
                   range={START_TEMPERATURES}
                   showsValue
                   onChange={(value) => calibrating.changeStart(value)}
@@ -150,15 +156,15 @@ export function CalibrationSheet() {
             </div>
             <div class={styles.steam}>
               <WhatsNext what="steam" />
-              <p>Stop it yourself at about {start()}°. Ritual only counts the seconds.</p>
+              <p>Stop it yourself at about {units.written("temperature", start())}. Ritual only counts the seconds.</p>
             </div>
           </Match>
           <Match when={steaming()}>
             {(now) => (
               <>
-                <h3>Stop at about {start()}°</h3>
+                <h3>Stop at about {units.written("temperature", start())}</h3>
                 <Ring size={210} part={now().run.seconds / LONGEST}>
-                  <Figure number={String(Math.floor(now().run.seconds))} unit="s" size={64} />
+                  <Figure number={String(Math.floor(now().run.seconds))} kind="s" size={64} />
                 </Ring>
                 <p>Watch your thermometer, not this clock.</p>
               </>
@@ -171,7 +177,7 @@ export function CalibrationSheet() {
                 <Stepper
                   label="Highest temperature"
                   value={calibrating.highest}
-                  unit="°"
+                  kind="temperature"
                   range={HIGHEST_TEMPERATURES}
                   showsValue
                   onChange={(value) => calibrating.changeHighest(value)}
@@ -180,8 +186,9 @@ export function CalibrationSheet() {
                   {(outcome) => (
                     <div class={styles.outcome}>
                       <p>
-                        {Math.round(now().seconds)}s for {now().grams}g. So {outcome().grams}g takes about{" "}
-                        <b>{outcome().after}s</b> to {start()}°. Until now it was {outcome().before}s.
+                        {Math.round(now().seconds)}s for {units.written(milk(), now().grams)}. So{" "}
+                        {units.written(milk(), outcome().grams)} takes about <b>{outcome().after}s</b> to{" "}
+                        {units.written("temperature", start())}. Until now it was {outcome().before}s.
                       </p>
                       <For each={outcome().replaced} keyed={(drink) => drink.name}>
                         {(drink) => (

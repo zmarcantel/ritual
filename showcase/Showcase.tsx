@@ -138,7 +138,7 @@ function Dials() {
           label="Yield"
           title={`Yield, 1:${Number((amount() / 18).toFixed(1))}`}
           value={amount()}
-          unit="g"
+          kind="weight"
           range={{ min: 10, max: 80, step: 1 }}
           size={200}
           onChange={setAmount}
@@ -147,7 +147,7 @@ function Dials() {
         <Dial
           label="Temperature"
           value={temperature()}
-          unit="°"
+          kind="temperature"
           range={{ min: 80, max: 98, step: 0.5 }}
           size={126}
           steps="beside"
@@ -157,7 +157,7 @@ function Dials() {
           <Dial
             label="Steam time"
             value={time()}
-            unit="s"
+            kind="s"
             range={{ min: 0, max: 60, step: 1 }}
             size={160}
             extra={4}
@@ -175,18 +175,18 @@ function Rings() {
     <Shown name="Ring" tone="steam">
       <Beside>
         <Ring size={190} part={0.6} below="of 18g">
-          <Figure number="10.8" unit="g" size={54} />
+          <Figure number="10.8" kind="weight" size={54} />
         </Ring>
         <Ring size={190} part={0} />
         <Ring size={190} part={1}>
-          <Figure number="65" unit="°" size={51} />
+          <Figure number="65" kind="temperature" size={51} />
         </Ring>
       </Beside>
       <Beside>
-        <TimerRing size={240} number="12" unit="s" below="of 25s" part={12 / 29} targetAt={25 / 29} />
-        <TimerRing size={240} number="25" unit="s" below="of 25s" part={25 / 29} targetAt={25 / 29} going="right" />
-        <TimerRing size={240} number="26" unit="s" below="of 25s" part={26 / 29} targetAt={25 / 29} going="over" />
-        <TimerRing size={240} number="28" unit="s" below="of 25s" part={28 / 29} targetAt={25 / 29} going="tooFar" />
+        <TimerRing size={240} number="12" kind="s" below="of 25s" part={12 / 29} targetAt={25 / 29} />
+        <TimerRing size={240} number="25" kind="s" below="of 25s" part={25 / 29} targetAt={25 / 29} going="right" />
+        <TimerRing size={240} number="26" kind="s" below="of 25s" part={26 / 29} targetAt={25 / 29} going="over" />
+        <TimerRing size={240} number="28" kind="s" below="of 25s" part={28 / 29} targetAt={25 / 29} going="tooFar" />
       </Beside>
       <Beside>
         <Pitcher width={144} steamed={160} inDrink={130} growsTo={1.25} />
@@ -208,7 +208,7 @@ function Steppers() {
         <Stepper
           label="Dose"
           value={dose()}
-          unit="g"
+          kind="weight"
           range={{ min: 5, max: 30, step: 0.1 }}
           onChange={setDose}
           showsValue
@@ -216,7 +216,7 @@ function Steppers() {
         <Stepper
           label="Grind"
           value={grind()}
-          unit="none"
+          kind="none"
           range={{ min: 0, max: 10, step: 0.1 }}
           onChange={setGrind}
           was={2.4}
@@ -234,7 +234,7 @@ function Steppers() {
         />
         <GrindField value={typed()} range={{ min: 0, max: 99, step: 0.1 }} onChange={setTyped} />
         <Typable label="Typed" value={dose()} range={{ min: 0, max: 40, step: 0.1 }} size={38} onChange={setDose}>
-          <Figure number={settledNumber(dose())} unit="g" size={38} />
+          <Figure number={settledNumber(dose())} kind="weight" size={38} />
         </Typable>
       </Beside>
     </Shown>
@@ -383,9 +383,9 @@ function Small() {
         <Battery percent={18} isLow />
       </Beside>
       <Beside>
-        <Stat label="In the cup" number="36.3" unit="g" note="last 36g" />
-        <Stat label="Time" number="28" unit="s" note="same as last" />
-        <Stat label="Grind" number="2.6" unit="none" />
+        <Stat label="In the cup" number="36.3" kind="weight" note="last 36g" />
+        <Stat label="Time" number="28" kind="s" note="same as last" />
+        <Stat label="Grind" number="2.6" kind="none" />
       </Beside>
     </Shown>
   );

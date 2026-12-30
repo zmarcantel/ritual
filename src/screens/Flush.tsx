@@ -38,7 +38,7 @@ export function Flush(props: { readonly top: ParentProps["children"] }) {
                 label="Time"
                 size={206}
                 value={now().seconds}
-                unit="s"
+                kind="s"
                 range={TIMES}
                 onChange={(seconds) => draft.change({ seconds })}
               />
@@ -46,7 +46,7 @@ export function Flush(props: { readonly top: ParentProps["children"] }) {
                 label="Flow"
                 size={206}
                 value={now().flow}
-                unit="ml/s"
+                kind="ml/s"
                 range={FLOWS}
                 onChange={(flow) => draft.change({ flow })}
               />
@@ -54,7 +54,7 @@ export function Flush(props: { readonly top: ParentProps["children"] }) {
                 label="Temperature"
                 size={206}
                 value={now().temperature}
-                unit="°"
+                kind="temperature"
                 range={TEMPERATURES}
                 onChange={(temperature) => draft.change({ temperature })}
               />
@@ -73,14 +73,14 @@ export function Flushing() {
   return (
     <Running
       number={String(Math.floor(seconds()))}
-      unit="s"
+      kind="s"
       below={flush() ? `of ${flush()!.seconds}s` : ""}
       part={seconds() / (flush()?.seconds ?? Infinity)}
       facts={
         flush()
           ? [
-              { label: "Water", value: flush()!.temperature, unit: "°" },
-              { label: "Flow", value: flush()!.flow, unit: "ml/s" },
+              { label: "Water", value: flush()!.temperature, kind: "temperature" },
+              { label: "Flow", value: flush()!.flow, kind: "ml/s" },
             ]
           : []
       }

@@ -1,7 +1,8 @@
 import { createSignal, For, Show, untrack } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
-import type { Unit } from "../components/quantity.ts";
+import { useKindOf } from "./kind-of.ts";
+import { useUnits } from "../components/units.ts";
 import type { Range } from "../components/range.ts";
 import { within } from "../components/range.ts";
 import { Segments } from "../components/Segments.tsx";
@@ -11,7 +12,7 @@ import { TextField } from "../components/TextField.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES } from "../drink/recipe.ts";
 import { useShelf } from "../drink/shelf.ts";
-import { isInPercent, RATIOS, tweaked, tweakFor } from "../drink/styled.ts";
+import { RATIOS, tweaked, tweakFor } from "../drink/styled.ts";
 import { MILK_AMOUNTS, settingsOf, WATER_IN_DRINK } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { chosenMilk, MILK_TARGETS } from "../kitchen/milks.ts";
@@ -25,11 +26,9 @@ import {
   type Tweak,
 } from "../kitchen/tweaks.ts";
 import { WATER_TEMPERATURES } from "../kitchen/teas.ts";
-import { milliliters } from "../kitchen/units.ts";
-import { toMl, volumeOf, volumeRange } from "../kitchen/volume.ts";
 import { Form } from "./Form.tsx";
 import styles from "./StyleForm.module.css";
-import { tweakInWords } from "./style-words.ts";
+import { tweakInWords, tweakKind } from "./style-words.ts";
 
 /** Milk first, because that's what most styles are about. */
 const ROWS: readonly StyleKey[] = [
@@ -76,7 +75,7 @@ const ABOUT: Readonly<Record<StyleKey, About>> = {
   water: {
     name: "Amount of water",
     starts: { type: "by", value: -25 },
-    to: { ...WATER_IN_DRINK, step: 10 },
+    to: WATER_IN_DRINK,
     by: PERCENT,
   },
 };
@@ -223,25 +222,21 @@ function Row(props: RowProps) {
 }
 
 function Value(props: { readonly of: StyleKey; readonly tweak: Tweak; readonly onChange: (value: number) => void }) {
-  const { preferences } = useKitchen();
-  const unit = () => preferences.now.volumeUnit;
-  /** Volumes are kept in ml, and shown as this tablet shows them. */
-  const isVolume = () => props.of === "water" && props.tweak.type === "to";
+  const units = useUnits();
+  const kindOf = useKindOf();
   const range = (): Range => {
     const { to, by } = ABOUT[props.of];
-    if (isVolume()) return volumeRange(WATER_IN_DRINK.min, WATER_IN_DRINK.max, unit());
     return props.tweak.type === "by" ? (by ?? to) : to;
   };
-  const inWords = (): Unit => (isVolume() ? unit() : isInPercent(props.of) ? "%" : "none");
   return (
     <Stepper
       label={ABOUT[props.of].name}
-      value={isVolume() ? volumeOf(milliliters(props.tweak.value), unit()).value : props.tweak.value}
-      unit={inWords()}
-      write={() => tweakInWords(props.of, props.tweak, unit())}
+      value={props.tweak.value}
+      kind={tweakKind(props.of, props.tweak.type, kindOf)}
+      write={(value) => tweakInWords(props.of, { ...props.tweak, value }, units, kindOf)}
       range={range()}
       showsValue
-      onChange={(value) => props.onChange(isVolume() ? toMl(value, unit()) : value)}
+      onChange={(value) => props.onChange(value)}
     />
   );
 }

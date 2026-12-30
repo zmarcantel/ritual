@@ -92,7 +92,7 @@ function Ready() {
           label="Time"
           size={SIZE}
           value={now().seconds}
-          unit="s"
+          kind="s"
           range={STEAM_TIMES}
           extra={steamOptions.now.stopsItself ? extraTime(now().seconds, steamOptions.now) : undefined}
           {...about("seconds")}
@@ -102,7 +102,7 @@ function Ready() {
           label="Flow"
           size={SIZE}
           value={now().flow}
-          unit="ml/s"
+          kind="ml/s"
           range={STEAM_FLOWS}
           {...about("flow")}
           onChange={(flow) => change({ flow })}
@@ -111,7 +111,7 @@ function Ready() {
           label="Temperature"
           size={SIZE}
           value={now().temperature}
-          unit="°"
+          kind="temperature"
           range={STEAM_TEMPERATURES}
           {...about("temperature")}
           onChange={(temperature) => change({ temperature })}

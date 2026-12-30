@@ -22,11 +22,14 @@ import { FIRST_STEAM, STEAM_OPTIONS, type SteamOptions, type SteamSettings } fro
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
 import { NO_STYLES, readStyles, type Styles } from "./tweaks.ts";
 import { NOTHING_MEASURED, readWaterUse, WATER_OPTIONS, type WaterOptions, type WaterUse } from "./water.ts";
-import type { VolumeUnit } from "./volume.ts";
+import { COUNTED_IN, UNIT_CHOICES, type UnitChoices, type UnitKey } from "../components/units.ts";
 import { NO_ONCE, readOnce, type OnceNotes } from "./wake-ups.ts";
 
+/** As grams and Celsius are everywhere in coffee, and mugs in this country are in ounces. */
+export const FIRST_UNITS: UnitChoices = { ...COUNTED_IN, water: "oz" };
+
 export interface Preferences {
-  readonly volumeUnit: VolumeUnit;
+  readonly units: UnitChoices;
 }
 
 export interface Brightness {
@@ -78,7 +81,7 @@ export function createKitchen(station: Station): Kitchen {
     water: createKept(station, "water", WATER_OPTIONS, readFlat),
     waterUse: createKept(station, "waterUse", NOTHING_MEASURED, readWaterUse),
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
-    preferences: createKept(station, "preferences", { volumeUnit: "oz" }, readPreferences),
+    preferences: createKept(station, "preferences", { units: FIRST_UNITS }, readPreferences),
     screensaver: createKept(station, "screensaver", FIRST_SCREENSAVER, readScreensaver),
     paintings: createKept(station, "paintings", NO_PAINTINGS, readPaintings),
     link: createKept(station, "link", NO_LINK, readLink),
@@ -87,7 +90,15 @@ export function createKitchen(station: Station): Kitchen {
   };
 }
 
-const readPreferences = ({ volumeUnit }: Parts): Preferences => ({ volumeUnit: volumeUnit === "ml" ? "ml" : "oz" });
+/** What somebody has chosen, and what's new since then as it is at first. Until 0.5, only water had a choice, under another name. */
+export function readPreferences({ units, volumeUnit }: Parts): Preferences {
+  const kept: Parts = typeof units === "object" && units !== null ? { ...units } : { water: volumeUnit };
+  const read = (Object.keys(UNIT_CHOICES) as UnitKey[]).map((key) => {
+    const choices: readonly unknown[] = UNIT_CHOICES[key];
+    return [key, choices.includes(kept[key]) ? kept[key] : FIRST_UNITS[key]];
+  });
+  return { units: Object.fromEntries(read) as UnitChoices };
+}
 
 /** Not 0, or a tablet could stay dark. */
 const readUsual = ({ usual }: Parts, initial: Brightness): Brightness => ({

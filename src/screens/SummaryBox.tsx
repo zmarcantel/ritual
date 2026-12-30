@@ -2,12 +2,10 @@ import { Scrolls } from "../components/Scrolls.tsx";
 import { createEffect, createSignal, For, Match, Show, Switch, type ParentProps } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { settledNumber, unitText, type Unit } from "../components/quantity.ts";
+import { useKindOf } from "./kind-of.ts";
+import { useUnits, type KindName } from "../components/units.ts";
 import { Segments } from "../components/Segments.tsx";
 import { useUnsaved, type Change, type ChangeKey, type Source, type UnsavedRow } from "../drink/unsaved.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
-import { milliliters } from "../kitchen/units.ts";
-import { writtenVolume } from "../kitchen/volume.ts";
 import { DrinkForm } from "./DrinkForm.tsx";
 import { StyleForm } from "./StyleForm.tsx";
 import { useSourceName } from "./source-names.ts";
@@ -235,41 +233,38 @@ function Row(props: RowProps) {
   );
 }
 
-/** `volume` is in ml, and shown as this tablet shows volumes. */
-const NAMES: Readonly<Record<ChangeKey, { readonly name: string; readonly unit: Unit | "volume" }>> = {
-  profile: { name: "Profile", unit: "none" },
-  dose: { name: "Dose", unit: "g" },
-  grind: { name: "Grind", unit: "none" },
-  targetYield: { name: "Yield", unit: "g" },
-  temperature: { name: "Brew temp", unit: "°" },
-  chocolate: { name: "Chocolate", unit: "g" },
-  milk: { name: "Milk", unit: "g" },
-  milkTemperature: { name: "Milk temp", unit: "°" },
-  steamTime: { name: "Steam time", unit: "s" },
-  steamFlow: { name: "Steam flow", unit: "ml/s" },
-  steamTemperature: { name: "Steam temp", unit: "°" },
-  leastMilk: { name: "Minimum", unit: "g" },
-  waterAmount: { name: "Water", unit: "volume" },
-  waterTemperature: { name: "Water temp", unit: "°" },
-  waterFlow: { name: "Water flow", unit: "ml/s" },
+const NAMES: Readonly<Record<ChangeKey, { readonly name: string; readonly kind: KindName }>> = {
+  profile: { name: "Profile", kind: "none" },
+  dose: { name: "Dose", kind: "weight" },
+  grind: { name: "Grind", kind: "none" },
+  targetYield: { name: "Yield", kind: "weight" },
+  temperature: { name: "Brew temp", kind: "temperature" },
+  chocolate: { name: "Chocolate", kind: "weight" },
+  milk: { name: "Milk", kind: "milk" },
+  milkTemperature: { name: "Milk temp", kind: "temperature" },
+  steamTime: { name: "Steam time", kind: "s" },
+  steamFlow: { name: "Steam flow", kind: "ml/s" },
+  steamTemperature: { name: "Steam temp", kind: "temperature" },
+  leastMilk: { name: "Minimum", kind: "milk" },
+  waterAmount: { name: "Water", kind: "water" },
+  waterTemperature: { name: "Water temp", kind: "temperature" },
+  waterFlow: { name: "Water flow", kind: "ml/s" },
 };
 
 function useWritten(): (change: Change, value: number | string | undefined) => string {
-  const { preferences } = useKitchen();
-  return ({ key }, value) => {
-    const { unit } = NAMES[key];
-    if (typeof value !== "number") return value ?? "–";
-    if (unit === "volume") return writtenVolume(milliliters(value), preferences.now.volumeUnit);
-    return `${settledNumber(value)}${unitText(unit)}`;
-  };
+  const units = useUnits();
+  const kindOf = useKindOf();
+  return ({ key }, value) =>
+    typeof value === "number" ? units.written(kindOf(NAMES[key].kind), value) : (value ?? "–");
 }
 
 /** With what a style would have from then on, because that's not what's in the row. */
 function useRowSource(): (source: Source) => string {
   const nameOf = useSourceName();
-  const { preferences } = useKitchen();
+  const units = useUnits();
+  const kindOf = useKindOf();
   return (source) =>
     source.type === "style"
-      ? `${nameOf(source)}, now ${tweakInWords(source.key, source.now, preferences.now.volumeUnit)}`
+      ? `${nameOf(source)}, now ${tweakInWords(source.key, source.now, units, kindOf)}`
       : nameOf(source);
 }

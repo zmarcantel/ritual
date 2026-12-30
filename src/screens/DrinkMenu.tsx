@@ -3,12 +3,13 @@ import { CupPicture } from "../components/CupPicture.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { settledNumber, written } from "../components/quantity.ts";
+import { settledNumber } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
+import { useUnits } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { aboutDrink, allDrinks, likeOrNot, settingsOf, type DrinkKind, type Section } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
-import { writtenVolume } from "../kitchen/volume.ts";
+import { chosenMilk } from "../kitchen/milks.ts";
 import { DrinkForm } from "./DrinkForm.tsx";
 import styles from "./DrinkMenu.module.css";
 
@@ -25,8 +26,9 @@ const ON_TOP = 5;
 
 /** Everything that can be made. The ones that somebody usually makes are at the top, one tap away. */
 export function DrinkMenu(props: { readonly onClose: () => void }) {
+  const units = useUnits();
   const drink = useDrink();
-  const { drinks, preferences } = useKitchen();
+  const { drinks, milks } = useKitchen();
   const [form, setForm] = createSignal<{ readonly kind: DrinkKind | undefined }>();
   const about = (kind: DrinkKind) => aboutDrink(drinks.now, kind);
   const byName = createMemo(() =>
@@ -48,9 +50,9 @@ export function DrinkMenu(props: { readonly onClose: () => void }) {
     const { milk, water, shot } = settingsOf(drinks.now, kind);
     switch (about(kind).adds) {
       case "milk":
-        return `${written({ value: milk, unit: "g" })} of milk`;
+        return `${units.written(chosenMilk(milks.now), milk)} of milk`;
       case "water":
-        return `${writtenVolume(water.amount, preferences.now.volumeUnit)} of water`;
+        return `${units.written("water", water.amount)} of water`;
       case undefined:
         return shot.ratio === undefined ? "As the coffee is made" : `1:${settledNumber(shot.ratio)}`;
     }

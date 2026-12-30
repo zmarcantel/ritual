@@ -35,10 +35,28 @@ It's in `showcase/`, and has a build of its own, so it can't end up in the skin.
 
 ### Types say what's possible
 
-- **A number has a unit.** A dial or a figure doesn't compile without one, because the design says that a unit is never implied. Grind really has none, and says
-  so: `unit="none"`. `written()` in `quantity.ts` makes "18g", and `liveNumber()` is for what's being measured, which keeps its decimal.
+- **A number says what it's of.** A dial or a figure doesn't compile without a `kind`, such as `"weight"` or `"temperature"`, because the design says that a unit is never implied. Grind really has
+  no unit, and says so: `kind="none"`. A milk is a kind by itself, because its volume needs its density. See [units](#units).
 - **Choices are a union of names**, such as `"ml" | "oz"`, not text. `<Segments>` only accepts one of its own choices as `chosen`.
 - **An icon is one of `IconName`**, and a color for a kind of work is a `Tone`.
+
+### Units
+
+Somebody can choose [what everything is shown in](/design/sleep#units), but **every value in Ritual is in the unit that Decaid uses**: grams, milliliters, Celsius, bar and millimeters. `units.ts` is the only place that converts,
+and it does so where something is drawn. So nothing that's saved or sent can be in the wrong unit, and code never has to ask which one a number is in.
+
+```tsx
+const units = useUnits();
+units.written("weight", 18); // "18g", or "0.63oz"
+units.writtenLive("weight", 18); // "18.0g", for what's being measured
+units.number("temperature", 93); // "93", or "199", for a <Figure>, which adds the unit
+```
+
+- **A dial, a stepper and typing do it by themselves**, in `shown.ts`. They get their value and their range as Ritual counts, and turn in round steps of what's shown.
+- **What somebody sets becomes the roundest number that looks the same.** 199°F is anything from 92.5° to 93°, so it's 93°, and whoever goes back to Celsius doesn't find 92.8°.
+- **How much warmer is a kind of its own**, `"warmer"`: 5°C warmer is 9°F warmer, and not 41°F.
+- **Never write a unit into a text**, such as `` `${value}g` ``. Nothing can find that later. The weight of 1ml of milk is the one exception, because "1ml" is in its name.
+- What isn't a component, such as `resultOf` in `words.ts`, is given `units`.
 
 ### Things that are easy to get wrong
 

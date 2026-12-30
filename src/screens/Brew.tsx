@@ -4,6 +4,7 @@ import { Pill } from "../components/Pill.tsx";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { usePageWidth } from "../shell/page-width.ts";
 import { createCommand } from "../components/command.ts";
+import { useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useDrink } from "../drink/drink.ts";
 import { TEMPERATURES, YIELDS } from "../drink/recipe.ts";
@@ -23,6 +24,7 @@ import { doseAtGrind, ratioOf, resultOf, turnGrinder } from "./words.ts";
 
 /** Everything is ground. What's left to set is what the machine does. */
 export function Brew() {
+  const units = useUnits();
   const cleaning = useCleaning();
   const station = useStation();
   const drink = useDrink();
@@ -45,9 +47,9 @@ export function Brew() {
         </Show>
         <div class={styles.loaded}>
           <DrinkButton />
-          <b>{doseAtGrind(recipe.dose, recipe.grind)}</b>
+          <b>{doseAtGrind(units, recipe.dose, recipe.grind)}</b>
           <p>{cleaning.coffeeProfile}</p>
-          <Show when={drink.lastShot}>{(shot) => <p>Last shot: {resultOf(shot())}</p>}</Show>
+          <Show when={drink.lastShot}>{(shot) => <p>Last shot: {resultOf(units, shot())}</p>}</Show>
           <Show when={station.safety.isOn === false}>
             <Unwatched />
           </Show>
@@ -60,7 +62,7 @@ export function Brew() {
                 size={124}
                 steps="beside"
                 value={temperature()}
-                unit="°"
+                kind="temperature"
                 range={TEMPERATURES}
                 isUnsaved={recipe.was("temperature") !== undefined}
                 onChange={(value) => recipe.change({ temperature: value })}
@@ -73,7 +75,7 @@ export function Brew() {
             size={124}
             steps="beside"
             value={recipe.targetYield}
-            unit="g"
+            kind="weight"
             range={YIELDS}
             isUnsaved={recipe.was("targetYield") !== undefined}
             onChange={(targetYield) => recipe.change({ targetYield })}
@@ -86,6 +88,7 @@ export function Brew() {
 
 /** Brew after the shot: how it went. */
 export function BrewLookBack() {
+  const units = useUnits();
   const drink = useDrink();
   const width = usePageWidth();
   return (
@@ -94,8 +97,8 @@ export function BrewLookBack() {
         {(shot) => (
           <>
             <p class={styles.result}>
-              <b>{resultOf(shot())}</b>
-              <Show when={drink.lastShot}>{(last) => <>, last time {resultOf(last())}</>}</Show>
+              <b>{resultOf(units, shot())}</b>
+              <Show when={drink.lastShot}>{(last) => <>, last time {resultOf(units, last())}</>}</Show>
             </p>
             <ShotChart width={width()} height={300} shot={shot()} behind={drink.lastShot} caption="This shot" />
           </>

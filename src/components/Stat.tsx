@@ -1,11 +1,11 @@
 import styles from "./Stat.module.css";
 import { Figure } from "./Figure.tsx";
-import type { Unit } from "./quantity.ts";
+import type { Kind } from "./units.ts";
 
 interface Props {
   readonly label: string;
   readonly number: string;
-  readonly unit: Unit;
+  readonly kind: Kind;
   /** What to compare it with: "last 36g", or "same as last". */
   readonly note?: string;
 }
@@ -15,7 +15,7 @@ export function Stat(props: Props) {
   return (
     <div class={styles.stat}>
       <small>{props.label}</small>
-      <Figure number={props.number} unit={props.unit} size={34} />
+      <Figure number={props.number} kind={props.kind} size={34} />
       <small>{props.note}</small>
     </div>
   );

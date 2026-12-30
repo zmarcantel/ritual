@@ -4,25 +4,29 @@ import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Milk } from "../kitchen/milks.ts";
 import type { Taste } from "../station/history.ts";
 import { makeOf, type RitualGrinder } from "../station/grinder.ts";
-import { settledNumber, written } from "../components/quantity.ts";
+import { settledNumber } from "../components/quantity.ts";
+import type { Units } from "../components/units.ts";
 import type { Shot } from "../station/shots.ts";
 
 /** "18g at 2.4", or "18g" if nobody has said what the grinder is at. */
-export function doseAtGrind(dose: number, grind: string | undefined): string {
-  const weight = written({ value: dose, unit: "g" });
+export function doseAtGrind(units: Units, dose: number, grind: string | undefined): string {
+  const weight = units.written("weight", dose);
   return grind === undefined ? weight : `${weight} at ${grind}`;
 }
 
 /** "18g at 2.4, 36g out". */
-export const shotInWords = ({ dose, grind, targetYield }: CoffeeRecipe): string =>
-  `${doseAtGrind(dose, grind)}, ${written({ value: targetYield, unit: "g" })} out`;
+export const shotInWords = (units: Units, { dose, grind, targetYield }: CoffeeRecipe): string =>
+  `${doseAtGrind(units, dose, grind)}, ${units.written("weight", targetYield)} out`;
 
 /** What its owner calls it, or else what it is. */
 export const grinderName = (grinder: RitualGrinder): string => grinder.nickname ?? makeOf(grinder);
 
 /** "36.3g in 28s". Without a scale there's only the time. */
-export function resultOf({ weight, seconds }: Pick<Shot, "weight"> & { readonly seconds: number | undefined }): string {
-  const cup = weight === undefined ? [] : [written({ value: weight, unit: "g" })];
+export function resultOf(
+  units: Units,
+  { weight, seconds }: Pick<Shot, "weight"> & { readonly seconds: number | undefined },
+): string {
+  const cup = weight === undefined ? [] : [units.written("weight", weight)];
   const time = seconds === undefined ? [] : [secondsOf(seconds)];
   return [...cup, ...time].join(" in ");
 }
@@ -100,8 +104,8 @@ export function whatMayHelp(tastes: readonly Taste[]): string {
 export const tastesInWords = (tastes: readonly Taste[]): string => tastes.join(" and ");
 
 /** What a milk's steam was at when its time was measured, if it's at something else now. */
-export function calibratedElsewhere({ calibratedAt, flow, temperature }: Milk): string | undefined {
+export function calibratedElsewhere(units: Units, { calibratedAt, flow, temperature }: Milk): string | undefined {
   if (!calibratedAt) return undefined;
-  if (calibratedAt.flow !== flow) return written({ value: calibratedAt.flow, unit: "ml/s" });
-  return calibratedAt.temperature === temperature ? undefined : `${calibratedAt.temperature}°`;
+  if (calibratedAt.flow !== flow) return units.written("ml/s", calibratedAt.flow);
+  return calibratedAt.temperature === temperature ? undefined : units.written("temperature", calibratedAt.temperature);
 }

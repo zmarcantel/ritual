@@ -1,19 +1,17 @@
 import { createSignal, Show } from "solid-js";
 import { Pill } from "../components/Pill.tsx";
-import { written } from "../components/quantity.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { Steps, type Step, type StepState } from "../components/Steps.tsx";
+import { useUnits } from "../components/units.ts";
 import { useDrink, type StepName } from "../drink/drink.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
-import { writtenVolume } from "../kitchen/volume.ts";
 import { DrinkButton } from "./DrinkButton.tsx";
 import styles from "./DrinkSteps.module.css";
 import { doseAtGrind, ratioOf, resultOf, secondsOf } from "./words.ts";
 
 /** Which drink it is, and where you are in it. */
 export function DrinkSteps() {
+  const units = useUnits();
   const drink = useDrink();
-  const { preferences } = useKitchen();
   const [isAsking, setIsAsking] = createSignal(false);
   const about = () => drink.about;
   /** Setup and Brew have it in the middle. */
@@ -34,8 +32,8 @@ export function DrinkSteps() {
     name: "Setup",
     state: now() === "setup" ? "now" : about().hasCoffee && !drink.shot && isUntouched() ? "untouched" : "done",
     result: about().hasCoffee
-      ? doseAtGrind(drink.recipe.dose, drink.recipe.grind)
-      : written({ value: drink.chocolate, unit: "g" }),
+      ? doseAtGrind(units, drink.recipe.dose, drink.recipe.grind)
+      : units.written("weight", drink.chocolate),
     canOpen: isByHand(),
   });
   const brew = (): Step<StepName> => {
@@ -46,8 +44,8 @@ export function DrinkSteps() {
       state,
       result:
         state === "done" && drink.shot
-          ? resultOf(drink.shot)
-          : `${written({ value: drink.recipe.targetYield, unit: "g" })} (${ratioOf(drink.recipe.dose, drink.recipe.targetYield)})`,
+          ? resultOf(units, drink.shot)
+          : `${units.written("weight", drink.recipe.targetYield)} (${ratioOf(drink.recipe.dose, drink.recipe.targetYield)})`,
       canOpen: isByHand(),
     };
   };
@@ -60,8 +58,8 @@ export function DrinkSteps() {
       name: isMilk ? "Milk" : "Water",
       state: now() === adds ? "now" : "ahead",
       result: isMilk
-        ? `${drink.milk.milk.name}, ${written({ value: drink.milk.inDrink, unit: "g" })} (${secondsOf(drink.milk.time)})`
-        : writtenVolume(drink.turned.settings.water.amount, preferences.now.volumeUnit),
+        ? `${drink.milk.milk.name}, ${units.written(drink.milk.milk, drink.milk.inDrink)} (${secondsOf(drink.milk.time)})`
+        : units.written("water", drink.turned.settings.water.amount),
       // Without coffee, there's nothing before it that has to be done.
       canOpen: isByHand() && (drink.waitsFor !== undefined || drink.spareShot !== undefined || !about().hasCoffee),
       tone: isMilk ? "steam" : "water",

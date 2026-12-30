@@ -88,7 +88,7 @@ export function WakeUpSheet(props: Props) {
       }
     >
       <Form>
-        <Stepper label="Time" value={form().at} unit="none" range={TIMES} isLarge onChange={(at) => change({ at })}>
+        <Stepper label="Time" value={form().at} kind="none" range={TIMES} isLarge onChange={(at) => change({ at })}>
           <Typable
             label="Time"
             value={form().at}

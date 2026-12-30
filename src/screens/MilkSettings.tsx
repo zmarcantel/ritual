@@ -1,10 +1,10 @@
 import { createSignal, For, Show } from "solid-js";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { written } from "../components/quantity.ts";
 import { Segments } from "../components/Segments.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
+import { useUnits } from "../components/units.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import type { Milk } from "../kitchen/milks.ts";
 import { EXTRA_TIMES, extraTime, type SteamOptions } from "../kitchen/steaming.ts";
@@ -44,7 +44,7 @@ export function MilkSettings() {
             <Stepper
               label="Extra time"
               value={extraTime(steam.now.seconds, steamOptions.now)}
-              unit="s"
+              kind="s"
               range={EXTRA_TIMES}
               showsValue
               onChange={(seconds) => change({ extraPart: seconds / steam.now.seconds })}
@@ -85,6 +85,7 @@ type Open = { readonly type: "new" } | { readonly type: "edit"; readonly milk: M
 
 /** Also without making a drink with it. */
 function Milks() {
+  const units = useUnits();
   const { milks } = useKitchen();
   const [open, setOpen] = createSignal<Open>();
   const close = () => setOpen(undefined);
@@ -93,7 +94,7 @@ function Milks() {
     return now?.type === "edit" ? now.milk : undefined;
   };
   const about = ({ target, temperature, flow }: Milk) =>
-    `To ${target}°, steam at ${temperature}° and ${written({ value: flow, unit: "ml/s" })}`;
+    `To ${units.written("temperature", target)}, steam at ${units.written("temperature", temperature)} and ${units.written("ml/s", flow)}`;
   return (
     <>
       <Part title="Milks">

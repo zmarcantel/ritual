@@ -12,6 +12,7 @@ import {
   type LineName,
 } from "./chart-shape.ts";
 import styles from "./ShotChart.module.css";
+import { useUnits } from "./units.ts";
 
 interface Props {
   readonly width: number;
@@ -33,6 +34,7 @@ const LINES: readonly LineName[] = ["weight", "flow", "pressure"];
 
 /** Pressure, flow and weight during a shot. */
 export function ShotChart(props: Props) {
+  const units = useUnits();
   const area = createMemo(() => areaFor(props.width, props.height, [props.behind, props.shot]), {
     equals: (a, b) => (Object.keys(a) as (keyof Area)[]).every((key) => a[key] === b[key]),
   });
@@ -51,10 +53,10 @@ export function ShotChart(props: Props) {
           <>
             <path class={styles.grid} d={`M${area().left} ${yAt(area(), mark)}H${area().right}`} />
             <text class={styles.pressure} x="0" y={yAt(area(), mark) + 5}>
-              {mark}bar
+              {units.written("pressure", mark)}
             </text>
             <text class={styles.flow} x={area().right + 10} y={yAt(area(), mark) + 5}>
-              {mark}ml/s
+              {units.written("ml/s", mark)}
             </text>
           </>
         )}

@@ -24,6 +24,7 @@ import { createShelf, ShelfContext } from "./drink/shelf.ts";
 import { createTasting, TastingContext } from "./drink/tasting.ts";
 import { createUnsaved, UnsavedContext } from "./drink/unsaved.ts";
 import { tellMachine } from "./drink/tell-machine.ts";
+import { createUnits, UnitsContext } from "./components/units.ts";
 import { createKitchen, KitchenContext, useKitchen } from "./kitchen/kitchen.ts";
 import { stopsAt } from "./kitchen/steaming.ts";
 import { createDrink, DrinkContext } from "./drink/drink.ts";
@@ -57,6 +58,7 @@ function Screen() {
   const kitchen = createKitchen(station);
   const cleaning = createCleaning(station, kitchen);
   const calibrating = createCalibrating(station, kitchen);
+  const units = createUnits(() => kitchen.preferences.now.units);
   const drink = createDrink(station, kitchen, () => calibrating.milk !== undefined);
   noticeBreaks(station, () => {
     kitchen.milks.change((now) => ({ ...now, chosen: now.usual }));
@@ -119,29 +121,31 @@ function Screen() {
       <Match when={station.connection.type === "ready"}>
         <DrinkContext value={drink}>
           <KitchenContext value={kitchen}>
-            <TeaContext value={{ hotWater, steeping }}>
-              <ShelfContext value={shelf}>
-                <TastingContext value={tasting}>
-                  <UnsavedContext value={unsaved}>
-                    <SharingContext value={sharing}>
-                      <PlainSteamContext value={steam}>
-                        <CleaningContext value={cleaning}>
-                          <CalibratingContext value={calibrating}>
-                            <WakeUpsContext value={wakeUps}>
-                              <GatheringsContext value={gatherings}>
-                                <TankContext value={tank}>
-                                  <Ready sleeping={sleeping} />
-                                </TankContext>
-                              </GatheringsContext>
-                            </WakeUpsContext>
-                          </CalibratingContext>
-                        </CleaningContext>
-                      </PlainSteamContext>
-                    </SharingContext>
-                  </UnsavedContext>
-                </TastingContext>
-              </ShelfContext>
-            </TeaContext>
+            <UnitsContext value={units}>
+              <TeaContext value={{ hotWater, steeping }}>
+                <ShelfContext value={shelf}>
+                  <TastingContext value={tasting}>
+                    <UnsavedContext value={unsaved}>
+                      <SharingContext value={sharing}>
+                        <PlainSteamContext value={steam}>
+                          <CleaningContext value={cleaning}>
+                            <CalibratingContext value={calibrating}>
+                              <WakeUpsContext value={wakeUps}>
+                                <GatheringsContext value={gatherings}>
+                                  <TankContext value={tank}>
+                                    <Ready sleeping={sleeping} />
+                                  </TankContext>
+                                </GatheringsContext>
+                              </WakeUpsContext>
+                            </CalibratingContext>
+                          </CleaningContext>
+                        </PlainSteamContext>
+                      </SharingContext>
+                    </UnsavedContext>
+                  </TastingContext>
+                </ShelfContext>
+              </TeaContext>
+            </UnitsContext>
           </KitchenContext>
         </DrinkContext>
       </Match>

@@ -1,16 +1,16 @@
 import { Show, type ParentProps } from "solid-js";
 import { Notices } from "../components/Notices.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { settledNumber, unitText, type Unit } from "../components/quantity.ts";
+import { useUnits, type Kind } from "../components/units.ts";
 import { UnsavedDot } from "../components/UnsavedDot.tsx";
 import { useDrink } from "../drink/drink.ts";
 import type { RecipeField } from "../drink/recipe.ts";
 
-const NAMES: Readonly<Record<RecipeField, { readonly name: string; readonly unit: Unit }>> = {
-  dose: { name: "Dose", unit: "g" },
-  targetYield: { name: "Yield", unit: "g" },
-  grind: { name: "Grind", unit: "none" },
-  temperature: { name: "Temperature", unit: "°" },
+const NAMES: Readonly<Record<RecipeField, { readonly name: string; readonly kind: Kind }>> = {
+  dose: { name: "Dose", kind: "weight" },
+  targetYield: { name: "Yield", kind: "weight" },
+  grind: { name: "Grind", kind: "none" },
+  temperature: { name: "Temperature", kind: "temperature" },
 };
 
 interface Props {
@@ -31,14 +31,15 @@ interface Props {
 /** What was changed for this drink, and the way back. */
 export function Changed(props: Props) {
   const { recipe } = useDrink();
+  const units = useUnits();
   const line = (field: RecipeField) => {
     const was = recipe.was(field);
     if (was === undefined) return undefined;
-    const { name, unit } = NAMES[field];
+    const { name, kind } = NAMES[field];
     return (
       <span>
         <UnsavedDot />
-        {`${name} changed from ${typeof was === "number" ? settledNumber(was) : was}${unitText(unit)}`}
+        {`${name} changed from ${typeof was === "number" ? units.written(kind, was) : was}`}
       </span>
     );
   };

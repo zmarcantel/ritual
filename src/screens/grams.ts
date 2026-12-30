@@ -1,11 +1,16 @@
 // What somebody types about a bag, and back.
 
-/** "250", "250g" or "249,5". `null` if it's empty, and `undefined` if it isn't an amount. */
-export function gramsIn(text: string): number | null | undefined {
-  const typed = text.trim().replace(/\s*g$/i, "").replace(",", ".");
+import { GRAMS_IN_OUNCE, type UnitChoices } from "../components/units.ts";
+
+/** "250", "250g" or "249,5", or "12oz" where weights are in ounces. `null` if it's empty, and `undefined` if it isn't an amount. */
+export function gramsIn(text: string, unit: UnitChoices["weight"]): number | null | undefined {
+  const typed = text
+    .trim()
+    .replace(/\s*(g|oz)$/i, "")
+    .replace(",", ".");
   if (typed === "") return null;
   if (!/^\d+(\.\d+)?$/.test(typed)) return undefined;
-  const grams = Math.round(Number(typed) * 10) / 10;
+  const grams = Math.round(Number(typed) * (unit === "oz" ? GRAMS_IN_OUNCE : 1) * 10) / 10;
   return grams <= MOST_GRAMS ? grams : undefined;
 }
 const MOST_GRAMS = 20_000;

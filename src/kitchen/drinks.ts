@@ -1,7 +1,7 @@
 // The drinks, and how much milk or water somebody likes in each.
 
-import { within, type Range } from "../components/range.ts";
 import { grams, milliliters, type Grams, type Milliliters } from "./units.ts";
+import { within, type Range } from "../components/range.ts";
 import { isParts, readList, type Parts } from "./kept.ts";
 import type { LoadedProfile } from "../station/machine.ts";
 
@@ -94,7 +94,7 @@ const STANDARD: Readonly<Record<StandardDrink, About>> = {
 export const MILK_AMOUNTS: Range = { min: 10, max: 300, step: 5 };
 export const CHOCOLATE_AMOUNTS: Range = { min: 5, max: 80, step: 1 };
 /** In ml. */
-export const WATER_IN_DRINK = { min: milliliters(20), max: milliliters(250) } as const;
+export const WATER_IN_DRINK: Range = { min: 20, max: 250, step: 10 };
 
 /** Water that's added to a drink. */
 export interface AddedWater {

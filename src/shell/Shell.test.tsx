@@ -12,6 +12,7 @@ import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { createTank, TankContext } from "../drink/tank.ts";
 import { createSteeping, type Steeping } from "../drink/steeping.ts";
 import { TRY_AGAIN_MS } from "../kitchen/kept.ts";
+import { createUnits, UnitsContext } from "../components/units.ts";
 import { createKitchen, KitchenContext, type Kitchen } from "../kitchen/kitchen.ts";
 import { StationContext } from "../station/context.ts";
 import type { Device, DeviceType } from "../station/devices.ts";
@@ -39,21 +40,25 @@ function show(...change: Parameters<typeof createFakeStation>) {
       <ThemeContext value={createTheme()}>
         <StationContext value={station}>
           <KitchenContext value={kitchen}>
-            <DrinkContext value={drink}>
-              <TeaContext value={{ hotWater, steeping }}>
-                <CleaningContext value={createCleaning(station, kitchen)}>
-                  <CalibratingContext value={createCalibrating(station, kitchen)}>
-                    <ShelfContext value={shelf}>
-                      <TankContext value={tank}>
-                        <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
-                          <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>{(tab) => <h1>{tab.name}</h1>}</Shell>
-                        </SharingContext>
-                      </TankContext>
-                    </ShelfContext>
-                  </CalibratingContext>
-                </CleaningContext>
-              </TeaContext>
-            </DrinkContext>
+            <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
+              <DrinkContext value={drink}>
+                <TeaContext value={{ hotWater, steeping }}>
+                  <CleaningContext value={createCleaning(station, kitchen)}>
+                    <CalibratingContext value={createCalibrating(station, kitchen)}>
+                      <ShelfContext value={shelf}>
+                        <TankContext value={tank}>
+                          <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                            <Shell fit={{ type: "tablet", scale: 1, width: 1133 }}>
+                              {(tab) => <h1>{tab.name}</h1>}
+                            </Shell>
+                          </SharingContext>
+                        </TankContext>
+                      </ShelfContext>
+                    </CalibratingContext>
+                  </CleaningContext>
+                </TeaContext>
+              </DrinkContext>
+            </UnitsContext>
           </KitchenContext>
         </StationContext>
       </ThemeContext>

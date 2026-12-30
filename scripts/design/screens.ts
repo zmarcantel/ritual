@@ -1395,6 +1395,7 @@ export const screens = {
   },
   // --- Settings, sleep and the first time
   "settings-appearance": { go: (d) => settings(d, "Appearance") },
+  "settings-units": { go: (d) => settings(d, "Units") },
   "settings-brewing": {
     begin: (decaid) => (shelf(decaid), recipes(decaid)),
     go: async (d) => {

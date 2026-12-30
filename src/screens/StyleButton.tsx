@@ -2,12 +2,14 @@ import { createSignal, For, Show } from "solid-js";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Sheet, SheetRow } from "../components/Sheet.tsx";
+import { useUnits } from "../components/units.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { chosenStyle, withoutStyle, withStyle, type Style, type StyleId } from "../kitchen/tweaks.ts";
 import styles from "./StyleButton.module.css";
 import { StyleForm } from "./StyleForm.tsx";
 import { styleInWords } from "./style-words.ts";
+import { useKindOf } from "./kind-of.ts";
 
 export const AS_USUAL = "As Usual";
 
@@ -32,6 +34,8 @@ export function StyleButton() {
 }
 
 function StylePicker(props: { readonly onClose: () => void }) {
+  const kindOf = useKindOf();
+  const units = useUnits();
   const kitchen = useKitchen();
   const shelf = useShelf();
   const chosen = () => chosenStyle(kitchen.drinkStyles.now);
@@ -83,7 +87,7 @@ function StylePicker(props: { readonly onClose: () => void }) {
           {(style) => (
             <SheetRow
               name={style().name}
-              detail={styleInWords(style().changes, kitchen.preferences.now.volumeUnit)}
+              detail={styleInWords(style().changes, units, kindOf)}
               isChosen={style().id === chosen()?.id}
               onPress={() => choose(style().id)}
             />

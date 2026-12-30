@@ -1,5 +1,6 @@
 import type { ParentProps } from "solid-js";
 import { Sheet, SheetRow } from "../components/Sheet.tsx";
+import { useUnits, type Units } from "../components/units.ts";
 import { useShelf } from "../drink/shelf.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
@@ -18,6 +19,7 @@ interface Props {
 
 /** The coffees, to choose one of them. */
 export function CoffeePicker(props: Props) {
+  const units = useUnits();
   const shelf = useShelf();
   return (
     <Sheet title={props.title} onClose={() => props.onClose()} actions={props.actions}>
@@ -42,15 +44,15 @@ export function CoffeePicker(props: Props) {
   /** They go by roaster, so it says whose each is. */
   function aboutIt({ id, roaster }: Coffee): string {
     const recipe = shelf.recipeOf(id);
-    if (recipe) return [roaster, shortRecipe(recipe)].filter(Boolean).join(", ");
+    if (recipe) return [roaster, shortRecipe(units, recipe)].filter(Boolean).join(", ");
     return roaster ? `${roaster}, not brewed here yet` : "Not brewed here yet";
   }
   function leftOf(coffee: Coffee): string {
     const left = shelf.countsBags ? shelf.bagsOf(coffee)[0]?.left : undefined;
-    return left === undefined ? "" : `${Math.round(left)}g left`;
+    return left === undefined ? "" : `${units.written("heap", left)} left`;
   }
 }
 
 /** "18g at 2.4, 1:2". */
-const shortRecipe = (recipe: CoffeeRecipe): string =>
-  `${doseAtGrind(recipe.dose, recipe.grind)}, ${ratioOf(recipe.dose, recipe.targetYield)}`;
+const shortRecipe = (units: Units, recipe: CoffeeRecipe): string =>
+  `${doseAtGrind(units, recipe.dose, recipe.grind)}, ${ratioOf(recipe.dose, recipe.targetYield)}`;

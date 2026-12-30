@@ -3,6 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { REPEAT_AFTER_MS, REPEAT_EVERY_MS } from "./hold.ts";
 import { Stepper } from "./Stepper.tsx";
+import { COUNTED_IN, createUnits, UnitsContext } from "./units.ts";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -13,7 +14,7 @@ function show() {
     <Stepper
       label="Dose"
       value={value()}
-      unit="g"
+      kind="weight"
       range={{ min: 5, max: 20, step: 1 }}
       onChange={setValue}
       showsValue
@@ -69,4 +70,37 @@ test("a keyboard can press it", () => {
   fireEvent.click(more(), { detail: 0 });
   flush();
   expect(value()).toBe(19);
+});
+
+/** In ounces, and with something to go back to. */
+function showOunces(was: number) {
+  const [value, setValue] = createSignal(was);
+  render(() => (
+    <UnitsContext value={createUnits(() => ({ ...COUNTED_IN, weight: "oz" }))}>
+      <Stepper
+        label="Dose"
+        value={value()}
+        was={was}
+        kind="weight"
+        range={{ min: 7, max: 25, step: 0.1 }}
+        onChange={setValue}
+        showsValue
+      />
+    </UnitsContext>
+  ));
+  return { value };
+}
+
+test("in another unit it goes by round steps of that, and back to exactly what it was", () => {
+  // Shown as 0.63oz, as 18g would be.
+  const { value } = showOunces(17.9);
+  const tap = (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    flush();
+  };
+  tap("More dose");
+  expect(screen.getByText("0.64oz")).toBeVisible();
+  expect(value()).toBe(18.1);
+  tap("Less dose");
+  expect(value()).toBe(17.9);
 });

@@ -72,7 +72,7 @@ export function SleepSettings() {
             <Stepper
               label="Sleep after"
               value={draft.shown.minutes ?? rest.sleepsAfter ?? 0}
-              unit="none"
+              kind="none"
               write={(minutes) => (minutes === 0 ? "Never" : `${minutes}min`)}
               range={SLEEPS_AFTER}
               showsValue

@@ -76,7 +76,7 @@ export function createHotWater(
 
   /** The last pour that was a drink's. */
   const [notMine, setNotMine] = createSignal<number>();
-  const own = createMemo(() => pourFor(chosenMug(kitchen.mugs.now), kitchen.preferences.now.volumeUnit));
+  const own = createMemo(() => pourFor(chosenMug(kitchen.mugs.now), kitchen.preferences.now.units.water));
   const amount = () => changed() ?? own();
   const full = createMemo(() => milliliters(amount() - (hasRoom() ? ROOM_ML : 0)));
   const latest = createMemo(() => {

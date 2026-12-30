@@ -6,7 +6,6 @@ import { Dial } from "../components/Dial.tsx";
 import { MugPicture } from "../components/MugPicture.tsx";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber, settledNumber } from "../components/quantity.ts";
 import { TimerRing } from "../components/TimerRing.tsx";
 import { useTea } from "../drink/hot-water.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
@@ -21,7 +20,8 @@ import {
   writtenBags,
   type Tea,
 } from "../kitchen/teas.ts";
-import { toMl, volumeOf, volumeRange, writtenVolume } from "../kitchen/volume.ts";
+import { useUnits } from "../components/units.ts";
+import type { Range } from "../components/range.ts";
 import { useStation } from "../station/context.ts";
 import { AddTea } from "./AddTea.tsx";
 import { Dials } from "./Dials.tsx";
@@ -32,28 +32,24 @@ import { Running } from "./Running.tsx";
 import { SaveAdjusted, UndoAdjusted } from "./SaveAdjusted.tsx";
 import { TeaSettings } from "./TeaSettings.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
-import { milliliters, type Milliliters } from "../kitchen/units.ts";
+import { milliliters } from "../kitchen/units.ts";
 
 /** What to make and in which mug. The water, the leaf and the timer follow from that. */
 export function HotWaterTab() {
   const { hotWater, steeping } = useTea();
-  const { preferences } = useKitchen();
   const [isInSettings, setIsInSettings] = createSignal(false);
   /** The timers have the page until somebody goes on with another tea, and then again after the next pour. */
   const newest = () => Math.max(0, ...steeping.running.map(({ id }) => id));
   const [putAway, setPutAway] = createSignal(0);
   const makeAnother = () => setPutAway(untrack(newest));
   const tea = () => hotWater.tea.now;
-  const unit = () => preferences.now.volumeUnit;
+  const units = useUnits();
   const facts = () => [
-    { label: "Water", value: tea().temperature, unit: "°" as const },
-    { label: "Flow", value: tea().flow, unit: "ml/s" as const },
+    { label: "Water", value: tea().temperature, kind: "temperature" as const },
+    { label: "Flow", value: tea().flow, kind: "ml/s" as const },
   ];
-  const live = () => {
-    const { value } = volumeOf(hotWater.poured, unit());
-    return unit() === "oz" ? liveNumber(value) : String(value);
-  };
-  const below = () => `of ${writtenVolume(hotWater.full, unit())}`;
+  const live = () => units.live("water", hotWater.poured);
+  const below = () => `of ${units.written("water", hotWater.full)}`;
   const part = () => hotWater.poured / hotWater.full;
   const top = (isLocked = false) => <WhatAndWhere isLocked={isLocked} onChoose={makeAnother} />;
   return (
@@ -70,14 +66,14 @@ export function HotWaterTab() {
       }
     >
       <Match when={hotWater.run}>
-        <Running top={top(true)} number={live()} unit={unit()} below={below()} part={part()} facts={facts()} />
+        <Running top={top(true)} number={live()} kind="water" below={below()} part={part()} facts={facts()} />
       </Match>
       <Match when={hotWater.isPartlyPoured}>
         <Frame top={top()} next={<WhatsNext what="hotWater" />}>
           <div class={styles.part}>
-            <TimerRing size={300} number={live()} unit={unit()} below={below()} part={part()} />
+            <TimerRing size={300} number={live()} kind="water" below={below()} part={part()} />
             <div class={styles.toGo}>
-              <h1>{writtenVolume(milliliters(hotWater.full - hotWater.poured), unit())} to go</h1>
+              <h1>{units.written("water", hotWater.full - hotWater.poured)} to go</h1>
               <p>
                 <Pill onPress={() => hotWater.finish()}>That's enough</Pill>
                 <Pill onPress={() => hotWater.startOver()}>New mug</Pill>
@@ -119,7 +115,7 @@ function Timers() {
             <TimerRing
               size={size()}
               number={clockTime(tea().left)}
-              unit="none"
+              kind="none"
               below={tea().name}
               part={tea().left / tea().seconds}
             />
@@ -133,13 +129,13 @@ function Timers() {
 
 /** The teas, and the mug below them. */
 function WhatAndWhere(props: { readonly isLocked: boolean; readonly onChoose: () => void }) {
-  const { teas, mugs, preferences } = useKitchen();
+  const { teas, mugs } = useKitchen();
   const [open, setOpen] = createSignal<"tea" | "mugs">();
   const mug = createMemo(() => chosenMug(mugs.now));
-  const unit = () => preferences.now.volumeUnit;
+  const units = useUnits();
   const detail = () => {
     const now = mug();
-    return now.type === "own" && now.name ? writtenVolume(now.pours, unit()) : MUG_NAMES[now.shape];
+    return now.type === "own" && now.name ? units.written("water", now.pours) : MUG_NAMES[now.shape];
   };
   return (
     <>
@@ -157,7 +153,7 @@ function WhatAndWhere(props: { readonly isLocked: boolean; readonly onChoose: ()
       <div class={styles.mug}>
         <ChoiceButton
           label="Mug"
-          name={mugName(mug(), unit())}
+          name={mugName(mug(), units)}
           detail={detail()}
           picture={<MugPicture shape={mug().shape} />}
           isLow
@@ -180,13 +176,13 @@ function WhatAndWhere(props: { readonly isLocked: boolean; readonly onChoose: ()
   );
 }
 
+const IN_MUG: Range = { min: 60, max: 700, step: 10 };
+
 function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
   const station = useStation();
   const { hotWater } = useTea();
-  const { mugs, preferences } = useKitchen();
+  const { mugs } = useKitchen();
   const [isSaving, setIsSaving] = createSignal(false);
-  const unit = () => preferences.now.volumeUnit;
-  const shownAmount = (ml: Milliliters) => volumeOf(ml, unit()).value;
   return (
     <div class={styles.making}>
       <Dials>
@@ -194,7 +190,7 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
           label="Temperature"
           size={206}
           value={props.tea.temperature}
-          unit="°"
+          kind="temperature"
           range={WATER_TEMPERATURES}
           {...hotWater.tea.about("temperature")}
           onChange={(temperature) => hotWater.tea.turn({ temperature })}
@@ -202,22 +198,19 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
         <Dial
           label="Water"
           size={206}
-          value={shownAmount(hotWater.amount)}
-          unit={unit()}
-          range={volumeRange(milliliters(60), milliliters(700), unit())}
-          was={hotWater.was === undefined ? undefined : shownAmount(hotWater.was)}
+          value={hotWater.amount}
+          kind="water"
+          range={IN_MUG}
+          was={hotWater.was}
           isUnsaved={hotWater.was !== undefined}
-          onChange={(value) => {
-            const isUnchanged = hotWater.was !== undefined && value === shownAmount(hotWater.was);
-            hotWater.changeAmount(isUnchanged ? undefined : toMl(value, unit()));
-          }}
+          onChange={(value) => hotWater.changeAmount(value === hotWater.was ? undefined : milliliters(value))}
         />
         <Show when={canSteep(props.tea)}>
           <Dial
             label="Steep"
             size={206}
             value={props.tea.steeps}
-            unit="none"
+            kind="none"
             write={clockTime}
             typedAs="minutes"
             range={STEEP_TIMES}
@@ -257,6 +250,7 @@ function Making(props: { readonly tea: Tea; readonly onSettings: () => void }) {
 
 /** How much to put in. What's loose is weighed. */
 function Leaf(props: { readonly tea: Tea }) {
+  const units = useUnits();
   const station = useStation();
   const { hotWater } = useTea();
   const leaf = createMemo(() => leafFor(props.tea, hotWater.full));
@@ -279,15 +273,15 @@ function Leaf(props: { readonly tea: Tea }) {
             when={station.scale?.readings}
             fallback={
               <b>
-                {settledNumber(target())}g of {what()}
+                {units.written("weight", target())} of {what()}
               </b>
             }
           >
             {(scale) => (
               <>
-                <b class={styles.weight}>{liveNumber(scale().weight)}g</b>
+                <b class={styles.weight}>{units.writtenLive("weight", scale().weight)}</b>
                 <span>
-                  of {settledNumber(target())}g of {what()}
+                  of {units.written("weight", target())} of {what()}
                 </span>
                 <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
                   Zero

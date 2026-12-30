@@ -14,9 +14,9 @@ import {
 import { createCommand } from "../components/command.ts";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { written } from "../components/quantity.ts";
 import { Segments } from "../components/Segments.tsx";
 import { Switch as OnOff } from "../components/Switch.tsx";
+import { useUnits, type Units } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
@@ -150,7 +150,8 @@ function Card(props: CardProps) {
 
 /** "162g left, roasted 12 days ago". */
 function bagWords({ left, roastedAt }: Bag, hasGrams: boolean): string {
-  const grams = hasGrams && left !== undefined ? `${Math.round(left)}g left` : undefined;
+  const units = useUnits();
+  const grams = hasGrams && left !== undefined ? `${units.written("heap", left)} left` : undefined;
   const roasted = roastedAt === undefined ? undefined : `roasted ${exactDaysAgo(roastedAt, Date.now())}`;
   const words = [grams, roasted].filter((part) => part !== undefined).join(", ");
   return words === "" ? "An open bag" : words[0]!.toUpperCase() + words.slice(1);
@@ -160,12 +161,14 @@ type View = "bags" | "shots";
 
 /** "Last shot: 36g in 28s at 2.4". */
 function lastShotWords(shot: SavedShot | undefined): string {
+  const units = useUnits();
   if (!shot) return "";
-  const result = resultOf(shot);
+  const result = resultOf(units, shot);
   return `Last shot: ${shot.recipe.grind === undefined ? result : `${result} at ${shot.recipe.grind}`}`;
 }
 
 function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) => void }) {
+  const units = useUnits();
   const station = useStation();
   const shelf = useShelf();
   const drink = useDrink();
@@ -199,7 +202,7 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
             <Show when={recipe()} fallback={<b>None yet</b>}>
               {(now) => (
                 <>
-                  <b>{recipeWords(now())}</b>
+                  <b>{recipeWords(units, now())}</b>
                   <small>{now().profile?.title}</small>
                   <small>{lastShotWords(shots()[0])}</small>
                 </>
@@ -294,10 +297,10 @@ function About(props: { readonly coffee: Coffee; readonly onOpen: (what: Open) =
 }
 
 /** "18g at 2.4, 36g out, 93°". */
-function recipeWords(recipe: CoffeeRecipe): string {
+function recipeWords(units: Units, recipe: CoffeeRecipe): string {
   const { temperature } = recipe;
-  const heat = temperature === undefined ? "" : `, ${written({ value: temperature, unit: "°" })}`;
-  return shotInWords(recipe) + heat;
+  const heat = temperature === undefined ? "" : `, ${units.written("temperature", temperature)}`;
+  return shotInWords(units, recipe) + heat;
 }
 
 function Row(props: ParentProps<{ readonly label: string }>) {
@@ -317,6 +320,7 @@ interface BagProps {
 }
 
 function BagRow(props: BagProps) {
+  const units = useUnits();
   const shelf = useShelf();
   const finishing = createCommand(() => shelf.finishBag(props.coffee, props.bag));
   const roasted = () =>
@@ -330,7 +334,7 @@ function BagRow(props: BagProps) {
   return (
     <div class={styles.bag}>
       <span class={styles.facts}>
-        <b>{props.bag.left === undefined ? "An open bag" : `${Math.round(props.bag.left)}g left`}</b>
+        <b>{props.bag.left === undefined ? "An open bag" : `${units.written("heap", props.bag.left)} left`}</b>
         <small>{finishing.problem() ?? about()}</small>
       </span>
       <Pill onPress={() => props.onCorrect()}>Edit</Pill>

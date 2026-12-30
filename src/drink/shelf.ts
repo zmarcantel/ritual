@@ -2,6 +2,7 @@
 
 import { createContext, createEffect, createMemo, createSignal, untrack, useContext } from "solid-js";
 import { within } from "../components/range.ts";
+import { createUnits } from "../components/units.ts";
 import {
   hasOwnShot,
   profileOf,
@@ -711,7 +712,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const result = await coffees.changeBag(bag.id, { isFinished: true });
       if (result.type !== "done") return result;
       if (untrack(() => chosen()?.id) === coffee.id) void haveBag(coffee.id);
-      const left = bag.left ? `, ${Math.round(bag.left)}g left` : "";
+      const left = bag.left
+        ? `, ${createUnits(() => kitchen.preferences.now.units).written("heap", bag.left)} left`
+        : "";
       setUndo({
         text: `Finished a bag of ${coffee.name}${left}.`,
         run() {

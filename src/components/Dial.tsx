@@ -1,10 +1,10 @@
 import { Show, type ParentProps } from "solid-js";
 import styles from "./Dial.module.css";
 import { Figure } from "./Figure.tsx";
-import { settledNumber, written } from "./quantity.ts";
 import { partOf, stepped, valueAt } from "./range.ts";
 import { partToward, pointAt } from "./ring-shape.ts";
 import { Ring } from "./Ring.tsx";
+import { useShown } from "./shown.ts";
 import { Stepper, type Setting } from "./Stepper.tsx";
 import { Typable } from "./Typable.tsx";
 import { UnsavedDot } from "./UnsavedDot.tsx";
@@ -43,43 +43,46 @@ export function DialFace(props: ParentProps<FaceProps>) {
   let ring!: HTMLDivElement;
   let isHeld = false;
 
-  const part = () => partOf(props.range, props.value);
+  const shown = useShown(props);
+  const partFor = (value: number) => partOf(shown.range, shown.of(value));
+  const part = () => partFor(props.value);
+  const size = () => numberSize(props.size, String(shown.value));
   const handle = () => pointAt(props.size, part());
-  const set = (value: number) => {
-    if (value !== props.value) props.onChange(value);
-  };
 
   function drag(event: PointerEvent): void {
     if (!isHeld) return;
     const { left, top, width, height } = ring.getBoundingClientRect();
     // Only the direction counts, so it doesn't matter that the page may be scaled.
     const next = partToward({ x: event.clientX - left - width / 2, y: event.clientY - top - height / 2 });
-    if (Math.abs(next - part()) <= LARGEST_MOVE) set(valueAt(props.range, next));
+    if (Math.abs(next - part()) <= LARGEST_MOVE) shown.set(valueAt(shown.range, next));
   }
 
   function press(event: KeyboardEvent): void {
     const steps = KEYS[event.key];
-    const end = event.key === "Home" ? props.range.min : event.key === "End" ? props.range.max : undefined;
+    const end = event.key === "Home" ? shown.range.min : event.key === "End" ? shown.range.max : undefined;
     if (steps === undefined && end === undefined) return;
     event.preventDefault();
-    set(end ?? stepped(props.range, props.value, steps ?? 0));
+    shown.set(end ?? stepped(shown.range, shown.value, steps ?? 0));
   }
 
   return (
     <div class={styles.ring} ref={ring}>
       <Ring
         size={props.size}
-        part={props.filledTo === undefined ? part() : partOf(props.range, props.filledTo)}
-        extraTo={props.extra === undefined ? undefined : partOf(props.range, props.value + props.extra)}
-        markAt={props.usual === undefined ? undefined : partOf(props.range, props.usual)}
+        part={props.filledTo === undefined ? part() : partFor(props.filledTo)}
+        extraTo={props.extra === undefined ? undefined : partFor(props.value + props.extra)}
+        markAt={props.usual === undefined ? undefined : partFor(props.usual)}
       >
         {props.children ?? (
-          <Typable {...props} size={numberSize(props.size, props.value)}>
-            <Figure
-              number={props.write?.(props.value) ?? settledNumber(props.value)}
-              unit={props.unit}
-              size={numberSize(props.size, props.value)}
-            />
+          <Typable
+            label={props.label}
+            typedAs={props.typedAs}
+            value={shown.value}
+            range={shown.range}
+            size={size()}
+            onChange={shown.set}
+          >
+            <Figure number={shown.number(props.value)} kind={props.kind} size={size()} />
           </Typable>
         )}
       </Ring>
@@ -88,10 +91,10 @@ export function DialFace(props: ParentProps<FaceProps>) {
         role="slider"
         tabindex="0"
         aria-label={props.label}
-        aria-valuemin={props.range.min}
-        aria-valuemax={props.range.max}
-        aria-valuenow={props.value}
-        aria-valuetext={props.write?.(props.value) ?? written(props)}
+        aria-valuemin={shown.range.min}
+        aria-valuemax={shown.range.max}
+        aria-valuenow={shown.value}
+        aria-valuetext={shown.written(props.value)}
         style={{ left: `${handle().x}px`, top: `${handle().y}px` }}
         onPointerDown={(event) => {
           isHeld = true;
@@ -133,4 +136,4 @@ export function Dial(props: Props) {
 }
 
 /** A number with a decimal and two digits before it is too wide for the ring at its usual size. */
-const numberSize = (ring: number, value: number) => ring * (settledNumber(value).length > 3 ? 0.22 : 0.27);
+const numberSize = (ring: number, number: string) => ring * (number.length > 3 ? 0.22 : 0.27);

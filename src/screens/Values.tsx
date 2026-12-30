@@ -19,7 +19,7 @@ interface Props<T> {
   readonly onChange: (value: T) => void;
 }
 
-interface NumberProps extends Props<number>, Pick<Setting, "unit" | "range" | "write"> {
+interface NumberProps extends Props<number>, Pick<Setting, "kind" | "range" | "write"> {
   /** In full, where there's only room for a short name. */
   readonly label?: string;
 }
@@ -32,7 +32,7 @@ export function NumberValue(props: NumberProps) {
         label={props.label ?? props.name}
         value={props.value}
         was={props.was}
-        unit={props.unit}
+        kind={props.kind}
         range={props.range}
         write={props.write}
         showsValue

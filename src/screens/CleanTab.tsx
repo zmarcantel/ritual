@@ -200,7 +200,7 @@ function CleaningNow(props: { readonly run: Run }) {
     <Running
       top={<Top isRunning />}
       number={String(Math.floor(props.run.seconds))}
-      unit="s"
+      kind="s"
       below={cleaning.job ? (cleaning.job.isMeasured ? `of ${seconds()}s` : `of ${seconds()}s at most`) : ""}
       part={props.run.seconds / (seconds() ?? Infinity)}
       facts={[]}

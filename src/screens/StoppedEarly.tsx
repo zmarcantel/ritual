@@ -1,6 +1,6 @@
 import type { ParentProps } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
-import { settledNumber, written } from "../components/quantity.ts";
+import { useUnits } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useStation } from "../station/context.ts";
 import { Frame } from "./Frame.tsx";
@@ -10,13 +10,14 @@ import styles from "./StoppedEarly.module.css";
 export function StoppedEarly(props: { readonly top?: ParentProps["children"] }) {
   const station = useStation();
   const drink = useDrink();
-  const targetYield = () => written({ value: drink.shot?.targetYield ?? 0, unit: "g" });
+  const units = useUnits();
+  const targetYield = () => units.written("weight", drink.shot?.targetYield ?? 0);
   const title = () => {
     const { weight = 0 } = drink.shot ?? {};
     const { cup } = station.guard;
     if (cup === "missing") return "The weight didn't go up";
-    if (cup === "lifted") return `The cup left the scale at ${settledNumber(weight)}g`;
-    return `Stopped at ${settledNumber(weight)}g of ${targetYield()}`;
+    if (cup === "lifted") return `The cup left the scale at ${units.written("weight", weight)}`;
+    return `Stopped at ${units.written("weight", weight)} of ${targetYield()}`;
   };
   const why = () => {
     switch (station.guard.stopped) {

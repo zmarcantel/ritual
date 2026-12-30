@@ -2,9 +2,18 @@ import { expect, test } from "vitest";
 import { dateText, dayIn, gramsIn } from "./grams.ts";
 
 test("an amount is read however it's typed", () => {
-  expect(["250", " 250g ", "249,5", "18.04", "0"].map(gramsIn)).toEqual([250, 250, 249.5, 18, 0]);
-  expect(gramsIn("  ")).toBeNull();
-  expect(["a bag", "-3", "1.2.3", "99999"].map(gramsIn)).toEqual([undefined, undefined, undefined, undefined]);
+  expect(["250", " 250g ", "249,5", "18.04", "0"].map((text) => gramsIn(text, "g"))).toEqual([250, 250, 249.5, 18, 0]);
+  expect(gramsIn("  ", "g")).toBeNull();
+  expect(["a bag", "-3", "1.2.3", "99999"].map((text) => gramsIn(text, "g"))).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+});
+
+test("where weights are in ounces, a bag is too", () => {
+  expect(["12", "12oz"].map((text) => gramsIn(text, "oz"))).toEqual([340.2, 340.2]);
 });
 
 test("a day stays that day, there and back", () => {

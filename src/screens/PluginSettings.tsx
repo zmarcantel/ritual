@@ -241,7 +241,7 @@ function Field(props: FieldProps) {
               <Stepper
                 label={setting().label}
                 value={now()}
-                unit="none"
+                kind="none"
                 range={rangeFor(now())}
                 showsValue
                 onChange={(value) => props.onChange(value)}

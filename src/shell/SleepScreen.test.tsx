@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
+import { createUnits, UnitsContext } from "../components/units.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import type { Screensaver } from "../kitchen/screensaver.ts";
 import { StationContext } from "../station/context.ts";
@@ -38,9 +39,11 @@ async function show(screensaver: Partial<Screensaver> = {}, change: Parameters<t
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
-          <WakeUpsContext value={createWakeUps(station, kitchen)}>
-            <SleepScreen sleeping={sleeping} />
-          </WakeUpsContext>
+          <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
+            <WakeUpsContext value={createWakeUps(station, kitchen)}>
+              <SleepScreen sleeping={sleeping} />
+            </WakeUpsContext>
+          </UnitsContext>
         </KitchenContext>
       </StationContext>
     );

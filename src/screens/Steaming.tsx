@@ -55,7 +55,7 @@ export function Steaming(props: Props) {
         <TimerRing
           size={props.top ? TIMER : 340}
           number={String(Math.floor(seconds()))}
-          unit="s"
+          kind="s"
           below={`of ${props.target}s`}
           part={seconds() / props.end}
           targetAt={props.target / props.end}

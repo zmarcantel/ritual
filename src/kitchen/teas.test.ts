@@ -1,27 +1,24 @@
 import { expect, test } from "vitest";
 import { allMugs, chosenMug, mugName, NO_MUGS, pourFor, readMugs, STANDARD_MUGS, type OwnMug } from "./mugs.ts";
 import { chosenTea, clockTime, FIRST_TEAS, leafFor, NO_TEAS, readTeas, type Leaf } from "./teas.ts";
-import { toMl, volumeRange, writtenVolume } from "./volume.ts";
+import { COUNTED_IN, createUnits } from "../components/units.ts";
+import { toMl, type VolumeUnit } from "./volume.ts";
 import { milliliters } from "./units.ts";
 
+const unitsIn = (water: VolumeUnit) => createUnits(() => ({ ...COUNTED_IN, water }));
 const GRANDMAS: OwnMug = { type: "own", id: "1", shape: "teapot", name: "Grandma's", pours: milliliters(414) };
 
 test("a mug gets four fifths of what it holds", () => {
-  const poured = (unit: "oz" | "ml") => STANDARD_MUGS.map((mug) => writtenVolume(pourFor(mug, unit), unit));
+  const poured = (unit: VolumeUnit) => STANDARD_MUGS.map((mug) => unitsIn(unit).written("water", pourFor(mug, unit)));
   expect(poured("oz")).toEqual(["6.5oz", "8oz", "9.5oz", "13oz"]);
   expect(poured("ml")).toEqual(["190ml", "240ml", "280ml", "380ml"]);
   expect(pourFor(GRANDMAS, "oz")).toBe(414);
 });
 
 test("a mug is called by its name, or else its size", () => {
-  expect(mugName(STANDARD_MUGS[0]!, "ml")).toBe("240ml");
-  expect(mugName(GRANDMAS, "oz")).toBe("Grandma's");
-  expect(mugName({ ...GRANDMAS, name: "" }, "oz")).toBe("14oz");
-});
-
-test("ounces go by halves, and stay within the same limits", () => {
-  expect(volumeRange(milliliters(60), milliliters(700), "ml")).toEqual({ min: 60, max: 700, step: 10 });
-  expect(volumeRange(milliliters(60), milliliters(700), "oz")).toEqual({ min: 2.5, max: 23.5, step: 0.5 });
+  expect(mugName(STANDARD_MUGS[0]!, unitsIn("ml"))).toBe("240ml");
+  expect(mugName(GRANDMAS, unitsIn("oz"))).toBe("Grandma's");
+  expect(mugName({ ...GRANDMAS, name: "" }, unitsIn("oz"))).toBe("14oz");
 });
 
 test.each<[Leaf, number, object]>([

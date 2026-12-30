@@ -1,10 +1,10 @@
 import { createSignal, For, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
-import { written, type Unit } from "../components/quantity.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { WITHOUT_GRINDER, type GrindKey } from "../kitchen/shelf-notes.ts";
 import type { SavedShot, ShotId } from "../station/history.ts";
 import styles from "./ShotList.module.css";
+import { useUnits, type Kind } from "../components/units.ts";
 import { exactDaysAgo, secondsOf, tasteName } from "./words.ts";
 
 const HOW_MANY = 5;
@@ -12,6 +12,8 @@ const HOW_MANY = 5;
 /** The last shots of a coffee. What was changed since the one before is bold, so a dial-in can be read from the bottom up. */
 export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
   const shelf = useShelf();
+  const units = useUnits();
+  const amount = (kind: Kind, value: number | undefined) => (value === undefined ? "–" : units.written(kind, value));
   /** The one whose note is shown in full. */
   const [open, setOpen] = createSignal<ShotId>();
   const rows = () => props.shots.slice(0, HOW_MANY).map((shot, index) => ({ shot, before: props.shots[index + 1] }));
@@ -44,9 +46,9 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
                 <tr>
                   <td>{capital(exactDaysAgo(shot().madeAt, Date.now()))}</td>
                   <td data-changed={isChanged("grind")}>{shot().recipe.grind ?? "–"}</td>
-                  <td data-changed={isChanged("dose")}>{amount(shot().recipe.dose, "g")}</td>
-                  <td data-changed={isChanged("temperature")}>{amount(shot().recipe.temperature, "°")}</td>
-                  <td class={styles.result}>{amount(shot().weight, "g")}</td>
+                  <td data-changed={isChanged("dose")}>{amount("weight", shot().recipe.dose)}</td>
+                  <td data-changed={isChanged("temperature")}>{amount("temperature", shot().recipe.temperature)}</td>
+                  <td class={styles.result}>{amount("weight", shot().weight)}</td>
                   <td class={styles.result}>{shot().seconds === undefined ? "–" : secondsOf(shot().seconds ?? 0)}</td>
                   <td>
                     <Show when={shot().rating.stars}>
@@ -82,7 +84,6 @@ export function ShotList(props: { readonly shots: readonly SavedShot[] }) {
 }
 
 const capital = (words: string) => words[0]!.toUpperCase() + words.slice(1);
-const amount = (value: number | undefined, unit: Unit) => (value === undefined ? "–" : written({ value, unit }));
 
 /** The grinder if it isn't the one in use, the tastes, and then the note in quotes. */
 function saidAbout({ rating, grinder }: SavedShot, grindKey: GrindKey): string {

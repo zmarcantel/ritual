@@ -70,7 +70,7 @@ export function OptionTime(
           <Stepper
             label={props.name}
             value={props.draft.now[props.of] ?? 0}
-            unit="none"
+            kind="none"
             write={props.write}
             typedAs={"timeOfDay" satisfies TypedAs}
             range={TIMES}
@@ -100,7 +100,7 @@ export function PredictiveStop(props: {
         <Stepper
           label="Predictive stop"
           value={props.draft.now[props.of] ?? 0}
-          unit="s"
+          kind="s"
           range={AHEAD}
           showsValue
           onChange={(seconds) => props.draft.change({ [props.of]: seconds })}

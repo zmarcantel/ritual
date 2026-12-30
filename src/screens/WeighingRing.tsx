@@ -1,8 +1,8 @@
 import { Match, Show, Switch } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Figure } from "../components/Figure.tsx";
-import { liveNumber, written } from "../components/quantity.ts";
 import { Ring } from "../components/Ring.tsx";
+import { useUnits } from "../components/units.ts";
 import type { DoseFit } from "../drink/dose.ts";
 import { showsWeight } from "../shell/weight-on-page.ts";
 import { useStation } from "../station/context.ts";
@@ -23,6 +23,7 @@ interface Props {
 /** What's on the scale now, on its way to a target, and Zero. */
 export function WeighingRing(props: Props) {
   const station = useStation();
+  const units = useUnits();
   const weight = () => station.scale?.readings?.weight;
   showsWeight(() => !isTakenOff(weight()));
   const zero = createCommand(async () => (await station.scale?.tare()) ?? { type: "unreachable" });
@@ -33,12 +34,10 @@ export function WeighingRing(props: Props) {
         size={SIZE}
         part={Math.max(0, (weight() ?? 0) / props.target)}
         below={
-          weight() === undefined || isTakenOff(weight())
-            ? undefined
-            : `of ${written({ value: props.target, unit: "g" })}`
+          weight() === undefined || isTakenOff(weight()) ? undefined : `of ${units.written("weight", props.target)}`
         }
       >
-        <Switch fallback={<Figure number={liveNumber(weight() ?? 0)} unit="g" size={52} />}>
+        <Switch fallback={<Figure number={units.live("weight", weight() ?? 0)} kind="weight" size={52} />}>
           <Match when={weight() === undefined}>
             <span class={styles.unavailable}>Unavailable</span>
           </Match>

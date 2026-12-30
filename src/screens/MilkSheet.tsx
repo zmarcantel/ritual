@@ -6,6 +6,7 @@ import { Sheet, SheetLine, SheetRow } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { TextField } from "../components/TextField.tsx";
 import { within } from "../components/range.ts";
+import { useUnits } from "../components/units.ts";
 import { useCalibrating } from "../drink/calibrating.ts";
 import { useDrink } from "../drink/drink.ts";
 import { withoutMilk } from "../kitchen/drinks.ts";
@@ -44,6 +45,7 @@ export function MilkButton(props: { readonly isLow?: boolean }) {
 type Open = { readonly type: "list" } | { readonly type: "new" } | { readonly type: "edit"; readonly milk: Milk };
 
 function MilkSheet(props: { readonly onClose: () => void }) {
+  const units = useUnits();
   const drink = useDrink();
   const { milks } = useKitchen();
   const [open, setOpen] = createSignal<Open>({ type: "list" });
@@ -82,7 +84,7 @@ function MilkSheet(props: { readonly onClose: () => void }) {
                 <SheetRow
                   name={milk().name}
                   caption={milk().id === milks.now.usual ? "Your usual" : undefined}
-                  detail={`Steamed to ${milk().target}°`}
+                  detail={`Steamed to ${units.written("temperature", milk().target)}`}
                   figure={secondsOf(time(milk()))}
                   isChosen={milk().id === drink.milk.milk.id}
                   onPress={() => {
@@ -254,7 +256,7 @@ export function EditMilk(props: FormProps & { readonly milk: Milk }) {
             label="Milk temperature"
             value={milk().target}
             was={props.milk.target}
-            unit="°"
+            kind="temperature"
             range={MILK_TARGETS}
             onChange={(target) => change({ target })}
           />
@@ -263,7 +265,7 @@ export function EditMilk(props: FormProps & { readonly milk: Milk }) {
             label="Weight of 1ml"
             value={milk().density}
             was={props.milk.density}
-            unit="g"
+            kind="none"
             write={(value) => `${value.toFixed(2)}g`}
             range={DENSITIES}
             onChange={(value) => change({ density: density(value) })}
@@ -273,7 +275,7 @@ export function EditMilk(props: FormProps & { readonly milk: Milk }) {
             label="Steam temperature"
             value={milk().temperature}
             was={props.milk.temperature}
-            unit="°"
+            kind="temperature"
             range={STEAM_TEMPERATURES}
             onChange={(temperature) => change({ temperature })}
           />
@@ -282,7 +284,7 @@ export function EditMilk(props: FormProps & { readonly milk: Milk }) {
             label="Steam flow"
             value={milk().flow}
             was={props.milk.flow}
-            unit="ml/s"
+            kind="ml/s"
             range={STEAM_FLOWS}
             onChange={(flow) => change({ flow })}
           />
@@ -307,9 +309,10 @@ export function EditMilk(props: FormProps & { readonly milk: Milk }) {
 }
 
 function Calibration(props: { readonly of: Milk }) {
+  const units = useUnits();
   const about = () => {
     if (!props.of.calibratedAt) return "The steam time is an estimate.";
-    const elsewhere = calibratedElsewhere(props.of);
+    const elsewhere = calibratedElsewhere(units, props.of);
     return elsewhere ? `At ${elsewhere}. The time may be off.` : "Measured on your machine.";
   };
   return (
@@ -331,7 +334,7 @@ function Target(props: { readonly value: number; readonly onChange: (value: numb
       <Stepper
         label="Steam it to about"
         value={props.value}
-        unit="°"
+        kind="temperature"
         range={MILK_TARGETS}
         showsValue
         onChange={(value) => props.onChange(value)}

@@ -37,7 +37,7 @@ export function SteamSettings(props: Props) {
             <Stepper
               label="Flow"
               value={props.steam.flow}
-              unit="ml/s"
+              kind="ml/s"
               range={STEAM_FLOWS}
               showsValue
               {...props.about?.("flow")}
@@ -48,7 +48,7 @@ export function SteamSettings(props: Props) {
             <Stepper
               label="Temperature"
               value={props.steam.temperature}
-              unit="°"
+              kind="temperature"
               range={STEAM_TEMPERATURES}
               showsValue
               {...props.about?.("temperature")}

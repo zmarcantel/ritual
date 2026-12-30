@@ -97,8 +97,8 @@ It works as a newtype does in Rust, with `grams(130)` as its constructor. But it
 
 ## Water
 
-**Ritual counts in milliliters everywhere**, and only a screen turns that into ounces, with `volume.ts`. A dial goes by half ounces or 10ml, so an amount that was set in one
-doesn't have to be a round number in the other.
+**Ritual counts in milliliters everywhere**, and only a screen turns that into ounces, as it does with [every unit](/interface#units). A dial goes by half ounces or 10ml, so an amount that was set in one
+doesn't have to be a round number in the other. A mug is the exception: 8oz is sold as 240ml, so `pourFor` in `mugs.ts` asks which one is shown.
 
 `mugs.ts` and `teas.ts` have how much goes in a mug and how much leaf that needs. The four mugs everybody knows aren't kept, only somebody's own are. The teas are, because
 their temperature and time can be changed. One that a newer Ritual comes with is added to what was kept.

@@ -1,6 +1,6 @@
 import { createSignal, Show } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
-import { settledNumber, written, type Unit } from "../components/quantity.ts";
+import { useUnits, type Kind } from "../components/units.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
@@ -13,8 +13,6 @@ import type { StopHabit } from "../drink/milk.ts";
 import { usePageWidth } from "../shell/page-width.ts";
 import { useStation } from "../station/context.ts";
 import type { Shot } from "../station/shots.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
-import { volumeOf } from "../kitchen/volume.ts";
 import { EditDrink } from "./EditDrink.tsx";
 import { StopOffer } from "./StopOffer.tsx";
 import { Frame } from "./Frame.tsx";
@@ -23,7 +21,6 @@ import styles from "./Summary.module.css";
 import { SummaryBox } from "./SummaryBox.tsx";
 import { UploadNote } from "./UploadNote.tsx";
 import { ratioOf } from "./words.ts";
-import { milliliters } from "../kitchen/units.ts";
 
 /** What came of it. It stays until somebody goes on. */
 export function Summary() {
@@ -70,6 +67,7 @@ interface Props {
 function About(props: Props) {
   const cleaning = useCleaning();
   const shelf = useShelf();
+  const units = useUnits();
   const tasting = useTasting();
   const station = useStation();
   const drink = useDrink();
@@ -80,15 +78,15 @@ function About(props: Props) {
     return [drink.turned.style?.name, made].filter((each) => each !== undefined).join(", ");
   };
   /** The same number of this shot and of the last, in words. */
-  const compared = (of: (shot: Compared) => number | undefined, unit: Unit) => {
+  const compared = (of: (shot: Compared) => number | undefined, kind: Kind) => {
     const now = of(props.shot);
     const before = props.last && of(props.last);
     if (now === undefined || before === undefined) return "";
-    const text = written({ value: before, unit });
-    return text === written({ value: now, unit }) ? "same as last" : `last ${text}`;
+    const text = units.written(kind, before);
+    return text === units.written(kind, now) ? "same as last" : `last ${text}`;
   };
   const seconds = (shot: Compared) => (shot.seconds === undefined ? undefined : Math.round(shot.seconds));
-  const number = (value: number | undefined) => (value === undefined ? "–" : settledNumber(value));
+  const number = (value: number | undefined, kind: Kind) => (value === undefined ? "–" : units.number(kind, value));
   const ratio = () => {
     const { weight, recipe } = props.shot;
     return weight === undefined || recipe?.dose === undefined ? "–" : ratioOf(recipe.dose, weight);
@@ -105,36 +103,34 @@ function About(props: Props) {
           <div class={styles.stats}>
             <Stat
               label="In the cup"
-              number={number(props.shot.weight)}
-              unit="g"
-              note={compared((shot) => shot.weight, "g")}
+              number={number(props.shot.weight, "weight")}
+              kind="weight"
+              note={compared((shot) => shot.weight, "weight")}
             />
             <Stat
               label="Ratio"
               number={ratio()}
-              unit="none"
+              kind="none"
               note={
-                props.shot.recipe?.dose === undefined
-                  ? ""
-                  : `${written({ value: props.shot.recipe.dose, unit: "g" })} in`
+                props.shot.recipe?.dose === undefined ? "" : `${units.written("weight", props.shot.recipe.dose)} in`
               }
             />
-            <Stat label="Time" number={number(seconds(props.shot))} unit="s" note={compared(seconds, "s")} />
+            <Stat label="Time" number={number(seconds(props.shot), "s")} kind="s" note={compared(seconds, "s")} />
             <AddedStats />
-            <Stat label="Grind" number={props.shot.recipe?.grind ?? "–"} unit="none" note={lastGrind()} />
+            <Stat label="Grind" number={props.shot.recipe?.grind ?? "–"} kind="none" note={lastGrind()} />
             <Show when={drink.added === 0 || drink.about.adds !== "milk" || !drink.milk.grams}>
               <Stat
                 label="Temperature"
-                number={number(props.shot.recipe?.temperature)}
-                unit="°"
-                note={compared((shot) => shot.recipe?.temperature, "°")}
+                number={number(props.shot.recipe?.temperature, "temperature")}
+                kind="temperature"
+                note={compared((shot) => shot.recipe?.temperature, "temperature")}
               />
               <Show when={drink.added === 0}>
                 <Stat
                   label="Dose"
-                  number={number(props.shot.recipe?.dose)}
-                  unit="g"
-                  note={compared((shot) => shot.recipe?.dose, "g")}
+                  number={number(props.shot.recipe?.dose, "weight")}
+                  kind="weight"
+                  note={compared((shot) => shot.recipe?.dose, "weight")}
                 />
               </Show>
             </Show>
@@ -160,8 +156,7 @@ function About(props: Props) {
 /** The milk or water that went in, if any did. */
 function AddedStats() {
   const drink = useDrink();
-  const { preferences } = useKitchen();
-  const water = () => volumeOf(milliliters(drink.added), preferences.now.volumeUnit);
+  const units = useUnits();
   return (
     <Show when={drink.added > 0}>
       <Show
@@ -169,20 +164,27 @@ function AddedStats() {
         fallback={
           <Stat
             label="Water"
-            number={settledNumber(water().value)}
-            unit={water().unit}
-            note={`${drink.turned.settings.water.temperature}°`}
+            number={units.number("water", drink.added)}
+            kind="water"
+            note={units.written("temperature", drink.turned.settings.water.temperature)}
           />
         }
       >
         {/* As it was poured. What was only planned isn't what somebody steamed. */}
         <Show when={drink.milk.grams}>
-          {(grams) => <Stat label="Milk" number={settledNumber(grams())} unit="g" note={drink.milk.milk.name} />}
+          {(grams) => (
+            <Stat
+              label="Milk"
+              number={units.number(drink.milk.milk, grams())}
+              kind={drink.milk.milk}
+              note={drink.milk.milk.name}
+            />
+          )}
         </Show>
         <Stat
           label="Steam time"
           number={String(Math.round(drink.added))}
-          unit="s"
+          kind="s"
           note={drink.milk.grams ? "" : drink.milk.milk.name}
         />
       </Show>
@@ -197,13 +199,14 @@ function useHabit(): () => StopHabit | undefined {
 }
 
 function Chocolate() {
+  const units = useUnits();
   const drink = useDrink();
   const habit = useHabit();
   return (
     <>
       <SummaryBox name={drink.about.name} detail={drink.turned.style?.name}>
         <div class={styles.stats}>
-          <Stat label="Chocolate" number={settledNumber(drink.chocolate)} unit="g" note="" />
+          <Stat label="Chocolate" number={units.number("weight", drink.chocolate)} kind="weight" note="" />
           <AddedStats />
         </div>
       </SummaryBox>

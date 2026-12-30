@@ -6,7 +6,7 @@ import { Contained } from "../components/Contained.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
 import { createOverlay } from "../components/overlay.ts";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber, settledNumber } from "../components/quantity.ts";
+import { useUnits } from "../components/units.ts";
 import { useTea } from "../drink/hot-water.ts";
 import { clockTime } from "../kitchen/teas.ts";
 import { useTank } from "../drink/tank.ts";
@@ -73,6 +73,7 @@ export function DevicePanel(props: Props) {
 }
 
 function ConnectedDevice(props: { readonly device: Device }) {
+  const units = useUnits();
   const station = useStation();
   const tank = useTank();
   const machine = () => (props.device.type === "machine" ? station.machine : undefined);
@@ -111,11 +112,12 @@ function ConnectedDevice(props: { readonly device: Device }) {
       if (troubleOf(station) === "tankEmpty") return "Fill the water tank.";
       const { shortage, blockAt } = tank;
       if (shortage) {
-        return `Needs about ${settledNumber(shortage.needs)}mm, which goes below your ${settledNumber(blockAt ?? 0)}mm limit.`;
+        return `Needs about ${units.written("tank", shortage.needs)}, which goes below your ${units.written("tank", blockAt ?? 0)} limit.`;
       }
       if (tank.isLow) return "Water low. Refill it soon.";
       const target = station.machine?.readings?.targetGroupTemperature;
-      if (concernsOf(station).has("heating") && target) return `Heating to ${liveNumber(target, 0)}°.`;
+      if (concernsOf(station).has("heating") && target)
+        return `Heating to ${units.writtenLive("temperature", target)}.`;
     }
     if (scale() && concernsOf(station).has("battery")) return "Battery low. Charge it soon.";
     return undefined;
@@ -252,6 +254,7 @@ function Teas() {
 }
 
 function MachineReadings() {
+  const units = useUnits();
   const station = useStation();
   const tank = useTank();
   const isHeating = () => concernsOf(station).has("heating");
@@ -259,13 +262,13 @@ function MachineReadings() {
     <span class={styles.readings}>
       <Show when={station.machine?.readings}>
         {(readings) => (
-          <Reading isConcern={isHeating()}>Group {liveNumber(Math.floor(readings().groupTemperature), 0)}°</Reading>
+          <Reading isConcern={isHeating()}>Group {units.writtenReached(readings().groupTemperature)}</Reading>
         )}
       </Show>
       <Show when={station.machine?.water}>
         {(water) => (
           <Reading isConcern={troubleOf(station) === "tankEmpty" || concernsOf(station, tank).has("water")}>
-            Water {liveNumber(water().level, 0)}mm
+            Water {units.writtenLive("tank", water().level)}
           </Reading>
         )}
       </Show>

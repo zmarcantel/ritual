@@ -2,7 +2,8 @@
 
 import { type Parts, readList } from "./kept.ts";
 import { milliliters, type Milliliters } from "./units.ts";
-import { toMl, writtenVolume, type VolumeUnit } from "./volume.ts";
+import type { Units } from "../components/units.ts";
+import { toMl, type VolumeUnit } from "./volume.ts";
 
 export const MUG_SHAPES = ["espresso", "short", "medium", "tall", "large", "glass", "travel", "teapot"] as const;
 export type MugShape = (typeof MUG_SHAPES)[number];
@@ -66,9 +67,10 @@ export function pourFor(mug: Mug, unit: VolumeUnit): Milliliters {
 }
 
 /** "8oz", or "Grandma's". */
-export function mugName(mug: Mug, unit: VolumeUnit): string {
+export function mugName(mug: Mug, units: Units): string {
+  const { water: unit } = units.now;
   if (mug.type === "standard") return `${mug.holds[unit]}${unit}`;
-  return mug.name || writtenVolume(mug.pours, unit);
+  return mug.name || units.written("water", mug.pours);
 }
 
 export function readMugs(kept: Parts): Mugs {

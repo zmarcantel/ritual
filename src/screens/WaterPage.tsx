@@ -2,13 +2,11 @@ import { createSignal, Match, Show, Switch } from "solid-js";
 import { Dial } from "../components/Dial.tsx";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
-import { liveNumber } from "../components/quantity.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useUnsaved } from "../drink/unsaved.ts";
 import { WATER_IN_DRINK, type AddedWater } from "../kitchen/drinks.ts";
-import { useKitchen } from "../kitchen/kitchen.ts";
 import { WATER_FLOWS, WATER_TEMPERATURES } from "../kitchen/teas.ts";
-import { toMl, volumeOf, volumeRange, writtenVolume } from "../kitchen/volume.ts";
+import { useUnits } from "../components/units.ts";
 import { Dials } from "./Dials.tsx";
 import { DrinkSteps } from "./DrinkSteps.tsx";
 import { Frame } from "./Frame.tsx";
@@ -21,24 +19,19 @@ import { milliliters } from "../kitchen/units.ts";
 export function WaterPage() {
   const drink = useDrink();
   const unsaved = useUnsaved();
-  const { preferences } = useKitchen();
   const [isInSettings, setIsInSettings] = createSignal(false);
-  const unit = () => preferences.now.volumeUnit;
+  const units = useUnits();
   const water = () => drink.turned.settings.water;
   const change = (water: Partial<AddedWater>) => drink.turned.turnDrink({ water });
-  const live = () => {
-    const { value } = volumeOf(milliliters(drink.added), unit());
-    return unit() === "oz" ? liveNumber(value) : String(value);
-  };
   const Amount = (props: { readonly size: number }) => (
     <Dial
       label="Amount"
       size={props.size}
-      value={volumeOf(water().amount, unit()).value}
-      unit={unit()}
-      range={volumeRange(WATER_IN_DRINK.min, WATER_IN_DRINK.max, unit())}
-      {...unsaved.about("waterAmount", (amount) => volumeOf(milliliters(amount), unit()).value)}
-      onChange={(value) => change({ amount: toMl(value, unit()) })}
+      value={water().amount}
+      kind="water"
+      range={WATER_IN_DRINK}
+      {...unsaved.about("waterAmount")}
+      onChange={(value) => change({ amount: milliliters(value) })}
     />
   );
   return (
@@ -54,10 +47,10 @@ export function WaterPage() {
             <Amount size={220} />
             <div class={styles.about}>
               <Show when={drink.added > 0}>
-                <h1>{writtenVolume(milliliters(Math.max(0, water().amount - drink.added)), unit())} to go</h1>
+                <h1>{units.written("water", Math.max(0, water().amount - drink.added))} to go</h1>
               </Show>
               <p>
-                At {water().temperature}°, {water().flow}ml/s
+                At {units.written("temperature", water().temperature)}, {units.written("ml/s", water().flow)}
               </p>
               <Pill onPress={() => setIsInSettings(true)}>All settings</Pill>
             </div>
@@ -69,13 +62,13 @@ export function WaterPage() {
         <Running
           tone="water"
           top={<DrinkSteps />}
-          number={live()}
-          unit={unit()}
-          below={`of ${writtenVolume(water().amount, unit())}`}
+          number={units.live("water", drink.added)}
+          kind="water"
+          below={`of ${units.written("water", water().amount)}`}
           part={drink.added / water().amount}
           facts={[
-            { label: "Water", value: water().temperature, unit: "°" },
-            { label: "Flow", value: water().flow, unit: "ml/s" },
+            { label: "Water", value: water().temperature, kind: "temperature" },
+            { label: "Flow", value: water().flow, kind: "ml/s" },
           ]}
         />
       </Match>
@@ -95,7 +88,7 @@ export function WaterPage() {
               label="Temperature"
               size={206}
               value={water().temperature}
-              unit="°"
+              kind="temperature"
               range={WATER_TEMPERATURES}
               {...unsaved.about("waterTemperature")}
               onChange={(temperature) => change({ temperature })}
@@ -104,7 +97,7 @@ export function WaterPage() {
               label="Flow"
               size={206}
               value={water().flow}
-              unit="ml/s"
+              kind="ml/s"
               range={WATER_FLOWS}
               {...unsaved.about("waterFlow")}
               onChange={(flow) => change({ flow })}
