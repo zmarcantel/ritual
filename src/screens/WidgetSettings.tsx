@@ -38,6 +38,7 @@ const ABOUT: Readonly<Record<Layout, string>> = {
   corners: "Up to four, and the middle stays free",
   picture: "Only the picture. Warnings still come.",
 };
+/** For a screen reader. Everybody else sees it from where the menu is. */
 const PLACE_NAMES: Readonly<Record<Place, string>> = {
   topLeft: "Top left",
   topRight: "Top right",
@@ -98,18 +99,20 @@ export function WidgetSettings() {
             onChoose={(layout) => change({ layout })}
           />
         </Option>
-        <For each={PLACES_OF[layout()]}>
-          {(place) => (
-            <Option name={PLACE_NAMES[place]}>
-              <Dropdown
-                label={PLACE_NAMES[place]}
-                choices={hasOwnClock(layout()) ? WITHOUT_CLOCK : CHOICES}
-                chosen={shown().get(place) ?? "none"}
-                onChoose={(widget) => screensaver.change((now) => withWidget(now, place, widget))}
-              />
-            </Option>
-          )}
-        </For>
+        <Show when={PLACES_OF[layout()].length > 0}>
+          <div class={styles.places}>
+            <For each={PLACES_OF[layout()]}>
+              {(place) => (
+                <Dropdown
+                  label={PLACE_NAMES[place]}
+                  choices={hasOwnClock(layout()) ? WITHOUT_CLOCK : CHOICES}
+                  chosen={shown().get(place) ?? "none"}
+                  onChoose={(widget) => screensaver.change((now) => withWidget(now, place, widget))}
+                />
+              )}
+            </For>
+          </div>
+        </Show>
       </Part>
       <Part title="Widget options">
         <Show when={has("weather")}>

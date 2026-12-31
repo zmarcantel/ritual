@@ -377,6 +377,12 @@ test("every widget has room wherever it's put, in every font", async ({ page, ta
   });
   // The clock only came into this list with the layout.
   await expect(page.getByRole("combobox", { name: "Bottom left" })).toHaveValue("clock");
+  // Each menu is where its widget will be.
+  const menu = async (name: string) => (await page.getByRole("combobox", { name }).boundingBox())!;
+  const [topLeft, topRight, bottomLeft] = [await menu("Top left"), await menu("Top right"), await menu("Bottom left")];
+  expect([topRight.y, bottomLeft.x]).toEqual([topLeft.y, topLeft.x]);
+  expect(topRight.x).toBeGreaterThan(topLeft.x + topLeft.width);
+  expect(bottomLeft.y).toBeGreaterThan(topLeft.y + topLeft.height);
   await page.getByRole("combobox", { name: "Top right" }).selectOption("Weather");
   await tablet.press("Choose a city");
   await page.getByRole("textbox", { name: "City" }).fill("Berlin");

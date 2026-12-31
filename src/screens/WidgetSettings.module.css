@@ -20,6 +20,18 @@
   filter: grayscale(1);
 }
 
+/* Each menu is where its widget will be, and one that's as wide as the screen is alone in its row. */
+.places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.places > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .source {
   margin-left: auto;
   color: var(--dim);
