@@ -99,3 +99,5 @@ More decisions of @zach, 2026-12-31:
 **Buttons and widgets** (@zach, 2026-12-31): the buttons that a tap brings don't cover a widget at the bottom right. In Low, they go above the line. In Center and Corners there's no room above that widget, so they're in the middle.
 
 **Fonts**, an idea of @zach: one for the clock and one for all other widgets, out of a few good ones that come with Ritual. Being drawn.
+
+**Decided** (@zach, 2026-12-31): fonts for the clock (Geist, Outfit, Fraunces, Instrument Serif, Oswald) and for all other widgets (Geist, Newsreader, JetBrains Mono). What's at a place is chosen from a dropdown, because a row of buttons doesn't scale to more widgets. The totals over time (R0006F) and the insights are one piece of work.
