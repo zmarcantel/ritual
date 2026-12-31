@@ -73,3 +73,7 @@ How dark it is below the line is a setting. A widget may cover a face, but there
 - **Warnings have a place of their own that's always there.** It dodges the widgets, so where it is depends on the layout: below the clock, and without a clock at the bottom in the middle.
 - A cleaning that's due can be said there too, and can be turned off. Ritual doesn't know when one is due yet, only when each was last done: so somebody has to be able to say how often. Where that's set isn't decided.
 - Whether the round widgets keep the line below them isn't decided.
+
+**Maintenance counts up** (@zach, 2026-12-31): the days since the last cleaning, out of how many there may be, and not the days that are left. So people are prompted to do it early. How often is set on the Clean tab, for each cleaning: "Remind me", starting with Never. The widget and the warning both follow that.
+
+**Still open:** the round widgets most likely lose the line below them, without a setting. And whether widgets go black and white when the picture does.
