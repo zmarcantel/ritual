@@ -2,12 +2,13 @@
 id: R00056
 title: Learn what water each step takes, and warn when there isn't enough for this drink
 kind: task
-status: in-progress
+status: done
 parent: R000A6
 labels: [station]
 requires:
   - R00055
 started: 2026-12-29
+finished: 2026-12-31
 ---
 
 # R00056: Learn what water each step takes, and warn when there isn't enough for this drink
