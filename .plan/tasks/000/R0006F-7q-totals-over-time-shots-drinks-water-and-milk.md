@@ -24,6 +24,8 @@ Ideas so far, none of them decided:
 - Decaid keeps the shots. What it doesn't keep, such as the milk, would have to be kept from now on to be counted later.
 - Not designed yet: where it is, and for which periods.
 
+The screensaver's insights don't replace this: the user wants the totals to look up as well. In the settings is fine, and it may be more than one page. They're for keeping track of maintenance, and for fun. The design comes first, as a picture.
+
 ## Done when
 
 It's designed, somebody can open it, and its numbers agree with the shots they come from.

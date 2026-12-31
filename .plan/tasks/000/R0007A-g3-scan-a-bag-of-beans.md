@@ -37,3 +37,13 @@ What was found on 2026-12-31. Nothing here is decided, and nothing was tried on 
 - An AI with somebody's own key costs between a tenth of a cent and 4 cents for each bag, and 2 to 14 cents if it also searches the web. The key could be in a small Decaid plugin, which never gives it back. Anybody on the same network could still use it up.
 
 **Whatever fills something in**, each value says whether it's from the bag or the web, what isn't known stays empty, and somebody sees it before it's saved.
+
+How much a reader on the tablet can take (PP-OCRv6, nine public photos, 35 facts a person can read on them, one upright pass; most photos were only about 768×1024, so blur weighs more than on a tablet's own photo):
+
+- Small (33MB): 30 of 35 on the clean photos, 29 tilted by 25°, 27 with 1px of blur, 19 with 2px, 10 with 8px of motion, 16 dim and grainy. Tilted, moved, slightly blurred and darker at once: 13.
+- Tiny (13MB): 25 clean, 25 tilted by 25°, 22 with 1px of blur, 6 with 2px, 4 with 8px of motion, 8 dim and grainy. All at once: 8.
+- Tilt hardly matters; blur, motion and poor light do. Curved words aren't read. Sideways ones need turned passes, which take about three times as long.
+
+Tapping isn't needed for country, process, variety, altitude, weight and date. Roaster and coffee name can only be guessed, so they need a check.
+
+With the person's own key: Gemini's Flash models read pictures for free, but the current ones search only on the paid tier, and what's sent for free is used by Google. OpenRouter has a few free models that read pictures; search costs extra. Claude and OpenAI have no free tier. Mistral's free mode has no API use. No model was tried yet: that needs a key.
