@@ -2,11 +2,12 @@
 id: R000AC
 title: Say in the evening that the water will be low at the next wake-up
 kind: task
-status: in-progress
+status: done
 parent: R000A6
 labels: [station, design]
 assignees: [zach]
 started: 2026-12-30
+finished: 2026-12-31
 ---
 
 # R000AC: Say in the evening that the water will be low at the next wake-up
@@ -46,3 +47,5 @@ Not covered by that: a machine that's awake may say `needsWater` while the tank 
 **Built** (2026-12-30), starting at 15mm. A test in the browser shows that nothing is sent for the tap on OK, and that the mock's machine sleeps when it would have, also after its tank was taken out. For that, Ritual puts it to sleep itself (@zach). With the screensaver off, only the two popups say it. Still to be seen on the real machine.
 
 Without a clock, the line is at the bottom in the middle and no longer at the left (@zach), where it can stay when widgets come.
+
+Called done by @zach, 2026-12-31.
