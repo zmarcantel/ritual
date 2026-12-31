@@ -93,3 +93,5 @@ More decisions of @zach, 2026-12-31:
 - **Shade behind the widgets** has two settings, top and bottom, so a side without widgets isn't darkened.
 - The warning keeps its words, "Water will be low at next wake": it's a hint that saves frustration later, and not a demand.
 - The water as a **percentage** of a usual refill, which Ritual learns. An idea, being drawn.
+
+**The water is a percentage** (@zach, 2026-12-31), with "31mm of water" below it. 100% is a usual refill, which Ritual learns from the jumps in the level. 0% is where drinks are blocked. It's in steps of 5% and always rounded down, for safety. Until a few refills were seen, only the millimeters are shown.
