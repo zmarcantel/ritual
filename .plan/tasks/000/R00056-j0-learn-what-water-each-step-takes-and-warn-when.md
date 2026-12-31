@@ -51,6 +51,10 @@ Reading it 10 seconds after a step wouldn't be right either. The level reads too
 
 Still to see: whether steam soon after a shot is measured too low. In the recording it came to 0.4mm.
 
+**It learns on the real machine** (2026-12-30): a latte, a second steam and a flush were all measured. The shot took 3.0mm, and the pump counted 80ml, which fits again. Steam soon after a shot reads too low: 0.6mm for about 29ml, where 1.1mm was expected.
+
+**The level between drinks can't be trusted to a few mm.** It's measured by an air pressure sensor (https://decentespresso.com/docs/water_level_sensor_calibration_for_v10_to_v13_machines, for older machines). It crept up to 8.2mm after the drink, fell to 4.8mm within seconds a minute after the machine went to sleep, and to 0.5mm an hour later. Lifting the tubes out and back brought it to 2.4mm, and the tank really was very low. The drops of the steps add up to that 4.8mm. After a refill it reads 45mm. So a low warning can come late. Whether Ritual should count down from what each step took is open, until more drinks are recorded.
+
 ## Links
 
 - Requires: [R00055: Warn and block when the water is low](R00055-3l-warn-and-block-when-the-water-is-low.md)
