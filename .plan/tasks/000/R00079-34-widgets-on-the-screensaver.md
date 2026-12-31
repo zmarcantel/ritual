@@ -77,3 +77,12 @@ How dark it is below the line is a setting. A widget may cover a face, but there
 **Maintenance counts up** (@zach, 2026-12-31): the days since the last cleaning, out of how many there may be, and not the days that are left. So people are prompted to do it early. How often is set on the Clean tab, for each cleaning: "Remind me", starting with Never. The widget and the warning both follow that.
 
 **Still open:** the round widgets most likely lose the line below them, without a setting. And whether widgets go black and white when the picture does.
+
+**After the last huddle** (2026-12-31). From @zach:
+
+- Widgets are justified to the side that they're on, so those on the right end at the right.
+- Maintenance is worded by how often it's due: with a cleaning every day, it says whether it was done today.
+- The Clean tab can mark a cleaning as done, which starts the count again. A run without detergent may not start it again.
+- How dark the corners are could be a setting, like the part below the line.
+
+Open: how the water says what it's good for, since a ristretto and an americano don't take the same.
