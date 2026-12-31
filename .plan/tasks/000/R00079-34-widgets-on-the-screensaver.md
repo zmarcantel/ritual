@@ -35,3 +35,7 @@ It's designed, and somebody can choose what's shown and where.
 - To begin with, only the clock (@zach).
 
 - **Weather sources behind one interface** (@zach): Open-Meteo everywhere, and a better one where there is one, first the US National Weather Service. That answers a browser without a key too, and says "Data Unavailable" outside of its area, so Open-Meteo can take over. It says that a key will be needed in the future.
+
+**Three designers drew a family each** (2026-12-30). @zach likes two: "Every line counts", round drawings in which each line is real data, for the water, the month and the bag or bags; and "One horizon", in which everything stands on a thin line, for the clock and the weather.
+
+**A clock that's low and in the middle is a must** (@zach). His idea for the places, not decided: four corners (small), top and bottom (medium), and the center (large). The two designers now work on one family together.
