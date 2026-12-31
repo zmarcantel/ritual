@@ -98,7 +98,7 @@ const DEFAULTS = {
     battery: { percent: 80, isCharging: true },
   },
   plugins: { all: undefined },
-  rest: { wakeUps: [], sleepsAfter: 30 },
+  rest: { wakeUps: [], sleepsAfter: 30, sleeps: undefined },
   display: {},
   photos: { all: [] },
   paintings: { all: [] },
@@ -391,6 +391,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
       },
       get sleepsAfter() {
         return data.now.rest.sleepsAfter;
+      },
+      get sleeps() {
+        return data.now.rest.sleeps;
       },
       add: commands.addWakeUp,
       change: commands.changeWakeUp,

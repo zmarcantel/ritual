@@ -7,8 +7,10 @@ import { isParts, type Parts } from "./kept.ts";
 export interface WaterOptions {
   /** From here down, the water turns yellow. */
   readonly warnAt: number;
+  /** From here down, Ritual says so before the machine sleeps, if something will wake it, and when it wakes. */
+  readonly fillAt: number;
 }
-export const WATER_OPTIONS: WaterOptions = { warnAt: 10 };
+export const WATER_OPTIONS: WaterOptions = { warnAt: 10, fillAt: 15 };
 export const WARN_LEVELS: Range = { min: 1, max: 50, step: 1 };
 /** Decaid only takes whole millimeters. */
 export const BLOCK_LEVELS: Range = { min: 1, max: 30, step: 1 };

@@ -32,12 +32,14 @@ import { stopsAt } from "./kitchen/steaming.ts";
 import { createDrink, DrinkContext } from "./drink/drink.ts";
 import { createFit } from "./shell/fit.ts";
 import { createBrightness } from "./shell/brightness.ts";
+import { createFillNotice, type FillNotice } from "./shell/fill-notice.ts";
 import { createSleeping, type Sleeping } from "./shell/asleep.ts";
 import { DimScreen } from "./shell/DimScreen.tsx";
 import { keepScreenOn } from "./shell/keep-on.ts";
 import { SleepScreen } from "./shell/SleepScreen.tsx";
 import { createGatherings, GatheringsContext } from "./pictures/gathering.ts";
 import { createWakeUps, WakeUpsContext } from "./shell/wake-ups.ts";
+import { FillSheet } from "./shell/FillSheet.tsx";
 import { Shell } from "./shell/Shell.tsx";
 import { useStation } from "./station/context.ts";
 import { createTheme, ThemeContext } from "./theme/theme.ts";
@@ -90,10 +92,11 @@ function Screen() {
       ...calibrating.settings,
     };
   });
-  // Here too, so that it also stays asleep.
-  const sleeping = createSleeping(station);
-  createBrightness(station, kitchen, sleeping);
   const wakeUps = createWakeUps(station, kitchen);
+  const fillNotice = createFillNotice(station, tank, wakeUps);
+  // Here too, so that it also stays asleep.
+  const sleeping = createSleeping(station, () => fillNotice.shown !== "beforeSleep");
+  createBrightness(station, kitchen, sleeping);
   // Here too, because new pictures come while the machine sleeps.
   const gatherings = createGatherings(station, kitchen);
   keepScreenOn(station, sleeping, wakeUps);
@@ -138,7 +141,7 @@ function Screen() {
                                 <GatheringsContext value={gatherings}>
                                   <TankContext value={tank}>
                                     <AgainContext value={again}>
-                                      <Ready sleeping={sleeping} />
+                                      <Ready sleeping={sleeping} fillNotice={fillNotice} />
                                     </AgainContext>
                                   </TankContext>
                                 </GatheringsContext>
@@ -159,7 +162,7 @@ function Screen() {
   );
 }
 
-function Ready(props: { readonly sleeping: Sleeping }) {
+function Ready(props: { readonly sleeping: Sleeping; readonly fillNotice: FillNotice }) {
   const fit = createFit();
   const { screensaver } = useKitchen();
   const isAsleep = () => props.sleeping.screen !== "awake";
@@ -173,7 +176,16 @@ function Ready(props: { readonly sleeping: Sleeping }) {
     <Show when={tablet()} fallback={<Companion />}>
       {(now) => (
         <>
-          <Shell fit={now()} keyboard={fit.keyboard()} isCovered={isAsleep() && hasScreensaver()}>
+          <Shell
+            fit={now()}
+            keyboard={fit.keyboard()}
+            isCovered={isAsleep() && hasScreensaver()}
+            notice={
+              <Show when={props.fillNotice.shown}>
+                {(reason) => <FillSheet reason={reason()} onClose={() => props.fillNotice.close()} />}
+              </Show>
+            }
+          >
             {(tab) => (
               <Switch>
                 <Match when={tab.value === "drinks"}>

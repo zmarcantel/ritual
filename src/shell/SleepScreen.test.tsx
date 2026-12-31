@@ -3,6 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { createUnits, UnitsContext } from "../components/units.ts";
+import { TankContext, type Tank } from "../drink/tank.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import type { Screensaver } from "../kitchen/screensaver.ts";
 import { StationContext } from "../station/context.ts";
@@ -19,7 +20,11 @@ const leave = vi.fn<() => void>();
 const ASLEEP = { readings: { state: { type: "sleeping" } } } as const;
 const EARLY = { id: "one" as WakeUpId, at: 390, days: [1, 2, 3, 4, 5], isOn: true, staysOnFor: 60 } as const;
 
-async function show(screensaver: Partial<Screensaver> = {}, change: Parameters<typeof createFakeStation>[0] = {}) {
+async function show(
+  screensaver: Partial<Screensaver> = {},
+  change: Parameters<typeof createFakeStation>[0] = {},
+  needsFilling = false,
+) {
   const station = createFakeStation({
     machine: ASLEEP,
     rest: { wakeUps: [EARLY] },
@@ -41,7 +46,9 @@ async function show(screensaver: Partial<Screensaver> = {}, change: Parameters<t
         <KitchenContext value={kitchen}>
           <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
-              <SleepScreen sleeping={sleeping} />
+              <TankContext value={{ needsFilling } as Tank}>
+                <SleepScreen sleeping={sleeping} />
+              </TankContext>
             </WakeUpsContext>
           </UnitsContext>
         </KitchenContext>
@@ -163,4 +170,15 @@ test("a tap says what the painting is", async () => {
   expect(screen.queryByText("Heart of the Andes")).toBeNull();
   await tap();
   expect(screen.getByText("Heart of the Andes")).toBeVisible();
+});
+
+test("with little water, that takes the place of when it wakes, also without a clock", async () => {
+  await show({}, {}, true);
+  expect(page()).toHaveTextContent(/^9:41Water will be low at next wake$/);
+  cleanup();
+  await show({ clock: "off" }, {}, true);
+  expect(page()).toHaveTextContent(/^Water will be low at next wake$/);
+  cleanup();
+  await show({}, { rest: { wakeUps: [] } }, true);
+  expect(page()).toHaveTextContent(/^9:41$/);
 });

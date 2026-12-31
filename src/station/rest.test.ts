@@ -3,11 +3,11 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { reach, reachOnPage, stopRitualsClock, whileMoving } from "../../test/simulation.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
-import { seconds } from "../../test/mock/server/units.ts";
+import { millimeters, seconds } from "../../test/mock/server/units.ts";
 import { simulate, type Simulation } from "../../test/mock/simulate.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
 import { AS_THE_TABLET_WANTS } from "./display.ts";
-import { WEEKDAYS, type WakeUpId } from "./rest.ts";
+import { sleepsAt, WEEKDAYS, type WakeUpId } from "./rest.ts";
 import { createStation, type Station } from "./station.ts";
 
 let mock: MockDecaid;
@@ -107,6 +107,35 @@ test("the machine sleeps after as long as somebody says, and never if Decaid doe
   expect(station.rest.sleepsAfter).toBe(0);
   await station.rest.sleepAfter(20);
   expect(decaid.presence.service.state).toMatchObject({ isOn: true, sleepsAfter: 20 });
+});
+
+test("Ritual knows from when Decaid counts, without asking", async () => {
+  const counted = () => station.rest.sleeps;
+  await reach(mock, () => counted() !== undefined);
+  const first = counted()!;
+  expect(first.isAfterFilling).toBe(false);
+  const machine = decaid.machine.service;
+  const { waterLevel } = machine.state;
+  machine.state.waterLevel = millimeters(1);
+  await reach(mock, () => station.machine?.readings?.state.type === "needsWater");
+  // Decaid's time goes on meanwhile.
+  expect(counted()).toEqual(first);
+  machine.state.waterLevel = waterLevel;
+  await reach(mock, () => counted()?.isAfterFilling === true);
+  station.rest.touched();
+  await reach(mock, () => counted()?.isAfterFilling === false);
+  await whileMoving(mock, station.machine!.sleep());
+  await reach(mock, () => counted() === undefined);
+});
+
+test("a wake-up that keeps the machine on puts off its sleep, also past midnight", () => {
+  const on = (day: number, hours: number, minutes = 0) => new Date(2026, 11, day, hours, minutes).getTime();
+  const wakeUp = { at: 390, days: WEEKDAYS, isOn: true, staysOnFor: 60 };
+  expect(sleepsAt(on(30, 12), 30, [wakeUp])).toBe(on(30, 12, 30));
+  // Decaid looks at 7:00, when it stays on, and at 7:30, when it no longer does.
+  expect(sleepsAt(on(30, 6, 30), 30, [wakeUp])).toBe(on(30, 7, 30));
+  expect(sleepsAt(on(30, 6, 30), 30, [{ ...wakeUp, isOn: false }])).toBe(on(30, 7));
+  expect(sleepsAt(on(30, 23, 50), 30, [{ ...wakeUp, at: 23 * 60, staysOnFor: 120 }])).toBe(on(31, 1, 20));
 });
 
 test("Decaid changes the tablet's screen, and says what it was", async () => {

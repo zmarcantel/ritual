@@ -3,6 +3,7 @@ id: R00081
 title: Clearer which drink is chosen
 kind: task
 status: done
+parent: R00006
 labels: [design]
 started: 2026-12-28
 finished: 2026-12-30

@@ -71,3 +71,69 @@ test("Block at gets to the machine, and three flushes tell what one takes", asyn
   await expect(fades).toHaveCount(0);
   await attach(page, info, "the end of the list");
 });
+
+test("with a wake-up time it says that water will be low, and closing that never puts off the sleep", async ({
+  page,
+  tablet,
+}, info) => {
+  const { machine, presence } = await tablet.open("normalShot");
+  Object.assign(presence.service.state, {
+    sleepsAfter: 4,
+    schedules: [{ id: "early", time: "06:30", daysOfWeek: [], enabled: true }],
+  });
+  machine.service.state.waterLevel = millimeters(9);
+  await tablet.reload();
+  await tablet.reachText("Water 9mm");
+  const isAwake = () => machine.service.status.state !== "sleeping";
+  const notice = page.getByRole("dialog", { name: "Water will be low at next wake" });
+  // A touch, so that Ritual and the mock count from the same moment.
+  const before = presence.service.state.lastUse;
+  await page.getByText("Water 9mm").tap();
+  await page.keyboard.press("Escape");
+  await tablet.reachMock(() => presence.service.state.lastUse > before);
+  let passed = 0;
+  const passUntil = async (isTrue: () => Promise<boolean>) => {
+    while (!(await isTrue())) {
+      await tablet.pass(1);
+      passed++;
+    }
+  };
+  await passUntil(() => notice.isVisible());
+  // Four minutes are less than twice ten, so it's halfway.
+  expect(Math.abs(passed - 120)).toBeLessThan(3);
+  expect(isAwake()).toBe(true);
+  expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "before it sleeps");
+  const { lastUse } = presence.service.state;
+
+  // Nothing at all is sent for it, so nothing can count as somebody being there.
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(request.url()));
+  await notice.getByRole("button", { name: "OK" }).tap();
+  await expect(notice).toHaveCount(0);
+  await tablet.pass(1);
+  expect(sent).toEqual([]);
+  expect(presence.service.state.lastUse).toBe(lastUse);
+
+  // Taking the tank out does make Decaid count again. Ritual puts the machine to sleep all the same.
+  machine.service.state.waterLevel = millimeters(0);
+  await tablet.pass(5);
+  machine.service.state.waterLevel = millimeters(9);
+  await tablet.pass(5);
+  expect(presence.service.state.lastUse).toBeGreaterThan(lastUse);
+  passed += 11;
+  await passUntil(async () => !isAwake());
+  expect(Math.abs(passed - 240)).toBeLessThan(3);
+
+  const line = page.getByRole("main", { name: "Asleep" }).getByText("Water will be low at next wake");
+  await tablet.reach(() => line.isVisible());
+  await attach(page, info, "asleep");
+  machine.service.stop();
+  const onWaking = page.getByRole("dialog", { name: "Water is low" });
+  await tablet.reach(() => onWaking.isVisible());
+  expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "awake again");
+  // Filled, it goes by itself.
+  machine.service.state.waterLevel = millimeters(45);
+  await tablet.reach(async () => (await onWaking.count()) === 0);
+});

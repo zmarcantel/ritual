@@ -1995,9 +1995,15 @@
           0.1748,
           0.0753
         ],
+        "fill at": [
+          0.7052,
+          0.4174,
+          0.1748,
+          0.0753
+        ],
         "learned": [
           0.3495,
-          0.8905,
+          0.9927,
           0.5305,
           0.3031
         ]
@@ -2024,6 +2030,21 @@
       "marks": {}
     },
     "settings-about": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "water-before-sleep": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "asleep-water": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "water-after-wake": {
       "width": 1133,
       "height": 744,
       "marks": {}

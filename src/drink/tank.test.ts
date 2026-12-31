@@ -134,3 +134,18 @@ test("the settings say what any drink takes, and with what", () => {
   expect(tank.ofDrink("lungo").targetYield).toBe(54);
   expect(tank.ofDrink("americano")).toMatchObject({ added: 150, steam: undefined, mm: expect.closeTo(5.4 + 15) });
 });
+
+test("the tank needs filling until it clearly is, and never with a refill kit", () => {
+  level(16);
+  expect(tank.needsFilling).toBe(false);
+  level(15);
+  expect(tank.needsFilling).toBe(true);
+  // It sways.
+  level(15.6);
+  expect(tank.needsFilling).toBe(true);
+  level(45);
+  expect(tank.needsFilling).toBe(false);
+  level(8);
+  station.change({ machine: { hasRefillKit: true } });
+  expect(tank.needsFilling).toBe(false);
+});

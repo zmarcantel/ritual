@@ -25,6 +25,15 @@ export interface Screen {
   crop?: Find;
 }
 
+/** So little water that it has to be filled before the machine wakes by itself. */
+const lowWater = ({ machine, presence }: Simulation): void => {
+  machine.service.state.waterLevel = millimeters(9);
+  Object.assign(presence.service.state, {
+    sleepsAfter: 4,
+    schedules: [{ id: "early", time: "06:30", daysOfWeek: [], enabled: true }],
+  });
+};
+
 // --- Finding a part
 
 const button =
@@ -1533,7 +1542,12 @@ export const screens = {
       };
     },
     go: (d) => settings(d, "Water"),
-    marks: { "warn at": group("Warn at"), "block at": group("Block at"), learned: css("li") },
+    marks: {
+      "warn at": group("Warn at"),
+      "block at": group("Block at"),
+      "fill at": group("Fill for the morning at"),
+      learned: css("li"),
+    },
   },
   "settings-sleep": {
     go: async (d) => {
@@ -1558,6 +1572,32 @@ export const screens = {
     begin: ({ machine: { service } }) =>
       void (service.state.newFirmware = { version: "1360", notes: "Better steam at low flow." }),
     go: (d) => settings(d, "Updates and About"),
+  },
+  "water-before-sleep": {
+    begin: lowWater,
+    go: async (d) => {
+      await open(d);
+      await d.pass(3 * 60);
+      await d.untilText("Water will be low at next wake");
+    },
+  },
+  "asleep-water": {
+    begin: lowWater,
+    go: async (d) => {
+      await open(d);
+      await d.press("Put the machine to sleep");
+      await d.untilText("Water will be low at next wake");
+    },
+  },
+  "water-after-wake": {
+    begin: lowWater,
+    go: async (d) => {
+      await open(d);
+      await d.press("Put the machine to sleep");
+      await d.until(() => d.page.getByRole("main", { name: "Asleep" }).isVisible());
+      d.decaid.machine.service.stop();
+      await d.untilText("Water is low");
+    },
   },
   asleep: {
     go: async (d) => {

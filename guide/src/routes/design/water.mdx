@@ -11,7 +11,7 @@ what the drink you picked takes, and says so before you grind.**
 
 ## Millimeters
 
-The machine measures how high the water stands, in millimeters. Decaid passes that on, and Ritual shows it as it is: "Water 32mm". The two settings are in
+The machine measures how high the water stands, in millimeters. Decaid passes that on, and Ritual shows it as it is: "Water 32mm". The three settings are in
 millimeters too, and so is what a drink takes, so nothing has to be converted. Liters would depend on the shape of the tank, and nothing here needs them.
 
 ## Three states
@@ -44,9 +44,38 @@ Yellow, as when it's low. The rest of the bar stays: the machine itself is ready
 - **Cleaning is never held back** by an estimate. If it's wrong there, no coffee, tea or milk is lost.
 - **With a refill kit, there's no low warning.** Such a machine is nearly always close to its refill level. The machine finds out by itself whether it has one. If it's wrong, **Refill kit** in the settings can be On or Off.
 
-## The two settings
+## Before the machine sleeps
 
-<Screen name="settings-water" alt="Water: warn at 10mm, block at 5mm, refill kit, stop by weight, predictive stop, and an estimate of what every drink takes">
+A machine that wakes by itself at 6:30 with little water has to be filled at 6:30, or by whoever opens the café. So Ritual says so in the evening. It goes by a third
+level, **Fill for the morning at**.
+
+<Screen
+  name="water-before-sleep"
+  alt="Over Setup, a panel: Water will be low at next wake. 9mm left. Fill the tank now, or before the first drink. OK"
+/>
+
+- **10 minutes before the machine goes to sleep by itself**, while somebody may still be there. If it sleeps after less than 20 minutes, it's halfway.
+- **Only when a wake-up time is set.** Otherwise whoever wakes the machine is there to fill it.
+- **It never covers the screensaver.** There, the line below the clock says it, in the place of the wake-up time. It's there without a clock too.
+- **Put to sleep by hand, the machine sleeps at once**, without a panel. The line is there.
+- **When the machine wakes and it's still so**, a panel says "Water is low. You may have to refill soon." That comes whether or not a time is set.
+- **All of it goes by itself** once the tank is filled. It takes 2mm above the level, so that it doesn't come and go when the water sways.
+
+<Screen name="asleep-water" alt="The time, large, and below it in yellow with a drop: Water will be low at next wake" />
+
+<Screen name="water-after-wake" alt="Over Setup, a panel: Water is low. 9mm left. You may have to refill soon. OK" />
+
+**Closing the panel never puts off the sleep.** Every other touch does, because Ritual tells Decaid that somebody is there. For this one it sends nothing, and Decaid
+can't see touches in a skin by itself. If Decaid counts from the start again because the tank was taken out, Ritual puts the machine to sleep when it would have slept.
+A touch after that, or anything that's made, keeps it on as usual.
+
+:::note[With the screensaver off]
+There's no clock to put the line below, so only the two panels say it.
+:::
+
+## The settings
+
+<Screen name="settings-water" alt="Water: warn at 10mm, block at 5mm, fill for the morning at 15mm, refill kit, stop by weight, predictive stop, and an estimate of what every drink takes">
   <Mark at="warn at">
 
 Ritual's own. It's never below Block at.
@@ -56,6 +85,11 @@ Ritual's own. It's never below Block at.
 
 **This is Decaid's refill level**, under a name that says what it does. It's sent to the machine through `POST /api/v1/machine/waterLevels`, so it also counts in
 other skins. Decaid keeps it for each machine, and sends it again after a restart. It takes whole millimeters.
+
+  </Mark>
+  <Mark at="fill at">
+
+Also Ritual's own. It's higher than Warn at, because it's for all of the morning's first drinks and not only the next one.
 
   </Mark>
   <Mark at="learned">
@@ -108,14 +142,16 @@ change, and not the screens.
 
 ## Where it is in the code
 
-| File                            | What it does                                                                                   |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/drink/learn-water.ts`      | Watches the level before and after everything that runs, and adds what it took to the averages |
-| `src/kitchen/water.ts`          | Those averages and Warn at, which Decaid keeps for Ritual                                      |
-| `src/drink/tank.ts`             | Whether the water is low, and whether there's enough for the drink, the pitcher or the mug     |
-| `src/drink/still-level.ts`      | The level without the jumps while the machine runs                                             |
-| `src/drink/in-the-way.ts`       | When the tank counts as empty                                                                  |
-| `src/screens/WaterSettings.tsx` | The two levels, and the list of what everything takes                                          |
+| File                            | What it does                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/drink/learn-water.ts`      | Watches the level before and after everything that runs, and adds what it took to the averages          |
+| `src/kitchen/water.ts`          | Those averages and Warn at, which Decaid keeps for Ritual                                               |
+| `src/drink/tank.ts`             | Whether the water is low, and whether there's enough for the drink, the pitcher or the mug              |
+| `src/drink/still-level.ts`      | The level without the jumps while the machine runs                                                      |
+| `src/shell/fill-notice.ts`      | When to say that the tank has to be filled, and that this never puts off the sleep                      |
+| `src/station/rest.ts`           | When Decaid will put the machine to sleep. Decaid doesn't say, so it's worked out by Decaid's own rules |
+| `src/drink/in-the-way.ts`       | When the tank counts as empty                                                                           |
+| `src/screens/WaterSettings.tsx` | The two levels, and the list of what everything takes                                                   |
 
 **The low warning uses the still level.** While the machine runs, and for 5 seconds after, that's the level from before, or the warning would come and go.
 `test/recordings/water-levels.jsonl` is a real drink, and a test learns from it.

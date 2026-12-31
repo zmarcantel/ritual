@@ -38,6 +38,8 @@ export interface DrinkWater {
 export interface Tank {
   /** At or below **Warn at**, and not empty yet. Never with a refill kit. */
   readonly isLow: boolean;
+  /** At or below **Fill for the morning at**. Never with a refill kit. */
+  readonly needsFilling: boolean;
   /** Never below `blockAt`. */
   readonly warnAt: number;
   /** `undefined` until the machine has said. */
@@ -63,6 +65,11 @@ export function createTank(
   const level = createStillLevel(station);
   const hasKit = () => station.machine?.hasRefillKit === true;
   const warnAt = () => Math.max(kitchen.water.now.warnAt, water()?.refillLevel ?? 0);
+  // Once it is, it stays until the level is clearly higher, or a notice would come and go when it sways around the limit.
+  const needsFilling = createMemo<boolean>((was) => {
+    const now = level();
+    return now !== undefined && !hasKit() && Math.round(now) <= kitchen.water.now.fillAt + (was ? 1 : 0);
+  });
   const ofShot = (dose: number, targetYield: number) => waterFor(use().espresso, dose + targetYield);
   const ofSteam = (seconds: number, flow: number) => waterFor(use().steam, Math.max(0, seconds) * flow);
   const ofWater = (ml: number) => waterFor(use().hotWater, Math.max(0, ml));
@@ -113,6 +120,9 @@ export function createTank(
       const now = level();
       // Rounded, as it's shown.
       return now !== undefined && !hasKit() && !isTankEmpty(station) && Math.round(now) <= warnAt();
+    },
+    get needsFilling() {
+      return needsFilling();
     },
     get warnAt() {
       return warnAt();

@@ -157,6 +157,7 @@ export function createStation(transport: Transport): Station {
         // A few drops of it could reach the puck, and it still isn't a shot.
         if (!guard.isStoppingMistake) shots.onReadings(readings, at);
         runs.onReadings(readings, at);
+        rest.onState(readings.state);
       },
       onFollowing(state, shotId) {
         guard.onFollowing(state);
@@ -166,6 +167,7 @@ export function createStation(transport: Transport): Station {
         guard.onGone();
         shots.onGone();
         runs.onGone();
+        rest.onGone();
       },
     }),
   );

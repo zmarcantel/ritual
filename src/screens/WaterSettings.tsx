@@ -100,6 +100,16 @@ function Levels() {
           </Option>
         )}
       </Show>
+      <Option name="Fill for the morning at" about="A reminder before it sleeps, and on waking">
+        <Stepper
+          label="Fill for the morning at"
+          value={water.now.fillAt}
+          kind="tank"
+          range={WARN_LEVELS}
+          showsValue
+          onChange={(level) => water.change((now) => ({ ...now, fillAt: level }))}
+        />
+      </Option>
     </>
   );
 }

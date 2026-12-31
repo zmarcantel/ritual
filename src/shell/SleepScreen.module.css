@@ -98,6 +98,17 @@
   letter-spacing: -0.02em;
 }
 
+.water {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--warn);
+}
+
+.screen[data-clock="large"] .water {
+  justify-content: center;
+}
+
 .screen[data-clock="large"] .words {
   top: 26%;
   right: 0;

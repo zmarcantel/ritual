@@ -32,6 +32,8 @@ interface Props {
   readonly keyboard?: Keyboard;
   /** While the screensaver is over it. Nothing on it can be reached then, also not with a keyboard or a screen reader. */
   readonly isCovered?: boolean;
+  /** Something that Ritual says by itself, over the page. */
+  readonly notice?: Content;
   /** What's on a tab. */
   readonly children: (tab: Tab) => Content;
 }
@@ -235,6 +237,7 @@ export function Shell(props: Props) {
           <Show when={drink.mistake}>
             {(mistake) => <EspressoStopped mistake={mistake()} onMilk={() => setOpen("drinks")} />}
           </Show>
+          {props.notice}
           {/* The sheet is locked by itself, and has its own Stop. */}
           <Show when={waitsForStop(station.machine) && !calibrating.milk}>
             <div class={styles.held} data-held onPointerDown={flashTapToPurge} />

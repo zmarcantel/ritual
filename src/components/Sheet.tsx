@@ -1,12 +1,14 @@
 import { Scrolls } from "./Scrolls.tsx";
 import { children, Show, type ParentProps } from "solid-js";
-import { Icon } from "./Icon.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
 import { createOverlay } from "./overlay.ts";
 import styles from "./Sheet.module.css";
 
 interface Props extends ParentProps {
   readonly title: string;
   readonly onClose: () => void;
+  /** For what Ritual says by itself: a yellow sign before the title, and no cross, because its one button closes it. */
+  readonly sign?: IconName;
   /** While it can't be closed. */
   readonly isLocked?: boolean;
   /** As wide as the page, for a list with something beside it. */
@@ -17,7 +19,10 @@ interface Props extends ParentProps {
   readonly actions?: ParentProps["children"];
 }
 
-/** For choosing from a list, and small forms, over a darkened page. Only a tap opens one, on the tablet or on the machine, never Ritual by itself. */
+/**
+ * For choosing from a list, and small forms, over a darkened page. Only a tap opens one, on the tablet or on the machine. The one exception is
+ * a notice that comes while nobody does anything, such as that the tank has to be filled before the machine sleeps.
+ */
 export function Sheet(props: Props) {
   // Reading a prop with elements in it makes them, so it's only read once.
   const actions = children(() => props.actions);
@@ -30,9 +35,12 @@ export function Sheet(props: Props) {
     >
       <div class={styles.sheet} role="dialog" aria-modal="true" aria-label={props.title} {...overlay}>
         <header>
-          <h2>{props.title}</h2>
+          <h2>
+            <Show when={props.sign}>{(sign) => <Icon name={sign()} size={26} isFilled />}</Show>
+            {props.title}
+          </h2>
           <div class={styles.tools}>{props.tools}</div>
-          <Show when={!props.isLocked}>
+          <Show when={!props.isLocked && !props.sign}>
             <button type="button" class={styles.close} aria-label="Close" onClick={() => props.onClose()}>
               <Icon name="close" size={22} />
             </button>

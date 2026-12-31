@@ -2,6 +2,8 @@ import { createEffect, createMemo, createSignal, For, onSettled, Show } from "so
 import { createCommand } from "../components/command.ts";
 import { MainButton } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
+import { Icon } from "../components/Icon.tsx";
+import { useTank } from "../drink/tank.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { dayInWords } from "../kitchen/wake-ups.ts";
 import { isGray, nightOf } from "../kitchen/screensaver.ts";
@@ -31,6 +33,7 @@ const DRIFT_STEPS = 8;
 export function SleepScreen(props: { readonly sleeping: Sleeping }) {
   const station = useStation();
   const wakeUps = useWakeUps();
+  const tank = useTank();
   const { screensaver, paintings } = useKitchen();
   const now = createMinutes();
   let page!: HTMLElement;
@@ -38,7 +41,7 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
   /** What a tap brought goes by itself, so it fades. */
   const choices = createStay(isAsking);
   const clock = () => (screensaver.now.clock === "off" && choices() !== "gone" ? "small" : screensaver.now.clock);
-  const isClockLeaving = () => screensaver.now.clock === "off" && choices() === "leaving";
+  const isClockLeaving = () => screensaver.now.clock === "off" && choices() === "leaving" && !isWaterLow();
   const waking = createCommand(async () => (await station.machine?.wake()) ?? { type: "unreachable" });
   const taps = createTaps({
     onTap: () => props.sleeping.ask(),
@@ -115,6 +118,8 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
     const day = dayInWords(next, now());
     return `Wakes at ${timeOnClock(minutesOf(next))}${day === "today" ? "" : ` ${day}`}`;
   };
+  /** It takes the place of when it wakes, and is there without a clock too. */
+  const isWaterLow = () => station.machine !== undefined && wakeUps.next !== undefined && tank.needsFilling;
   const drift = () => {
     const angle = ((now().getMinutes() % DRIFT_STEPS) / DRIFT_STEPS) * 2 * Math.PI;
     return `translate(${Math.round(Math.cos(angle) * DRIFT)}px, ${Math.round(Math.sin(angle) * DRIFT)}px)`;
@@ -145,11 +150,18 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
           />
         </div>
       </Show>
-      <Show when={clock() !== "off"}>
+      <Show when={clock() !== "off" || isWaterLow()}>
         <div class={styles.shade} data-leaving={isClockLeaving()} />
         <div class={styles.words} data-leaving={isClockLeaving()} style={{ transform: drift() }}>
-          <time>{timeOfDay(now())}</time>
-          <Show when={words()}>{(text) => <p>{text()}</p>}</Show>
+          <Show when={clock() !== "off"}>
+            <time>{timeOfDay(now())}</time>
+          </Show>
+          <Show when={isWaterLow()} fallback={<Show when={words()}>{(text) => <p>{text()}</p>}</Show>}>
+            <p class={styles.water}>
+              <Icon name="water" size={26} isFilled />
+              Water will be low at next wake
+            </p>
+          </Show>
         </div>
       </Show>
       <Show when={choices() !== "gone" && painting()}>

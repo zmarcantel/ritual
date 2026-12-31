@@ -3,6 +3,7 @@ import type { Transport } from "../decaid/transport.ts";
 import { toAdded, type Added } from "./added.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import { numberOf } from "./number-of.ts";
+import type { MachineState } from "./machine-state.ts";
 import { createQuestion } from "./question.ts";
 
 declare const isWakeUpId: unique symbol;
@@ -26,12 +27,22 @@ export interface WakeUp extends WakeTime {
   readonly id: WakeUpId;
 }
 
+/** When Decaid will put the machine to sleep, if nobody does anything until then. */
+export interface Sleeps {
+  /** In ms, by the tablet's clock. */
+  readonly at: number;
+  /** Decaid counts from the start again once the machine has water, although nobody touched anything. */
+  readonly isAfterFilling: boolean;
+}
+
 /** When the machine goes to sleep by itself, and when it wakes. */
 export interface Rest {
   /** The earliest in the day first. `undefined` until Decaid has answered. */
   readonly wakeUps: readonly WakeUp[] | undefined;
   /** After how many minutes that nobody uses it. 0 is never. */
   readonly sleepsAfter: number | undefined;
+  /** `undefined` while it sleeps or makes something, and if it never sleeps by itself. */
+  readonly sleeps: Sleeps | undefined;
   add(time: WakeTime): Promise<Added<WakeUpId>>;
   change(id: WakeUpId, change: Partial<WakeTime>): Promise<CommandResult>;
   remove(id: WakeUpId): Promise<CommandResult>;
@@ -48,13 +59,25 @@ interface Known {
   readonly sleepsAfter: number | undefined;
 }
 
-export function createRest(transport: Transport): Rest & { ask(): Promise<void>; forget(): void } {
+interface Heard {
+  ask(): Promise<void>;
+  forget(): void;
+  onState(state: MachineState): void;
+  onGone(): void;
+}
+
+export function createRest(transport: Transport): Rest & Heard {
   const [known, setKnown] = createSignal<Known | undefined>(undefined, {
     // So that asking again doesn't redraw anything when nothing changed.
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   const question = createQuestion(() => askRest(transport), setKnown);
   let lastTold: number | undefined;
+  // Decaid doesn't say when that is, and asking it counts as somebody being there. So this follows its rules, from `presence_controller.dart`.
+  // A touch in another skin isn't seen here, and then it's really later.
+  const [countsFrom, setCountsFrom] = createSignal<Sleeps>();
+  let was: MachineState["type"] | undefined;
+  const count = (isAfterFilling: boolean) => setCountsFrom({ at: Date.now(), isAfterFilling });
   /** What changed is only on screen once Decaid says so. */
   async function thenAsk<T>(command: Promise<T>): Promise<T> {
     const result = await command;
@@ -69,6 +92,25 @@ export function createRest(transport: Transport): Rest & { ask(): Promise<void>;
     },
     get sleepsAfter() {
       return known()?.sleepsAfter;
+    },
+    get sleeps() {
+      const from = countsFrom();
+      const { sleepsAfter, wakeUps } = known() ?? {};
+      if (!from || !sleepsAfter || !wakeUps) return undefined;
+      return { ...from, at: sleepsAt(from.at, sleepsAfter, wakeUps) };
+    },
+    onState({ type }) {
+      if (type === was) return;
+      const before = was;
+      was = type;
+      if (type === "ready" || type === "heating") {
+        // For Decaid, both are idle.
+        if (before !== "ready" && before !== "heating") count(before === "needsWater");
+      } else if (type !== "needsWater") setCountsFrom(undefined);
+    },
+    onGone() {
+      was = undefined;
+      setCountsFrom(undefined);
     },
     ask: () => question.ask(),
     forget() {
@@ -107,8 +149,27 @@ export function createRest(transport: Transport): Rest & { ask(): Promise<void>;
       if (lastTold !== undefined && now - lastTold < TELL_EVERY_MS) return;
       lastTold = now;
       void transport.request("POST /api/v1/machine/heartbeat");
+      if (was === "ready" || was === "heating" || was === "needsWater") count(false);
     },
   };
+}
+
+const MINUTE = 60_000;
+/** While a wake-up keeps the machine on, Decaid starts to count again each time that it's over. */
+export function sleepsAt(from: number, after: number, wakeUps: readonly WakeTime[]): number {
+  let at = from + after * MINUTE;
+  while (wakeUps.some((each) => keepsOn(each, at))) at += after * MINUTE;
+  return at;
+}
+function keepsOn({ at, days, isOn, staysOnFor }: WakeTime, now: number): boolean {
+  if (!isOn || !staysOnFor) return false;
+  const time = new Date(now);
+  // One from yesterday can go on past midnight.
+  return [0, 1].some((ago) => {
+    const start = new Date(time.getFullYear(), time.getMonth(), time.getDate() - ago, Math.floor(at / 60), at % 60);
+    const day = (start.getDay() || 7) as Weekday;
+    return days.includes(day) && now >= start.getTime() && now < start.getTime() + staysOnFor * MINUTE;
+  });
 }
 
 async function askRest(transport: Transport): Promise<Known | undefined> {

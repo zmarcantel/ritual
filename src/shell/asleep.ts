@@ -25,9 +25,10 @@ export interface Sleeping {
  * When the screensaver is on, or the screen only dim if there's none. It comes at once when the machine goes to sleep, and goes when it wakes. While nothing is known
  * about the machine, such as when it's gone for a moment, nothing changes: it would light up a dark kitchen.
  *
- * It also tells Decaid when somebody touches the screen, or the machine would go to sleep in front of them.
+ * It also tells Decaid when somebody touches the screen, or the machine would go to sleep in front of them. `countsTouches` says when not to:
+ * closing a notice that the machine will sleep must never put off that sleep.
  */
-export function createSleeping(station: Station): Sleeping {
+export function createSleeping(station: Station, countsTouches: () => boolean = () => true): Sleeping {
   const [screen, setScreen] = createSignal<Screen>("awake");
   let timer: ReturnType<typeof setTimeout> | undefined;
   const isAsleep = createMemo(() => {
@@ -60,8 +61,9 @@ export function createSleeping(station: Station): Sleeping {
 
   const touch = () => {
     const now = untrack(() => ({ screen: screen(), isAsleep: isAsleep() }));
-    if (now.isAsleep === false) station.rest.touched();
-    else if (now.isAsleep && now.screen === "awake") comeBackLater();
+    if (now.isAsleep === false) {
+      if (untrack(countsTouches)) station.rest.touched();
+    } else if (now.isAsleep && now.screen === "awake") comeBackLater();
   };
   onSettled(() => {
     addEventListener("pointerdown", touch, { capture: true });
