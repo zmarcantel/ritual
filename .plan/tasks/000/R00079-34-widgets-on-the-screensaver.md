@@ -39,3 +39,12 @@ It's designed, and somebody can choose what's shown and where.
 **Three designers drew a family each** (2026-12-30). @zach likes two: "Every line counts", round drawings in which each line is real data, for the water, the month and the bag or bags; and "One horizon", in which everything stands on a thin line, for the clock and the weather.
 
 **A clock that's low and in the middle is a must** (@zach). His idea for the places, not decided: four corners (small), top and bottom (medium), and the center (large). The two designers now work on one family together.
+
+**After seeing them together** (@zach, 2026-12-30):
+
+- The two families as one are the way to go on.
+- No last shot, no cups for the drinks, and no tea timer: nobody makes a tea and then puts the machine to sleep.
+- A count of drinks, by day, week and month: all at once or a choice, not decided. It has to blend in with the others.
+- Rules for what can't be there together, such as the large center with the bottom center. Maybe also the bottom center with the bottom corners.
+- The warning is right below a clock that's large and in the center. With the low clock, warnings and messages could stack upwards from its line.
+- Widgets don't rely on the picture behind them. They're tried on somebody's own photos and not only on paintings.
