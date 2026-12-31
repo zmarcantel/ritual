@@ -64,9 +64,7 @@ export class Tablet {
   async reach(isTrue: () => Promise<boolean>): Promise<void> {
     while (!(await isTrue())) {
       this.#mock.advance(millis(100));
-      // A condition that never asks the page would let the simulation run seconds ahead of it. The machine's and the scale's
-      // messages come over connections of their own, so one could be far behind, and Ritual would take the scale for gone.
-      await this.#page.evaluate(() => undefined);
+      await this.#letItArrive();
     }
   }
 
@@ -119,8 +117,20 @@ export class Tablet {
   async pass(seconds: number): Promise<void> {
     for (let second = 0; second < seconds; second++) {
       this.#mock.advance(millis(1_000));
+      await this.#letItArrive();
       await this.#page.clock.runFor(1_000);
     }
+  }
+
+  /**
+   * Lets Ritual hear what the mock said, on a computer that's busy too. Otherwise its clock could be seconds further before it
+   * knows what's on the scale, and nothing would move it on again. The machine's and the scale's messages also come over
+   * connections of their own, so one could be far behind, and Ritual would take the scale for gone.
+   */
+  async #letItArrive(): Promise<void> {
+    await this.#mock.heard();
+    // The browser has it now. The page has a turn before it answers this.
+    await this.#page.evaluate(() => undefined);
   }
 
   /** What's on the scale, as the top bar shows it, or the page if that has it larger. NaN without one. */
