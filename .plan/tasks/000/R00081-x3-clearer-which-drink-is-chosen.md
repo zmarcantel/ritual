@@ -2,9 +2,10 @@
 id: R00081
 title: Clearer which drink is chosen
 kind: task
-status: in-progress
+status: done
 labels: [design]
 started: 2026-12-28
+finished: 2026-12-30
 ---
 
 # R00081: Clearer which drink is chosen
@@ -35,3 +36,5 @@ They advise against a tan fill, "Are you sure?", and putting the last drink firs
 **@zach's direction** (2026-12-28): the row of drinks goes. The drink is a button on Setup, above the person and the coffee, because Setup reads like a barista who takes an order. That Ritual no longer shows at a glance what it can make is fine. "Next: Brew" goes to the bottom right, so that messages have room. Being drawn, not settled.
 
 **Built** (2026-12-28): the drink is the first button in the middle of Setup, and above the dose on Brew. On the other pages it's a small one at the left of the steps. The menu has favorites and what was used lately in one line of five, then every drink in sections. More than five favorites take a second line. "Next: Brew" and the like are at the bottom right with an arrow, and what there is to say is at their left. On the summary, "Another drink" opens the menu.
+
+Released in v0.6.0, and clear enough on the iPad (@zach, 2026-12-30). It had stayed open after that release by mistake.

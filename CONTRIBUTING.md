@@ -122,6 +122,8 @@ A release's notes are the message of its tag, and in no file here. `git show v0.
 on GitHub says.
 
 1. Every item under the release's milestone is done or dropped, and the milestone's `Done when` test passes.
+   Look for items that the plan has wrong, too: `hark list --where 'status:in-progress'` and what's open without a milestone. One that's
+   already released is marked done, under the release it was in, and one that this release won't have moves to a later one.
 2. `npm run decaid:manual` has nothing left to check by hand. CI fails a release commit if it does.
 3. `npm run release:version -- 0.2.0` sets the version. Commit that, closing the milestone:
 
