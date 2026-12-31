@@ -64,3 +64,5 @@ How dark it is below the line is a setting. A widget may cover a face, but there
 **Warnings supersede statuses** such as the wake-up time (@zach): they're below the clock in every layout, in the place of what's there. They don't stack upwards from the line.
 
 **Maintenance is the ring** with a piece for each day (@zach). The count of drinks should be elegant and not artful: none of the drawings so far.
+
+**Fun insights instead of a count of drinks** (@zach, 2026-12-30). How many there were today is of no interest: at home it's about the same number every day, and a café is closed when the machine sleeps.
