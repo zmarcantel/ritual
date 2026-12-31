@@ -376,7 +376,7 @@ The numbers are those of the nearest sample, and never something in between.
 
 ### All shots, for counting
 
-`station.history.all` has every shot, for [the insights](/design/sleep#insights). The first `askAll` goes through all pages, a few hundred KB for each 100 shots, so it's only called while an insight is on screen. After that it stops at the first page with a shot that it knows. A page that doesn't come means no answer at all, because the totals would be wrong.
+`station.history.all` has every shot, for [the insights](/design/sleep#insights) and the totals. The first `askAll` goes through all pages, a few hundred KB for each 100 shots, so it's only called while an insight or [the totals](/design/sleep#totals) are on screen. After that it stops at the first page with a shot that it knows. A page that doesn't come means no answer at all, because the totals would be wrong.
 
 ### Every drink from before
 

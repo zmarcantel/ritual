@@ -37,6 +37,7 @@ The pages are in three sections:
 |               | Units             | [What everything is shown in](#units)                                                                                                                                                                                                                                                |
 |               | Sleep and Wake    | When the machine wakes and sleeps, and [when it's night](#night)                                                                                                                                                                                                                     |
 |               | Screensaver       | What's shown while it sleeps                                                                                                                                                                                                                                                         |
+|               | Totals            | [What all the shots add up to](#totals)                                                                                                                                                                                                                                              |
 | Decaid        | Battery           | [How full the tablet is kept](#battery)                                                                                                                                                                                                                                              |
 |               | Plugins           | [Which are on, and what's set in them](#plugins)                                                                                                                                                                                                                                     |
 |               | Updates and About | [Updates](#updates), and what to read out when asking for help: versions, serial number, this tablet's address                                                                                                                                                                       |
@@ -61,6 +62,28 @@ The pages are in three sections:
 - **An option is in one place.** Oz or ml was in the list of mugs, and then with the water, though it also counted for milk. Now all units are on one page.
 - **Pages that belong together stay next to each other.** Sleep and Wake and Screensaver are two sides of the same thing, so if one moves, the other moves with it.
 - **An option that doesn't go with what's chosen is hidden**, not gray: without pictures there's no "Next picture every". The page stays short, and nobody wonders about something they can't use.
+
+## Totals
+
+The user wanted to look up what a machine and a grinder have been through, and what was made, because it's fun. It's two pages, as only one of them is about a time that somebody chooses.
+
+<Screen
+  name="settings-totals"
+  alt="Totals, Drinks: 30 days, 2026, 2025 or All time. Shots, coffee ground, what was in the cup, and coffees. Below, the drinks with a bar and a number each"
+/>
+<Screen
+  name="settings-maintenance"
+  alt="Totals, Maintenance: how long ago each cleaning was and how many shots since, how much coffee each set of burrs has ground, and how long espresso and steam ran"
+/>
+
+- **Every number says what it's from if that isn't all shots.** Decaid keeps the dose of each, but the drink, the milk and the seconds are Ritual's own notes, and older shots don't have them. So it's "Noted with 70 of 124 shots", and never only "28 lattes".
+- **A year is only there if there's another one**, or it would say the same as All time. The last two are enough.
+- **Coffee is counted for each set of burrs, not for each grinder**, because burrs are what wears out. Before Ritual noted them, a shot only said the grinder. If that has one set, it was that one. If it has several, nobody knows, so those shots have a line without burrs. Shots without any grinder are last.
+- **A cleaning counts from the same day as its [reminder](/design/clean)**, so the two never disagree.
+- **Milk that's left over isn't called waste**, because it may go into the next drink. It's only from pitchers that were weighed.
+- **The bars have one color, and each has its number beside it.** They're all of one kind, and their length already says which is more.
+
+`src/kitchen/totals.ts` does the counting, and `src/screens/Totals.tsx` shows it.
 
 ### Units
 

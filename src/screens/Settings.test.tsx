@@ -22,6 +22,8 @@ import { createWakeUps, WakeUpsContext } from "../shell/wake-ups.ts";
 import { createWeather, WeatherContext, type WeatherSource } from "../shell/weather.ts";
 import { StationContext } from "../station/context.ts";
 import type { Plugin, PluginId } from "../station/plugins.ts";
+import type { ProfileId, SavedProfile } from "../station/profiles.ts";
+import { NOT_RATED, type CountedShot, type ShotId } from "../station/saved-shot.ts";
 import type { WakeUpId } from "../station/rest.ts";
 import { createTheme, ThemeContext } from "../theme/theme.ts";
 import { Settings } from "./Settings.tsx";
@@ -182,7 +184,7 @@ test("the drink's pages come first, in the order of its steps, and sleep and the
       .getAllByRole("button")
       .map(({ textContent }) => textContent);
   expect(pagesOf("Making drinks")).toEqual(["Brewing", "Milk and Steam", "Water"]);
-  expect(pagesOf("Ritual")).toEqual(["Appearance", "Units", "Sleep and Wake", "Screensaver"]);
+  expect(pagesOf("Ritual")).toEqual(["Appearance", "Units", "Sleep and Wake", "Screensaver", "Totals"]);
   expect(pagesOf("Decaid")).toEqual(["Battery", "Plugins", "Updates and About"]);
   expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "true");
   await press("Light");
@@ -719,4 +721,75 @@ test("the weather is for a city that somebody finds by its name", async () => {
   expect(sheet()).toBeNull();
   expect(kitchen.screensaver.now.weatherPlace).toEqual(berlin);
   expect(screen.getByRole("button", { name: "Berlin" })).toBeVisible();
+});
+
+test("the totals wait for all the shots, and are for the time that somebody chooses", async () => {
+  const station = await show();
+  await press("Totals");
+  expect(station.commands.askAllShots).toHaveBeenCalled();
+  expect(screen.getByText("Counting the shots…")).toBeVisible();
+  const shot = (number: number, madeAt: number): CountedShot => ({
+    id: String(number) as ShotId,
+    madeAt,
+    recipe: { dose: 18, targetYield: 36, grind: "2", temperature: 93 },
+    weight: 36,
+    seconds: 30,
+    rating: NOT_RATED,
+    grinder: undefined,
+    coffee: { id: undefined, name: "Huila", roaster: "Northside" },
+    drink: undefined,
+    profileTitle: undefined,
+  });
+  station.change({ history: { all: [] } });
+  await pass();
+  expect(screen.getByText("No shots yet")).toBeVisible();
+  const before = Array.from({ length: 60 }, (_, day) => shot(day, new Date(2025, 0, 1 + day, 9).getTime()));
+  station.change({ history: { all: [...before, shot(99, new Date(2026, 11, 29, 9).getTime())] } });
+  await pass();
+  const espresso = () => screen.getByRole("region", { name: "Espresso" });
+  expect(espresso()).toHaveTextContent("Shots61on 61 days");
+  expect(espresso()).toHaveTextContent("Coffee ground1.1kg");
+  await press("30 days");
+  expect(espresso()).toHaveTextContent("Shots1on 1 day");
+  await press("2025");
+  expect(espresso()).toHaveTextContent("Shots60on 60 days");
+  // Nobody noted a drink with any of them.
+  expect(screen.queryByRole("region", { name: "Drinks" })).toBeNull();
+});
+
+test("maintenance says how much was made since each cleaning, whatever time is chosen", async () => {
+  const FLUSH = "Cleaning/Forward flush";
+  const day = (date: number) => new Date(2026, 11, date, 9).getTime();
+  const station = await show({
+    profiles: {
+      forCleaning: [
+        { id: "flush" as ProfileId, title: FLUSH, name: "Forward flush", steps: [] } as unknown as SavedProfile,
+      ],
+    },
+    history: {
+      all: [20, 25, 28, 29].map((date) => ({
+        id: String(date) as ShotId,
+        madeAt: day(date),
+        recipe: { dose: 18, targetYield: 36, grind: "2", temperature: 93 },
+        weight: 36,
+        seconds: 30,
+        rating: NOT_RATED,
+        grinder: { name: "Mazzer Philos", burrs: undefined },
+        coffee: undefined,
+        drink: undefined,
+        profileTitle: undefined,
+      })),
+    },
+  });
+  kitchen.cleanings.change((now) => ({ ...now, withDetergent: { [FLUSH]: day(26) } }));
+  await press("Totals");
+  await press("30 days");
+  await press("Maintenance");
+  expect(screen.queryByRole("group", { name: "Time" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Cleaning" })).toHaveTextContent("Forward Flush 4 days ago 2 shots since");
+  expect(screen.getByRole("region", { name: "Ground with" })).toHaveTextContent(
+    "Mazzer Philos 72g 4 shots since Dec 20",
+  );
+  expect(screen.getByRole("region", { name: "Running" })).toHaveTextContent("Espresso2minin 4 shots");
+  expect(station.commands.askProfiles).toHaveBeenCalled();
 });

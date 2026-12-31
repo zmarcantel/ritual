@@ -1,6 +1,7 @@
 // Facts from somebody's own shots, for the screensaver. One a day, and each is true and worth reading. The guide's page on sleep has the rules.
 
-import type { Units } from "../components/units.ts";
+import { writtenLarge } from "../components/large.ts";
+import { inVolume, type Units } from "../components/units.ts";
 import type { CountedShot } from "../station/saved-shot.ts";
 import { daysBetween } from "./days.ts";
 import { isParts, type Parts } from "./kept.ts";
@@ -114,8 +115,6 @@ const ordinal = (number: number) => {
   const teens = number % 100 > 10 && number % 100 < 14;
   return `${number}${teens ? "th" : (["th", "st", "nd", "rd"][number % 10] ?? "th")}`;
 };
-const heavy = (units: Units, grams: number) =>
-  grams >= 1000 && units.now.weight === "g" ? `${(grams / 1000).toFixed(1)}kg` : units.written("heap", grams);
 
 interface Tools {
   readonly units: Units;
@@ -187,7 +186,7 @@ export function insightsOf(shots: readonly CountedShot[], { units, clock, now }:
   }
 
   // --- Totals and habits, mixed
-  add(isLong, "ground", heavy(units, sum(doses)), "of coffee ground", since);
+  add(isLong, "ground", writtenLarge(units, "heap", sum(doses)), "of coffee ground", since);
   add(
     longest.length >= 5,
     "longest streak",
@@ -231,7 +230,7 @@ export function insightsOf(shots: readonly CountedShot[], { units, clock, now }:
       `from ${clock(from * 2 * HOUR)} to ${clock(((from + 1) % 12) * 2 * HOUR)}`,
     );
   }
-  add(isLong, "in cups", heavy(units, sum(cups)), "of espresso", since);
+  add(isLong, "in cups", writtenLarge(units, "heap", sum(cups)), "of espresso", since);
   const drink = mostOf(byDrink);
   if (drink)
     add(
@@ -245,7 +244,7 @@ export function insightsOf(shots: readonly CountedShot[], { units, clock, now }:
   add(
     milk >= 1000,
     "milk",
-    units.now.water === "ml" ? `${(milk / 1000).toFixed(1)}l` : units.written("water", milk),
+    writtenLarge(units, inVolume({ density: 1 }), milk),
     "of milk steamed",
     `in ${milks.length} drinks`,
   );
@@ -368,7 +367,7 @@ export function insightsOf(shots: readonly CountedShot[], { units, clock, now }:
   add(
     sum(waters) >= 1000,
     "water",
-    units.now.water === "ml" ? `${(sum(waters) / 1000).toFixed(1)}l` : units.written("water", sum(waters)),
+    writtenLarge(units, "water", sum(waters)),
     "of hot water",
     `in ${waters.length} drinks`,
   );

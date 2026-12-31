@@ -2,8 +2,9 @@
 id: R0006F
 title: "Totals over time: shots, drinks, water and milk"
 kind: task
-status: todo
+status: done
 parent: R000AD
+finished: 2026-12-31
 ---
 
 # R0006F: Totals over time: shots, drinks, water and milk
@@ -20,11 +21,10 @@ Ideas so far, none of them decided:
 
 ## Notes
 
-- Milk that's left over is the milk that was steamed, less what's for the drink. It's never called waste, because it may go into the next drink. Without a scale it's only the plan.
-- Decaid keeps the shots. What it doesn't keep, such as the milk, would have to be kept from now on to be counted later.
-- Not designed yet: where it is, and for which periods.
-
-The screensaver's insights don't replace this: the user wants the totals to look up as well. In the settings is fine, and it may be more than one page. They're for keeping track of maintenance, and for fun. The design comes first, as a picture.
+- It's in the settings, as Totals, with two pages: Drinks, for 30 days, a year or all time, and Maintenance, which has no time to choose.
+- Each number says how many shots it's from when that isn't all of them, because Decaid only keeps the dose, the coffee and the yield. The rest is what Ritual noted.
+- Milk that's left over is the milk that was steamed, less what's for the drink. It's never called waste, because it may go into the next drink. It's only counted from pitchers that were weighed.
+- The screensaver's insights are from the same shots, but one a day.
 
 ## Done when
 

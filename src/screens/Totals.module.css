@@ -1,0 +1,98 @@
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.quiet {
+  color: var(--dim);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.total {
+  display: grid;
+  /* One without a line below its number stays level with the others. */
+  grid-auto-rows: max-content;
+  justify-items: start;
+}
+
+.total small,
+.name small,
+.line small {
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.total b {
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.total b span {
+  margin-left: 1px;
+  color: var(--dim);
+  font-size: var(--text);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 44px;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  width: calc(var(--share) * 100%);
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--coffee);
+}
+
+.bars b,
+.line b {
+  font-weight: 600;
+}
+
+.bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+}
+
+.line > :last-child {
+  flex: none;
+  text-align: right;
+}

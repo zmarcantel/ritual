@@ -261,6 +261,49 @@ function grinder({ grinder: { service } }: Simulation): void {
   });
 }
 
+/** Two months of them, with a drink noted lately. */
+function manyShots(decaid: Simulation): void {
+  grinder(decaid);
+  const { history, workflow, store } = decaid;
+  const coffees = [
+    ["Huila", "Northside"],
+    ["Kieni", "Harbor"],
+    ["Kiamabara", "Northside"],
+    ["Decaf", "Northside"],
+    ["Los Pirineos", "Harbor"],
+  ] as const;
+  const milk = { id: "whole", name: "Whole", density: 1.03, inDrink: 190, poured: 215, seconds: 34 };
+  const drinks = [
+    { kind: "latte", name: "Latte", like: "latte", milk },
+    { kind: "flatWhite", name: "Flat White", like: "flatWhite", milk: { ...milk, inDrink: 130, poured: 160 } },
+    { kind: "latte", name: "Latte", like: "latte", milk },
+    { kind: "espresso", name: "Espresso", like: "espresso" },
+    { kind: "americano", name: "Americano", like: "americano", water: { amount: 120, temperature: 85 } },
+  ];
+  for (let index = 0; index < 124; index++) {
+    const [coffeeName, coffeeRoaster] = coffees[Math.floor(((index * index) / 124) * 0.04) % 5]!;
+    const drink = index < 70 ? { drink: drinks[(index * 3 + (index % 4)) % 5] } : {};
+    history.service.add({
+      id: `many-${index}`,
+      timestamp: daysAgo(index / 2 + 0.1),
+      workflow: {
+        ...workflow.service.state.current,
+        context: {
+          coffeeName,
+          coffeeRoaster,
+          targetDoseWeight: 18,
+          targetYield: 36,
+          grinderSetting: "2.4",
+          grinderModel: "Niche Zero",
+        },
+      },
+      annotations: { actualYield: 36 + (index % 5) / 2, extras: { ritual: { seconds: 26 + (index % 6), ...drink } } },
+    });
+  }
+  const flush = "Cleaning/Forward flush";
+  store.service.state.kept.ritual = { cleanings: { done: { [flush]: Date.parse(daysAgo(4)) } } };
+}
+
 const measured = (mm: number, size: number) => ({ mm, size, times: 3 });
 
 // --- Ways to get somewhere, shared by many pictures
@@ -1595,6 +1638,15 @@ export const screens = {
     },
   },
   "settings-screensaver": { go: (d) => settings(d, "Screensaver") },
+  "settings-totals": { begin: manyShots, go: (d) => settings(d, "Totals") },
+  "settings-maintenance": {
+    begin: manyShots,
+    go: async (d) => {
+      await settings(d, "Totals");
+      await d.press("Maintenance");
+      await d.untilText("Forward Flush");
+    },
+  },
   "settings-battery": {
     begin: ({ settings: { service } }) => void Object.assign(service.others, { chargingMode: "balanced" }),
     go: (d) => settings(d, "Battery"),

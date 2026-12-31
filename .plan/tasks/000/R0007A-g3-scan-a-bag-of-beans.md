@@ -47,3 +47,10 @@ How much a reader on the tablet can take (PP-OCRv6, nine public photos, 35 facts
 Tapping isn't needed for country, process, variety, altitude, weight and date. Roaster and coffee name can only be guessed, so they need a check.
 
 With the person's own key: Gemini's Flash models read pictures for free, but the current ones search only on the paid tier, and what's sent for free is used by Google. OpenRouter has a few free models that read pictures; search costs extra. Claude and OpenAI have no free tier. Mistral's free mode has no API use. No model was tried yet: that needs a key.
+
+Who can be logged in with, instead of a key (checked in the providers' own documents on 2026-12-31):
+
+- Claude: only with a key. Anthropic doesn't let other apps offer a login with a Claude plan, or send requests with one. Max plans include $100 a month for the API, which a key can use.
+- ChatGPT: yes, in preview, for open source apps that run locally. It's from a Plus or Pro plan's own allowance, and it can read pictures. The login has to come back to 127.0.0.1 on the same device, which nobody has tried in Decaid.
+- Gemini: only with a key. Google's plans work in seven listed apps, and using them elsewhere can cost somebody that access.
+- OpenRouter: a login that makes a key, paid from what somebody has bought there.
