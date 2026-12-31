@@ -3,7 +3,7 @@ id: R00039
 title: Packaging and self-updating releases
 kind: task
 status: in-progress
-parent: R000A6
+parent: R000AD
 labels: [infra]
 started: 2026-12-29
 ---
@@ -32,3 +32,5 @@ Suggested: tell users to install from GitHub with only the repository's name, an
 Built, and part of v0.6.0. What's left is a check that needs the release, a real machine or time, so it moved to v0.7.0 (@zach, 2026-12-30).
 
 **Installed from GitHub** in Decaid on an iPad mini (@zach, 2026-12-30). Left: that it updates itself to the next release.
+
+Moved to v0.8.0: the iPad mini gets v0.7.0 from GitHub, and then has to update itself to v0.8.0. Until now it had previews, which don't update (@zach, 2026-12-31).

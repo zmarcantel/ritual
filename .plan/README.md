@@ -40,8 +40,8 @@ Ritual is released in small steps, one milestone per version. Each milestone req
    nobody is locked in.
 6. **[v0.6.0, At home in Decaid](tasks/000/R00006-0z-release-v0-6-0-at-home-in-decaid.md)** makes Ritual a
    good everyday skin, and packages it for release.
-7. **[v0.7.0, Proven at home](tasks/000/R000A6-q7-release-v0-7-0-proven-at-home.md)** is what only time and a real machine can show: installing from
-   GitHub, updating, and a week of daily use.
+7. **[v0.7.0, Proven at home](tasks/000/R000A6-q7-release-v0-7-0-proven-at-home.md)** is what only a real machine can show, and what
+   turned out to be wrong there. That it updates itself is seen with v0.8.0.
 8. **[v0.8.0](tasks/000/R000AD-8n-release-v0-8-0.md)** has more to see and less to type: widgets on the screensaver, exact values on a
    shot's chart, totals over time, and scanning a bag of beans.
 9. **[v0.9.0](tasks/000/R000B3-c9-release-v0-9-0.md)** finds things again: a search for coffees, for earlier drinks, and for everything. It comes before the polish because it adds screens.

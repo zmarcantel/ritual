@@ -68,7 +68,7 @@ remembers your shots and how they tasted. It has a screensaver, wake-up times, a
 | 0.4     | Milk drinks and hot water                                                  | Done |
 | 0.5     | Coffees, history, styles and drinks of your own                            | Done |
 | 0.6     | Everyday things, such as the screensaver, and installing it from a release | Done |
-| 0.7     | Proof that it lasts: installing, updating, and a week of daily use         |      |
+| 0.7     | What real use turned up: the keyboard, times, and the water in the tank    | Done |
 | 1.0     | Polish, from using it daily                                                |      |
 
 0.3 to 0.5 came out as part of 0.6.
@@ -95,7 +95,7 @@ You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and 
 
 ```sh
 npm install
-npm run build   # makes build/ritual-v0.6.0.zip
+npm run build   # makes build/ritual-v0.7.0.zip
 ```
 
 In Decaid, install it as above, but with **Install skin → ZIP file**. A skin from a ZIP file doesn't update by itself.

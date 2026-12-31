@@ -13,7 +13,7 @@ More to see and less to type: widgets on the screensaver, exact values on a shot
 
 ## Done when
 
-All four are released.
+All four are released, and Ritual updated itself to this release from v0.7.0, which was installed from GitHub.
 
 ## Links
 
