@@ -48,3 +48,15 @@ It's designed, and somebody can choose what's shown and where.
 - Rules for what can't be there together, such as the large center with the bottom center. Maybe also the bottom center with the bottom corners.
 - The warning is right below a clock that's large and in the center. With the low clock, warnings and messages could stack upwards from its line.
 - Widgets don't rely on the picture behind them. They're tried on somebody's own photos and not only on paintings.
+
+**The layouts are chosen** (@zach, 2026-12-30). Somebody picks one of five, so there are no rules to learn:
+
+- **Low:** the clock below a line across the screen, and the two bottom corners.
+- **Wide:** one wide widget below that line, and the two top corners.
+- **Center:** the large clock, and the two bottom corners.
+- **Corners:** up to four small ones.
+- **Picture:** nothing but the picture. Warnings still come.
+
+How dark it is below the line is a setting. A widget may cover a face, but there has to be a layout that leaves the middle free.
+
+**Maintenance** is a widget too: when the next cleaning is due. A ring with a piece for each day is liked, and a second design is being drawn. The count of drinks isn't settled: bars and dots only look good with many drinks, and at home it's 2 or 3 a day. Plain digits are understood at once, but boring.
