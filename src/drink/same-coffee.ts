@@ -93,3 +93,31 @@ export async function addAs(
   }
   return coffee ? { type: "added", id: coffee.id } : shelf.add(names, bag, like);
 }
+
+export type CascadeAnswer = "all" | "one";
+export interface CascadeQuestion {
+  readonly name: string;
+  readonly from: string;
+  readonly to: string;
+  /** From the same roaster, which would change too. */
+  readonly others: readonly Coffee[];
+  readonly first: CascadeAnswer;
+}
+
+/** Whether another roaster for this coffee is meant for all of that roaster's. It only asks if that's not clear. */
+export function cascadeFor(coffee: Coffee, now: CoffeeNames, here: readonly Coffee[]): CascadeAnswer | CascadeQuestion {
+  const { id, roaster: from } = coffee;
+  const to = now.roaster;
+  if (to === from || from.trim() === "") return "one";
+  // Only spelled otherwise, and nobody wants it in two ways.
+  if (isSameName(from, to)) return "all";
+  const rest = here.filter((each) => each.id !== id);
+  const others = rest.filter((each) => isSameName(each.roaster, from));
+  if (others.length === 0) return "all";
+  const its = rest.filter((each) => isSameName(each.roaster, to));
+  // One roaster can't have two coffees with the same name.
+  const names = [now.name, ...its.map(({ name }) => name)];
+  if (others.some((each) => names.some((name) => isSameName(name, each.name)))) return "one";
+  // If the other roaster is there already, this coffee was probably just under the wrong one.
+  return { name: now.name, from, to, others, first: its.length > 0 ? "one" : "all" };
+}

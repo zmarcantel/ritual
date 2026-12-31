@@ -13,7 +13,15 @@ import { useUnits, type UnitChoices, type Units } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
 import { asOwn } from "../drink/dial-in.ts";
-import { addAs, planFor, type SameAnswers, type SameQuestion } from "../drink/same-coffee.ts";
+import {
+  addAs,
+  cascadeFor,
+  planFor,
+  type CascadeAnswer,
+  type CascadeQuestion,
+  type SameAnswers,
+  type SameQuestion,
+} from "../drink/same-coffee.ts";
 import { knownWords, mostWritten, ROAST_LEVELS, type About } from "../drink/known-words.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { isSameName } from "../kitchen/renames.ts";
@@ -26,7 +34,7 @@ import type { CommandResult } from "../station/command.ts";
 import styles from "./CoffeeForms.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
 import { useStation } from "../station/context.ts";
-import { SameSheet } from "./SameSheet.tsx";
+import { CascadeSheet, SameSheet } from "./SameSheet.tsx";
 import { Problem } from "./Problem.tsx";
 import { ProfileField } from "./ProfileField.tsx";
 import { GrindValue, NumberValue, Values } from "./Values.tsx";
@@ -365,8 +373,24 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
   }
   const isTaken = () => shelf.isTaken(names(), props.coffee.id);
   const close = () => props.onClose();
+  const [question, setQuestion] = createSignal<CascadeQuestion>();
+  let forWhich: CascadeAnswer = "one";
+  function save(): void {
+    const cascade = untrack(() => cascadeFor(props.coffee, trimmed(names()), shelf.all ?? []));
+    if (typeof cascade === "object") {
+      setQuestion(cascade);
+      return;
+    }
+    forWhich = cascade;
+    saving.run();
+  }
   const saving = createSaving(async () => {
-    const result = await shelf.correct(props.coffee.id, { ...trimmed(names()), ...beanChange(known, beans()) });
+    const now = trimmed(names());
+    if (forWhich === "all") {
+      const renamed = await shelf.renameRoaster(props.coffee.roaster, now.roaster);
+      if (renamed.type !== "done") return renamed;
+    }
+    const result = await shelf.correct(props.coffee.id, { ...now, ...beanChange(known, beans()) });
     // Otherwise a coffee that nobody has brewed would have a recipe because its name was corrected.
     if (result.type === "done" && untrack(isChanged)) {
       shelf.changeRecipe(id, untrack(recipe), untrack(own) ? "coffee" : "drink");
@@ -390,7 +414,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
             </div>
             <Problem text={saving.problem() ?? removing.problem()} />
             <Pill onPress={close}>Cancel</Pill>
-            <Pill isMain isDisabled={!isNamed(names()) || isTaken() || isBusy()} onPress={saving.run}>
+            <Pill isMain isDisabled={!isNamed(names()) || isTaken() || isBusy()} onPress={save}>
               Save
             </Pill>
           </>
@@ -435,6 +459,20 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
           <MoreAboutBeans beans={beans()} onInput={setBeans} />
         </Form>
       </Sheet>
+      <Show when={question()} keyed>
+        {(asked) => (
+          <CascadeSheet
+            question={asked}
+            problem={saving.problem()}
+            isBusy={saving.isBusy()}
+            onAnswer={(answer) => {
+              forWhich = answer;
+              saving.run();
+            }}
+            onBack={() => setQuestion(undefined)}
+          />
+        )}
+      </Show>
     </>
   );
 }

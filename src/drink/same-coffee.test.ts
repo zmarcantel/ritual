@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { namesNow, NO_RENAMES, withRoaster } from "../kitchen/renames.ts";
 import type { Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
-import { planFor, type SameAnswers } from "./same-coffee.ts";
+import { cascadeFor, planFor, type SameAnswers } from "./same-coffee.ts";
 
 const coffee = (roaster: string, name: string): Coffee => ({
   id: name as CoffeeId,
@@ -87,4 +87,17 @@ test("a roaster's older name is known, and isn't asked about again", () => {
     type: "add",
     names: { roaster: "Creature Coffee" },
   });
+});
+
+test("another roaster in Edit is meant for all of its coffees, for one, or has to be asked", () => {
+  const cascade = (roaster: string, name = "Friend Blend", all = here) => cascadeFor(FRIEND, { roaster, name }, all);
+  const others = [here[1]];
+  expect(cascade("Creature Coffee Co")).toMatchObject({ others, first: "all" });
+  expect(cascade("Onyx")).toMatchObject({ others, first: "one" });
+  expect(cascade("Creature Coffee", "Friend")).toBe("one");
+  expect(cascade("creature coffee")).toBe("all");
+  // It has no other coffee.
+  expect(cascade("Creature Coffee Co", "Friend Blend", [FRIEND])).toBe("all");
+  // For all, Onyx would have two with this name.
+  expect(cascade("Onyx", "Friend Blend", [...here, coffee("Onyx", "Flirty Bird")])).toBe("one");
 });

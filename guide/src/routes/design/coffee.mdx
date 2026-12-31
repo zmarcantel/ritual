@@ -211,7 +211,7 @@ So Ritual remembers what each name is now (`src/kitchen/renames.ts`), and looks 
 - **A shot that Ritual made has the coffee's id**, so it goes by that. The names are for all others.
 - **Capitals, accents and punctuation don't count:** "Creature, Co." is "Creature Co". Each spelling still has its own line, because Decaid only finds a shot by exactly the one that it has.
 - **A roaster is renamed only when all of its coffees are.** If Decaid refuses one, nothing is noted, and doing it again does the rest.
-- **Another roaster for one coffee** renames the roaster only if it has no other coffee. Otherwise that coffee was just under the wrong one.
+- **Another roaster in Edit** can be meant for all of its coffees or only for this one, so Ritual asks if there are others (`cascadeFor` in `src/drink/same-coffee.ts`). It suggests all of them, or only this one if the other roaster is there already. For one alone, shots that only have names stay with the old roaster. It doesn't ask if all of them would give a roaster two coffees with the same name: then it's only this one.
 
 `renames.test.ts` renames at random, with few names so that they come back all the time, and checks after each step that every shot ever made still finds its coffee.
 

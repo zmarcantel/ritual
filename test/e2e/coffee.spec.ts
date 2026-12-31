@@ -255,6 +255,34 @@ test("a name like one that's there is asked about, and the older coffees can get
   expect([...coffees.service.state.batches.values()].filter(({ archived }) => archived)).toHaveLength(1);
 });
 
+test("another roaster in Edit can be for all of its coffees", async ({ page, tablet }, info) => {
+  const { coffees } = await tablet.open("normalShot");
+  fill({ coffees } as Simulation);
+  await tablet.reload();
+  const beans = () =>
+    [...coffees.service.state.beans.values()].map(({ roaster, name }) => `${roaster}: ${name}`).sort();
+  await tab(page, "Coffee");
+  await page.getByRole("button", { name: /Huila/ }).tap();
+  const edit = async (roaster: string) => {
+    await page.getByRole("region", { name: "Huila" }).getByRole("button", { name: "Edit" }).first().tap();
+    await page.getByLabel("Roaster").fill(roaster);
+    await tablet.press("Save");
+  };
+  const question = page.getByRole("dialog", { name: "Change the roaster?" });
+  await edit("Northside Co");
+  await expect(question.getByRole("button", { name: /^For all/ })).toHaveAttribute("aria-pressed", "true");
+  await attach(page, info, "01 for all");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Done");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(beans()).toEqual(["Harbor: Kieni", "Northside Co: Decaf", "Northside Co: Huila"]);
+  await edit("Harbor");
+  await expect(question.getByRole("button", { name: /^Only for Huila/ })).toHaveAttribute("aria-pressed", "true");
+  await tablet.press("Done");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(beans()).toEqual(["Harbor: Huila", "Harbor: Kieni", "Northside Co: Decaf"]);
+});
+
 test("what was written about other coffees is suggested, one after another", async ({ page, tablet }, info) => {
   const { coffees } = await tablet.open("normalShot");
   fill({ coffees } as Simulation);

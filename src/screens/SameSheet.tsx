@@ -1,9 +1,6 @@
-import { createSignal, For, untrack } from "solid-js";
-import { Pill } from "../components/Pill.tsx";
-import { Sheet, SheetRow } from "../components/Sheet.tsx";
-import type { SameAnswer, SameQuestion } from "../drink/same-coffee.ts";
-import { Form, FormCaption } from "./Form.tsx";
-import { Problem } from "./Problem.tsx";
+import { untrack } from "solid-js";
+import type { CascadeAnswer, CascadeQuestion, SameAnswer, SameQuestion } from "../drink/same-coffee.ts";
+import { AskSheet } from "./AskSheet.tsx";
 
 interface Props {
   readonly question: SameQuestion;
@@ -42,35 +39,42 @@ function wordsFor({ about, typed, known, coffees }: SameQuestion): Readonly<Reco
 
 /** After Add, when a name is so close to one that's there that it may be the same. */
 export function SameSheet(props: Props) {
-  const [answer, setAnswer] = createSignal<SameAnswer>("keep");
-  const words = untrack(() => wordsFor(props.question));
+  const { question, words } = untrack(() => ({ question: props.question, words: wordsFor(props.question) }));
   return (
-    <Sheet
-      title={props.question.answers.length > 1 ? `Is it the same ${props.question.about}?` : "You have it already"}
-      onClose={() => props.onBack()}
-      actions={
-        <>
-          <Problem text={props.problem} />
-          <Pill onPress={() => props.onBack()}>Back</Pill>
-          <Pill isMain isDisabled={props.isBusy} onPress={() => props.onAnswer(answer())}>
-            Done
-          </Pill>
-        </>
-      }
-    >
-      <Form>
-        <FormCaption>You typed “{props.question.typed}”.</FormCaption>
-        <For each={props.question.answers}>
-          {(each) => (
-            <SheetRow
-              name={words[each].name}
-              detail={words[each].detail}
-              isChosen={answer() === each}
-              onPress={() => setAnswer(each)}
-            />
-          )}
-        </For>
-      </Form>
-    </Sheet>
+    <AskSheet
+      title={question.answers.length > 1 ? `Is it the same ${question.about}?` : "You have it already"}
+      about={`You typed “${question.typed}”.`}
+      choices={question.answers.map((value) => ({ value, ...words[value] }))}
+      first="keep"
+      problem={props.problem}
+      isBusy={props.isBusy}
+      onAnswer={(answer) => props.onAnswer(answer)}
+      onBack={() => props.onBack()}
+    />
+  );
+}
+
+/** After Edit, when a roaster that was changed has other coffees. */
+export function CascadeSheet(
+  props: Omit<Props, "question" | "onAnswer"> & {
+    readonly question: CascadeQuestion;
+    readonly onAnswer: (answer: CascadeAnswer) => void;
+  },
+) {
+  const { name, from, to, others, first } = untrack(() => props.question);
+  return (
+    <AskSheet<CascadeAnswer>
+      title="Change the roaster?"
+      about={`From “${from}” to “${to}”.`}
+      choices={[
+        { value: "all", name: "For all of its coffees", detail: `Also ${inWords(others.map((each) => each.name))}` },
+        { value: "one", name: `Only for ${name}`, detail: `Some older shots may stay with ${from}` },
+      ]}
+      first={first}
+      problem={props.problem}
+      isBusy={props.isBusy}
+      onAnswer={(answer) => props.onAnswer(answer)}
+      onBack={() => props.onBack()}
+    />
   );
 }
