@@ -1558,6 +1558,16 @@ export const screens = {
       await d.type("Name", "Gedeb");
     },
   },
+  "sheet-coffee-same": {
+    begin: shelf,
+    go: async (d) => {
+      await tab(d, "Coffee");
+      await d.press("Add a coffee");
+      await d.type("Roaster", "Northside Coffee Co");
+      await d.type("Name", "Gedeb");
+      await d.page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();
+    },
+  },
   "sheet-coffee-edit": {
     begin: shelf,
     go: async (d) => {

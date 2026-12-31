@@ -190,6 +190,50 @@ test("a long list has what's brewed the most first, then all by roaster, and add
   await expect(page.getByRole("button", { name: "Add a coffee" })).toBeInViewport({ ratio: 0.99 });
 });
 
+test("a name like one that's there is asked about, and the older coffees can get the new one", async ({
+  page,
+  tablet,
+}, info) => {
+  const { coffees } = await tablet.open("normalShot");
+  coffees.service.add({ roaster: "Northside Coffee", name: "Huila" }, { weight: 250, weightRemaining: 5 });
+  coffees.service.add({ roaster: "Northside Coffee", name: "Decaf" }, { weight: 250 });
+  await tablet.reload();
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  const add = () => page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();
+  const beans = () => [...coffees.service.state.beans.values()].map(({ roaster, name }) => `${roaster}: ${name}`);
+  await tab(page, "Coffee");
+  await tablet.press("Add a coffee");
+  await page.getByLabel("Roaster").fill("nor");
+  await look("01 suggested");
+  await tablet.press("Northside Coffee");
+  await expect(page.getByLabel("Roaster")).toHaveValue("Northside Coffee");
+  await expect(page.getByRole("button", { name: "Northside Coffee", exact: true })).toHaveCount(0);
+
+  await page.getByLabel("Roaster").fill("Northside Coffee Co");
+  await page.getByLabel("Name").fill("Huila Espresso");
+  await add();
+  const roaster = page.getByRole("dialog", { name: "Is it the same roaster?" });
+  await expect(roaster.getByText("As on Decaf and Huila")).toBeVisible();
+  await look("02 roaster");
+  // Nothing is saved before the last answer.
+  await tablet.press("Back");
+  await add();
+  await roaster.getByRole("button", { name: /^Yes, change it/ }).tap();
+  await tablet.press("Done");
+  await expect(page.getByRole("dialog", { name: "Is it the same coffee?" })).toBeVisible();
+  await look("03 coffee");
+  expect(beans().sort()).toEqual(["Northside Coffee: Decaf", "Northside Coffee: Huila"]);
+  await tablet.press("Done");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tablet.reachMock(() => coffees.service.state.batches.size === 3);
+  expect(beans().sort()).toEqual(["Northside Coffee Co: Decaf", "Northside Coffee Co: Huila"]);
+  // There wasn't a dose left in the old one.
+  expect([...coffees.service.state.batches.values()].filter(({ archived }) => archived)).toHaveLength(1);
+});
+
 test("someone without coffees can add one", async ({ page, tablet }, info) => {
   await tablet.open("normalShot");
   await tablet.reachText("Add a coffee");

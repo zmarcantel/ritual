@@ -1,0 +1,6 @@
+.problem {
+  flex: 1;
+  align-self: center;
+  color: var(--fault);
+  font-size: var(--text-small);
+}

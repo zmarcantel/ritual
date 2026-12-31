@@ -141,6 +141,23 @@ Once another coffee has a recipe, the form also asks **which one to start from**
 
 It's chosen from the same list as in a drink (`src/screens/CoffeePicker.tsx`). In a strip of names, only the first four fitted, and none said who roasted it. Coffees that have no recipe yet aren't in it, because there's nothing to start from.
 
+### A name like one that's there
+
+"Creature Coffee" and "Creature Coffee Co" are one roaster, but nobody remembers which of the two they typed last time. So the roasters that somebody has are suggested below the field while they type, and one tap fills it in.
+
+If the name is still only close to one that's there, Ritual asks before it saves anything:
+
+<Screen
+  name="sheet-coffee-same"
+  alt="Is it the same roaster? Yes, keep Northside. Yes, change it to Northside Coffee Co. No, it's a different roaster"
+/>
+
+Then it asks the same about the coffee, if that roaster has one with a name like it. Both a "yes" there and a changed name add a bag to the coffee that's there, so its settings and shots stay with it. The old bag is finished if there's no dose left in it.
+
+- **What's close** is in `src/drink/similar.ts`: the same without words such as "Co", "Coffee" or "Roasters", or one letter off. For a coffee it's "Blend" or "Espresso". "Decaf" and "Washed" aren't among them, because those are another coffee.
+- **It only decides whether to ask.** Ritual never treats two names as one because they're close. Only another spelling is changed without a question: capitals, accents and punctuation.
+- **What to do is worked out apart from the form**, in `src/drink/same-coffee.ts`. It gives the next question, or what to save.
+
 ### Without an open bag
 
 Not everybody cares about bags, so a coffee can always be brewed.

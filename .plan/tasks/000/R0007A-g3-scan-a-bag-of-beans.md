@@ -87,4 +87,10 @@ Agreed with @zach after it:
 
 Tried with 6,000 random series of renames, and with 208 real shots: after four renames in a row there were as many roasters as before.
 
-Done: the list, and everything that counts, shows or searches shots goes by it. Correcting a coffee's name adds to it. Not yet: the choices when a name is like one that's there.
+Done: the list, and everything that counts, shows or searches shots goes by it. Correcting a coffee's name adds to it. The choices when a name is like one that's there are done for a coffee that's typed by hand, with the roasters suggested while typing.
+
+Agreed with @zach about scanning (2026-12-31):
+
+- **Add a coffee has a Scan bag button**, on the left of the buttons. With a key the camera opens, and Ritual reads the photo. Without one it's the QR code and the phone. Both end at "Is this right?".
+- **The roast date opens a calendar in its place**, and isn't a page of its own. A tap on a day fills it in.
+- To try on the iPad: whether the camera opens inside Decaid.

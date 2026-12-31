@@ -1,6 +1,6 @@
 // The small forms about coffees and their bags.
 
-import { createSignal, onSettled, Show, untrack } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { CoffeePicker } from "./CoffeePicker.tsx";
@@ -13,7 +13,9 @@ import { useUnits, type UnitChoices, type Units } from "../components/units.ts";
 import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
 import { asOwn } from "../drink/dial-in.ts";
+import { addAs, planFor, type SameAnswers, type SameQuestion } from "../drink/same-coffee.ts";
 import { useShelf } from "../drink/shelf.ts";
+import { suggested } from "../drink/similar.ts";
 import { profileOf, type OwnProfile } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
@@ -21,6 +23,9 @@ import type { Bag, Coffee, CoffeeChange, CoffeeId, CoffeeNames } from "../statio
 import type { CommandResult } from "../station/command.ts";
 import styles from "./CoffeeForms.module.css";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
+import { useStation } from "../station/context.ts";
+import { SameSheet } from "./SameSheet.tsx";
+import { Problem } from "./Problem.tsx";
 import { ProfileField } from "./ProfileField.tsx";
 import { GrindValue, NumberValue, Values } from "./Values.tsx";
 import { dateText, dayIn, gramsIn } from "./grams.ts";
@@ -42,16 +47,28 @@ interface NamesProps {
   readonly names: CoffeeNames;
   readonly onInput: (names: CoffeeNames) => void;
   readonly isTaken: boolean;
+  /** Those that somebody can choose from while typing. */
+  readonly roasters?: readonly string[];
 }
 
 function Names(props: NamesProps) {
+  const suggestions = createMemo(() => suggested(props.names.roaster, props.roasters ?? []));
   return (
     <div class={styles.two}>
-      <TextField
-        label="Roaster"
-        value={props.names.roaster}
-        onInput={(roaster) => props.onInput({ ...props.names, roaster })}
-      />
+      <div class={styles.beans}>
+        <TextField
+          label="Roaster"
+          value={props.names.roaster}
+          onInput={(roaster) => props.onInput({ ...props.names, roaster })}
+        />
+        <Show when={suggestions().length > 0}>
+          <div class={styles.pills}>
+            <For each={suggestions()}>
+              {(roaster) => <Pill onPress={() => props.onInput({ ...props.names, roaster })}>{roaster}</Pill>}
+            </For>
+          </div>
+        </Show>
+      </div>
       <TextField
         label="Name"
         value={props.names.name}
@@ -181,14 +198,31 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   const hasRecipe = ({ id }: Coffee) => shelf.recipeOf(id) !== undefined;
   const likeIt = () => shelf.all?.find(({ id }) => id === like());
   const isTaken = () => shelf.isTaken(names());
+  const { coffees } = useStation();
+  const drink = useDrink();
+  const roasters = createMemo(() => [...new Set(shelf.all?.map(({ roaster }) => roaster).filter(Boolean))]);
+  const [question, setQuestion] = createSignal<SameQuestion>();
+  let answers: SameAnswers = {};
+  const plan = () =>
+    untrack(() =>
+      planFor(trimmed(names()), answers, { here: shelf.all ?? [], removed: coffees.removed, naming: shelf.naming }),
+    );
+  /** Asks what isn't clear yet, one after another, and adds it after that. */
+  function goOn(): void {
+    const next = plan();
+    if (next.type === "ask") setQuestion(next.question);
+    else saving.run();
+  }
   const saving = createSaving(
     async () => {
+      const now = plan();
+      if (now.type === "ask") return { type: "refused", reason: "There's a question left" };
       const { date } = bag();
-      const added = await shelf.add(
-        trimmed(names()),
-        { size: gramsOf(bag(), units) ?? null, roastedAt: dayIn(date) },
-        like(),
-      );
+      const added = await addAs(shelf, now, {
+        bag: { size: gramsOf(bag(), units) ?? null, roastedAt: dayIn(date) },
+        like: like(),
+        dose: drink.recipe.dose,
+      });
       if (added.type !== "added") return added;
       props.onAdded?.(added.id);
       return { type: "done" };
@@ -207,7 +241,10 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
             <Pill
               isMain
               isDisabled={!isNamed(names()) || isTaken() || gramsOf(bag(), units) === undefined || saving.isBusy()}
-              onPress={saving.run}
+              onPress={() => {
+                answers = {};
+                goOn();
+              }}
             >
               Add
             </Pill>
@@ -215,7 +252,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
         }
       >
         <Form>
-          <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+          <Names names={names()} onInput={setNames} isTaken={isTaken()} roasters={roasters()} />
           <BagFields label="In the bag" bag={bag()} onInput={setBag} />
           <Show when={shelf.all?.some(hasRecipe)}>
             <div class={styles.like}>
@@ -233,6 +270,20 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
           </Show>
         </Form>
       </Sheet>
+      <Show when={question()} keyed>
+        {(asked) => (
+          <SameSheet
+            question={asked}
+            problem={saving.problem()}
+            isBusy={saving.isBusy()}
+            onAnswer={(answer) => {
+              answers = { ...answers, [asked.about]: answer };
+              goOn();
+            }}
+            onBack={() => setQuestion(undefined)}
+          />
+        )}
+      </Show>
       <Show when={isPicking()}>
         <CoffeePicker
           title="Start with the recipe of"
@@ -468,17 +519,5 @@ export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonl
         </div>
       </Form>
     </Sheet>
-  );
-}
-
-function Problem(props: { readonly text: string | undefined }) {
-  return (
-    <Show when={props.text}>
-      {(text) => (
-        <span class={styles.problem} role="alert">
-          {text()}
-        </span>
-      )}
-    </Show>
   );
 }

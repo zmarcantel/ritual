@@ -29,7 +29,8 @@ function fold(name: string): string {
 }
 /** The same few names are compared again and again. */
 const foldedNames = new Map<string, string>();
-function folded(name: string): string {
+/** What counts of a name: lowercase words with a space between them. */
+export function folded(name: string): string {
   const known = foldedNames.get(name);
   if (known !== undefined) return known;
   const now = fold(name);

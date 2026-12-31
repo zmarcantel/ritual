@@ -1,6 +1,8 @@
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  /* Something can be below one of them. */
+  align-items: start;
   gap: 14px;
 }
 
@@ -38,13 +40,6 @@
 .like {
   display: grid;
   gap: 6px;
-}
-
-.problem {
-  flex: 1;
-  align-self: center;
-  color: var(--fault);
-  font-size: var(--text-small);
 }
 
 /* At the other end, away from Save. */
