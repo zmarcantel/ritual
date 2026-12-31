@@ -2054,13 +2054,28 @@
       "height": 744,
       "marks": {}
     },
+    "asleep-low": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "asleep-corners": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "settings-widgets": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
     "asleep": {
       "width": 1133,
       "height": 744,
       "marks": {
         "choice": [
           0.724,
-          0.7384,
+          0.7231,
           0.2337,
           0.164
         ]

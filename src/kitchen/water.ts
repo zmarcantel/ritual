@@ -28,6 +28,8 @@ export interface WaterUse {
   readonly steam: Measured | undefined;
   readonly hotWater: Measured | undefined;
   readonly flush: Measured | undefined;
+  /** Where the level is after somebody has filled the tank, and not how much went in. */
+  readonly refill: Measured | undefined;
   /** By the title of its profile. */
   readonly cleanings: Readonly<Record<string, Measured>>;
 }
@@ -36,6 +38,7 @@ export const NOTHING_MEASURED: WaterUse = {
   steam: undefined,
   hotWater: undefined,
   flush: undefined,
+  refill: undefined,
   cleanings: {},
 };
 
@@ -61,6 +64,20 @@ export function withMeasured(use: WaterUse, what: Measurable, mm: number, size: 
 export const waterFor = (measured: Measured | undefined, size: number): number | undefined =>
   measured && measured.times >= ENOUGH_TIMES ? (measured.mm / measured.size) * size : undefined;
 
+/** In percent. The level drifts by a few mm as the machine heats up and cools down, so anything finer would only look exact. */
+const FINEST = 5;
+
+/**
+ * How full the tank is: 100 is where it usually is after a refill, and 0 is where Ritual makes nothing more. Rounded down, so that it
+ * never promises more than there is. `undefined` until there were enough refills.
+ */
+export function percentOf(level: number, use: WaterUse, blockAt: number): number | undefined {
+  const usual = waterFor(use.refill, 1);
+  if (usual === undefined || usual <= blockAt) return undefined;
+  const share = Math.max(0, Math.min(1, (level - blockAt) / (usual - blockAt)));
+  return Math.floor((share * 100) / FINEST) * FINEST;
+}
+
 export function readWaterUse(kept: Parts): WaterUse {
   const cleanings = Object.entries(isParts(kept.cleanings) ? kept.cleanings : {})
     .map(([title, one]) => [title, readMeasured(one)] as const)
@@ -70,6 +87,7 @@ export function readWaterUse(kept: Parts): WaterUse {
     steam: readMeasured(kept.steam),
     hotWater: readMeasured(kept.hotWater),
     flush: readMeasured(kept.flush),
+    refill: readMeasured(kept.refill),
     cleanings: Object.fromEntries(cleanings),
   };
 }

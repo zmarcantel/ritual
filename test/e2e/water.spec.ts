@@ -143,7 +143,7 @@ test("without a clock, that line is in the middle and free of the buttons", asyn
   Object.assign(presence.service.state, {
     schedules: [{ id: "early", time: "06:30", daysOfWeek: [], enabled: true }],
   });
-  store.service.state.kept.ritual = { screensaver: { shows: "black", clock: "off" } };
+  store.service.state.kept.ritual = { screensaver: { shows: "black", layout: "picture" } };
   machine.service.state.waterLevel = millimeters(9);
   await tablet.reload();
   await tablet.reachText("Water 9mm");

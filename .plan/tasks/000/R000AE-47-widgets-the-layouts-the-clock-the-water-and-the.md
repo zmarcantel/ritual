@@ -2,8 +2,9 @@
 id: R000AE
 title: "Widgets: the layouts, the clock, the water and the shade"
 kind: task
-status: todo
+status: done
 parent: R00079
+finished: 2026-12-31
 ---
 
 # R000AE: Widgets: the layouts, the clock, the water and the shade

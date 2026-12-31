@@ -16,7 +16,7 @@ import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
 import { EMPTY_SHELF, readShelfNotes, type ShelfNotes } from "./shelf-notes.ts";
-import { FIRST_SCREENSAVER, readBrightness, readScreensaver, type Screensaver } from "./screensaver.ts";
+import { FIRST_SCREENSAVER, readPercent, readScreensaver, type Screensaver } from "./screensaver.ts";
 import { NOT_SHARED, readSharedNotes, type SharedNotes } from "./shared-notes.ts";
 import { FIRST_STEAM, STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
@@ -102,7 +102,7 @@ export function readPreferences({ units, volumeUnit }: Parts): Preferences {
 
 /** Not 0, or a tablet could stay dark. */
 const readUsual = ({ usual }: Parts, initial: Brightness): Brightness => ({
-  usual: readBrightness(usual, initial.usual) || initial.usual,
+  usual: readPercent(usual, initial.usual) || initial.usual,
 });
 
 export const KitchenContext = createContext<Kitchen>();

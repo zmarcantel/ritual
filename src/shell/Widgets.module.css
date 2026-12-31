@@ -1,0 +1,353 @@
+/* All sizes are for a page of 1133 by 744, which is scaled. */
+.page {
+  --water: #86b4e2;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  font-size: 25px;
+  line-height: 30px;
+  pointer-events: none;
+}
+
+.dim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgb(0 0 0 / 50%);
+}
+
+.drifts {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+/* A bit past the edges, because it drifts. */
+.shade {
+  position: absolute;
+  width: 620px;
+  height: 480px;
+}
+
+.shade[data-place="topLeft"] {
+  top: -20px;
+  left: -20px;
+  background: radial-gradient(farthest-side at 0 0, rgb(0 0 0 / var(--shade-top)) 45%, transparent);
+}
+
+.shade[data-place="topRight"] {
+  top: -20px;
+  right: -20px;
+  background: radial-gradient(farthest-side at 100% 0, rgb(0 0 0 / var(--shade-top)) 45%, transparent);
+}
+
+.shade[data-place="bottomLeft"] {
+  bottom: -20px;
+  left: -20px;
+  background: radial-gradient(farthest-side at 0 100%, rgb(0 0 0 / var(--shade-bottom)) 45%, transparent);
+}
+
+.shade[data-place="bottomRight"] {
+  right: -20px;
+  bottom: -20px;
+  background: radial-gradient(farthest-side at 100% 100%, rgb(0 0 0 / var(--shade-bottom)) 45%, transparent);
+}
+
+/* A warning can always be read, whatever somebody chose for the widgets. */
+.shade[data-place="alone"] {
+  right: -20px;
+  bottom: -20px;
+  left: -20px;
+  width: auto;
+  height: 200px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 80%));
+}
+
+/* So can the buttons and what's below them. */
+.shade[data-place="buttons"] {
+  bottom: -20px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 80%) 30%, transparent);
+}
+
+.shade[data-at="corner"] {
+  right: -20px;
+  background: radial-gradient(farthest-side at 100% 100%, rgb(0 0 0 / 80%) 45%, transparent);
+}
+
+.shade[data-at="middle"] {
+  bottom: -130px;
+  left: 50%;
+  margin-left: -310px;
+}
+
+.shade[data-at="line"] {
+  right: -140px;
+  bottom: 214px;
+  height: 320px;
+  background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 80%) 45%, transparent);
+}
+
+/* Below a line it's dark already. */
+.page[data-layout="low"] .shade:not([data-at="line"]),
+.page[data-layout="wide"] .shade[data-place="buttons"] {
+  display: none;
+}
+
+.buttons {
+  position: absolute;
+  right: 48px;
+  bottom: 40px;
+  pointer-events: auto;
+}
+
+.page[data-layout="low"] .buttons[data-at="corner"],
+.page[data-layout="wide"] .buttons {
+  bottom: 24px;
+}
+
+.buttons[data-at="line"] {
+  bottom: 238px;
+}
+
+.buttons[data-at="middle"] {
+  right: 50%;
+  transform: translateX(50%);
+}
+
+.buttons[data-at="middle"][data-above-warning] {
+  bottom: 96px;
+}
+
+.strip {
+  position: absolute;
+  right: -20px;
+  bottom: -20px;
+  left: -20px;
+  height: 234px;
+  border-top: 2px solid currentcolor;
+}
+
+.strip[data-shaded] {
+  background: rgb(0 0 0 / var(--shade-bottom));
+}
+
+.place {
+  position: absolute;
+  display: flex;
+  min-width: 240px;
+  white-space: nowrap;
+  transition: opacity var(--quick) var(--ease);
+}
+
+.place[data-place^="top"] {
+  top: 40px;
+}
+
+.place[data-place^="bottom"] {
+  bottom: 40px;
+}
+
+.place[data-place$="Left"] {
+  left: 52px;
+}
+
+.place[data-place$="Right"] {
+  right: 52px;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.place[data-place="wide"] {
+  bottom: 0;
+  left: 50%;
+  justify-content: center;
+  align-items: center;
+  width: 640px;
+  height: 214px;
+  transform: translateX(-50%);
+}
+
+.place[data-covered] {
+  opacity: 0;
+}
+
+.clock time {
+  display: block;
+  padding-bottom: 14px;
+  border-bottom: 2px solid currentcolor;
+  margin-bottom: 14px;
+  font-size: 93px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 70px;
+  letter-spacing: -0.045em;
+}
+
+.clock {
+  min-width: 240px;
+}
+
+.main {
+  position: absolute;
+  right: 0;
+  left: 0;
+  text-align: center;
+}
+
+.page[data-layout="center"] .main {
+  top: 252px;
+  font-size: 29px;
+}
+
+.page[data-layout="center"] .main time {
+  width: 680px;
+  padding-bottom: 22px;
+  border-image: linear-gradient(90deg, transparent, currentcolor 25%, currentcolor 75%, transparent) 1;
+  margin: 0 auto 20px;
+  font-size: 210px;
+  line-height: 152px;
+  letter-spacing: -0.04em;
+}
+
+.page[data-layout="low"] .main {
+  bottom: 0;
+  display: grid;
+  align-content: center;
+  height: 214px;
+}
+
+.main,
+.place[data-place="wide"] {
+  font-size: 27px;
+}
+
+.page[data-layout="low"] .main time,
+.place[data-place="wide"] time {
+  padding: 0;
+  border: 0;
+  margin-bottom: 18px;
+  font-size: 128px;
+  line-height: 92px;
+  letter-spacing: -0.04em;
+}
+
+.place[data-place="wide"] .clock {
+  text-align: center;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--warn);
+}
+
+.warning svg {
+  flex: none;
+}
+
+.main .warning,
+.alone .warning,
+.place[data-place="wide"] .warning {
+  justify-content: center;
+}
+
+.place[data-place$="Right"] .warning {
+  justify-content: flex-end;
+}
+
+.alone {
+  position: absolute;
+  right: 0;
+  bottom: 40px;
+  left: 0;
+  text-align: center;
+}
+
+.page[data-layout="wide"] .alone {
+  bottom: 18px;
+}
+
+.alone time {
+  display: block;
+  margin-bottom: 22px;
+  font-size: 93px;
+  font-weight: 600;
+  line-height: 70px;
+  letter-spacing: -0.045em;
+}
+
+/* A drawing with what it means below it, or beside it where there's less height. */
+.round {
+  display: flex;
+  flex-direction: column;
+}
+
+.place[data-place$="Right"] .round {
+  align-items: flex-end;
+}
+
+.round b {
+  display: block;
+  margin: 14px 0 4px;
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 56px;
+  letter-spacing: -0.035em;
+}
+
+.drawing {
+  flex: none;
+  width: 130px;
+  height: 130px;
+}
+
+.page[data-layout="low"] .place {
+  bottom: 59px;
+}
+
+.page[data-layout="low"] .round,
+.place[data-place="wide"] .round {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.page[data-layout="low"] .place[data-place$="Right"] .round {
+  flex-direction: row-reverse;
+}
+
+.page[data-layout="low"] .drawing,
+.place[data-place="wide"] .drawing {
+  width: 96px;
+  height: 96px;
+}
+
+.page[data-layout="low"] .round b,
+.place[data-place="wide"] .round b {
+  margin: 0 0 3px;
+  font-size: 48px;
+  line-height: 48px;
+}
+
+.page[data-layout="low"] .round p,
+.place[data-place="wide"] .round p {
+  font-size: 23px;
+  line-height: 26px;
+}
+
+/* With the picture. Only a warning keeps its color. */
+[data-gray] .page {
+  --water: currentcolor;
+}
+
+.page [data-leaving] {
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease);
+}

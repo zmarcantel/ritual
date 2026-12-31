@@ -5,6 +5,18 @@ const TYPING = "input, textarea";
 /** Between a field and the keyboard below it, in px of the screen. */
 const ROOM = 12;
 
+/** Of the window, for what fills all of it. */
+export function createScreenSize(): () => ScreenSize {
+  const read = (): ScreenSize => ({ width: innerWidth, height: innerHeight });
+  const [size, setSize] = createSignal(read());
+  onSettled(() => {
+    const measure = () => void setSize(read());
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  });
+  return size;
+}
+
 /** What the tablet's keyboard does to the page while somebody types. All 0 without one. */
 export interface Keyboard {
   /** How much lower it makes the window, in px of the screen. */

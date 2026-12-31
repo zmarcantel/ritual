@@ -37,7 +37,6 @@
   animation: appear var(--slow) var(--ease);
 }
 
-/* Dark enough by itself, so the words need no shade. */
 .pattern {
   position: absolute;
   top: 0;
@@ -53,10 +52,6 @@
   height: 100%;
 }
 
-.pattern ~ .shade {
-  display: none;
-}
-
 /* What Decaid keeps stays in color. */
 .screen[data-gray] .photo {
   filter: grayscale(1);
@@ -68,79 +63,7 @@
   }
 }
 
-/* So that the words can be read on any photo, also a white one. */
-.shade {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 55%;
-  background: linear-gradient(rgb(0 0 0 / 0%), rgb(0 0 0 / 80%));
-}
-
-.screen[data-clock="large"] .shade {
-  height: 100%;
-  background: rgb(0 0 0 / 50%);
-}
-
-.words {
-  position: absolute;
-  bottom: 44px;
-  left: 48px;
-  font-size: 24px;
-}
-
-.words time {
-  display: block;
-  font-size: 84px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.water {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--warn);
-}
-
-.screen[data-clock="large"] .water,
-.screen[data-in-the-middle] .water {
-  justify-content: center;
-}
-
-/* What has to be said has one place without a clock, that the buttons leave free. The clock that a tap brings goes above it. */
-.screen[data-in-the-middle] .words {
-  right: 0;
-  left: 0;
-  text-align: center;
-}
-
-/* Here it would reach below the buttons. */
-@media (max-width: 1040px) {
-  .screen[data-in-the-middle] .words {
-    font-size: 22px;
-  }
-}
-
-.screen[data-clock="large"] .words {
-  top: 26%;
-  right: 0;
-  bottom: auto;
-  left: 0;
-  font-size: 28px;
-  text-align: center;
-}
-
-.screen[data-clock="large"] .words time {
-  font-size: 20vw;
-}
-
 .choices {
-  position: absolute;
-  right: 48px;
-  bottom: 40px;
   display: grid;
   justify-items: center;
   gap: 14px;
@@ -148,8 +71,7 @@
   font-size: var(--text-small);
 }
 
-.choices,
-.screen[data-clock="small"] .words {
+.choices {
   animation: appear var(--quick) var(--ease);
 }
 
@@ -170,8 +92,6 @@
 }
 
 .painting[data-leaving],
-.shade[data-leaving],
-.words[data-leaving],
 .choices[data-leaving] {
   opacity: 0;
   transition: opacity var(--slow) var(--ease);

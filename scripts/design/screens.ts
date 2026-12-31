@@ -26,6 +26,28 @@ export interface Screen {
 }
 
 /** So little water that it has to be filled before the machine wakes by itself. */
+/** The clock and the water, on black. */
+const widgets =
+  (layout: "low" | "corners") =>
+  ({ store, machine, presence }: Simulation): void => {
+    store.service.state.kept.ritual = {
+      screensaver: {
+        shows: "black",
+        layout,
+        widgets: { topLeft: "clock", topRight: "none", bottomLeft: "none", bottomRight: "water", wide: "none" },
+      },
+      waterUse: { refill: measured(44, 1) },
+    };
+    machine.service.state.waterLevel = millimeters(31);
+    const early = { id: "early", time: "06:30", daysOfWeek: [], enabled: true };
+    Object.assign(presence.service.state, { schedules: [early] });
+  };
+const goToSleep = async (d: Drive): Promise<void> => {
+  await open(d);
+  await d.press("Put the machine to sleep");
+  await d.until(() => d.page.getByRole("main", { name: "Asleep" }).isVisible());
+};
+
 const lowWater = ({ machine, presence }: Simulation): void => {
   machine.service.state.waterLevel = millimeters(9);
   Object.assign(presence.service.state, {
@@ -1592,7 +1614,7 @@ export const screens = {
   "asleep-water-no-clock": {
     begin: (decaid) => {
       lowWater(decaid);
-      decaid.store.service.state.kept.ritual = { screensaver: { shows: "black", clock: "off" } };
+      decaid.store.service.state.kept.ritual = { screensaver: { shows: "black", layout: "picture" } };
     },
     go: async (d) => {
       await open(d);
@@ -1608,6 +1630,21 @@ export const screens = {
       await d.until(() => d.page.getByRole("main", { name: "Asleep" }).isVisible());
       d.decaid.machine.service.stop();
       await d.untilText("Water is low");
+    },
+  },
+  "asleep-low": {
+    begin: widgets("low"),
+    go: goToSleep,
+  },
+  "asleep-corners": {
+    begin: widgets("corners"),
+    go: goToSleep,
+  },
+  "settings-widgets": {
+    begin: widgets("corners"),
+    go: async (d) => {
+      await settings(d, "Screensaver");
+      await d.page.getByRole("group", { name: "Bottom right" }).scrollIntoViewIfNeeded();
     },
   },
   asleep: {

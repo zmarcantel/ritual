@@ -5,7 +5,7 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { createUnits, UnitsContext } from "../components/units.ts";
 import { TankContext, type Tank } from "../drink/tank.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
-import type { Screensaver } from "../kitchen/screensaver.ts";
+import { FIRST_SCREENSAVER, LAYOUTS, type Screensaver } from "../kitchen/screensaver.ts";
 import { StationContext } from "../station/context.ts";
 import type { PhotoId } from "../station/photos.ts";
 import type { WakeUpId } from "../station/rest.ts";
@@ -23,7 +23,7 @@ const EARLY = { id: "one" as WakeUpId, at: 390, days: [1, 2, 3, 4, 5], isOn: tru
 async function show(
   screensaver: Partial<Screensaver> = {},
   change: Parameters<typeof createFakeStation>[0] = {},
-  needsFilling = false,
+  tank: Partial<Tank> = {},
 ) {
   const station = createFakeStation({
     machine: ASLEEP,
@@ -46,7 +46,7 @@ async function show(
         <KitchenContext value={kitchen}>
           <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
-              <TankContext value={{ needsFilling } as Tank}>
+              <TankContext value={{ needsFilling: false, level: undefined, filled: undefined, ...tank } as Tank}>
                 <SleepScreen sleeping={sleeping} />
               </TankContext>
             </WakeUpsContext>
@@ -118,7 +118,7 @@ test("what goes wrong with waking it is on screen", async () => {
 });
 
 test("without a clock there's nothing until somebody taps", async () => {
-  await show({ clock: "off" });
+  await show({ layout: "picture" });
   expect(page()).toHaveTextContent(/^$/);
   await tap();
   expect(page()).toHaveTextContent("9:41Wakes at 6:30 AM tomorrow");
@@ -173,12 +173,63 @@ test("a tap says what the painting is", async () => {
 });
 
 test("with little water, that takes the place of when it wakes, also without a clock", async () => {
-  await show({}, {}, true);
+  await show({}, {}, { needsFilling: true });
   expect(page()).toHaveTextContent(/^9:41Water will be low at next wake$/);
   cleanup();
-  await show({ clock: "off" }, {}, true);
+  await show({ layout: "picture" }, {}, { needsFilling: true });
   expect(page()).toHaveTextContent(/^Water will be low at next wake$/);
   cleanup();
-  await show({}, { rest: { wakeUps: [] } }, true);
+  await show({}, { rest: { wakeUps: [] } }, { needsFilling: true });
   expect(page()).toHaveTextContent(/^9:41$/);
+});
+
+test("the water is in percent as soon as Ritual knows what's usual", async () => {
+  const widgets = {
+    wide: "none",
+    topLeft: "none",
+    topRight: "water",
+    bottomLeft: "none",
+    bottomRight: "none",
+  } as const;
+  await show({ layout: "corners", widgets }, {}, { level: 31.2 });
+  expect(page()).toHaveTextContent(/^31mmof water$/);
+  cleanup();
+  await show({ layout: "corners", widgets }, {}, { level: 31.2, filled: 65 });
+  expect(page()).toHaveTextContent(/^65%31mm of water$/);
+  cleanup();
+  // Nobody knows it without a machine.
+  await show({ layout: "corners", widgets }, {}, { level: undefined });
+  expect(page()).toHaveTextContent(/^$/);
+});
+
+test("a warning is there in every layout, once, and in the place of when it wakes", async () => {
+  for (const layout of LAYOUTS) {
+    for (const wide of ["clock", "water"] as const) {
+      const widgets = { ...FIRST_SCREENSAVER.widgets, wide };
+      await show({ layout, widgets }, {}, { needsFilling: true });
+      expect(screen.getAllByText("Water will be low at next wake")).toHaveLength(1);
+      expect(screen.queryByText(/^Wakes at/)).toBeNull();
+      await tap();
+      expect(screen.getAllByText("Water will be low at next wake")).toHaveLength(1);
+      cleanup();
+    }
+  }
+});
+
+test("the buttons go where no widget is, so a tap hides none", async () => {
+  const at = async (now: Partial<Screensaver>) => {
+    await show(now, {}, { level: 31 });
+    await tap();
+    const place = button("Just open Ritual")!.closest("[data-at]")!.getAttribute("data-at");
+    expect(page().querySelector("[data-covered]")).toBeNull();
+    cleanup();
+    return place;
+  };
+  const taken = { ...FIRST_SCREENSAVER.widgets, bottomRight: "water" } as const;
+  expect(await at({ layout: "corners" })).toBe("corner");
+  expect(await at({ layout: "corners", widgets: taken })).toBe("middle");
+  expect(await at({ layout: "center", widgets: taken })).toBe("middle");
+  expect(await at({ layout: "low", widgets: taken })).toBe("line");
+  // There, that corner has no widget.
+  expect(await at({ layout: "wide", widgets: taken })).toBe("corner");
 });

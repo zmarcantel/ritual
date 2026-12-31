@@ -1,10 +1,27 @@
 import { PATTERN_NAMES, type PatternName } from "../patterns/patterns.ts";
 import { within, type Range } from "../components/range.ts";
-import type { Parts } from "./kept.ts";
+import { isParts, type Parts } from "./kept.ts";
 
 /** With `off`, Ritual stays on screen. */
 export const SHOWN = ["pattern", "paintings", "photos", "link", "black", "off"] as const;
-export const CLOCKS = ["large", "small", "off"] as const;
+/** What has a place on it. Three have a clock or a wide widget that everything else goes around. */
+export const LAYOUTS = ["low", "wide", "center", "corners", "picture"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+export const PLACES = ["wide", "topLeft", "topRight", "bottomLeft", "bottomRight"] as const;
+export type Place = (typeof PLACES)[number];
+export const WIDGETS = ["clock", "water"] as const;
+export type Widget = (typeof WIDGETS)[number];
+
+/** From the top to the bottom, as in the settings. */
+export const PLACES_OF: Readonly<Record<Layout, readonly Place[]>> = {
+  low: ["bottomLeft", "bottomRight"],
+  wide: ["topLeft", "topRight", "wide"],
+  center: ["bottomLeft", "bottomRight"],
+  corners: ["topLeft", "topRight", "bottomLeft", "bottomRight"],
+  picture: [],
+};
+/** Its clock isn't in one of the places. */
+export const hasOwnClock = (layout: Layout): boolean => layout === "low" || layout === "center";
 /** When pictures are in black and white. The night is Decaid's bedtime and morning. */
 export const GRAY = ["always", "night", "never"] as const;
 /** In minutes. */
@@ -19,8 +36,12 @@ export const PATTERN_SPEEDS: Range = { min: 25, max: 200, step: 5 };
 export interface Screensaver {
   /** Without any photos, it's black either way. */
   readonly shows: (typeof SHOWN)[number];
-  /** With what else there is to say, such as when it wakes. */
-  readonly clock: (typeof CLOCKS)[number];
+  readonly layout: Layout;
+  /** One for all layouts, so that a corner stays as it is when somebody tries another layout. */
+  readonly widgets: Readonly<Record<Place, Widget | "none">>;
+  /** How dark it is behind the widgets, in percent. */
+  readonly shadeTop: number;
+  readonly shadeBottom: number;
   readonly gray: (typeof GRAY)[number];
   readonly pattern: PatternName;
   /** In percent of the pattern's own pace. */
@@ -35,7 +56,10 @@ export interface Screensaver {
 
 export const FIRST_SCREENSAVER: Screensaver = {
   shows: "photos",
-  clock: "large",
+  layout: "center",
+  widgets: { wide: "clock", topLeft: "none", topRight: "none", bottomLeft: "clock", bottomRight: "none" },
+  shadeTop: 60,
+  shadeBottom: 60,
   gray: "night",
   pattern: "silk",
   patternSpeed: 100,
@@ -47,22 +71,58 @@ export const FIRST_SCREENSAVER: Screensaver = {
 
 export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver {
   const oneOf = <T>(all: readonly T[], value: unknown, otherwise: T) => all.find((each) => each === value) ?? otherwise;
+  const widgets = isParts(kept.widgets) ? kept.widgets : {};
+  const widgetAt = (place: Place) =>
+    oneOf<Widget | "none">([...WIDGETS, "none"], widgets[place], initial.widgets[place]);
   return {
     shows: oneOf(SHOWN, kept.shows, initial.shows),
-    clock: oneOf(CLOCKS, kept.clock, initial.clock),
+    layout: oneOf(LAYOUTS, kept.layout, layoutOf(kept.clock) ?? initial.layout),
+    widgets: {
+      wide: widgetAt("wide"),
+      topLeft: widgetAt("topLeft"),
+      topRight: widgetAt("topRight"),
+      bottomLeft: widgetAt("bottomLeft"),
+      bottomRight: widgetAt("bottomRight"),
+    },
+    shadeTop: readPercent(kept.shadeTop, initial.shadeTop),
+    shadeBottom: readPercent(kept.shadeBottom, initial.shadeBottom),
     gray: oneOf(GRAY, kept.gray, initial.gray),
     pattern: oneOf(PATTERN_NAMES, kept.pattern, initial.pattern),
     patternSpeed:
       typeof kept.patternSpeed === "number" ? within(PATTERN_SPEEDS, kept.patternSpeed) : initial.patternSpeed,
     photoTime: oneOf(PHOTO_TIMES, kept.photoTime, initial.photoTime),
     newEvery: oneOf(NEW_EVERY, kept.newEvery, initial.newEvery),
-    brightnessByDay: readBrightness(kept.brightnessByDay, initial.brightnessByDay),
-    brightnessAtNight: readBrightness(kept.brightnessAtNight, initial.brightnessAtNight),
+    brightnessByDay: readPercent(kept.brightnessByDay, initial.brightnessByDay),
+    brightnessAtNight: readPercent(kept.brightnessAtNight, initial.brightnessAtNight),
   };
 }
 
-/** In percent. */
-export function readBrightness(value: unknown, otherwise: number): number {
+/** Until 0.7, there was only a clock, which was large, small or off. */
+function layoutOf(clock: unknown): Layout | undefined {
+  return clock === "large" ? "center" : clock === "small" ? "corners" : clock === "off" ? "picture" : undefined;
+}
+
+/** What's at each place of the layout. Nothing is there twice, which it could be after a change of the layout. */
+export function widgetsOn({ layout, widgets }: Screensaver): ReadonlyMap<Place, Widget> {
+  const shown = new Map<Place, Widget>();
+  const seen = new Set<Widget>(hasOwnClock(layout) ? ["clock"] : []);
+  for (const place of PLACES) {
+    const widget = widgets[place];
+    if (!PLACES_OF[layout].includes(place) || widget === "none" || seen.has(widget)) continue;
+    seen.add(widget);
+    shown.set(place, widget);
+  }
+  return shown;
+}
+
+/** If it was at another place of this layout, it moves. */
+export function withWidget(now: Screensaver, place: Place, widget: Widget | "none"): Screensaver {
+  const widgets = { ...now.widgets };
+  for (const other of PLACES_OF[now.layout]) if (widgets[other] === widget) widgets[other] = "none";
+  return { ...now, widgets: { ...widgets, [place]: widget } };
+}
+
+export function readPercent(value: unknown, otherwise: number): number {
   return typeof value === "number" && value >= 0 && value <= 100 ? Math.round(value) : otherwise;
 }
 

@@ -19,6 +19,7 @@ import { createPlainSteam, PlainSteamContext } from "./drink/adjusted.ts";
 import { createHotWater, TeaContext } from "./drink/hot-water.ts";
 import { createSteeping } from "./drink/steeping.ts";
 import { noteDrink } from "./drink/note-drink.ts";
+import { learnRefill } from "./drink/learn-refill.ts";
 import { learnWater } from "./drink/learn-water.ts";
 import { createTank, TankContext } from "./drink/tank.ts";
 import { createSharing, SharingContext } from "./drink/sharing.ts";
@@ -82,6 +83,7 @@ function Screen() {
   const hotWater = createHotWater(station, kitchen, steeping, () => drink.waitsFor === "water");
   const tank = createTank(station, kitchen, shelf, drink, steam, hotWater);
   learnWater(station, kitchen);
+  learnRefill(station, kitchen);
   noteDrink(station, kitchen, drink);
   tellMachine(station, () => {
     const { flow, temperature, seconds } = steam.now;

@@ -105,7 +105,7 @@ A component never asks which it is: it uses [the tokens](/styles#colors-and-size
 ## Asleep
 
 `createSleeping` in `src/shell/asleep.ts` says whether the page or the screensaver is there. It's made in `App.tsx` above everything that goes when the connection does, so a tablet that loses Decaid at night stays dark.
-`SleepScreen.tsx` shows it over the page, which is hidden and not removed: whatever was open is still open in the morning.
+`SleepScreen.tsx` shows it over the page, with `Widgets.tsx` in front of the picture. The page is hidden and not removed: whatever was open is still open in the morning.
 
 - **The tablet's screen is really on.** If the tablet slept, Decaid would too, and nothing would wake the machine. So with a wake-up time, `keep-on.ts` asks Decaid to keep the screen on for as long as the machine sleeps, whatever is on it.
 - **With the screensaver off, `DimScreen.tsx` is over the page instead.** It's clear, and takes the first tap. It goes on the click and not when the finger lifts, because the click would then land on a button of the page.

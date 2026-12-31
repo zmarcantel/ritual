@@ -1,6 +1,7 @@
 // Asleep and awake again: the screensaver, wake-up times, and somebody's own photos.
 
 import type { Page, Route } from "@playwright/test";
+import { millimeters } from "../mock/server/units.ts";
 import { attach, cutOff, expect, test } from "./fixtures.ts";
 
 const saver = (page: Page) => page.getByRole("main", { name: "Asleep" });
@@ -108,7 +109,7 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
   // Decaid takes no more at a time.
   const kept = Object.values(decaid.store.service.state.kept["ritual-photos"]!);
   expect(Math.max(...kept.map((value) => JSON.stringify(value).length))).toBeLessThan(1024 * 1024);
-  await tablet.press("Small");
+  await tablet.press("Corners");
   await tablet.reachMock(() => "screensaver" in (decaid.store.service.state.kept.ritual ?? {}));
 
   await tablet.reload();
@@ -129,7 +130,7 @@ test("somebody's own photos, which are still there after a restart", async ({ pa
 
   await tablet.press("Settings");
   await tablet.press("Screensaver");
-  await tablet.press("Large");
+  await tablet.press("Center");
   await tablet.press("Photo 1");
   await expect(page.getByRole("dialog", { name: "Photo" }).locator("img")).toBeVisible();
   await attach(page, info, "9 one photo");
@@ -268,4 +269,63 @@ test("paintings and a link, which are still there without the internet", async (
   await tablet.reach(() => saver(page).locator("img").first().isVisible());
   await saver(page).tap({ position: { x: 300, y: 400 } });
   await attach(page, info, "17 a painting, tapped");
+});
+
+test("each layout has room for its widgets, and for the buttons that a tap brings", async ({ page, tablet }, info) => {
+  test.slow();
+  const decaid = await tablet.open("normalShot");
+  const early = { id: "early", time: "06:30", daysOfWeek: [], enabled: true };
+  Object.assign(decaid.presence.service.state, { schedules: [early] });
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screensaver");
+  await page.getByLabel("Photos to add").setInputFiles([await photo(page, "a.jpg", "#c9b29a")]);
+  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(1);
+  await tablet.press("Corners");
+  await page.getByRole("group", { name: "Top right" }).getByRole("button", { name: "Water" }).tap();
+  await page.getByRole("group", { name: "Layout" }).scrollIntoViewIfNeeded();
+  await attach(page, info, "the widgets in the settings");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.reachMock(() => "screensaver" in (decaid.store.service.state.kept.ritual ?? {}));
+  const kept = decaid.store.service.state.kept.ritual!;
+  const refill = { mm: 132, size: 3, times: 3 };
+  kept.waterUse = { refill };
+  for (const layout of ["low", "wide", "center", "corners", "picture"]) {
+    for (const isLow of [false, true]) {
+      // What's at the bottom right makes the buttons go somewhere else.
+      const [bottomLeft, bottomRight] = isLow ? ["none", "water"] : ["water", "none"];
+      const widgets = { topLeft: "clock", topRight: "none", bottomLeft, bottomRight, wide: "clock" };
+      kept.screensaver = { ...(kept.screensaver as object), layout, widgets, gray: isLow ? "always" : "never" };
+      decaid.machine.service.state.waterLevel = millimeters(isLow ? 12 : 31);
+      await tablet.reload();
+      await tablet.reachText(isLow ? "Water 12mm" : "Water 31mm");
+      await tablet.press("Put the machine to sleep");
+      await tablet.reach(() => saver(page).locator("img").isVisible());
+      await attach(page, info, `${layout}${isLow ? ", low water" : ""}`);
+      await saver(page).tap({ position: { x: 300, y: 100 } });
+      const wake = page.getByRole("button", { name: "Wake the machine" });
+      await expect(wake).toBeVisible();
+      await page.clock.runFor(1_000);
+      await attach(page, info, `${layout}${isLow ? ", low water" : ""}, tapped`);
+      const buttons = (await wake.locator("xpath=ancestor::*[@data-at]").boundingBox())!;
+      const words = await saver(page)
+        .locator("time, p")
+        .evaluateAll((all) =>
+          all.map((one) => {
+            const range = document.createRange();
+            range.selectNodeContents(one);
+            const { left, right, top, bottom } = range.getBoundingClientRect();
+            return { text: one.textContent, left, right, top, bottom };
+          }),
+        );
+      const isBelow = (one: { left: number; right: number; top: number; bottom: number }) =>
+        one.right > buttons.x &&
+        one.left < buttons.x + buttons.width &&
+        one.bottom > buttons.y &&
+        one.top < buttons.y + buttons.height;
+      expect(words.length > 0 && words.filter(isBelow)).toEqual([]);
+      await wake.tap();
+      await tablet.reach(async () => (await saver(page).count()) === 0);
+    }
+  }
 });

@@ -22,7 +22,7 @@ const isSettled = () => hear<ShotStateEvent>("ws/v1/machine/shotState", ({ state
 const bar = (page: Page) => page.locator("header button[aria-expanded]");
 const saver = (page: Page) => page.getByRole("main", { name: "Asleep" });
 /** A screensaver that leaves the brightness alone, because on a Mac that would be the screen somebody is using. */
-const UNDIMMED = { shows: "photos", clock: "small", photoTime: 10, brightnessByDay: 100, brightnessAtNight: 100 };
+const UNDIMMED = { shows: "photos", layout: "corners", photoTime: 10, brightnessByDay: 100, brightnessAtNight: 100 };
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 /** Goes to Brew and starts a shot, which this machine allows because it has no group head controller. */
 async function startShot(page: Page): Promise<void> {

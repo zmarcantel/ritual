@@ -20,6 +20,7 @@ import { LinkedPictures, Paintings } from "./GatheredPictures.tsx";
 import { KeptPicture } from "./KeptPicture.tsx";
 import styles from "./ScreensaverSettings.module.css";
 import { Option } from "./Settings.tsx";
+import { WidgetSettings } from "./WidgetSettings.tsx";
 
 const PHOTO_TIMES = [
   { value: "1", name: "1min", minutes: 1 },
@@ -122,7 +123,7 @@ export function ScreensaverSettings() {
         </Show>
       </Part>
       <Part title="Look">
-        <Show when={hasPictures() || screensaver.now.shows === "pattern"}>
+        <Show when={!isOff()}>
           <Option name="Black and white">
             <Segments
               label="Black and white"
@@ -159,20 +160,7 @@ export function ScreensaverSettings() {
         </Option>
       </Part>
       <Show when={!isOff()}>
-        <Part title="Widgets">
-          <Option name="Clock">
-            <Segments
-              label="Clock"
-              choices={[
-                { value: "large", name: "Large" },
-                { value: "small", name: "Small" },
-                { value: "off", name: "Off" },
-              ]}
-              chosen={screensaver.now.clock}
-              onChoose={(clock) => change({ clock })}
-            />
-          </Option>
-        </Part>
+        <WidgetSettings />
       </Show>
       <Show when={isTooSlow()}>
         <p class={styles.footnote}>

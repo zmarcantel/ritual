@@ -6,7 +6,7 @@ import type { Kitchen } from "../kitchen/kitchen.ts";
 import { chosenMilk } from "../kitchen/milks.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import { stopsAt, type SteamSettings } from "../kitchen/steaming.ts";
-import { waterFor } from "../kitchen/water.ts";
+import { percentOf, waterFor } from "../kitchen/water.ts";
 import { isMaking, type Operation } from "../station/machine-state.ts";
 import type { Station } from "../station/station.ts";
 import type { Adjusted } from "./adjusted.ts";
@@ -36,6 +36,10 @@ export interface DrinkWater {
 }
 
 export interface Tank {
+  /** In mm, and still while the machine runs. `undefined` until the machine has said. */
+  readonly level: number | undefined;
+  /** In percent of a usual refill. `undefined` until Ritual knows what's usual. */
+  readonly filled: number | undefined;
   /** At or below **Warn at**, and not empty yet. Never with a refill kit. */
   readonly isLow: boolean;
   /** At or below **Fill for the morning at**. Never with a refill kit. */
@@ -116,6 +120,14 @@ export function createTank(
   const ofThisDrink = createMemo(() => shortage(drink.about.name, stillNeeds()));
 
   return {
+    get level() {
+      return level();
+    },
+    get filled() {
+      const now = level();
+      const blockAt = water()?.refillLevel;
+      return now === undefined || blockAt === undefined ? undefined : percentOf(now, use(), blockAt);
+    },
     get isLow() {
       const now = level();
       // Rounded, as it's shown.

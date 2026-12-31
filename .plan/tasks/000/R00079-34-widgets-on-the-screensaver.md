@@ -95,3 +95,7 @@ More decisions of @zach, 2026-12-31:
 - The water as a **percentage** of a usual refill, which Ritual learns. An idea, being drawn.
 
 **The water is a percentage** (@zach, 2026-12-31), with "31mm of water" below it. 100% is a usual refill, which Ritual learns from the jumps in the level. 0% is where drinks are blocked. It's in steps of 5% and always rounded down, for safety. Until a few refills were seen, only the millimeters are shown.
+
+**Buttons and widgets** (@zach, 2026-12-31): the buttons that a tap brings don't cover a widget at the bottom right. In Low, they go above the line. In Center and Corners there's no room above that widget, so they're in the middle.
+
+**Fonts**, an idea of @zach: one for the clock and one for all other widgets, out of a few good ones that come with Ritual. Being drawn.

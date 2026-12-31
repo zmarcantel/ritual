@@ -190,10 +190,11 @@ test("the screensaver has only the options that go with what it shows", async ()
   await press("Black");
   expect(screen.queryByText("Next picture every")).toBeNull();
   expect(screen.queryByRole("button", { name: "Add photos" })).toBeNull();
-  fireEvent.click(within(screen.getByRole("group", { name: "Clock" })).getByRole("button", { name: "Small" }));
+  await press("Corners");
+  fireEvent.click(within(screen.getByRole("group", { name: "Top right" })).getByRole("button", { name: "Clock" }));
   fireEvent.click(within(screen.getByRole("group", { name: "Show" })).getByRole("button", { name: "Off" }));
   await pass();
-  expect(screen.queryByRole("group", { name: "Clock" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Layout" })).toBeNull();
   // It still dims, so how much can still be set.
   expect(screen.getByRole("group", { name: "Brightness at night" })).toHaveTextContent("Lowest");
   fireEvent.pointerDown(screen.getByRole("button", { name: "More brightness by day" }), { button: 0 });
@@ -201,7 +202,11 @@ test("the screensaver has only the options that go with what it shows", async ()
   await pass(SEND_EVERY_MS);
   expect(station.commands.keep).toHaveBeenLastCalledWith("screensaver", {
     shows: "off",
-    clock: "small",
+    layout: "corners",
+    // It was at the bottom left, and there's only one.
+    widgets: { wide: "clock", topLeft: "none", topRight: "clock", bottomLeft: "none", bottomRight: "none" },
+    shadeTop: 60,
+    shadeBottom: 60,
     gray: "night",
     pattern: "silk",
     patternSpeed: 100,
@@ -210,6 +215,27 @@ test("the screensaver has only the options that go with what it shows", async ()
     brightnessByDay: 45,
     brightnessAtNight: 0,
   });
+});
+
+test("each shade is there only where it does something", async () => {
+  await show();
+  await press("Screensaver");
+  const shade = (side: string) => screen.queryByRole("group", { name: `Shade at the ${side}` });
+  // Center has no widgets at first, besides its clock.
+  expect([shade("top"), shade("bottom")]).toEqual([null, null]);
+  await press("Low");
+  expect(shade("top")).toBeNull();
+  expect(shade("bottom")).toHaveTextContent("60%");
+  // Its clock isn't in a corner, so none is offered there.
+  expect(
+    within(screen.getByRole("group", { name: "Bottom left" })).queryByRole("button", { name: "Clock" }),
+  ).toBeNull();
+  await press("Wide");
+  fireEvent.click(within(screen.getByRole("group", { name: "Top left" })).getByRole("button", { name: "Water" }));
+  flush();
+  expect(shade("top")).toBeVisible();
+  await press("Black");
+  expect([shade("top"), shade("bottom")]).toEqual([null, null]);
 });
 
 test("a pattern has its own speed, and says what it's drawn from", async () => {

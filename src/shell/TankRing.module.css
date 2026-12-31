@@ -1,0 +1,32 @@
+.ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hold {
+  fill: rgb(13 15 18 / 55%);
+}
+
+.edge {
+  fill: none;
+  opacity: 0.55;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+.waterLines {
+  fill: none;
+  stroke: var(--water);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.waterLines path {
+  opacity: 0.75;
+}
+
+.waterLines .surface {
+  opacity: 1;
+  stroke-width: 4;
+}

@@ -1,0 +1,21 @@
+/* The colors of the screensaver, in light and dark. */
+.preview {
+  position: relative;
+  overflow: hidden;
+  width: 460px;
+  max-width: 100%;
+  border-radius: var(--round-row);
+  margin: 6px auto 14px;
+  background: #000;
+  color: #fff;
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview[data-gray] img {
+  filter: grayscale(1);
+}
