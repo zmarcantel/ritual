@@ -264,18 +264,20 @@ test("what was written about other coffees is suggested, one after another", asy
   await page.getByRole("region", { name: "Decaf" }).getByRole("button", { name: "Edit" }).first().tap();
   await tablet.press("More about the beans");
   const options = page.getByRole("option");
-  await page.getByLabel("Notes").fill("Che");
-  await options.getByText("Cherry").tap();
-  await page.getByLabel("Notes").pressSequentially(", c");
-  // Not the one that's there already.
-  await expect(options).toHaveText(["caramel", "cocoa"]);
-  await attach(page, info, "01 flavors");
+  await page.getByLabel("Country").fill("co");
+  await options.getByText("Colombia").tap();
+  await page.getByLabel("Country").pressSequentially(", k");
+  await expect(options).toHaveText(["Kenya"]);
+  await attach(page, info, "01 countries");
   expect(await cutOff(page)).toEqual([]);
-  await options.getByText("cocoa").tap();
-  await expect(page.getByLabel("Notes")).toHaveValue("Cherry, cocoa");
+  await options.getByText("Kenya").tap();
+  await expect(page.getByLabel("Country")).toHaveValue("Colombia, Kenya");
+  // Notes can be anything, so nothing is suggested.
+  await page.getByLabel("Notes").fill("Che");
+  await expect(options).toHaveCount(0);
   await tablet.press("Save");
   const decaf = () => [...coffees.service.state.beans.values()].find(({ name }) => name === "Decaf");
-  await tablet.reachMock(() => decaf()?.notes === "Cherry, cocoa");
+  await tablet.reachMock(() => decaf()?.country === "Colombia, Kenya");
 
   await page.getByRole("region", { name: "Decaf" }).getByRole("button", { name: "Edit" }).last().tap();
   await page.getByLabel("Roast level").tap();

@@ -179,14 +179,7 @@ function BeanFields(props: BeansProps) {
           onInput={(variety) => change({ variety })}
         />
       </div>
-      <TextField
-        label="Notes"
-        kind="notes"
-        value={props.beans.notes}
-        suggest={knownFor("notes")}
-        isList
-        onInput={(notes) => change({ notes })}
-      />
+      <TextField label="Notes" kind="notes" value={props.beans.notes} onInput={(notes) => change({ notes })} />
     </div>
   );
 }

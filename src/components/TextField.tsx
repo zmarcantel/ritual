@@ -16,7 +16,7 @@ interface Props {
   readonly kind?: "text" | "number" | "date" | "link" | "notes" | "exact" | "secret";
   /** Why it can't be this. */
   readonly problem?: string | undefined;
-  /** What may be meant, in a list below it. Anything else can be typed too. */
+  /** What may be meant, in a list below it. Anything else can be typed too. Only for `text`. */
   readonly suggest?: Suggest | undefined;
   /** For `suggest`: there can be several, with commas between them. */
   readonly isList?: boolean;
@@ -46,8 +46,7 @@ export function TextField(props: Props) {
               suggest={suggest()}
               isList={props.isList ?? false}
               opensAtOnce={props.suggestsAtOnce ?? false}
-              isLong={props.kind === "notes"}
-              maxLength={props.kind === "notes" ? LONGEST_NOTES : LONGEST}
+              maxLength={LONGEST}
               placeholder={props.isLabelHidden ? props.label : props.placeholder}
               onInput={(value) => props.onInput(value)}
             />

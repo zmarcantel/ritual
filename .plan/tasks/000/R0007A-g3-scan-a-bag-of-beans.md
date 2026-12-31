@@ -95,4 +95,4 @@ Agreed with @zach about scanning (2026-12-31):
 - **The roast date opens a calendar in its place**, and isn't a page of its own. A tap on a day fills it in.
 - To try on the iPad: whether the camera opens inside Decaid.
 
-**Suggestions while typing** (@zach, 2026-12-31): Kobalte's floating list, with Ritual's own search behind it. Done for all text fields of Add and Edit coffee and the roast level of a bag. The check after a scan uses the same fields.
+**Suggestions while typing** (@zach, 2026-12-31): Kobalte's floating list, with Ritual's own search behind it. Done for all text fields of Add and Edit coffee and the roast level of a bag, but not for the notes, which can be anything. The check after a scan uses the same fields.

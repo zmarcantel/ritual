@@ -20,7 +20,7 @@ const SAYS_LITTLE = {
     "roastery",
     "roasting",
   ],
-  /** Such as a country or a flavor. */
+  /** Such as a country. */
   other: [],
   coffee: ["and", "the", "coffee", "blend", "espresso", "filter", "roast"],
 } as const satisfies Record<string, readonly string[]>;

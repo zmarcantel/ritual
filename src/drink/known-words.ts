@@ -6,10 +6,7 @@ import type { Coffee } from "../station/coffees.ts";
 /** From light to dark. A bag can say it in other words. */
 export const ROAST_LEVELS = ["Light", "Medium-light", "Medium", "Medium-dark", "Dark"] as const;
 
-export type About = "country" | "region" | "processing" | "variety" | "notes";
-
-/** Longer than that, it's a sentence and not a flavor. */
-const LONGEST_WORDS = 3;
+export type About = "country" | "region" | "processing" | "variety";
 
 /** What was written the most often comes first. */
 export function mostWritten(texts: readonly (string | undefined)[]): readonly string[] {
@@ -23,10 +20,7 @@ export function mostWritten(texts: readonly (string | undefined)[]): readonly st
   return [...all.values()].sort((a, b) => b.times - a.times || a.text.localeCompare(b.text)).map(({ text }) => text);
 }
 
-const partsOf = (text: string | undefined) =>
-  (text ?? "").split(/[,;\n]/).map((part) => part.trim().replace(/\.$/, ""));
+const partsOf = (text: string | undefined) => (text ?? "").split(",");
 
-export function knownWords(coffees: readonly Coffee[], about: About): readonly string[] {
-  const parts = coffees.flatMap((coffee) => (about === "variety" ? coffee.variety : partsOf(coffee[about])));
-  return mostWritten(parts.filter((part) => part.split(/\s+/).length <= LONGEST_WORDS));
-}
+export const knownWords = (coffees: readonly Coffee[], about: About): readonly string[] =>
+  mostWritten(coffees.flatMap((coffee) => (about === "variety" ? coffee.variety : partsOf(coffee[about]))));

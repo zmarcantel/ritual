@@ -19,12 +19,12 @@ test("what was written the most often comes first, once for each spelling", () =
   expect(mostWritten(["Onyx", "Novel", " novel.", undefined, "", "Novel"])).toEqual(["Novel", "Onyx"]);
 });
 
-test("each flavor by itself, and no sentences", () => {
+test("each country by itself", () => {
   const coffees = [
-    coffee({ notes: "Cherry, dark chocolate; cocoa.", variety: ["Gesha"] }),
-    coffee({ notes: "Bought it on our trip to the coast\ncocoa", variety: ["Caturra", "Gesha"] }),
+    coffee({ country: "Guatemala, Costa Rica", variety: ["Gesha"] }),
+    coffee({ country: "Costa Rica", variety: ["Caturra", "Gesha"] }),
   ];
-  expect(knownWords(coffees, "notes")).toEqual(["cocoa", "Cherry", "dark chocolate"]);
+  expect(knownWords(coffees, "country")).toEqual(["Costa Rica", "Guatemala"]);
   expect(knownWords(coffees, "variety")).toEqual(["Gesha", "Caturra"]);
-  expect(knownWords(coffees, "country")).toEqual([]);
+  expect(knownWords(coffees, "processing")).toEqual([]);
 });

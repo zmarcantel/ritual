@@ -12,7 +12,6 @@ interface Props {
   readonly isList: boolean;
   /** Then they're there before anybody types, for a few that somebody may not know. */
   readonly opensAtOnce: boolean;
-  readonly isLong: boolean;
   readonly maxLength: number;
   readonly placeholder: string | undefined;
   readonly onInput: (value: string) => void;
@@ -62,12 +61,11 @@ export function Suggesting(props: Props) {
       <Search.Control>
         <div class={styles.around} ref={(element) => (field = element)}>
           <Search.Input
-            as={props.isLong ? "textarea" : "input"}
             maxlength={props.maxLength}
             placeholder={props.placeholder}
             // Kobalte has a text of its own, which it clears with Escape. This one is what counts.
             value={props.value}
-            onInput={(event: InputEvent & { readonly currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
+            onInput={(event: InputEvent & { readonly currentTarget: HTMLInputElement }) => {
               props.onInput(event.currentTarget.value);
               // Kobalte looks right after this whether there's anything to show.
               flush();
