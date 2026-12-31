@@ -63,3 +63,14 @@ Most people don't know what a key is, so the user wants to be guided to one. A f
 - Claude: an account in the Console, at least $5 or the credit of a Max plan, and a key to make and copy. Anthropic's Linked billing lets an app's users approve paying for it, but it's in beta, needs a server of our own, and can't use a subscription or the credit that comes with one.
 
 To try on the iPad: whether the login comes back from the browser while Decaid is in the background, and whether one tap can paste.
+
+**Two ways to read a bag, each for Claude, ChatGPT and Google, and OpenRouter is left out** (@zach, 2026-12-31). Nobody should have to sign in on the tablet, or type a key there. The tablet shows a QR code, and the phone opens a small page of Ritual, which Decaid serves on the same Wi-Fi. Both ways are a copy and paste from the phone to the tablet:
+
+- **With the AI app:** the page copies a question that asks for fixed fields, somebody adds the photo in the app, and pastes the answer into the page. No key.
+- **With a key:** made once on the phone, and pasted into the page. After that Ritual reads the photo by itself. The key is encrypted with a secret from the QR code, as the page has no HTTPS.
+
+What was found out:
+
+- A page without HTTPS can copy with one tap (tried in WebKit on this Mac, not on an iPhone). It can't read the clipboard, so pasting is a tap into a field and then Paste.
+- A normal web link opens the app if it's installed, and the website if not. A page can't tell which. By the sites' own lists for iPhones, `claude.ai/new`, `chatgpt.com/?q=` and `gemini.google.com/chat` open the app. Whether the question is filled in or sent at once has to be tried.
+- Anybody who is 18 or older can make a key at Google, in the regions it supports. In the EEA, Switzerland and the UK an app may only use the paid tier.
