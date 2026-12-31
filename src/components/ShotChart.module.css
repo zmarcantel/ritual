@@ -65,6 +65,10 @@
   text-anchor: middle;
 }
 
+.seconds[data-gives-way] {
+  visibility: hidden;
+}
+
 .seconds[data-side="left"] {
   text-anchor: start;
 }
@@ -105,6 +109,7 @@
 
 .moment {
   fill: var(--ink);
+  text-anchor: middle;
 }
 
 .reading .before {

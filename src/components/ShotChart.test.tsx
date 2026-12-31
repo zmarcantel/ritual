@@ -56,6 +56,16 @@ test("a finger reads the numbers at that moment, with the shot before beside the
   expect(screen.getByText("This shot")).toBeInTheDocument();
 });
 
+test("the time is on the axis below the line, and a mark that's too close gives way", () => {
+  const reader = show();
+  fireEvent.pointerDown(reader, { pointerId: 1, clientX: at(10.5), buttons: 1 });
+  flush();
+  expect(Number(screen.getByText("10.5s").getAttribute("x"))).toBeCloseTo(at(10.5));
+  expect(screen.getByText("10.5s").getAttribute("y")).toBe(screen.getByText("20s").getAttribute("y"));
+  expect(screen.getByText("10s")).toHaveAttribute("data-gives-way");
+  expect(screen.getByText("20s")).not.toHaveAttribute("data-gives-way");
+});
+
 test("a mouse reads without being pressed, and arrow keys go from sample to sample", () => {
   const reader = show();
   fireEvent.pointerMove(reader, { pointerType: "mouse", clientX: at(3), buttons: 0 });

@@ -66,6 +66,11 @@ export function ShotChart(props: Props) {
     const index = behind && nearestTo(behind, sample.seconds);
     return { sample, before: index === undefined ? undefined : behind?.samples[index] };
   });
+  /** The moment that's read is on the axis too, and needs its place. */
+  const givesWay = (mark: number) => {
+    const now = read();
+    return now !== undefined && Math.abs(xAt(area(), mark) - xAt(area(), now.sample.seconds)) < MOMENT_WIDTH;
+  };
   return (
     <div class={styles.whole}>
       <svg
@@ -90,7 +95,7 @@ export function ShotChart(props: Props) {
         </For>
         <For each={secondMarks(area())}>
           {(mark) => (
-            <text class={styles.seconds} x={xAt(area(), mark)} y={props.height - 3}>
+            <text class={styles.seconds} x={xAt(area(), mark)} y={props.height - 3} data-gives-way={givesWay(mark)}>
               {mark}s
             </text>
           )}
@@ -138,7 +143,11 @@ export function ShotChart(props: Props) {
           )}
         </Show>
         <Show when={props.shot}>
-          {(shot) => <Show when={read()}>{(now) => <Reading area={area()} shot={shot()} {...now()} />}</Show>}
+          {(shot) => (
+            <Show when={read()}>
+              {(now) => <Reading area={area()} height={props.height} shot={shot()} {...now()} />}
+            </Show>
+          )}
         </Show>
       </svg>
       <Show when={props.canBeRead && props.shot && props.shot.samples.length > 0 && props.shot}>
@@ -226,14 +235,17 @@ function written(units: Units, name: LineName, sample: ChartSample): string {
 
 interface ReadingProps {
   readonly area: Area;
+  readonly height: number;
   readonly shot: ChartShot;
   readonly sample: ChartSample;
   /** The other shot at the same moment, if it still ran. */
   readonly before: ChartSample | undefined;
 }
 /** Where each number stands, from the left. They don't move with the finger, so that they can be read. */
-const COLUMNS: Readonly<Record<LineName, number>> = { pressure: 70, flow: 220, weight: 370 };
+const COLUMNS: Readonly<Record<LineName, number>> = { pressure: 0, flow: 150, weight: 300 };
 const BEFORE = 68;
+/** Closer to the moment than this, a mark on the axis would touch it. */
+const MOMENT_WIDTH = 46;
 
 function Reading(props: ReadingProps) {
   const units = useUnits();
@@ -241,7 +253,7 @@ function Reading(props: ReadingProps) {
   return (
     <g class={styles.reading}>
       <path class={styles.now} d={`M${x()} ${props.area.top}V${props.area.bottom}`} />
-      <text class={styles.moment} x={props.area.left + 6} y="4">
+      <text class={styles.moment} x={x()} y={props.height - 3}>
         {secondsIn(props.sample)}
       </text>
       <For each={LINES}>
