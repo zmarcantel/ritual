@@ -100,7 +100,10 @@ export function WidgetSettings() {
           />
         </Option>
         <Show when={PLACES_OF[layout()].length > 0}>
-          <div class={styles.places}>
+          <div class={styles.places} data-layout={layout()}>
+            <Show when={hasOwnClock(layout())}>
+              <span class={styles.clock}>Clock</span>
+            </Show>
             <For each={PLACES_OF[layout()]}>
               {(place) => (
                 <Dropdown

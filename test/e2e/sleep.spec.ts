@@ -383,6 +383,18 @@ test("every widget has room wherever it's put, in every font", async ({ page, ta
   expect([topRight.y, bottomLeft.x]).toEqual([topLeft.y, topLeft.x]);
   expect(topRight.x).toBeGreaterThan(topLeft.x + topLeft.width);
   expect(bottomLeft.y).toBeGreaterThan(topLeft.y + topLeft.height);
+  // A clock that's always there has its place between them, or above them.
+  const clock = async () => (await page.getByText("Clock", { exact: true }).and(page.locator("span")).boundingBox())!;
+  await tablet.press("Low");
+  const [low, left, right] = [await clock(), await menu("Bottom left"), await menu("Bottom right")];
+  expect([low.y, right.y]).toEqual([left.y, left.y]);
+  expect(low.x).toBeGreaterThanOrEqual(left.x + left.width);
+  expect(right.x).toBeGreaterThanOrEqual(low.x + low.width);
+  await attach(page, info, "the places in Low");
+  await tablet.press("Center");
+  expect((await menu("Bottom left")).y).toBeGreaterThanOrEqual((await clock()).y + low.height);
+  await attach(page, info, "the places in Center");
+  await tablet.press("Corners");
   await page.getByRole("combobox", { name: "Top right" }).selectOption("Weather");
   await tablet.press("Choose a city");
   await page.getByRole("textbox", { name: "City" }).fill("Berlin");

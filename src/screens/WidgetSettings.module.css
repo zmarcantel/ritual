@@ -20,7 +20,7 @@
   filter: grayscale(1);
 }
 
-/* Each menu is where its widget will be, and one that's as wide as the screen is alone in its row. */
+/* Each menu is where its widget will be. */
 .places {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -28,8 +28,30 @@
   padding: 6px 0;
 }
 
-.places > :last-child:nth-child(odd) {
+/* Below its line, the clock is between the two others. */
+.places[data-layout="low"] {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.places[data-layout="low"] .clock {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.places[data-layout="center"] .clock,
+.places[data-layout="wide"] > :last-child {
   grid-column: 1 / -1;
+}
+
+/* It's always there, so it doesn't look like something to tap. */
+.clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  padding: 0 28px;
+  color: var(--dim);
+  font-size: var(--text-small);
 }
 
 .source {
