@@ -2,12 +2,13 @@
 id: R0006C
 title: Read exact values off a shot's chart
 kind: task
-status: in-progress
+status: done
 parent: R000AD
 assignees: [zach]
 requires:
   - R0002F
 started: 2026-12-31
+finished: 2026-12-31
 ---
 
 # R0006C: Read exact values off a shot's chart

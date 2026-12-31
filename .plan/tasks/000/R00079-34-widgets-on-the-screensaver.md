@@ -2,8 +2,9 @@
 id: R00079
 title: Widgets on the screensaver
 kind: task
-status: todo
+status: done
 parent: R000AD
+finished: 2026-12-31
 ---
 
 # R00079: Widgets on the screensaver
