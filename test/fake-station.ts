@@ -79,6 +79,7 @@ const DEFAULTS = {
   shots: { latest: undefined, previous: undefined, isCupLifted: true },
   runs: { latest: undefined },
   store: { all: {} },
+  phone: {},
   guard: { stopped: undefined, isScaleFlaky: false, cup: "onScale", isLastShotSettling: false },
   safety: { isOn: true },
   options: {
@@ -134,6 +135,7 @@ function createCommands() {
     changeRecipe: command<Parameters<Machine["changeRecipe"]>>(),
     changeSettings: command<[change: SettingsChange]>(),
     keep: command<[name: string, value: object]>(),
+    listenToPhone: vi.fn<Station["phone"]["listen"]>(() => () => {}),
     refillAt: command<[level: number]>(),
     askProfiles: vi.fn<() => Promise<void>>(async () => {}),
     useProfile: command<[id: ProfileId]>(),
@@ -308,6 +310,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       },
       keep,
     },
+    phone: { listen: commands.listenToPhone },
     get guard() {
       return { ...data.now.guard, whenNothingLands: commands.whenNothingLands, stopsMistakes: commands.stopsMistakes };
     },

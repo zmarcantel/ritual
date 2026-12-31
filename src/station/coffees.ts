@@ -50,6 +50,10 @@ export interface CoffeeChange extends Partial<CoffeeNames> {
   readonly variety?: readonly string[] | null;
   readonly notes?: string | null;
 }
+/** One that isn't there yet, with whatever is known about its beans. */
+export type NewCoffee = CoffeeNames & {
+  readonly [Key in Exclude<keyof CoffeeChange, keyof CoffeeNames>]?: NonNullable<CoffeeChange[Key]>;
+};
 /** `null` is for nothing any more. */
 export interface BagChange {
   readonly size?: number | null;
@@ -66,7 +70,7 @@ export interface Coffees {
   readonly removed: readonly Coffee[];
   /** Asks Decaid again. It doesn't announce when they change. */
   ask(): Promise<void>;
-  add(names: CoffeeNames): Promise<Added<CoffeeId>>;
+  add(coffee: NewCoffee): Promise<Added<CoffeeId>>;
   change(id: CoffeeId, change: CoffeeChange): Promise<CommandResult>;
   /** It's only put away, so that its shots can still be found. `restore` brings it back. */
   remove(id: CoffeeId): Promise<CommandResult>;
@@ -110,13 +114,19 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
     },
     ask: () => question.ask(),
     forget: () => question.giveUp(),
-    add: (names) =>
-      thenAsk(transport.request("POST /api/v1/beans", { body: names }).then((answer) => toAdded<CoffeeId>(answer))),
+    add({ variety, ...coffee }) {
+      const body = { ...coffee, ...(variety && { variety: [...variety] }) };
+      return thenAsk(transport.request("POST /api/v1/beans", { body }).then((answer) => toAdded<CoffeeId>(answer)));
+    },
     change: (id, change) => thenAsk(put(id, { ...change })),
     remove: (id) => thenAsk(put(id, { archived: true })),
     restore: (id) => thenAsk(put(id, { archived: false })),
-    addBag(beanId, { size, roastedAt }) {
-      const body = { ...(size ? { weight: size } : {}), ...(roastedAt ? { roastDate: toDate(roastedAt) } : {}) };
+    addBag(beanId, { size, roastedAt, roastLevel }) {
+      const body = {
+        ...(size ? { weight: size } : {}),
+        ...(roastedAt ? { roastDate: toDate(roastedAt) } : {}),
+        ...(roastLevel ? { roastLevel } : {}),
+      };
       const answer = transport.request("POST /api/v1/beans/{beanId}/batches", { params: { beanId }, body });
       return thenAsk(answer.then((now) => toAdded<BagId>(now)));
     },

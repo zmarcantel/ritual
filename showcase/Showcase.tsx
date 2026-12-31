@@ -38,6 +38,7 @@ import { Steps } from "../src/components/Steps.tsx";
 import { Scrolls } from "../src/components/Scrolls.tsx";
 import { Strip } from "../src/components/Strip.tsx";
 import { Switch } from "../src/components/Switch.tsx";
+import { QrCode } from "../src/components/QrCode.tsx";
 import { TextField } from "../src/components/TextField.tsx";
 import { WheelNumber } from "../src/components/WheelNumber.tsx";
 import { Wheels } from "../src/components/Wheels.tsx";
@@ -77,6 +78,9 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
         <Scrolls class="scrolling">
           <For each={ICON_NAMES}>{(name) => <div>{name}</div>}</For>
         </Scrolls>
+      </Shown>
+      <Shown name="A code for a phone">
+        <QrCode text="http://192.0.2.1:24800/phone.html" label="A code" />
       </Shown>
       <Shown name="Icons">
         <Beside>

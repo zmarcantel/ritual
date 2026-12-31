@@ -1,0 +1,17 @@
+.page {
+  display: grid;
+  gap: 20px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 28px max(22px, env(safe-area-inset-right)) 40px max(22px, env(safe-area-inset-left));
+  font-size: var(--text);
+}
+
+.page h1 {
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+.page > p {
+  color: var(--dim);
+}

@@ -1,0 +1,72 @@
+.steps {
+  display: grid;
+  gap: 22px;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  gap: 10px;
+  counter-increment: step;
+}
+
+.steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.steps h3::before {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+  color: var(--home);
+  content: counter(step);
+  font-size: var(--text-caption);
+}
+
+.steps p {
+  color: var(--dim);
+  font-size: var(--text-small);
+}
+
+.steps p[role="alert"] {
+  color: var(--fault);
+}
+
+.steps a {
+  display: grid;
+  place-content: center;
+  min-height: 48px;
+  border-radius: var(--round-full);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--text-control);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.steps textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--track);
+  border-radius: var(--round-field);
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text);
+  line-height: 1.35;
+  resize: none;
+}
+
+.steps textarea::placeholder {
+  color: var(--home);
+}

@@ -456,6 +456,22 @@ const tea = async (d: Drive): Promise<void> => {
   d.at("hotWater");
   await d.untilText("Take it out now");
 };
+/** What an AI could say about a bag. */
+const SCANNED = {
+  ritual: 1,
+  photo: true,
+  roaster: "Northside",
+  name: "Gedeb",
+  country: "Ethiopia",
+  region: null,
+  variety: ["Heirloom"],
+  process: "Washed",
+  roastLevel: "light",
+  roastDate: null,
+  weightGrams: 250,
+  tastingNotes: ["Bergamot", "Peach", "Honey"],
+  fromWeb: ["process"],
+};
 const recipes = ({ store }: Simulation): void => {
   const row = (name: string, coffee: string, index: number, grind: number) => ({
     id: `other-${index}`,
@@ -1566,6 +1582,27 @@ export const screens = {
       await d.type("Roaster", "Northside Coffee Co");
       await d.type("Name", "Gedeb");
       await d.page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();
+    },
+  },
+  "sheet-scan": {
+    begin: shelf,
+    go: async (d) => {
+      // The code has a random part, and the picture shouldn't change each time it's taken.
+      await d.page.evaluate(() => (crypto.getRandomValues = (all) => all));
+      await tab(d, "Coffee");
+      await d.press("Add a coffee");
+      await d.press("Scan bag");
+    },
+  },
+  "sheet-scan-check": {
+    begin: shelf,
+    go: async (d) => {
+      await tab(d, "Coffee");
+      await d.press("Add a coffee");
+      await d.press("Scan bag");
+      await d.press("Do it on this tablet instead");
+      // Not with `type`: the field is gone as soon as it has the answer.
+      await d.page.getByLabel("The AI's answer").fill(JSON.stringify(SCANNED));
     },
   },
   "sheet-coffee-edit": {

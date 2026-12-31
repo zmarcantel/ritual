@@ -23,7 +23,16 @@ import {
 import { isOfEither, isSameName, withCoffee, withRoaster } from "../kitchen/renames.ts";
 import { changesShot, chosenStyle, styleOf, type Style } from "../kitchen/tweaks.ts";
 import type { Added } from "../station/added.ts";
-import type { Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeChange, CoffeeNames } from "../station/coffees.ts";
+import type {
+  Bag,
+  BagChange,
+  BagId,
+  Coffee,
+  CoffeeId,
+  CoffeeChange,
+  CoffeeNames,
+  NewCoffee,
+} from "../station/coffees.ts";
 import type { CommandResult } from "../station/command.ts";
 import {
   burrsText,
@@ -119,7 +128,7 @@ export interface Shelf {
   makeUsual(id: CoffeeId): void;
   isTaken(names: CoffeeNames, besides?: CoffeeId): boolean;
   /** Its recipe starts as that of `like`, or as what's set now. */
-  add(names: CoffeeNames, bag: BagChange, like: CoffeeId | undefined): Promise<Added<CoffeeId>>;
+  add(coffee: NewCoffee, bag: BagChange, like: CoffeeId | undefined): Promise<Added<CoffeeId>>;
   /** Whatever comes from there is from `to` now: every coffee, and the shots with them. */
   renameRoaster(from: string, to: string): Promise<CommandResult>;
   /** Its names, and what else is known about the beans. Its shots go by the new name too. */
@@ -682,12 +691,12 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       coffees.all?.some(
         (each) => each.id !== besides && isSameName(each.name, name) && isSameName(each.roaster, roaster),
       ) ?? false,
-    async add(names, bag, like) {
+    async add(coffee, bag, like) {
       const { recipe, own } = untrack(() => ({
         recipe: (like && recipeOf(like)) || asDrinkMakes(plain(), drink.kind),
         own: like && notes.now.recipes[like]?.profile,
       }));
-      const added = await coffees.add(names);
+      const added = await coffees.add(coffee);
       if (added.type !== "added") return added;
       const { id } = added;
       const its = { own, dialedWith: untrack(() => titleOf(recipe.profile)) };

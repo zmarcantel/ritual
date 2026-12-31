@@ -1,7 +1,7 @@
 // Adding a coffee that may be there already, or whose roaster may be, under another name.
 
 import { isSameName } from "../kitchen/renames.ts";
-import type { BagChange, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
+import type { BagChange, Coffee, CoffeeId, CoffeeNames, NewCoffee } from "../station/coffees.ts";
 import type { Added } from "../station/added.ts";
 import type { CommandResult } from "../station/command.ts";
 import type { Naming } from "./naming.ts";
@@ -73,15 +73,33 @@ export function planFor(typed: CoffeeNames, answers: SameAnswers, { here, remove
   };
 }
 
+/** What else is known about its beans. */
+export type Beans = Omit<NewCoffee, keyof CoffeeNames>;
+/** Whatever somebody wrote themselves stays. */
+const missingIn = (coffee: Coffee, { variety, ...others }: Beans): Beans => ({
+  ...Object.fromEntries(Object.entries(others).filter(([key]) => coffee[key as keyof typeof others] === undefined)),
+  ...(variety && coffee.variety.length === 0 ? { variety } : {}),
+});
+
+interface AddWith {
+  readonly bag: BagChange;
+  readonly beans: Beans;
+  readonly like: CoffeeId | undefined;
+  readonly dose: number;
+}
+
 /** Can be done again if something of it failed. `dose` says whether the open bag is as good as empty. */
 export async function addAs(
   shelf: Shelf,
   { names, renames, coffee }: AddPlan,
-  { bag, like, dose }: { readonly bag: BagChange; readonly like: CoffeeId | undefined; readonly dose: number },
+  { bag, beans, like, dose }: AddWith,
 ): Promise<Added<CoffeeId>> {
   const steps: (() => Promise<CommandResult>)[] = [];
   if (renames !== undefined) steps.push(() => shelf.renameRoaster(renames, names.roaster));
-  if (coffee && coffee.name !== names.name) steps.push(() => shelf.correct(coffee.id, { name: names.name }));
+  if (coffee) {
+    const change = { ...missingIn(coffee, beans), ...(coffee.name === names.name ? {} : { name: names.name }) };
+    if (Object.keys(change).length > 0) steps.push(() => shelf.correct(coffee.id, change));
+  }
   if (coffee) {
     const [old] = shelf.bagsOf(coffee);
     const isEmpty = shelf.countsBags && old?.left !== undefined && old.left < dose;
@@ -91,7 +109,7 @@ export async function addAs(
     const result = await step();
     if (result.type !== "done") return result;
   }
-  return coffee ? { type: "added", id: coffee.id } : shelf.add(names, bag, like);
+  return coffee ? { type: "added", id: coffee.id } : shelf.add({ ...names, ...beans }, bag, like);
 }
 
 export type CascadeAnswer = "all" | "one";

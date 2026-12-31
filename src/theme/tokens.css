@@ -92,6 +92,8 @@
   --in-beans: #a9714b;
   /* For words on any of these. */
   --on-real: #101214;
+  /* Behind a code that a camera has to read, which is why it's the same in the dark. */
+  --paper: #ffffff;
   /* Where milk ends. It needs a line on a light page only. */
   --milk-edge: transparent;
   /* Around yellow, likewise. */

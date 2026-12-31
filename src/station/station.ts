@@ -15,6 +15,7 @@ import { createScale, listenToScale, type Scale } from "./scale.ts";
 import { createDisplay, type Display } from "./display.ts";
 import { createCurves, type Curves } from "./curves.ts";
 import { toRawOptions, type DecaidOptions, type Options, type TabletBattery } from "./options.ts";
+import { createPhone, type Phone } from "./phone.ts";
 import { createPhotos, type Photos } from "./photos.ts";
 import { createQuestion } from "./question.ts";
 import { reconnect, type ReconnectResult } from "./reconnect.ts";
@@ -84,6 +85,8 @@ export interface Station {
   readonly recipes: SharedRecipes;
   /** What Ritual itself remembers. */
   readonly store: Store;
+  /** What somebody does on their phone for the tablet. */
+  readonly phone: Phone;
   /** When the machine sleeps and wakes by itself. */
   readonly rest: Rest;
   readonly display: Display;
@@ -220,6 +223,7 @@ export function createStation(transport: Transport): Station {
   const history = createHistory(transport);
   const visualizer = createVisualizer(transport);
   const store = createKeptStore(transport);
+  const phone = createPhone(transport);
   const rest = createRest(transport);
   const display = createDisplay(transport);
   const photos = createPhotos(transport, "ritual-photos");
@@ -413,6 +417,7 @@ export function createStation(transport: Transport): Station {
     history,
     visualizer,
     store,
+    phone,
     rest,
     display,
     photos,

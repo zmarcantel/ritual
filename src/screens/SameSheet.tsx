@@ -1,9 +1,14 @@
-import { untrack } from "solid-js";
+import { Show, untrack } from "solid-js";
 import type { CascadeAnswer, CascadeQuestion, SameAnswer, SameQuestion } from "../drink/same-coffee.ts";
+import type { Adding } from "./adding.ts";
 import { AskSheet } from "./AskSheet.tsx";
+
+/** Somebody typed it, or an AI read it on a bag. */
+export type SaidBy = "typed" | "bag";
 
 interface Props {
   readonly question: SameQuestion;
+  readonly saidBy: SaidBy;
   readonly problem: string | undefined;
   readonly isBusy: boolean;
   readonly onAnswer: (answer: SameAnswer) => void;
@@ -17,10 +22,13 @@ interface Words {
 
 const inWords = (names: readonly string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(names);
 
-function wordsFor({ about, typed, known, coffees }: SameQuestion): Readonly<Record<SameAnswer, Words>> {
+function wordsFor({ about, typed, known, coffees }: SameQuestion, saidBy: SaidBy): Readonly<Record<SameAnswer, Words>> {
   if (about === "coffee") {
     return {
-      keep: { name: `Yes, it's a new bag of “${known}”`, detail: "Keeps its settings and shots" },
+      keep: {
+        name: `Yes, it's a new bag of “${known}”`,
+        detail: `Keeps its settings and shots${saidBy === "bag" ? ", and fills in what's missing" : ""}`,
+      },
       change: { name: `Yes, change it to “${typed}”`, detail: "Also a new bag, with its settings and shots" },
       different: { name: "No, it's a different coffee", detail: `“${typed}” is added` },
     };
@@ -38,12 +46,15 @@ function wordsFor({ about, typed, known, coffees }: SameQuestion): Readonly<Reco
 }
 
 /** After Add, when a name is so close to one that's there that it may be the same. */
-export function SameSheet(props: Props) {
-  const { question, words } = untrack(() => ({ question: props.question, words: wordsFor(props.question) }));
+function SameSheet(props: Props) {
+  const { question, words } = untrack(() => ({
+    question: props.question,
+    words: wordsFor(props.question, props.saidBy),
+  }));
   return (
     <AskSheet
       title={question.answers.length > 1 ? `Is it the same ${question.about}?` : "You have it already"}
-      about={`You typed “${question.typed}”.`}
+      about={`${props.saidBy === "bag" ? "The bag says" : "You typed"} “${question.typed}”.`}
       choices={question.answers.map((value) => ({ value, ...words[value] }))}
       first="keep"
       problem={props.problem}
@@ -54,9 +65,30 @@ export function SameSheet(props: Props) {
   );
 }
 
+/** The next question of `adding`, if it has one. */
+export function AddingQuestion(props: {
+  readonly adding: Adding;
+  readonly saidBy: (question: SameQuestion) => SaidBy;
+}) {
+  return (
+    <Show when={props.adding.question()} keyed>
+      {(asked) => (
+        <SameSheet
+          question={asked}
+          saidBy={untrack(() => props.saidBy(asked))}
+          problem={props.adding.problem()}
+          isBusy={props.adding.isBusy()}
+          onAnswer={(answer) => props.adding.answer(asked, answer)}
+          onBack={() => props.adding.back()}
+        />
+      )}
+    </Show>
+  );
+}
+
 /** After Edit, when a roaster that was changed has other coffees. */
 export function CascadeSheet(
-  props: Omit<Props, "question" | "onAnswer"> & {
+  props: Omit<Props, "question" | "saidBy" | "onAnswer"> & {
     readonly question: CascadeQuestion;
     readonly onAnswer: (answer: CascadeAnswer) => void;
   },

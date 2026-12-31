@@ -25,6 +25,7 @@
       "in-foam": "#fffaf0",
       "in-beans": "#a9714b",
       "on-real": "#101214",
+      "paper": "#ffffff",
       "flash": "#f6fbfa",
       "good": "#93d17f",
       "good-tint": "#26322a",
@@ -60,6 +61,7 @@
       "in-foam": "#fffaf0",
       "in-beans": "#a9714b",
       "on-real": "#101214",
+      "paper": "#ffffff",
       "flash": "#f6fbfa",
       "good": "#2f7d1f",
       "good-tint": "#e0eedb",
@@ -1883,6 +1885,16 @@
       "marks": {}
     },
     "sheet-coffee-same": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "sheet-scan": {
+      "width": 1133,
+      "height": 744,
+      "marks": {}
+    },
+    "sheet-scan-check": {
       "width": 1133,
       "height": 744,
       "marks": {}

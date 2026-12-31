@@ -1,0 +1,68 @@
+.rows {
+  display: grid;
+}
+
+.row {
+  border-bottom: 1px solid var(--line);
+}
+
+.line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  text-align: left;
+}
+
+.line > span {
+  flex: none;
+  width: 116px;
+  color: var(--dim);
+  font-size: var(--text-control);
+}
+
+.line > b {
+  flex: 1;
+  font-weight: 600;
+}
+
+/* The field that takes the value's place. */
+.line > label {
+  flex: 1;
+}
+
+.line > small {
+  flex: none;
+  max-width: 45%;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.line > em {
+  flex: none;
+  color: var(--home);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.date {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+}
+
+/* The date field can't be seen, so the row shows that its calendar is open. */
+label.line:focus-within {
+  border-radius: 8px;
+  outline: 2px solid var(--home);
+  outline-offset: 3px;
+}

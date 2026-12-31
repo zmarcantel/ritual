@@ -462,6 +462,16 @@ The tests for this [run on a real Decaid too](/testing#recipes-in-a-real-decaid)
 `station.store` is Decaid's storage for skins, under the name `ritual`. It's read as a whole when there's a connection. Screens don't use it: they use
 [the kitchen](/kitchen), which knows what's in it.
 
+## What a phone tells the tablet
+
+`station.phone.listen` waits for what somebody does on their phone, such as [scanning a bag](/design/coffee#scan-a-bag). The two can't talk to each other directly, so they leave something in Decaid's storage, under the name `ritual-phone`:
+
+1. The tablet makes up a visit, 16 random characters, and keeps "waiting" under it. The visit is also in the QR code.
+2. The phone's page only writes to a visit that's there. So a code that's no longer on the tablet's screen says so on the phone, instead of losing somebody's answer.
+3. When the tablet stops listening, it removes the visit. One that a tablet couldn't remove, because it was switched off, goes the next day.
+
+**Anybody on the same network can read and write there**, as with everything in Decaid. So nothing secret may go through it as it is, and what comes back is checked as if a stranger sent it.
+
 ## A shot that nothing would stop
 
 A DE1 doesn't know what's in the cup. Decaid stops it at the right weight, and sometimes Decaid can't. Then a shot runs on until its
@@ -665,6 +675,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `profiles.ts`                        | Decaid's profiles, for espresso and for cleaning                                                                |
 | `curves.ts`                          | How the last shots went, for the screensaver's [patterns](/patterns)                                            |
 | `rest.ts`, `display.ts`, `photos.ts` | [Sleeping, the screen and photos](#sleeping-the-screen-and-photos)                                              |
+| `phone.ts`                           | [What a phone tells the tablet](#what-a-phone-tells-the-tablet)                                                 |
 | `store.ts`                           | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`                        | Asks Decaid for the settings that Ritual goes by                                                                |
 | `options.ts`, `plugins.ts`           | [What somebody can set in Decaid](#what-somebody-can-set-in-decaid)                                             |

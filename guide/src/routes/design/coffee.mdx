@@ -159,6 +159,32 @@ Then it asks the same about the coffee, if that roaster has one with a name like
 - **It only decides whether to ask.** Ritual never treats two names as one because they're close. Only another spelling is changed without a question: capitals, accents and punctuation.
 - **What to do is worked out apart from the form**, in `src/drink/same-coffee.ts`. It gives the next question, or what to save.
 
+### Scan a bag
+
+A bag says most of what the form asks for, so **Scan bag** has somebody's own AI app read it. It needs no key and no account with Ritual. The phone does it, because its camera is better, and it's where people are signed in.
+
+<Screen name="sheet-scan" alt="Scan bag: a code for the phone's camera, and a button to do it on this tablet instead" />
+
+The code opens a small page of Ritual on the phone, with three steps: open the AI, send it a photo, and paste its answer. The coffee then appears on the tablet by itself. **Do it on this tablet instead** has the same three steps here.
+
+<Screen
+  name="sheet-scan-check"
+  alt="Is this right? Every field that was read, with Add beside those that weren't, and Save coffee"
+/>
+
+- **Nothing is saved before somebody has seen it.** Each row can be tapped to change it. What wasn't on the bag says "From the web", and what nobody knows says "Add".
+- **The roast date opens the tablet's own calendar**, right there. A tap on a day fills it in.
+- **The names go through the same questions** as those that are typed. If the roaster was renamed since the last bag, its new name is filled in without asking, and the row shows what the bag says.
+- **Another bag of a coffee that's there** fills in what nobody wrote yet, such as its process. What somebody wrote stays.
+
+How it works, and why:
+
+- **The question asks for JSON with fixed fields** (`src/bag/question.ts`), and `src/bag/answer.ts` reads the answer. Each value is checked by itself, so one that makes no sense is left out and the rest still counts. TypeScript fails if a field is read that the question doesn't ask for.
+- **Decaid's pages have no HTTPS**, and a browser then allows less. One tap can copy, but only in an old way, and pasting has to be done by hand.
+- **Only Gemini can't be given the question in its link**, so there it always has to be pasted.
+- **The phone leaves the answer in Decaid's storage**, and the tablet looks there each second while the code is shown. See [What a phone tells the tablet](/station#what-a-phone-tells-the-tablet).
+- `phone.html` is a page of its own, so the phone doesn't load Ritual, and never talks to the machine.
+
 ### Without an open bag
 
 Not everybody cares about bags, so a coffee can always be brewed.

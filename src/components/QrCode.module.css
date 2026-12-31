@@ -1,0 +1,11 @@
+/* A code needs light around it, or a camera doesn't see where it ends. */
+.code {
+  width: 250px;
+  padding: 22px;
+  border-radius: var(--round-strip);
+  background: var(--paper);
+}
+
+.code path {
+  fill: var(--on-real);
+}

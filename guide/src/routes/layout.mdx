@@ -23,6 +23,8 @@ test, only what they share, and the ones for the whole skin.
 | Path                            | What's in it                                                                                                                  |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `index.html`                    | The page. It loads `src/index.tsx`                                                                                            |
+| `phone.html`, `src/phone/`      | The page that a phone opens. See [Scan a bag](/design/coffee#scan-a-bag)                                                      |
+| `src/bag/`                      | Has an AI read a bag of beans, and reads its answer                                                                           |
 | `src/index.tsx`                 | Starts Solid, and puts `App` on the page                                                                                      |
 | `src/App.tsx`                   | The top component                                                                                                             |
 | `src/shell/`                    | What stays the same around every screen: the tabs, the top bar, and how it's scaled. See [Building the interface](/interface) |
@@ -84,7 +86,7 @@ sync.
 ## From source to tablet
 
 1. Solid's compiler turns the JSX in `src/` into code that updates the page directly.
-2. Vite bundles that into `build/skin/`, with `index.html` and everything from `src/public/`.
+2. Vite bundles that into `build/skin/`, with `index.html`, `phone.html` and everything from `src/public/`.
 3. `scripts/zip.ts` packages `build/skin/` as `build/ritual-v<version>.zip`.
 4. Decaid unpacks the zip and serves it to the tablet.
 

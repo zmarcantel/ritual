@@ -2,7 +2,8 @@ import { join, relative } from "node:path";
 import { normalizePath, type Plugin } from "vite";
 
 const root = join(import.meta.dirname, "..");
-const PAGE = normalizePath(join(root, "index.html"));
+/** Ritual, and what a phone opens. */
+const PAGES = ["index.html", "phone.html"].map((page) => normalizePath(join(root, page)));
 /** The skin's own code, the types made from Decaid's API, and installed packages. */
 const FOLDERS = ["src", ".decaid", "node_modules"].map((folder) => normalizePath(join(root, folder, "/")));
 
@@ -30,5 +31,5 @@ export function onlyTheSkin(): Plugin {
 function belongs(id: string): boolean {
   // Vite and its plugins start the names of what they add themselves with this. Those aren't files.
   if (id.startsWith("\0")) return true;
-  return id === PAGE || FOLDERS.some((folder) => id.startsWith(folder));
+  return PAGES.includes(id) || FOLDERS.some((folder) => id.startsWith(folder));
 }

@@ -64,8 +64,14 @@ export function dayOf(at: number, now: number): string {
   if (days < 2) return exactDaysAgo(at, now);
   const [date, today] = [new Date(at), new Date(now)];
   if (days < 7) return DAYS[date.getDay()]!;
-  const day = `${MONTHS[date.getMonth()]} ${date.getDate()}`;
-  return date.getFullYear() === today.getFullYear() ? day : `${day}, ${date.getFullYear()}`;
+  return date.getFullYear() === today.getFullYear() ? monthAndDay(date) : dateOf(at);
+}
+const monthAndDay = (date: Date) => `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+
+/** "Dec 14, 2025". */
+export function dateOf(at: number): string {
+  const date = new Date(at);
+  return `${monthAndDay(date)}, ${date.getFullYear()}`;
 }
 
 /** At the start of a line, or on its own. */

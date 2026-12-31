@@ -35,6 +35,15 @@ async function add(name: string): Promise<CoffeeId> {
   return added.id;
 }
 
+test("a coffee is added with what's known about it, and so is its bag", async () => {
+  const beans = { country: "Kenya", processing: "Washed", variety: ["SL28", "SL34"], notes: "Lime" };
+  const added = await station.coffees.add({ roaster: "Harbor", name: "Kieni", ...beans });
+  if (added.type !== "added") throw new Error(added.type);
+  await station.coffees.addBag(added.id, { size: 250, roastLevel: "Light" });
+  await reach(mock, () => station.coffees.all![0]!.bags.length === 1);
+  expect(station.coffees.all).toMatchObject([{ name: "Kieni", ...beans, bags: [{ size: 250, roastLevel: "Light" }] }]);
+});
+
 test("a coffee and its bags are Decaid's own records", async () => {
   const id = await add("Huila");
   await add("Decaf");

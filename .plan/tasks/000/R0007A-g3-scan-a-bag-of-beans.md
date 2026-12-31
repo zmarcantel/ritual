@@ -2,8 +2,9 @@
 id: R0007A
 title: Scan a bag of beans
 kind: task
-status: todo
+status: in-progress
 parent: R000AD
+started: 2026-12-31
 ---
 
 # R0007A: Scan a bag of beans
@@ -96,3 +97,7 @@ Agreed with @zach about scanning (2026-12-31):
 - To try on the iPad: whether the camera opens inside Decaid.
 
 **Suggestions while typing** (@zach, 2026-12-31): Kobalte's floating list, with Ritual's own search behind it. Done for all text fields of Add and Edit coffee and the roast level of a bag, but not for the notes, which can be anything. The check after a scan uses the same fields.
+
+**Scanning without a key is built** (2026-12-31): the Scan bag button, the code, the phone's page, "Is this right?", and the same steps on the tablet. Tested in browsers on four tablet sizes with a made-up answer. Still to do: the way with a key, and trying this one on the iPad with a real phone.
+
+The producer, the altitude and whether it's decaf aren't asked for any more, though the trial did: Ritual doesn't show them anywhere, so nobody could check them before saving.

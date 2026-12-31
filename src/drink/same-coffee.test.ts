@@ -1,7 +1,8 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { namesNow, NO_RENAMES, withRoaster } from "../kitchen/renames.ts";
 import type { Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
-import { cascadeFor, planFor, type SameAnswers } from "./same-coffee.ts";
+import { addAs, cascadeFor, planFor, type SameAnswers } from "./same-coffee.ts";
+import type { Shelf } from "./shelf.ts";
 
 const coffee = (roaster: string, name: string): Coffee => ({
   id: name as CoffeeId,
@@ -100,4 +101,21 @@ test("another roaster in Edit is meant for all of its coffees, for one, or has t
   expect(cascade("Creature Coffee Co", "Friend Blend", [FRIEND])).toBe("all");
   // For all, Onyx would have two with this name.
   expect(cascade("Onyx", "Friend Blend", [...here, coffee("Onyx", "Flirty Bird")])).toBe("one");
+});
+
+test("a new bag of a coffee fills in what nobody wrote yet, and leaves the rest alone", async () => {
+  const written = { ...FRIEND, country: "Brazil", variety: ["Caturra"] };
+  const done = async () => ({ type: "done" }) as const;
+  const shelf = {
+    bagsOf: () => [],
+    countsBags: true,
+    correct: vi.fn<Shelf["correct"]>(done),
+    addBag: vi.fn<Shelf["addBag"]>(done),
+  };
+  const toAdd = { type: "add", names: written, renames: undefined, coffee: written } as const;
+  const bag = { size: 250, roastLevel: "Light" };
+  const beans = { country: "Peru", processing: "Washed", variety: ["Gesha"] };
+  await addAs(shelf as unknown as Shelf, toAdd, { bag, beans, like: undefined, dose: 18 });
+  expect(shelf.correct).toHaveBeenCalledExactlyOnceWith(FRIEND.id, { processing: "Washed" });
+  expect(shelf.addBag).toHaveBeenCalledExactlyOnceWith(written, bag, undefined);
 });
