@@ -9,6 +9,7 @@ import { Sheet } from "../components/Sheet.tsx";
 import { useUnits } from "../components/units.ts";
 import { useCleaning } from "../drink/cleaning.ts";
 import { useShelf } from "../drink/shelf.ts";
+import { isFound } from "../drink/similar.ts";
 import { useStation } from "../station/context.ts";
 import type { ProfileId, SavedProfile } from "../station/profiles.ts";
 import styles from "./ProfileSheet.module.css";
@@ -49,9 +50,8 @@ export function ProfileSheet(props: Props) {
     return names.map((name) => ({ name, profiles: all().filter(({ folder }) => folder === name) }));
   });
   const found = createMemo(() => {
-    const words = search().trim().toLowerCase();
-    if (words === "") return undefined;
-    return all().filter(({ title, author }) => `${title} ${author ?? ""}`.toLowerCase().includes(words));
+    if (search().trim() === "") return undefined;
+    return all().filter(({ title, author }) => isFound(search(), `${title} ${author ?? ""}`));
   });
 
   const row = (profile: SavedProfile, name = profile.title) => (

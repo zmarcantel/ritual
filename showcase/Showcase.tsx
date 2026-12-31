@@ -120,9 +120,16 @@ function shotOf(length: number, upTo = length) {
 
 function Fields() {
   const [name, setName] = createSignal("");
+  const [tea, setTea] = createSignal("");
   return (
     <Shown name="Text field">
       <TextField label="Name" placeholder="Sencha" value={name()} onInput={setName} />
+      <TextField
+        label="Suggests teas"
+        value={tea()}
+        suggest={(typed) => ["Sencha", "Senna", "Assam"].filter((each) => typed !== "" && each.startsWith(typed))}
+        onInput={setTea}
+      />
     </Shown>
   );
 }

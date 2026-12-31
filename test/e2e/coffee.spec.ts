@@ -120,8 +120,11 @@ test("bags are added, corrected and finished, and that can be undone", async ({ 
   await tablet.press("Add a coffee");
   await page.getByLabel("Roaster").fill("northside");
   await page.getByLabel("Name").fill("huila");
-  await tablet.reachText("You have it already");
-  await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).tap();
+  // The same name can only be another bag.
+  const again = page.getByRole("dialog", { name: "You have it already" });
+  await expect(again.getByRole("button", { name: /^Yes|^No/ })).toHaveCount(1);
+  await tablet.press("Back");
   await page.getByLabel("Roaster").fill("Harbor");
   await look("06 add");
   await tablet.press("Add");
@@ -208,9 +211,27 @@ test("a name like one that's there is asked about, and the older coffees can get
   await tablet.press("Add a coffee");
   await page.getByLabel("Roaster").fill("nor");
   await look("01 suggested");
-  await tablet.press("Northside Coffee");
+  const options = page.getByRole("option");
+  await options.getByText("Northside Coffee").tap();
   await expect(page.getByLabel("Roaster")).toHaveValue("Northside Coffee");
-  await expect(page.getByRole("button", { name: "Northside Coffee", exact: true })).toHaveCount(0);
+  await expect(options).toHaveCount(0);
+  await page.getByLabel("Name").fill("hu");
+  await expect(options).toHaveText(["Huila"]);
+  // Kobalte notices taps from a moment after the list opened, and the page's clock stands still.
+  await page.clock.runFor(100);
+  // A tap beside the list closes it, and Escape closes the list and not the form.
+  await page.getByRole("heading", { name: "Add a coffee" }).tap();
+  await expect(options).toHaveCount(0);
+  await page.getByLabel("Name").fill("hui");
+  await expect(options).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
+  await expect(page.getByLabel("Name")).toHaveValue("hui");
+  // With the keys.
+  await page.getByLabel("Name").fill("h");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Name")).toHaveValue("Huila");
 
   await page.getByLabel("Roaster").fill("Northside Coffee Co");
   await page.getByLabel("Name").fill("Huila Espresso");
@@ -232,6 +253,36 @@ test("a name like one that's there is asked about, and the older coffees can get
   expect(beans().sort()).toEqual(["Northside Coffee Co: Decaf", "Northside Coffee Co: Huila"]);
   // There wasn't a dose left in the old one.
   expect([...coffees.service.state.batches.values()].filter(({ archived }) => archived)).toHaveLength(1);
+});
+
+test("what was written about other coffees is suggested, one after another", async ({ page, tablet }, info) => {
+  const { coffees } = await tablet.open("normalShot");
+  fill({ coffees } as Simulation);
+  await tablet.reload();
+  await tab(page, "Coffee");
+  await page.getByRole("button", { name: /Decaf/ }).tap();
+  await page.getByRole("region", { name: "Decaf" }).getByRole("button", { name: "Edit" }).first().tap();
+  await tablet.press("More about the beans");
+  const options = page.getByRole("option");
+  await page.getByLabel("Notes").fill("Che");
+  await options.getByText("Cherry").tap();
+  await page.getByLabel("Notes").pressSequentially(", c");
+  // Not the one that's there already.
+  await expect(options).toHaveText(["caramel", "cocoa"]);
+  await attach(page, info, "01 flavors");
+  expect(await cutOff(page)).toEqual([]);
+  await options.getByText("cocoa").tap();
+  await expect(page.getByLabel("Notes")).toHaveValue("Cherry, cocoa");
+  await tablet.press("Save");
+  const decaf = () => [...coffees.service.state.beans.values()].find(({ name }) => name === "Decaf");
+  await tablet.reachMock(() => decaf()?.notes === "Cherry, cocoa");
+
+  await page.getByRole("region", { name: "Decaf" }).getByRole("button", { name: "Edit" }).last().tap();
+  await page.getByLabel("Roast level").tap();
+  await expect(options).toHaveText(["Light", "Medium-light", "Medium", "Medium-dark", "Dark"]);
+  await attach(page, info, "02 roast levels");
+  await options.getByText("Medium-dark").tap();
+  await expect(page.getByLabel("Roast level")).toHaveValue("Medium-dark");
 });
 
 test("someone without coffees can add one", async ({ page, tablet }, info) => {

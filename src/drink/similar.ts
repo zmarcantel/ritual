@@ -20,6 +20,8 @@ const SAYS_LITTLE = {
     "roastery",
     "roasting",
   ],
+  /** Such as a country or a flavor. */
+  other: [],
   coffee: ["and", "the", "coffee", "blend", "espresso", "filter", "roast"],
 } as const satisfies Record<string, readonly string[]>;
 export type Named = keyof typeof SAYS_LITTLE;
@@ -56,12 +58,21 @@ export function isSimilar(a: string, b: string, what: Named): boolean {
   return left === right || isTypo(left, right);
 }
 
-const MOST_SUGGESTED = 3;
+const MOST_SUGGESTED = 5;
 
 /** Which of these somebody may be typing. None once it's there. */
-export function suggested(typed: string, names: readonly string[]): readonly string[] {
+export function suggested(typed: string, names: readonly string[], what: Named): readonly string[] {
   const start = folded(typed);
   if (start === "" || names.some((name) => isSameName(name, typed))) return [];
-  const isMeant = (name: string) => ` ${folded(name)}`.includes(` ${start}`) || isSimilar(name, typed, "roaster");
+  const isMeant = (name: string) => ` ${folded(name)}`.includes(` ${start}`) || isSimilar(name, typed, what);
   return names.filter(isMeant).slice(0, MOST_SUGGESTED);
+}
+
+/** For a list that gets shorter while somebody types: each word has to be somewhere in the text, in any order, or nearly. */
+export function isFound(typed: string, text: string): boolean {
+  const all = folded(text);
+  const words = all.split(" ");
+  return folded(typed)
+    .split(" ")
+    .every((word) => all.includes(word) || words.some((each) => isTypo(word, each)));
 }

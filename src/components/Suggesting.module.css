@@ -1,0 +1,42 @@
+.around {
+  display: grid;
+  min-width: 0;
+}
+
+.list {
+  z-index: 6;
+  overflow-y: auto;
+  max-height: 290px;
+  padding: 6px;
+  border-radius: var(--round-field);
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 12px 40px rgb(0 0 0 / 0.45);
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: var(--text);
+}
+
+.item:focus {
+  outline: none;
+}
+
+/* With the arrow keys, or below a mouse. */
+.item[data-highlighted] {
+  background: var(--page);
+}

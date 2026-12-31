@@ -1,6 +1,6 @@
 // The small forms about coffees and their bags.
 
-import { createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { ChoiceButton } from "../components/ChoiceButton.tsx";
 import { CoffeePicker } from "./CoffeePicker.tsx";
@@ -14,7 +14,9 @@ import { useDrink } from "../drink/drink.ts";
 import { DOSES, TEMPERATURES, yieldFor, YIELDS } from "../drink/recipe.ts";
 import { asOwn } from "../drink/dial-in.ts";
 import { addAs, planFor, type SameAnswers, type SameQuestion } from "../drink/same-coffee.ts";
+import { knownWords, mostWritten, ROAST_LEVELS, type About } from "../drink/known-words.ts";
 import { useShelf } from "../drink/shelf.ts";
+import { isSameName } from "../kitchen/renames.ts";
 import { suggested } from "../drink/similar.ts";
 import { profileOf, type OwnProfile } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
@@ -47,32 +49,36 @@ interface NamesProps {
   readonly names: CoffeeNames;
   readonly onInput: (names: CoffeeNames) => void;
   readonly isTaken: boolean;
-  /** Those that somebody can choose from while typing. */
-  readonly roasters?: readonly string[];
+  /** Those of the roaster, for another bag of one. */
+  readonly suggestsNames?: boolean;
 }
 
 function Names(props: NamesProps) {
-  const suggestions = createMemo(() => suggested(props.names.roaster, props.roasters ?? []));
+  const shelf = useShelf();
+  const roasters = createMemo(() => mostWritten((shelf.all ?? []).map(({ roaster }) => roaster)));
+  const from = (roaster: string) => (shelf.all ?? []).filter((each) => isSameName(each.roaster, roaster));
   return (
     <div class={styles.two}>
-      <div class={styles.beans}>
-        <TextField
-          label="Roaster"
-          value={props.names.roaster}
-          onInput={(roaster) => props.onInput({ ...props.names, roaster })}
-        />
-        <Show when={suggestions().length > 0}>
-          <div class={styles.pills}>
-            <For each={suggestions()}>
-              {(roaster) => <Pill onPress={() => props.onInput({ ...props.names, roaster })}>{roaster}</Pill>}
-            </For>
-          </div>
-        </Show>
-      </div>
+      <TextField
+        label="Roaster"
+        value={props.names.roaster}
+        suggest={(typed) => suggested(typed, roasters(), "roaster")}
+        onInput={(roaster) => props.onInput({ ...props.names, roaster })}
+      />
       <TextField
         label="Name"
         value={props.names.name}
         problem={props.isTaken ? "You have it already" : undefined}
+        suggest={
+          props.suggestsNames
+            ? (typed) =>
+                suggested(
+                  typed,
+                  from(props.names.roaster).map(({ name }) => name),
+                  "coffee",
+                )
+            : undefined
+        }
         onInput={(name) => props.onInput({ ...props.names, name })}
       />
     </div>
@@ -139,15 +145,48 @@ function BeanFields(props: BeansProps) {
   // They open below the edge of the sheet, where nobody would see that anything happened.
   onSettled(() => fields.scrollIntoView({ block: "nearest" }));
   const change = (part: Partial<BeanText>) => props.onInput({ ...props.beans, ...part });
+  const shelf = useShelf();
+  const knownFor = (about: About) => (typed: string) => suggested(typed, knownWords(shelf.all ?? [], about), "other");
   return (
     <div class={styles.beans} ref={fields}>
       <div class={styles.two}>
-        <TextField label="Country" value={props.beans.country} onInput={(country) => change({ country })} />
-        <TextField label="Region" value={props.beans.region} onInput={(region) => change({ region })} />
-        <TextField label="Process" value={props.beans.processing} onInput={(processing) => change({ processing })} />
-        <TextField label="Variety" value={props.beans.variety} onInput={(variety) => change({ variety })} />
+        <TextField
+          label="Country"
+          value={props.beans.country}
+          suggest={knownFor("country")}
+          isList
+          onInput={(country) => change({ country })}
+        />
+        <TextField
+          label="Region"
+          value={props.beans.region}
+          suggest={knownFor("region")}
+          isList
+          onInput={(region) => change({ region })}
+        />
+        <TextField
+          label="Process"
+          value={props.beans.processing}
+          suggest={knownFor("processing")}
+          isList
+          onInput={(processing) => change({ processing })}
+        />
+        <TextField
+          label="Variety"
+          value={props.beans.variety}
+          suggest={knownFor("variety")}
+          isList
+          onInput={(variety) => change({ variety })}
+        />
       </div>
-      <TextField label="Notes" kind="notes" value={props.beans.notes} onInput={(notes) => change({ notes })} />
+      <TextField
+        label="Notes"
+        kind="notes"
+        value={props.beans.notes}
+        suggest={knownFor("notes")}
+        isList
+        onInput={(notes) => change({ notes })}
+      />
     </div>
   );
 }
@@ -197,10 +236,8 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
   /** Without one, there's nothing to start from. */
   const hasRecipe = ({ id }: Coffee) => shelf.recipeOf(id) !== undefined;
   const likeIt = () => shelf.all?.find(({ id }) => id === like());
-  const isTaken = () => shelf.isTaken(names());
   const { coffees } = useStation();
   const drink = useDrink();
-  const roasters = createMemo(() => [...new Set(shelf.all?.map(({ roaster }) => roaster).filter(Boolean))]);
   const [question, setQuestion] = createSignal<SameQuestion>();
   let answers: SameAnswers = {};
   const plan = () =>
@@ -240,7 +277,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
             <Pill onPress={() => props.onClose()}>Cancel</Pill>
             <Pill
               isMain
-              isDisabled={!isNamed(names()) || isTaken() || gramsOf(bag(), units) === undefined || saving.isBusy()}
+              isDisabled={!isNamed(names()) || gramsOf(bag(), units) === undefined || saving.isBusy()}
               onPress={() => {
                 answers = {};
                 goOn();
@@ -252,7 +289,7 @@ export function AddCoffee(props: FormProps & { readonly onAdded?: (id: CoffeeId)
         }
       >
         <Form>
-          <Names names={names()} onInput={setNames} isTaken={isTaken()} roasters={roasters()} />
+          <Names names={names()} onInput={setNames} isTaken={false} suggestsNames />
           <BagFields label="In the bag" bag={bag()} onInput={setBag} />
           <Show when={shelf.all?.some(hasRecipe)}>
             <div class={styles.like}>
@@ -487,6 +524,15 @@ export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonl
       roastLevel: roastLevel().trim() || null,
     });
   }, close);
+  const levels = createMemo(() => {
+    const written = (shelf.all ?? []).flatMap(({ bags }) => bags.map((bag) => bag.roastLevel));
+    return mostWritten([...ROAST_LEVELS, ...written]).filter(
+      (level) => !ROAST_LEVELS.some((one) => isSameName(one, level)),
+    );
+  });
+  /** The five are always there, and what somebody calls it themselves comes with the first letters. */
+  const suggestLevel = (typed: string) =>
+    typed === "" ? ROAST_LEVELS : suggested(typed, [...ROAST_LEVELS, ...levels()], "other");
   const finishing = createSaving(() => shelf.finishBag(props.coffee, props.bag), close);
   const isBusy = () => saving.isBusy() || finishing.isBusy();
   return (
@@ -507,8 +553,9 @@ export function CorrectBag(props: FormProps & { readonly coffee: Coffee; readonl
         <BagFields label="Left in the bag" bag={bag()} onInput={setBag} />
         <TextField
           label="Roast level"
-          placeholder="Such as medium-light"
           value={roastLevel()}
+          suggest={suggestLevel}
+          suggestsAtOnce
           onInput={setRoastLevel}
         />
         <div class={styles.pills}>

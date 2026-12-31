@@ -94,3 +94,5 @@ Agreed with @zach about scanning (2026-12-31):
 - **Add a coffee has a Scan bag button**, on the left of the buttons. With a key the camera opens, and Ritual reads the photo. Without one it's the QR code and the phone. Both end at "Is this right?".
 - **The roast date opens a calendar in its place**, and isn't a page of its own. A tap on a day fills it in.
 - To try on the iPad: whether the camera opens inside Decaid.
+
+**Suggestions while typing** (@zach, 2026-12-31): Kobalte's floating list, with Ritual's own search behind it. Done for all text fields of Add and Edit coffee and the roast level of a bag. The check after a scan uses the same fields.

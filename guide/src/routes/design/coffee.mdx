@@ -143,7 +143,7 @@ It's chosen from the same list as in a drink (`src/screens/CoffeePicker.tsx`). I
 
 ### A name like one that's there
 
-"Creature Coffee" and "Creature Coffee Co" are one roaster, but nobody remembers which of the two they typed last time. So the roasters that somebody has are suggested below the field while they type, and one tap fills it in.
+"Creature Coffee" and "Creature Coffee Co" are one roaster, but nobody remembers which of the two they typed last time. So the roasters that somebody has are suggested below the field while they type, and one tap fills it in. After that, Name suggests that roaster's coffees, for another bag of one.
 
 If the name is still only close to one that's there, Ritual asks before it saves anything:
 
@@ -154,6 +154,7 @@ If the name is still only close to one that's there, Ritual asks before it saves
 
 Then it asks the same about the coffee, if that roaster has one with a name like it. Both a "yes" there and a changed name add a bag to the coffee that's there, so its settings and shots stay with it. The old bag is finished if there's no dose left in it.
 
+- **The same name can only be another bag**, so Ritual says "You have it already" and offers that.
 - **What's close** is in `src/drink/similar.ts`: the same without words such as "Co", "Coffee" or "Roasters", or one letter off. For a coffee it's "Blend" or "Espresso". "Decaf" and "Washed" aren't among them, because those are another coffee.
 - **It only decides whether to ask.** Ritual never treats two names as one because they're close. Only another spelling is changed without a question: capitals, accents and punctuation.
 - **What to do is worked out apart from the form**, in `src/drink/same-coffee.ts`. It gives the next question, or what to save.
@@ -187,7 +188,8 @@ After a drink, [Changes?](/design/saving#changes) does the same.
 - **A drink with its own shot keeps what this coffee has there.** A lungo's grind is changed after a lungo.
 - **More about the beans** is folded away at the end: country, region, process, variety and notes. They're hardly ever changed, so they shouldn't be in the way of what is, but whoever keeps them can. It opens in place and scrolls to them.
 - **Only what changed there is sent.** Decaid has more than Ritual shows, such as the altitude, and other apps write it too.
-- **The roast level is the bag's**, so it's in the bag's Edit beside the roast date. The same coffee can be roasted differently next time. It's in somebody's own words, because Decaid keeps it as a text.
+- **What was written about other coffees is suggested**: countries, regions, processes, varieties, and each flavor by itself (`src/drink/known-words.ts`). It saves typing, and one word for one thing is easier to find later.
+- **The roast level is the bag's**, so it's in the bag's Edit beside the roast date. The same coffee can be roasted differently next time. Five levels are suggested, but it can be in somebody's own words, because Decaid keeps it as a text.
 - **Correcting a name saves only the name.** A coffee that nobody has brewed still has no values of its own then.
 
 ## When a name changes

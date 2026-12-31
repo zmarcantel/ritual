@@ -1,4 +1,5 @@
-import { Show } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
+import { Suggesting, type Suggest } from "./Suggesting.tsx";
 import styles from "./TextField.module.css";
 
 interface Props {
@@ -15,6 +16,12 @@ interface Props {
   readonly kind?: "text" | "number" | "date" | "link" | "notes" | "exact" | "secret";
   /** Why it can't be this. */
   readonly problem?: string | undefined;
+  /** What may be meant, in a list below it. Anything else can be typed too. */
+  readonly suggest?: Suggest | undefined;
+  /** For `suggest`: there can be several, with commas between them. */
+  readonly isList?: boolean;
+  /** For `suggest`: they're there before anybody types. */
+  readonly suggestsAtOnce?: boolean;
   readonly onInput: (value: string) => void;
 }
 
@@ -31,9 +38,22 @@ export function TextField(props: Props) {
         {props.label}
         <Show when={props.problem}>{(problem) => <strong role="alert">{problem()}</strong>}</Show>
       </span>
-      <Show
-        when={props.kind !== "notes"}
-        fallback={
+      <Switch>
+        <Match when={props.suggest}>
+          {(suggest) => (
+            <Suggesting
+              value={props.value}
+              suggest={suggest()}
+              isList={props.isList ?? false}
+              opensAtOnce={props.suggestsAtOnce ?? false}
+              isLong={props.kind === "notes"}
+              maxLength={props.kind === "notes" ? LONGEST_NOTES : LONGEST}
+              placeholder={props.isLabelHidden ? props.label : props.placeholder}
+              onInput={(value) => props.onInput(value)}
+            />
+          )}
+        </Match>
+        <Match when={props.kind === "notes"}>
           <textarea
             rows={2}
             maxlength={LONGEST_NOTES}
@@ -42,22 +62,23 @@ export function TextField(props: Props) {
             value={props.value}
             onInput={(event) => props.onInput(event.currentTarget.value)}
           />
-        }
-      >
-        <input
-          type={props.kind === "date" ? "date" : props.kind === "secret" ? "password" : "text"}
-          inputmode={props.kind === "number" ? "decimal" : props.kind === "link" ? "url" : undefined}
-          autocapitalize={isExact() ? "off" : undefined}
-          autocorrect={isExact() ? "off" : undefined}
-          spellcheck={isExact() ? "false" : undefined}
-          autocomplete={props.kind === "secret" ? "new-password" : "off"}
-          maxlength={isExact() ? LONGEST_LINK : LONGEST}
-          aria-label={props.isLabelHidden ? props.label : undefined}
-          placeholder={props.isLabelHidden ? props.label : props.placeholder}
-          value={props.value}
-          onInput={(event) => props.onInput(event.currentTarget.value)}
-        />
-      </Show>
+        </Match>
+        <Match when={true}>
+          <input
+            type={props.kind === "date" ? "date" : props.kind === "secret" ? "password" : "text"}
+            inputmode={props.kind === "number" ? "decimal" : props.kind === "link" ? "url" : undefined}
+            autocapitalize={isExact() ? "off" : undefined}
+            autocorrect={isExact() ? "off" : undefined}
+            spellcheck={isExact() ? "false" : undefined}
+            autocomplete={props.kind === "secret" ? "new-password" : "off"}
+            maxlength={isExact() ? LONGEST_LINK : LONGEST}
+            aria-label={props.isLabelHidden ? props.label : undefined}
+            placeholder={props.isLabelHidden ? props.label : props.placeholder}
+            value={props.value}
+            onInput={(event) => props.onInput(event.currentTarget.value)}
+          />
+        </Match>
+      </Switch>
     </label>
   );
 }

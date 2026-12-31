@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isSimilar, suggested, type Named } from "./similar.ts";
+import { isFound, isSimilar, suggested, type Named } from "./similar.ts";
 
 test.for([
   ["roaster", "Creature Coffee", "Creature Coffee Co", true],
@@ -24,9 +24,15 @@ test.for([
 
 test("roasters are suggested by the start of any word, or when it's similar, until it's there", () => {
   const all = ["Creature Coffee", "Northside", "Onyx", "Big Creek"];
-  expect(suggested("cre", all)).toEqual(["Creature Coffee", "Big Creek"]);
-  expect(suggested("reat", all)).toEqual([]);
-  expect(suggested("Creature Coffee Co", all)).toEqual(["Creature Coffee"]);
-  expect(suggested("creature coffee.", all)).toEqual([]);
-  expect(suggested(" ", all)).toEqual([]);
+  expect(suggested("cre", all, "roaster")).toEqual(["Creature Coffee", "Big Creek"]);
+  expect(suggested("reat", all, "roaster")).toEqual([]);
+  expect(suggested("Creature Coffee Co", all, "roaster")).toEqual(["Creature Coffee"]);
+  expect(suggested("creature coffee.", all, "roaster")).toEqual([]);
+  expect(suggested(" ", all, "roaster")).toEqual([]);
+});
+
+test("a list is searched for every word, without accents, and with a letter wrong", () => {
+  const text = "Café Crème, by Damian";
+  for (const typed of ["creme", "damian cafe", "Damain", "rème", ""]) expect(isFound(typed, text)).toBe(true);
+  for (const typed of ["cafe latte", "xyz"]) expect(isFound(typed, text)).toBe(false);
 });
