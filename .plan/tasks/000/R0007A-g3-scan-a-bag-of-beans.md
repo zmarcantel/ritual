@@ -54,3 +54,12 @@ Who can be logged in with, instead of a key (checked in the providers' own docum
 - ChatGPT: yes, in preview, for open source apps that run locally. It's from a Plus or Pro plan's own allowance, and it can read pictures. The login has to come back to 127.0.0.1 on the same device, which nobody has tried in Decaid.
 - Gemini: only with a key. Google's plans work in seven listed apps, and using them elsewhere can cost somebody that access.
 - OpenRouter: a login that makes a key, paid from what somebody has bought there.
+
+Most people don't know what a key is, so the user wants to be guided to one. A first drawing has: choosing an account in plain words, what will happen at Google, one tap to paste, and how to disconnect. Not decided yet. What each allows:
+
+- ChatGPT: signing in is enough, there's no key.
+- OpenRouter: signing in makes the key. Without a way back to the app it shows a code to copy instead.
+- Google: somebody new gets a key as soon as they agree to the terms, and copies it. Somebody who already has a Google Cloud account makes it themselves.
+- Claude: an account in the Console, at least $5 or the credit of a Max plan, and a key to make and copy. Anthropic's Linked billing lets an app's users approve paying for it, but it's in beta, needs a server of our own, and can't use a subscription or the credit that comes with one.
+
+To try on the iPad: whether the login comes back from the browser while Decaid is in the background, and whether one tap can paste.
