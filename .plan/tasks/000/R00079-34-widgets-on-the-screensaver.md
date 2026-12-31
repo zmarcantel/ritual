@@ -86,3 +86,10 @@ How dark it is below the line is a setting. A widget may cover a face, but there
 - How dark the corners are could be a setting, like the part below the line.
 
 Open: how the water says what it's good for, since a ristretto and an americano don't take the same.
+
+More decisions of @zach, 2026-12-31:
+
+- Only a run **with detergent** starts the count of days again, unless somebody changes that.
+- **Shade behind the widgets** has two settings, top and bottom, so a side without widgets isn't darkened.
+- The warning keeps its words, "Water will be low at next wake": it's a hint that saves frustration later, and not a demand.
+- The water as a **percentage** of a usual refill, which Ritual learns. An idea, being drawn.
