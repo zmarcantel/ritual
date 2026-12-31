@@ -45,6 +45,11 @@ The same steps as in a drink: Detergent, Run, Rinse and Water Only.
 **Here, words are the point.** People do this every few weeks and forget how. It's the largest text in Ritual, 28.
 
   </Mark>
+  <Mark at="remind">
+
+**[How often it's due](#reminders)**, and for one that was done without Ritual.
+
+  </Mark>
   <Mark at="next">
 
 When it's done by hand, the tablet has the next button.
@@ -58,6 +63,17 @@ When it's done by hand, the tablet has the next button.
 />
 
 **Without detergent there's nothing to rinse.** It's one run, and the steps at the top are only Setup and Run. The switch is on again the next time, because the mistake that matters is to forget the rinse.
+
+### Reminders
+
+Each cleaning has its own: Never at first, or every so many days. When it's due, [the screensaver](/design/sleep#widgets) says so.
+
+- **It counts up from the last one**, "4 days of 7", and not down. Somebody who sees that it's been a while can do it early.
+- **Only one with detergent starts the count again**, because a run with water alone cleans little. Whoever sees that differently turns off "Only detergent counts".
+- **Mark as done** always starts it again, also for one that was done without Ritual.
+- Days begin at midnight. One from last night was yesterday.
+
+`src/kitchen/upkeep.ts` works out what's due and how it's said. Until 0.7, Ritual didn't note whether there was detergent, so all of those count as with it.
 
 <Screen
   name="tab-clean-run"

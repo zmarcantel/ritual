@@ -3,6 +3,7 @@
 import { createContext, createEffect, createMemo, createSignal, onCleanup, untrack, useContext } from "solid-js";
 import type { Cleanings, CleaningStep, Underway } from "../kitchen/cleanings.ts";
 import type { Kitchen } from "../kitchen/kitchen.ts";
+import type { Cleaned, Reminder } from "../kitchen/upkeep.ts";
 import { isMaking } from "../station/machine-state.ts";
 import type { CommandResult } from "../station/command.ts";
 import type { SavedProfile } from "../station/profiles.ts";
@@ -14,10 +15,9 @@ const TRY_AGAIN_MS = 3_000;
 const ROUGHLY_S = 1;
 const FRESH = { usesDetergent: true, hasDetergent: false, wasStopped: false } as const;
 
-export interface CleaningJob {
+export interface CleaningJob extends Cleaned {
   /** The title of its profile, which stays the same when Decaid has a new version of it. */
   readonly title: string;
-  readonly name: string;
   /** It goes on the group head instead of a basket. */
   readonly isSpringClean: boolean;
   /** One run, in seconds, and whether that's how long it took here, or only the most that it can take. */
@@ -33,6 +33,10 @@ export interface Cleaning {
   /** `undefined` for a quick flush. */
   readonly job: CleaningJob | undefined;
   choose(title: string | undefined): void;
+  /** `undefined` for never. */
+  remind(title: string, reminder: Reminder | undefined): void;
+  /** Somebody did it without Ritual. It counts as one with detergent. */
+  markDone(title: string): void;
   readonly step: CleaningStep | "done";
   open(step: CleaningStep): void;
   /** Whether there's any in this one, which there is until somebody says otherwise. */
@@ -79,7 +83,11 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
     cleanings.change((now) => (now.underway ? { ...now, underway: { ...now.underway, ...part } } : now));
 
   createEffect(
-    () => underway() !== undefined && station.profiles.forCleaning === undefined,
+    () => {
+      // The screensaver says when one is due, and nobody may have opened the Clean tab since.
+      const isNeeded = underway() !== undefined || Object.keys(cleanings.now.reminders).length > 0;
+      return isNeeded && station.profiles.forCleaning === undefined;
+    },
     (isUnknown) => {
       if (isUnknown) void station.profiles.ask();
     },
@@ -112,7 +120,15 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
   });
   function finish(title: string): void {
     goOn({ step: "done", hasDetergent: false, wasStopped: false });
-    cleanings.change((all) => ({ ...all, done: { ...all.done, [title]: Date.now() } }));
+    note(title, untrack(underway)?.usesDetergent !== false);
+  }
+  function note(title: string, hadDetergent: boolean): void {
+    const now = { [title]: Date.now() };
+    cleanings.change((all) => ({
+      ...all,
+      done: { ...all.done, ...now },
+      withDetergent: hadDetergent ? { ...all.withDetergent, ...now } : all.withDetergent,
+    }));
   }
 
   /**
@@ -189,6 +205,13 @@ export function createCleaning(station: Station, kitchen: Kitchen): Cleaning {
       const next: Underway | undefined = title === undefined ? undefined : { title, step: "detergent", ...FRESH };
       cleanings.change((now) => ({ ...now, underway: next }));
     },
+    remind(title, reminder) {
+      cleanings.change((all) => {
+        const { [title]: _, ...others } = all.reminders;
+        return { ...all, reminders: reminder ? { ...others, [title]: reminder } : others };
+      });
+    },
+    markDone: (title) => note(title, true),
     get step() {
       return underway()?.step ?? "detergent";
     },
@@ -240,10 +263,11 @@ function gotToTheEnd({ furthestStep, secondsAtStep }: Run, profile: SavedProfile
   return last.canEndEarly || secondsAtStep >= last.seconds - ROUGHLY_S;
 }
 
-function toJob(profile: SavedProfile, { done, took }: Cleanings): CleaningJob {
+function toJob(profile: SavedProfile, { done, withDetergent, reminders, took }: Cleanings): CleaningJob {
   const { title } = profile;
   const measured = took[title];
   const name = nameOf(profile);
+  const reminder = reminders[title];
   return {
     title,
     name,
@@ -251,6 +275,8 @@ function toJob(profile: SavedProfile, { done, took }: Cleanings): CleaningJob {
     seconds: measured ?? profile.steps.reduce((sum, { seconds }) => sum + seconds, 0),
     isMeasured: measured !== undefined,
     lastDone: done[title],
+    reminder,
+    countedFrom: (reminder?.countsWaterOnly ? done : withDetergent)[title],
   };
 }
 

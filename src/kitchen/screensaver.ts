@@ -9,8 +9,12 @@ export const LAYOUTS = ["low", "wide", "center", "corners", "picture"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 export const PLACES = ["wide", "topLeft", "topRight", "bottomLeft", "bottomRight"] as const;
 export type Place = (typeof PLACES)[number];
-export const WIDGETS = ["clock", "water"] as const;
+export const WIDGETS = ["clock", "water", "cleaning", "coffee", "insight", "weather"] as const;
 export type Widget = (typeof WIDGETS)[number];
+
+export const CLOCK_FONTS = ["geist", "outfit", "fraunces", "instrument", "oswald"] as const;
+/** For everything but the time. */
+export const WIDGET_FONTS = ["geist", "newsreader", "jetbrains"] as const;
 
 /** From the top to the bottom, as in the settings. */
 export const PLACES_OF: Readonly<Record<Layout, readonly Place[]>> = {
@@ -32,6 +36,13 @@ export const NEW_EVERY = [1, 3, 7] as const;
 
 export const PATTERN_SPEEDS: Range = { min: 25, max: 200, step: 5 };
 
+/** Where the weather is for. Somebody looked it up by its name. */
+export interface WeatherPlace {
+  readonly name: string;
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
 /** What's on the tablet while the machine sleeps. */
 export interface Screensaver {
   /** Without any photos, it's black either way. */
@@ -42,6 +53,10 @@ export interface Screensaver {
   /** How dark it is behind the widgets, in percent. */
   readonly shadeTop: number;
   readonly shadeBottom: number;
+  readonly clockFont: (typeof CLOCK_FONTS)[number];
+  readonly widgetFont: (typeof WIDGET_FONTS)[number];
+  /** `undefined` until somebody has chosen one. */
+  readonly weatherPlace: WeatherPlace | undefined;
   readonly gray: (typeof GRAY)[number];
   readonly pattern: PatternName;
   /** In percent of the pattern's own pace. */
@@ -60,6 +75,9 @@ export const FIRST_SCREENSAVER: Screensaver = {
   widgets: { wide: "clock", topLeft: "none", topRight: "none", bottomLeft: "clock", bottomRight: "none" },
   shadeTop: 60,
   shadeBottom: 60,
+  clockFont: "geist",
+  widgetFont: "geist",
+  weatherPlace: undefined,
   gray: "night",
   pattern: "silk",
   patternSpeed: 100,
@@ -86,6 +104,9 @@ export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver 
     },
     shadeTop: readPercent(kept.shadeTop, initial.shadeTop),
     shadeBottom: readPercent(kept.shadeBottom, initial.shadeBottom),
+    clockFont: oneOf(CLOCK_FONTS, kept.clockFont, initial.clockFont),
+    widgetFont: oneOf(WIDGET_FONTS, kept.widgetFont, initial.widgetFont),
+    weatherPlace: readWeatherPlace(kept.weatherPlace),
     gray: oneOf(GRAY, kept.gray, initial.gray),
     pattern: oneOf(PATTERN_NAMES, kept.pattern, initial.pattern),
     patternSpeed:
@@ -95,6 +116,14 @@ export function readScreensaver(kept: Parts, initial: Screensaver): Screensaver 
     brightnessByDay: readPercent(kept.brightnessByDay, initial.brightnessByDay),
     brightnessAtNight: readPercent(kept.brightnessAtNight, initial.brightnessAtNight),
   };
+}
+
+function readWeatherPlace(kept: unknown): WeatherPlace | undefined {
+  if (!isParts(kept)) return undefined;
+  const { name, latitude, longitude } = kept;
+  return typeof name === "string" && typeof latitude === "number" && typeof longitude === "number"
+    ? { name, latitude, longitude }
+    : undefined;
 }
 
 /** Until 0.7, there was only a clock, which was large, small or off. */

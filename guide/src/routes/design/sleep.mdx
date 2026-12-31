@@ -163,16 +163,27 @@ Somebody picks one of five layouts, and what goes in its places. So nobody has t
 | Corners | Up to four small ones. The middle stays free, for a photo with a face    |
 | Picture | Nothing but the picture. A tap brings the clock, and warnings still come |
 
+And these widgets:
+
+| Widget   | What it shows                                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Clock    | The time, the date, and when the machine wakes                                                                                           |
+| Water    | How much is in the tank, in percent of [a usual refill](/design/water#in-percent)                                                        |
+| Cleaning | [The most urgent cleaning](/design/clean#reminders), as a ring. Each piece is a day. It's whole when it's due, and filled when it's late |
+| Coffee   | The bag in use, as a moon that wanes: each line is about a shot. In Wide there are up to three, with the most brewed first               |
+| Insights | [One fact a day](#insights) from somebody's own shots                                                                                    |
+| Weather  | [Now and tomorrow](#weather), and in Wide two days more                                                                                  |
+
 <Screen
   name="asleep-corners"
-  alt="Black, with the time and the date at the top left, and the water at the bottom right"
+  alt="Black. The time and the date, a bag with 140g of Kiamabara that was roasted 9 days ago, 4 days of 7 since Forward Flush, and the water with 65%"
 />
 
 - **Each is justified to the side that it's on**, so what's at the right ends at the right. That leaves the most room for the picture.
 - **Nothing is there twice.** Put somewhere else, a widget moves.
 - **The clock says when the machine wakes.** If the machine isn't connected, it says that instead, since then nothing will wake it.
-- **A warning takes the place of that**, because it's more important than any status. Without a clock it's at the bottom, in the middle. So it's there in every layout. For now, there's one: [little water](/design/water#before-the-machine-sleeps).
-- **The water is in percent of a usual refill**, with the level below. [How that's worked out](/design/water#in-percent).
+- **A warning takes the place of that**, because it's more important than any status. Without a clock it's at the bottom, in the middle. So it's there in every layout. There are two: [little water](/design/water#before-the-machine-sleeps), in yellow, and a cleaning that's due, in the color of Clean. If the cleaning has a widget, that says it already.
+- **The clock has a font, and everything else has one**, but not each widget: more than two next to each other look like a mistake. Each is made as large as it has to be to look the same size, and to stand on the same line.
 - **The shade behind them has two settings, top and bottom**, because in many photos the sky is bright and the ground isn't. Only corners with a widget get darker. Patterns and black need none.
 - **A tap never hides a widget.** The buttons are at the bottom right, unless a widget is: then they're above the line in Low, and in the middle in Center and Corners.
 - **They don't rely on the picture**: their colors are always the same, so they look the same on somebody's dog and on a painting.
@@ -182,7 +193,28 @@ Somebody picks one of five layouts, and what goes in its places. So nobody has t
   alt="The settings: a small screensaver as it will be, then the layout, and what's at each place"
 />
 
-The settings show the real thing, only smaller.
+The settings show the real thing, only smaller. **What's at each place is a menu**, because a row of buttons would get longer with each new widget.
+
+### Insights
+
+Every one is true, and comes from somebody's own shots, of any skin. `src/kitchen/insights.ts` has them all.
+
+- **One a day.** The same one stays all day, and none comes again before the others had their turn.
+- **What just happened comes first**, for three days: the 200th shot, another kilo, a week more in a row.
+- **Only what's worth reading.** Two shots don't make a habit, so most need 20 shots or two weeks. If two coffees are brewed as often, there's no favorite.
+- **A record has its date**, because "8 drinks in one day" makes people wonder when that was.
+- **A shot after midnight is a late one**, and not the earliest.
+
+A new one is an `add` in `insightsOf`. It takes its turn by its place in the list, so keep it apart from similar ones.
+
+### Weather
+
+For a city that somebody types, because a tablet in a kitchen doesn't move, and nobody has to allow anything.
+
+- **It comes from [Open-Meteo](https://open-meteo.com/)**, which knows the whole world and needs no account. It wants a link beside its data, which is in the settings: on the screensaver, a tap wakes it.
+- **Only the city's place is sent**, and only while the weather is shown, every half hour.
+- **Without a network, the last one stays for three hours.** After that there's none, because it could be wrong.
+- `WeatherSource` in `src/shell/weather.ts` is what a service has to do. Another one for a part of the world would be a second one of those.
 
 ### Patterns
 

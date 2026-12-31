@@ -12,6 +12,7 @@ import type { Run } from "../station/runs.ts";
 import styles from "./CleanTab.module.css";
 import { Flush, Flushing } from "./Flush.tsx";
 import { Frame } from "./Frame.tsx";
+import { RemindMe } from "./RemindMe.tsx";
 import { Running } from "./Running.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
 import { daysAgo, lengthOf } from "./words.ts";
@@ -154,6 +155,9 @@ function ByHand(props: { readonly job: CleaningJob }) {
           {cleaning.usesDetergent ? " for each run" : ""}
         </p>
       </div>
+      <Show when={cleaning.step === "detergent"}>
+        <RemindMe job={props.job} />
+      </Show>
     </Frame>
   );
 }

@@ -1,0 +1,92 @@
+.round {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-side="right"] .round {
+  align-items: flex-end;
+}
+
+.drawing {
+  flex: none;
+  width: 130px;
+  height: 130px;
+}
+
+.drawing svg {
+  width: 100%;
+  height: 100%;
+}
+
+.words b {
+  position: relative;
+  top: calc(var(--number-down) * 1em);
+  display: block;
+  margin: 14px 0 4px;
+  font-size: calc(var(--number-size) * 56px);
+  font-weight: var(--number-weight);
+  font-variant-numeric: lining-nums;
+  line-height: 56px;
+  letter-spacing: -0.035em;
+}
+
+.words p {
+  max-width: 380px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-low] .round {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+[data-low][data-side="right"] .round {
+  flex-direction: row-reverse;
+}
+
+[data-low] .drawing {
+  width: 96px;
+  height: 96px;
+}
+
+[data-low] .words b {
+  margin: 0 0 3px;
+  font-size: calc(var(--number-size) * 48px);
+  line-height: 48px;
+}
+
+/* The clock is right beside it, so a long name takes two lines. */
+[data-low] .words p {
+  display: -webkit-box;
+  max-width: 215px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: calc(var(--words) * 23px);
+  line-height: 26px;
+}
+
+/* Beside each other there can be three, and there's less height. */
+[data-place="wide"] .round {
+  align-items: center;
+  text-align: center;
+}
+
+[data-place="wide"] .drawing {
+  width: 92px;
+  height: 92px;
+}
+
+[data-place="wide"] .words b {
+  margin: 8px 0 0;
+  font-size: calc(var(--number-size) * 44px);
+  line-height: 46px;
+}
+
+[data-place="wide"] .words p {
+  max-width: 560px;
+  font-size: calc(var(--words) * 24px);
+  line-height: 28px;
+}

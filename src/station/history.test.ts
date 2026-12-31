@@ -181,3 +181,23 @@ test("what was brewed lately is asked page by page, and stops at the first shot 
   expect(station.history.brewedLately?.at(-1)).toEqual({ id: "huila", name: "Huila", roaster: "Northside" });
   expect(request.mock.calls.filter(([route]) => route === "GET /api/v1/shots")).toHaveLength(2);
 });
+
+test("all shots are asked page by page once, and then only what's new", async () => {
+  const save = (id: string, minutes: number) => {
+    const timestamp = new Date(Date.UTC(2026, 0, 1, 12, minutes)).toISOString();
+    decaid.history.service.add({ id, timestamp, workflow: { context: context() }, annotations: {} });
+  };
+  for (let shot = 0; shot < 230; shot++) save(`${shot}`, shot);
+  const request = vi.spyOn(transport, "request");
+  const pages = () => request.mock.calls.filter(([route]) => route === "GET /api/v1/shots").length;
+  // Two that are shown at once share an answer.
+  void station.history.askAll();
+  await station.history.askAll();
+  await reach(mock, () => station.history.all?.length === 230);
+  expect(pages()).toBe(3);
+  expect(station.history.all?.[0]).toMatchObject({ id: "0", coffee: { name: "Huila" } });
+  save("new", 500);
+  await station.history.askAll();
+  await reach(mock, () => station.history.all?.length === 231);
+  expect(pages()).toBe(4);
+});

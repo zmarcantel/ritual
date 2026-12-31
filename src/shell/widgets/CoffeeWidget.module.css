@@ -1,0 +1,9 @@
+.bags {
+  display: flex;
+  gap: 48px;
+}
+
+/* Room for three. */
+[data-place="wide"] .bags div p {
+  max-width: 260px;
+}

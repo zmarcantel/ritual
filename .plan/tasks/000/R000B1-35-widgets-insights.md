@@ -2,8 +2,9 @@
 id: R000B1
 title: "Widgets: insights"
 kind: task
-status: todo
+status: done
 parent: R00079
+finished: 2026-12-31
 ---
 
 # R000B1: Widgets: insights

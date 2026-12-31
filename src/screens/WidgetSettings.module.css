@@ -19,3 +19,9 @@
 .preview[data-gray] img {
   filter: grayscale(1);
 }
+
+.source {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 18px;
+}

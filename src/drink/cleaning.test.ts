@@ -223,3 +223,31 @@ test("coffee's profile keeps its name during a cleaning, if anybody knows it", a
   await act(() => kitchen.cleanings.change((now) => ({ ...now, recipe: RECIPE })));
   expect(cleaning.coffeeProfile).toBe("A profile");
 });
+
+test("only one with detergent starts the count again, unless somebody wants every one", async () => {
+  const before = TODAY.getTime() - 5 * 86_400_000;
+  begin({ cleanings: { done: { [FORWARD.title]: before } } });
+  const counted = () => cleaning.jobs?.find(({ title }) => title === FORWARD.title)?.countedFrom;
+  // From before Ritual noted whether there was any.
+  expect(counted()).toBe(before);
+  await ready(false);
+  await run(2, 10);
+  expect(cleaning.job?.lastDone).toBe(TODAY.getTime());
+  expect(counted()).toBe(before);
+  await act(() => cleaning.remind(FORWARD.title, { every: 7, countsWaterOnly: true }));
+  expect(counted()).toBe(TODAY.getTime());
+  await act(() => cleaning.remind(FORWARD.title, { every: 7, countsWaterOnly: false }));
+  expect(counted()).toBe(before);
+  await act(() => cleaning.markDone(FORWARD.title));
+  expect(counted()).toBe(TODAY.getTime());
+  await act(() => cleaning.remind(FORWARD.title, undefined));
+  expect(kitchen.cleanings.now.reminders).toEqual({});
+});
+
+test("with a reminder, it asks for the cleanings by itself", async () => {
+  station.change({ profiles: { forCleaning: undefined } });
+  await act(() => {});
+  expect(station.commands.askProfiles).not.toHaveBeenCalled();
+  await act(() => cleaning.remind(FORWARD.title, { every: 7, countsWaterOnly: false }));
+  expect(station.commands.askProfiles).toHaveBeenCalled();
+});

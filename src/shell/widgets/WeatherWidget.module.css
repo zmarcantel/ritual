@@ -1,0 +1,68 @@
+/* The gaps are part of the columns, so that one line goes below all of them. */
+.weather {
+  display: flex;
+  text-align: left;
+}
+
+.column {
+  min-width: 132px;
+}
+
+.column:not(:last-child) {
+  padding-right: 24px;
+}
+
+.column svg {
+  margin-bottom: 14px;
+}
+
+.column b {
+  display: block;
+  padding-top: 14px;
+  border-top: 2px solid currentcolor;
+  margin: 0 -24px 4px 0;
+  font-size: calc(var(--number-size) * 56px);
+  font-weight: var(--number-weight);
+  font-variant-numeric: lining-nums;
+  line-height: 56px;
+  letter-spacing: -0.035em;
+}
+
+.column:last-child {
+  min-width: 108px;
+}
+
+.column:last-child b {
+  margin-right: 0;
+}
+
+.column span {
+  position: relative;
+  top: calc(var(--number-down) * 1em);
+}
+
+/* The line across the screen is right above it. */
+[data-low] .column svg,
+[data-place="wide"] .column svg {
+  width: 70px;
+  height: 70px;
+  margin-bottom: 6px;
+}
+
+[data-low] .column b,
+[data-place="wide"] .column b {
+  padding-top: 0;
+  border: 0;
+  font-size: calc(var(--number-size) * 44px);
+  line-height: 48px;
+}
+
+[data-low] .column p,
+[data-place="wide"] .column p {
+  font-size: calc(var(--words) * 23px);
+  line-height: 26px;
+}
+
+[data-place="wide"] .weather {
+  gap: 40px;
+}

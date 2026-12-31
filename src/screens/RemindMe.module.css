@@ -1,0 +1,28 @@
+.remind {
+  display: grid;
+  grid-template-columns: auto auto;
+  place-content: center;
+  place-items: center;
+  gap: 10px 28px;
+  margin-top: 26px;
+  white-space: nowrap;
+}
+
+.often {
+  /* "Every 90 days", so that plus stays below the finger. */
+  --between: 150px;
+
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.often b {
+  font-weight: 600;
+}
+
+/* Its place is there without it too, or everything would move with the first tap on plus. */
+.counts {
+  grid-column: 1 / -1;
+  height: 44px;
+}

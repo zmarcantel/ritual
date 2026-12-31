@@ -54,6 +54,23 @@ for (const { name, title } of JOBS) {
   });
 }
 
+test("a reminder, and one that was done without Ritual", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  await page.getByRole("button", { name: "Clean", exact: true }).tap();
+  await page.getByRole("button", { name: /^Forward Flush ×5/ }).tap();
+  await tablet.reachText("Next: Run");
+  const more = page.getByRole("group", { name: "Remind me" }).getByRole("button").last();
+  for (let day = 0; day < 14; day++) await more.tap();
+  await expect(page.getByText("Every 14 days")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Only detergent counts" })).toBeChecked();
+  await attach(page, info, "a reminder");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Mark as done");
+  await expect(page.getByRole("button", { name: "Done today", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Forward Flush ×5\s*Last done today/ })).toBeVisible();
+  await tablet.reachMock(() => "cleanings" in (decaid.store.service.state.kept.ritual ?? {}));
+});
+
 test("stopped early, there's no coffee until it's rinsed", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   const before = structuredClone(loaded(decaid));

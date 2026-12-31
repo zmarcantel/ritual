@@ -11,6 +11,49 @@
   src: url("./geist.woff2") format("woff2");
 }
 
+/* For the screensaver's widgets. The page only gets those that somebody has chosen. */
+@font-face {
+  font-family: "Outfit";
+  font-weight: 100 900;
+  font-display: block;
+  src: url("./fonts/outfit.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 100 900;
+  font-display: block;
+  src: url("./fonts/fraunces.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-weight: 400;
+  font-display: block;
+  src: url("./fonts/instrument-serif.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Oswald";
+  font-weight: 200 700;
+  font-display: block;
+  src: url("./fonts/oswald.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-weight: 200 800;
+  font-display: block;
+  src: url("./fonts/newsreader.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  font-display: block;
+  src: url("./fonts/jetbrains-mono.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
 

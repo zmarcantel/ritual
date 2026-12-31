@@ -22,6 +22,7 @@ import { settledNumber } from "../src/components/quantity.ts";
 import { Part } from "../src/components/Part.tsx";
 import { Pill } from "../src/components/Pill.tsx";
 import { Ring } from "../src/components/Ring.tsx";
+import { Dropdown } from "../src/components/Dropdown.tsx";
 import { Segments } from "../src/components/Segments.tsx";
 import { Sheet, SheetRow } from "../src/components/Sheet.tsx";
 import { ShotChart } from "../src/components/ShotChart.tsx";
@@ -494,6 +495,15 @@ function Small() {
           choices={[
             { value: "ml", name: "ml" },
             { value: "oz", name: "oz" },
+          ]}
+          chosen={unit()}
+          onChoose={setUnit}
+        />
+        <Dropdown
+          label="Unit"
+          choices={[
+            { value: "ml", name: "Milliliters" },
+            { value: "oz", name: "Ounces" },
           ]}
           chosen={unit()}
           onChoose={setUnit}

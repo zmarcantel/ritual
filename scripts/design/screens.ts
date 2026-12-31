@@ -29,12 +29,27 @@ export interface Screen {
 /** The clock and the water, on black. */
 const widgets =
   (layout: "low" | "corners") =>
-  ({ store, machine, presence }: Simulation): void => {
+  ({ store, machine, presence, coffees }: Simulation): void => {
+    // The page's own clock in these pictures.
+    const now = Date.UTC(2026, 0, 1, 8);
+    const flush = "Cleaning/Forward flush";
+    const roastDate = new Date(now - 9 * 86_400_000).toISOString();
+    coffees.service.add({ roaster: "Northside", name: "Kiamabara" }, { weight: 250, weightRemaining: 140, roastDate });
     store.service.state.kept.ritual = {
       screensaver: {
         shows: "black",
         layout,
-        widgets: { topLeft: "clock", topRight: "none", bottomLeft: "none", bottomRight: "water", wide: "none" },
+        widgets: {
+          topLeft: "clock",
+          topRight: "coffee",
+          bottomLeft: "cleaning",
+          bottomRight: "water",
+          wide: "none",
+        },
+      },
+      cleanings: {
+        done: { [flush]: now - 4 * 86_400_000 },
+        reminders: { [flush]: { every: 7, countsWaterOnly: false } },
       },
       waterUse: { refill: measured(44, 1) },
     };
@@ -1397,6 +1412,7 @@ export const screens = {
       steps: first(role("list")),
       detergent: role("switch", "Detergent"),
       "what to do": text(/^Put the blind basket/),
+      remind: button("Mark as done"),
       next: button("Next: Run"),
     },
   },
@@ -1644,7 +1660,7 @@ export const screens = {
     begin: widgets("corners"),
     go: async (d) => {
       await settings(d, "Screensaver");
-      await d.page.getByRole("group", { name: "Bottom right" }).scrollIntoViewIfNeeded();
+      await d.page.getByRole("combobox", { name: "Bottom right" }).scrollIntoViewIfNeeded();
     },
   },
   asleep: {

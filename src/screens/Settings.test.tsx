@@ -19,6 +19,7 @@ import { createFastEnough, FastEnoughContext } from "../patterns/fast-enough.ts"
 import { version } from "../public/skin-manifest.json";
 import { createGatherings, GatheringsContext } from "../pictures/gathering.ts";
 import { createWakeUps, WakeUpsContext } from "../shell/wake-ups.ts";
+import { createWeather, WeatherContext, type WeatherSource } from "../shell/weather.ts";
 import { StationContext } from "../station/context.ts";
 import type { Plugin, PluginId } from "../station/plugins.ts";
 import type { WakeUpId } from "../station/rest.ts";
@@ -44,6 +45,7 @@ async function showSleep(change?: Parameters<typeof createFakeStation>[0]) {
 let kitchen: Kitchen;
 let drink: Drink;
 let calibrating: Calibrating;
+const find = vi.fn<WeatherSource["find"]>();
 async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameMs = 1, gatherings = createGatherings) {
   const station = createFakeStation(change);
   render(() => {
@@ -68,9 +70,13 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
                           <TankContext value={tank}>
                             <DrinkContext value={drink}>
                               <CalibratingContext value={calibrating}>
-                                <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
-                                  <Settings startsAt="appearance" onDone={() => {}} />
-                                </SharingContext>
+                                <WeatherContext
+                                  value={createWeather(kitchen, { forecast: async () => undefined, find })}
+                                >
+                                  <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
+                                    <Settings startsAt="appearance" onDone={() => {}} />
+                                  </SharingContext>
+                                </WeatherContext>
                               </CalibratingContext>
                             </DrinkContext>
                           </TankContext>
@@ -183,6 +189,12 @@ test("the drink's pages come first, in the order of its steps, and sleep and the
   expect(document.documentElement.dataset.theme).toBe("light");
 });
 
+const choose = (label: string, name: string) => {
+  const list = screen.getByRole<HTMLSelectElement>("combobox", { name: label });
+  fireEvent.change(list, { target: { value: within(list).getByRole<HTMLOptionElement>("option", { name }).value } });
+  flush();
+};
+
 test("the screensaver has only the options that go with what it shows", async () => {
   const station = await show();
   await press("Screensaver");
@@ -191,7 +203,7 @@ test("the screensaver has only the options that go with what it shows", async ()
   expect(screen.queryByText("Next picture every")).toBeNull();
   expect(screen.queryByRole("button", { name: "Add photos" })).toBeNull();
   await press("Corners");
-  fireEvent.click(within(screen.getByRole("group", { name: "Top right" })).getByRole("button", { name: "Clock" }));
+  choose("Top right", "Clock");
   fireEvent.click(within(screen.getByRole("group", { name: "Show" })).getByRole("button", { name: "Off" }));
   await pass();
   expect(screen.queryByRole("group", { name: "Layout" })).toBeNull();
@@ -207,6 +219,8 @@ test("the screensaver has only the options that go with what it shows", async ()
     widgets: { wide: "clock", topLeft: "none", topRight: "clock", bottomLeft: "none", bottomRight: "none" },
     shadeTop: 60,
     shadeBottom: 60,
+    clockFont: "geist",
+    widgetFont: "geist",
     gray: "night",
     pattern: "silk",
     patternSpeed: 100,
@@ -228,11 +242,10 @@ test("each shade is there only where it does something", async () => {
   expect(shade("bottom")).toHaveTextContent("60%");
   // Its clock isn't in a corner, so none is offered there.
   expect(
-    within(screen.getByRole("group", { name: "Bottom left" })).queryByRole("button", { name: "Clock" }),
+    within(screen.getByRole("combobox", { name: "Bottom left" })).queryByRole("option", { name: "Clock" }),
   ).toBeNull();
   await press("Wide");
-  fireEvent.click(within(screen.getByRole("group", { name: "Top left" })).getByRole("button", { name: "Water" }));
-  flush();
+  choose("Top left", "Water");
   expect(shade("top")).toBeVisible();
   await press("Black");
   expect([shade("top"), shade("bottom")]).toEqual([null, null]);
@@ -670,4 +683,40 @@ test("the water list says why it's empty", async () => {
   await show({ store: { all: { drinks: { lately: ["espresso"] } } } });
   await press("Water");
   expect(screen.getByText(/^Nothing measured yet/)).toBeVisible();
+});
+
+test("the weather is for a city that somebody finds by its name", async () => {
+  await show();
+  await press("Screensaver");
+  await press("Corners");
+  expect(screen.queryByRole("button", { name: "Choose a city" })).toBeNull();
+  // The clock only came into this list with the layout.
+  expect(screen.getByRole("combobox", { name: "Bottom left" })).toHaveValue("clock");
+  choose("Top right", "Weather");
+  await pass();
+  expect(screen.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
+  await press("Choose a city");
+  expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+  const search = async (city: string) => {
+    fireEvent.input(screen.getByLabelText("City"), { target: { value: city } });
+    await pass();
+    await press("Search");
+  };
+  find.mockResolvedValueOnce(undefined);
+  await search("Berlin");
+  expect(sheet()).toHaveTextContent("No answer. Is the tablet on the internet?");
+  find.mockResolvedValueOnce([]);
+  await search("Brlin");
+  expect(sheet()).toHaveTextContent("Nothing found.");
+  const berlin = { name: "Berlin", latitude: 44.5, longitude: -71.2 };
+  find.mockResolvedValueOnce([
+    { ...berlin, latitude: 52.5, where: "Germany" },
+    { ...berlin, where: "New Hampshire" },
+  ]);
+  await search(" Berlin ");
+  expect(find).toHaveBeenLastCalledWith("Berlin");
+  await press(/New Hampshire$/);
+  expect(sheet()).toBeNull();
+  expect(kitchen.screensaver.now.weatherPlace).toEqual(berlin);
+  expect(screen.getByRole("button", { name: "Berlin" })).toBeVisible();
 });

@@ -2,8 +2,9 @@
 id: R000B0
 title: "Widgets: the bags of coffee"
 kind: task
-status: todo
+status: done
 parent: R00079
+finished: 2026-12-31
 ---
 
 # R000B0: Widgets: the bags of coffee

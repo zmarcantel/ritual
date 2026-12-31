@@ -1,14 +1,92 @@
 /* All sizes are for a page of 1133 by 744, which is scaled. */
 .page {
   --water: #86b4e2;
+  --care: #b1a8ea;
+  --bag: #d8b56c;
+  --sun: #f2c14e;
+  /* What makes the digits of each font as large as Geist's, or as large as they look best, and puts them on the same line. */
+  --clock: var(--font);
+  --clock-weight: 600;
+  --clock-size: 1;
+  --clock-down: 0;
+  /* In a strip below a line, where one with tall digits would touch the line. */
+  --clock-strip: 1;
+  --number-weight: 600;
+  --number-size: 1;
+  --number-down: 0;
+  /* The same for words. One with letters of the same width is much wider. */
+  --words: 1;
 
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: top left;
-  font-size: 25px;
+  font-size: calc(var(--words) * 25px);
   line-height: 30px;
   pointer-events: none;
+}
+
+.page[data-clock-font="outfit"] {
+  --clock: Outfit;
+  --clock-weight: 500;
+  --clock-size: 1.05;
+  --clock-down: -0.032;
+}
+
+.page[data-clock-font="fraunces"] {
+  --clock: Fraunces;
+  --clock-weight: 500;
+  --clock-down: -0.007;
+}
+
+.page[data-clock-font="instrument"] {
+  --clock: "Instrument Serif";
+  --clock-weight: 400;
+  --clock-size: 1.27;
+  --clock-strip: 0.86;
+  --clock-down: -0.06;
+}
+
+.page[data-clock-font="oswald"] {
+  --clock: Oswald;
+  --clock-weight: 500;
+  --clock-size: 1.1;
+  --clock-strip: 0.86;
+  --clock-down: -0.129;
+}
+
+.page[data-widget-font="newsreader"] {
+  --number-weight: 500;
+  --number-size: 1.12;
+  --number-down: 0.082;
+
+  font-family: Newsreader;
+}
+
+.page[data-widget-font="jetbrains"] {
+  --number-size: 0.84;
+  --words: 0.84;
+  --number-down: 0.063;
+
+  font-family: "JetBrains Mono";
+}
+
+/* The buttons are Ritual's own. */
+.buttons {
+  font-family: var(--font);
+}
+
+.page time {
+  display: block;
+  font-family: var(--clock);
+  font-weight: var(--clock-weight);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Apart from the line below it, which stays where it is. */
+.page time span {
+  position: relative;
+  top: calc(var(--clock-down) * 1em);
 }
 
 .dim {
@@ -173,18 +251,25 @@
   transform: translateX(-50%);
 }
 
+/* A warning goes below it, and then there's less height. */
+.place[data-place="wide"][data-above-warning] {
+  bottom: 44px;
+  height: 170px;
+}
+
+.place[data-place="wide"][data-above-warning] > * {
+  transform: scale(0.84);
+}
+
 .place[data-covered] {
   opacity: 0;
 }
 
 .clock time {
-  display: block;
   padding-bottom: 14px;
   border-bottom: 2px solid currentcolor;
   margin-bottom: 14px;
-  font-size: 93px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--clock-size) * 93px);
   line-height: 70px;
   letter-spacing: -0.045em;
 }
@@ -202,7 +287,7 @@
 
 .page[data-layout="center"] .main {
   top: 252px;
-  font-size: 29px;
+  font-size: calc(var(--words) * 29px);
 }
 
 .page[data-layout="center"] .main time {
@@ -210,7 +295,7 @@
   padding-bottom: 22px;
   border-image: linear-gradient(90deg, transparent, currentcolor 25%, currentcolor 75%, transparent) 1;
   margin: 0 auto 20px;
-  font-size: 210px;
+  font-size: calc(var(--clock-size) * 210px);
   line-height: 152px;
   letter-spacing: -0.04em;
 }
@@ -224,7 +309,7 @@
 
 .main,
 .place[data-place="wide"] {
-  font-size: 27px;
+  font-size: calc(var(--words) * 27px);
 }
 
 .page[data-layout="low"] .main time,
@@ -232,7 +317,7 @@
   padding: 0;
   border: 0;
   margin-bottom: 18px;
-  font-size: 128px;
+  font-size: calc(var(--clock-size) * var(--clock-strip) * 128px);
   line-height: 92px;
   letter-spacing: -0.04em;
 }
@@ -246,6 +331,23 @@
   align-items: center;
   gap: 10px;
   color: var(--warn);
+}
+
+.warning[data-of="cleaning"] {
+  color: #b1a8ea;
+}
+
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* There's no height below the wide widget for two lines. */
+.page[data-layout="wide"] .alone .warnings {
+  flex-direction: row;
+  justify-content: center;
+  gap: 48px;
 }
 
 .warning svg {
@@ -275,76 +377,24 @@
 }
 
 .alone time {
-  display: block;
   margin-bottom: 22px;
-  font-size: 93px;
-  font-weight: 600;
+  font-size: calc(var(--clock-size) * 93px);
   line-height: 70px;
   letter-spacing: -0.045em;
 }
 
-/* A drawing with what it means below it, or beside it where there's less height. */
-.round {
-  display: flex;
-  flex-direction: column;
-}
-
-.place[data-place$="Right"] .round {
-  align-items: flex-end;
-}
-
-.round b {
-  display: block;
-  margin: 14px 0 4px;
-  font-size: 56px;
-  font-weight: 600;
-  line-height: 56px;
-  letter-spacing: -0.035em;
-}
-
-.drawing {
-  flex: none;
-  width: 130px;
-  height: 130px;
-}
-
 .page[data-layout="low"] .place {
-  bottom: 59px;
-}
-
-.page[data-layout="low"] .round,
-.place[data-place="wide"] .round {
-  flex-direction: row;
+  bottom: 0;
   align-items: center;
-  gap: 16px;
-}
-
-.page[data-layout="low"] .place[data-place$="Right"] .round {
-  flex-direction: row-reverse;
-}
-
-.page[data-layout="low"] .drawing,
-.place[data-place="wide"] .drawing {
-  width: 96px;
-  height: 96px;
-}
-
-.page[data-layout="low"] .round b,
-.place[data-place="wide"] .round b {
-  margin: 0 0 3px;
-  font-size: 48px;
-  line-height: 48px;
-}
-
-.page[data-layout="low"] .round p,
-.place[data-place="wide"] .round p {
-  font-size: 23px;
-  line-height: 26px;
+  height: 214px;
 }
 
 /* With the picture. Only a warning keeps its color. */
 [data-gray] .page {
   --water: currentcolor;
+  --care: currentcolor;
+  --bag: currentcolor;
+  --sun: currentcolor;
 }
 
 .page [data-leaving] {

@@ -1,0 +1,70 @@
+.lined {
+  min-width: 240px;
+}
+
+.lined b {
+  display: block;
+  padding-bottom: 14px;
+  border-bottom: 2px solid currentcolor;
+  margin-bottom: 14px;
+  font-size: calc(var(--number-size) * 92px);
+  font-weight: var(--number-weight);
+  font-variant-numeric: lining-nums;
+  line-height: 70px;
+  letter-spacing: -0.045em;
+}
+
+.lined b[data-size="medium"] {
+  font-size: calc(var(--number-size) * 76px);
+}
+
+.lined b[data-size="long"] {
+  font-size: calc(var(--number-size) * 48px);
+}
+
+/* Such as the "g" of 720g, which would touch the line. */
+.lined b[data-hangs] {
+  padding-bottom: 28px;
+}
+
+/* Apart from the line below it, which stays where it is. */
+.lined span {
+  position: relative;
+  top: calc(var(--number-down) * 1em);
+}
+
+.lined p {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lined p:first-of-type {
+  font-weight: 600;
+}
+
+[data-low] .lined b {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  font-size: calc(var(--number-size) * 56px);
+  line-height: 48px;
+}
+
+[data-low] .lined b[data-hangs] {
+  padding-bottom: 16px;
+}
+
+[data-low] .lined b[data-size="long"] {
+  font-size: calc(var(--number-size) * 40px);
+}
+
+[data-low] .lined p {
+  max-width: 300px;
+  font-size: calc(var(--words) * 23px);
+  line-height: 27px;
+}
+
+[data-place="wide"] .lined {
+  min-width: 400px;
+  text-align: center;
+}

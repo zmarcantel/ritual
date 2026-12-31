@@ -8,8 +8,10 @@ import {
   isRaw,
   NOT_RATED,
   toBrewed,
+  toCounted,
   toSaved,
   type BrewedCoffee,
+  type CountedShot,
   type NotedDrink,
   type Rating,
   type SavedShot,
@@ -20,6 +22,7 @@ export {
   NOT_RATED,
   TASTES,
   type BrewedCoffee,
+  type CountedShot,
   type Rating,
   type SavedShot,
   type ShotId,
@@ -40,6 +43,10 @@ export interface History {
   /** The coffee of every shot of the last `LATELY_MS`. `undefined` until Decaid has answered. */
   readonly brewedLately: readonly BrewedCoffee[] | undefined;
   askBrewedLately(): Promise<void>;
+  /** Every shot there is, the oldest first. `undefined` until all of them are there. */
+  readonly all: readonly CountedShot[] | undefined;
+  /** The first time, it's a few hundred KB for each 100 shots, so only when they're shown. After that, it's only what's new. */
+  askAll(): Promise<void>;
   /** The last shots of each coffee that was asked about, the latest first. */
   readonly of: Readonly<Record<CoffeeId, readonly SavedShot[]>>;
   /** What was said since Ritual was opened, also about shots that aren't in `of`. */
@@ -78,6 +85,15 @@ export function createHistory(transport: Transport): History & { forget(): void 
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   const latelyQuestion = createQuestion(() => askLately(transport), setBrewedLately);
+  const [all, setAll] = createSignal<readonly CountedShot[] | undefined>(undefined);
+  let counted: ReadonlyMap<ShotId, CountedShot> = new Map();
+  let counting: Promise<void> | undefined;
+  async function count(): Promise<void> {
+    const found = await askAll(transport, counted);
+    if (!found) return;
+    counted = found;
+    setAll([...found.values()].sort((a, b) => a.madeAt - b.madeAt));
+  }
   const questions = new Map<CoffeeId, number>();
   const writers = new Map<ShotId, ReturnType<typeof createWriter>>();
   /** The same as `saved`, but up to date at once. */
@@ -115,6 +131,12 @@ export function createHistory(transport: Transport): History & { forget(): void 
       askCourse: (id) => earlier.askCourse(id),
     },
     askBrewedLately: () => latelyQuestion.ask(),
+    get all() {
+      const shots = all();
+      return shots && withRatings(shots);
+    },
+    // Two that are shown at once, such as the preview and the screensaver, share an answer.
+    askAll: () => (counting ??= count().finally(() => (counting = undefined))),
     async ask(coffee) {
       const question = (questions.get(coffee.id) ?? 0) + 1;
       questions.set(coffee.id, question);
@@ -262,4 +284,21 @@ async function askLately(transport: Transport): Promise<readonly BrewedCoffee[] 
     if (recent.length < PAGE) break;
   }
   return found;
+}
+
+/** The latest come first, so it's over at a page with one that's known. That page may have notes that came later. */
+async function askAll(
+  transport: Transport,
+  known: ReadonlyMap<ShotId, CountedShot>,
+): Promise<ReadonlyMap<ShotId, CountedShot> | undefined> {
+  const found = new Map(known);
+  for (let offset = 0; ; offset += PAGE) {
+    const answer = await transport.request("GET /api/v1/shots", { query: { limit: PAGE, offset } });
+    const body: unknown = answer.type === "ok" ? answer.body : undefined;
+    // All of them or none, or the totals would be wrong.
+    if (!isRaw(body) || !Array.isArray(body.items)) return undefined;
+    const shots = body.items.filter(isRaw).flatMap((raw) => toCounted(raw) ?? []);
+    for (const shot of shots) found.set(shot.id, shot);
+    if (body.items.length < PAGE || shots.some(({ id }) => known.has(id))) return found;
+  }
 }

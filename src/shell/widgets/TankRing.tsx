@@ -28,7 +28,7 @@ export function TankRing(props: { readonly filled: number }) {
       // The deeper it is, the calmer.
       .map((above) => wave(above, 1.2 * Math.exp((above - surface()) / 16), (surface() - above) * 0.12));
   return (
-    <svg class={styles.ring} viewBox={`${-RADIUS} ${-RADIUS} ${SIZE} ${SIZE}`} aria-hidden="true">
+    <svg viewBox={`${-RADIUS} ${-RADIUS} ${SIZE} ${SIZE}`} aria-hidden="true">
       <circle class={styles.hold} r={RADIUS} />
       <g class={styles.waterLines}>
         <For each={below()}>{(line) => <path d={line} />}</For>

@@ -1,0 +1,40 @@
+.sky {
+  overflow: visible;
+  width: 96px;
+  height: 96px;
+}
+
+.sky path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sun {
+  fill: var(--sun);
+}
+
+.moon {
+  stroke: currentcolor;
+  stroke-width: 3;
+}
+
+.cloud {
+  stroke: currentcolor;
+  stroke-width: 6;
+}
+
+.rain {
+  stroke: var(--water);
+  stroke-width: 4;
+}
+
+.snow {
+  stroke: currentcolor;
+  stroke-width: 7;
+}
+
+.lightning {
+  stroke: var(--sun);
+  stroke-width: 5;
+}

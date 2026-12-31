@@ -282,7 +282,7 @@ test("each layout has room for its widgets, and for the buttons that a tap bring
   await page.getByLabel("Photos to add").setInputFiles([await photo(page, "a.jpg", "#c9b29a")]);
   await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(1);
   await tablet.press("Corners");
-  await page.getByRole("group", { name: "Top right" }).getByRole("button", { name: "Water" }).tap();
+  await page.getByRole("combobox", { name: "Top right" }).selectOption("Water");
   await page.getByRole("group", { name: "Layout" }).scrollIntoViewIfNeeded();
   await attach(page, info, "the widgets in the settings");
   expect(await cutOff(page)).toEqual([]);
@@ -328,4 +328,141 @@ test("each layout has room for its widgets, and for the buttons that a tap bring
       await tablet.reach(async () => (await saver(page).count()) === 0);
     }
   }
+});
+
+test("every widget has room wherever it's put, in every font", async ({ page, tablet }, info) => {
+  test.slow();
+  const asked: string[] = [];
+  await page.route("https://api.open-meteo.com/**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: {
+        current: { temperature_2m: -11.6, weather_code: 73, is_day: 0 },
+        daily: {
+          time: ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"],
+          weather_code: [73, 2, 95, 61],
+          temperature_2m_max: [-9, -10, 3, 21],
+        },
+      },
+    });
+  });
+  const decaid = await tablet.open("normalShot");
+  const now = await page.evaluate(() => new Date().getTime());
+  const daysAgo = (days: number) => now - days * 86_400_000;
+  const early = { id: "early", time: "06:30", daysOfWeek: [], enabled: true };
+  Object.assign(decaid.presence.service.state, { schedules: [early] });
+  const names = ["Finca El Paraiso Double Anaerobic", "Kiamabara", "Good Vibes"];
+  for (const name of names) {
+    const roastDate = new Date(daysAgo(9)).toISOString();
+    decaid.coffees.service.add({ roaster: "Northside", name }, { weight: 340, weightRemaining: 285, roastDate });
+  }
+  for (let shot = 0; shot < 40; shot++) {
+    const context = { coffeeName: names[1], coffeeRoaster: "Northside", targetDoseWeight: 18 };
+    const timestamp = new Date(daysAgo(shot % 20)).toISOString();
+    decaid.history.service.add({ id: `shot ${shot}`, timestamp, workflow: { context }, annotations: {} });
+  }
+  await tablet.reachStatus("Ready");
+  await tablet.press("Settings");
+  await tablet.press("Screensaver");
+  await page.getByLabel("Photos to add").setInputFiles([await photo(page, "a.jpg", "#c9b29a")]);
+  await expect(page.getByRole("button", { name: /^Photo \d/ })).toHaveCount(1);
+  await tablet.press("Corners");
+  await tablet.reachMock(() => "screensaver" in (decaid.store.service.state.kept.ritual ?? {}));
+  await page.route("https://geocoding-api.open-meteo.com/**", (route) => {
+    const one = { name: "Berlin", latitude: 52.5, longitude: 13.4, admin1: "State of Berlin", country: "Germany" };
+    const others = ["New Hampshire", "Connecticut", "Maryland", "Wisconsin", "New Jersey"];
+    const results = [one, ...others.map((admin1) => ({ ...one, admin1, country: "United States" }))];
+    return route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { results } });
+  });
+  // The clock only came into this list with the layout.
+  await expect(page.getByRole("combobox", { name: "Bottom left" })).toHaveValue("clock");
+  await page.getByRole("combobox", { name: "Top right" }).selectOption("Weather");
+  await tablet.press("Choose a city");
+  await page.getByRole("textbox", { name: "City" }).fill("Berlin");
+  await page.getByRole("textbox", { name: "City" }).press("Enter");
+  await expect(page.getByRole("button", { name: /Wisconsin/ })).toBeVisible();
+  await attach(page, info, "a city");
+  await page.getByRole("button", { name: /Germany/ }).tap();
+  await expect(page.getByRole("button", { name: "Berlin" })).toBeVisible();
+  await attach(page, info, "the city in the settings");
+  expect(await cutOff(page)).toEqual([]);
+  const kept = decaid.store.service.state.kept.ritual!;
+  const flush = "Cleaning/Forward Flush x5";
+  const none = { topLeft: "none", topRight: "none", bottomLeft: "none", bottomRight: "none", wide: "none" };
+  const screens = [
+    { layout: "corners", topLeft: "cleaning", topRight: "weather", bottomLeft: "clock", bottomRight: "coffee" },
+    { layout: "corners", topLeft: "insight", topRight: "coffee", bottomLeft: "weather", bottomRight: "cleaning" },
+    { layout: "low", bottomLeft: "weather", bottomRight: "coffee" },
+    { layout: "low", bottomLeft: "insight", bottomRight: "cleaning" },
+    { layout: "low", bottomLeft: "coffee", bottomRight: "weather" },
+    { layout: "wide", wide: "coffee", topLeft: "insight", topRight: "weather" },
+    { layout: "wide", wide: "weather", topLeft: "cleaning", topRight: "insight" },
+    { layout: "wide", wide: "insight", topLeft: "coffee", topRight: "water" },
+    { layout: "wide", wide: "cleaning", topLeft: "weather" },
+    { layout: "center", bottomLeft: "cleaning", bottomRight: "weather" },
+    { layout: "center", bottomLeft: "coffee", bottomRight: "insight" },
+  ];
+  const clocks = ["geist", "outfit", "fraunces", "instrument", "oswald"];
+  const fonts = ["geist", "newsreader", "jetbrains"];
+  for (const [index, { layout, ...widgets }] of screens.entries()) {
+    kept.cleanings = {
+      done: { [flush]: daysAgo(index % 2 ? 9 : 4) },
+      reminders: { [flush]: { every: 7, countsWaterOnly: false } },
+    };
+    kept.screensaver = {
+      ...(kept.screensaver as object),
+      layout,
+      widgets: { ...none, ...widgets },
+      clockFont: clocks[index % clocks.length],
+      widgetFont: fonts[index % fonts.length],
+      gray: index % 4 === 3 ? "always" : "never",
+      weatherPlace: { name: "Winnipeg", latitude: 49.88, longitude: -97.15 },
+    };
+    await tablet.reload();
+    await tablet.reachStatus("Ready");
+    await tablet.press("Put the machine to sleep");
+    await tablet.reach(() => saver(page).locator("img").isVisible());
+    const places = saver(page).locator("[data-place][data-side]");
+    await tablet.reach(async () => (await places.locator("p").count()) >= Object.keys(widgets).length);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    await attach(page, info, `widgets ${index + 1}`);
+    const boxes = await saver(page)
+      .locator("p, b, time, [data-place][data-side] svg")
+      .evaluateAll((all) =>
+        all.map((one) => {
+          // A line of words can be as wide as the page, but what's written in it isn't. A long name is cut off at its own edge.
+          const range = document.createRange();
+          range.selectNodeContents(one);
+          const [words, box] = [range.getBoundingClientRect(), one.getBoundingClientRect()];
+          const isDrawing = one.tagName === "svg";
+          const { top, bottom } = box;
+          const left = isDrawing ? box.left : Math.max(words.left, box.left);
+          const right = isDrawing ? box.right : Math.min(words.right, box.right);
+          const place = one.closest("[data-place]")?.getAttribute("data-place") ?? "clock";
+          return { place, text: one.textContent, left, right, top, bottom };
+        }),
+      );
+    const { width, height } = page.viewportSize()!;
+    const isOutside = (one: (typeof boxes)[number]) =>
+      one.left < 0 || one.top < 0 || one.right > width || one.bottom > height;
+    expect(boxes.filter(isOutside)).toEqual([]);
+    const isOver = (one: (typeof boxes)[number]) =>
+      boxes.some(
+        (other) =>
+          other.place !== one.place &&
+          one.left < other.right &&
+          other.left < one.right &&
+          one.top < other.bottom &&
+          other.top < one.bottom,
+      );
+    expect(boxes.filter(isOver)).toEqual([]);
+    await saver(page).tap({ position: { x: 300, y: 100 } });
+    await page.clock.runFor(1_000);
+    await tablet.press("Wake the machine");
+    await tablet.reach(async () => (await saver(page).count()) === 0);
+  }
+  expect(asked[asked.length - 1]).toContain("latitude=49.88");
 });

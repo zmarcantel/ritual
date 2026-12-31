@@ -86,6 +86,17 @@ export interface EarlierShot extends SavedShot {
   readonly profile: DecaidProfile | undefined;
 }
 
+/** One among all of them, for counting. Without the profile itself, because there can be thousands. */
+export interface CountedShot extends Omit<EarlierShot, "profile"> {
+  readonly profileTitle: string | undefined;
+}
+export function toCounted(raw: Raw): CountedShot | undefined {
+  const shot = toEarlier(raw);
+  if (!shot) return undefined;
+  const { profile, ...counted } = shot;
+  return { ...counted, profileTitle: textOf(profile?.title) };
+}
+
 export function toBrewed(raw: Raw): BrewedCoffee | undefined {
   const { coffeeName, coffeeRoaster } = partOf(raw.workflow, "context");
   const noted = coffeeIn(raw);

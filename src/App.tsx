@@ -40,6 +40,7 @@ import { keepScreenOn } from "./shell/keep-on.ts";
 import { SleepScreen } from "./shell/SleepScreen.tsx";
 import { createGatherings, GatheringsContext } from "./pictures/gathering.ts";
 import { createWakeUps, WakeUpsContext } from "./shell/wake-ups.ts";
+import { createWeather, WeatherContext } from "./shell/weather.ts";
 import { FillSheet } from "./shell/FillSheet.tsx";
 import { Shell } from "./shell/Shell.tsx";
 import { useStation } from "./station/context.ts";
@@ -101,6 +102,7 @@ function Screen() {
   createBrightness(station, kitchen, sleeping);
   // Here too, because new pictures come while the machine sleeps.
   const gatherings = createGatherings(station, kitchen);
+  const weather = createWeather(kitchen);
   keepScreenOn(station, sleeping, wakeUps);
   createEffect(
     () => kitchen.brewing.now.whenNothingLands,
@@ -143,7 +145,9 @@ function Screen() {
                                 <GatheringsContext value={gatherings}>
                                   <TankContext value={tank}>
                                     <AgainContext value={again}>
-                                      <Ready sleeping={sleeping} fillNotice={fillNotice} />
+                                      <WeatherContext value={weather}>
+                                        <Ready sleeping={sleeping} fillNotice={fillNotice} />
+                                      </WeatherContext>
                                     </AgainContext>
                                   </TankContext>
                                 </GatheringsContext>

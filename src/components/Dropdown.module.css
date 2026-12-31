@@ -1,0 +1,27 @@
+.dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dropdown select {
+  min-width: 190px;
+  height: 50px;
+  padding: 0 46px 0 20px;
+  border: 0;
+  border-radius: var(--round-full);
+  background: var(--raise);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 500;
+  -webkit-appearance: none;
+}
+
+.dropdown svg {
+  position: absolute;
+  right: 18px;
+  color: var(--dim);
+  pointer-events: none;
+}

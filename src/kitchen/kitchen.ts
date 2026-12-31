@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import { NO_INSIGHTS, readInsights, type InsightNotes } from "./insights.ts";
 import { AS_THE_TABLET_WANTS } from "../station/display.ts";
 import type { Station } from "../station/station.ts";
 import { createKept, readFlat, type Kept, type Parts } from "./kept.ts";
@@ -58,6 +59,8 @@ export interface Kitchen {
   readonly mugs: Kept<Mugs>;
   readonly preferences: Kept<Preferences>;
   readonly screensaver: Kept<Screensaver>;
+  /** Which facts were on the screensaver, and when. */
+  readonly insights: Kept<InsightNotes>;
   readonly paintings: Kept<GatheredPaintings>;
   readonly link: Kept<GatheredLink>;
   /** What the tablet goes back to after the screensaver. */
@@ -83,6 +86,7 @@ export function createKitchen(station: Station): Kitchen {
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
     preferences: createKept(station, "preferences", { units: FIRST_UNITS }, readPreferences),
     screensaver: createKept(station, "screensaver", FIRST_SCREENSAVER, readScreensaver),
+    insights: createKept(station, "insights", NO_INSIGHTS, readInsights),
     paintings: createKept(station, "paintings", NO_PAINTINGS, readPaintings),
     link: createKept(station, "link", NO_LINK, readLink),
     brightness: createKept(station, "brightness", { usual: AS_THE_TABLET_WANTS }, readUsual),

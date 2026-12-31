@@ -1,0 +1,32 @@
+.search {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.search label {
+  flex: 1;
+}
+
+.places {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.places button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 56px;
+  padding: 14px 20px;
+  border-radius: var(--round-row);
+  background: var(--raise);
+  color: inherit;
+  text-align: left;
+}
+
+.places small {
+  color: var(--dim);
+  font-size: 18px;
+}

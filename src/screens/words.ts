@@ -1,5 +1,6 @@
 // Short sentences about a shot, which more than one page has.
 
+import { daysBetween } from "../kitchen/days.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Milk } from "../kitchen/milks.ts";
 import type { Taste } from "../station/history.ts";
@@ -40,8 +41,6 @@ export const ratioOf = (dose: number, amount: number): string => `1:${settledNum
 export const turnGrinder = (to: string | undefined, from: string | undefined): string | undefined =>
   from && `Set the grinder to ${to}. It was at ${from}.`;
 
-const DAY_MS = 86_400_000;
-
 /** "today", "6 days ago", or "5 weeks ago". Days begin at midnight. */
 export function daysAgo(at: number, now: number): string {
   const days = daysBetween(at, now);
@@ -71,12 +70,6 @@ export function dayOf(at: number, now: number): string {
 
 /** At the start of a line, or on its own. */
 export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
-
-function daysBetween(at: number, now: number): number {
-  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
-  // A day with a clock change is an hour longer or shorter.
-  return Math.max(0, Math.round((midnight(now) - midnight(at)) / DAY_MS));
-}
 
 /** "about 32s", or "at most 7min" if nobody has seen how long it takes here. */
 export function lengthOf({ seconds, isMeasured }: { readonly seconds: number; readonly isMeasured: boolean }): string {

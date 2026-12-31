@@ -1,0 +1,25 @@
+.hold {
+  fill: rgb(13 15 18 / 55%);
+}
+
+.edge,
+.there,
+.gone {
+  fill: none;
+  stroke: currentcolor;
+}
+
+.edge {
+  opacity: 0.45;
+  stroke-width: 2;
+}
+
+.there {
+  stroke: var(--bag);
+  stroke-width: 2.4;
+}
+
+.gone {
+  opacity: 0.35;
+  stroke-width: 1;
+}

@@ -2,8 +2,9 @@
 id: R000AF
 title: "Widgets: maintenance, and being reminded of a cleaning"
 kind: task
-status: todo
+status: done
 parent: R00079
+finished: 2026-12-31
 ---
 
 # R000AF: Widgets: maintenance, and being reminded of a cleaning

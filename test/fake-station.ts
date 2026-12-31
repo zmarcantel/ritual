@@ -107,7 +107,13 @@ const DEFAULTS = {
   profiles: { all: undefined, forCleaning: undefined },
   coffees: { all: undefined },
   recipes: {},
-  history: { of: {}, ratings: {}, brewedLately: undefined, earlier: { list: undefined, course: undefined } },
+  history: {
+    of: {},
+    ratings: {},
+    brewedLately: undefined,
+    all: undefined,
+    earlier: { list: undefined, course: undefined },
+  },
   visualizer: { latest: undefined },
   grinder: {
     connected: undefined,
@@ -151,6 +157,7 @@ function createCommands() {
     stopsMistakes: vi.fn<Station["guard"]["stopsMistakes"]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
     askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
+    askAllShots: vi.fn<Station["history"]["askAll"]>(async () => {}),
     askEarlier: vi.fn<Station["history"]["earlier"]["ask"]>(async () => {}),
     askMoreEarlier: vi.fn<Station["history"]["earlier"]["askMore"]>(async () => {}),
     askCourse: vi.fn<Station["history"]["earlier"]["askCourse"]>(async () => {}),
@@ -334,6 +341,10 @@ export function createFakeStation(change: Change = {}): FakeStation {
         return history().brewedLately;
       },
       askBrewedLately: commands.askBrewedLately,
+      get all() {
+        return history().all;
+      },
+      askAll: commands.askAllShots,
       get of() {
         return history().of;
       },

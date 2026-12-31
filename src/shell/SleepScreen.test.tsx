@@ -3,15 +3,22 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { createUnits, UnitsContext } from "../components/units.ts";
+import { CleaningContext, createCleaning } from "../drink/cleaning.ts";
+import { createDrink } from "../drink/drink.ts";
+import { createShelf, ShelfContext } from "../drink/shelf.ts";
 import { TankContext, type Tank } from "../drink/tank.ts";
 import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { FIRST_SCREENSAVER, LAYOUTS, type Screensaver } from "../kitchen/screensaver.ts";
 import { StationContext } from "../station/context.ts";
+import type { BagId, Coffee, CoffeeId } from "../station/coffees.ts";
+import { NOT_RATED, type CountedShot, type ShotId } from "../station/saved-shot.ts";
 import type { PhotoId } from "../station/photos.ts";
+import type { ProfileId } from "../station/profiles.ts";
 import type { WakeUpId } from "../station/rest.ts";
 import type { Screen } from "./asleep.ts";
 import { SleepScreen } from "./SleepScreen.tsx";
 import { createWakeUps, WakeUpsContext } from "./wake-ups.ts";
+import { WeatherContext, type Forecast } from "./weather.ts";
 
 beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 30, 21, 41) }));
 afterEach(() => vi.useRealTimers());
@@ -24,6 +31,7 @@ async function show(
   screensaver: Partial<Screensaver> = {},
   change: Parameters<typeof createFakeStation>[0] = {},
   tank: Partial<Tank> = {},
+  forecast?: Forecast,
 ) {
   const station = createFakeStation({
     machine: ASLEEP,
@@ -41,13 +49,20 @@ async function show(
   };
   render(() => {
     const kitchen = createKitchen(station);
+    const shelf = createShelf(station, kitchen, createDrink(station, kitchen));
     return (
       <StationContext value={station}>
         <KitchenContext value={kitchen}>
           <UnitsContext value={createUnits(() => kitchen.preferences.now.units)}>
             <WakeUpsContext value={createWakeUps(station, kitchen)}>
               <TankContext value={{ needsFilling: false, level: undefined, filled: undefined, ...tank } as Tank}>
-                <SleepScreen sleeping={sleeping} />
+                <CleaningContext value={createCleaning(station, kitchen)}>
+                  <ShelfContext value={shelf}>
+                    <WeatherContext value={{ forecast, watch: () => () => {}, find: async () => [] }}>
+                      <SleepScreen sleeping={sleeping} />
+                    </WeatherContext>
+                  </ShelfContext>
+                </CleaningContext>
               </TankContext>
             </WakeUpsContext>
           </UnitsContext>
@@ -232,4 +247,126 @@ test("the buttons go where no widget is, so a tap hides none", async () => {
   expect(await at({ layout: "low", widgets: taken })).toBe("line");
   // There, that corner has no widget.
   expect(await at({ layout: "wide", widgets: taken })).toBe("corner");
+});
+
+const NOWHERE = { wide: "none", topLeft: "none", topRight: "none", bottomLeft: "none", bottomRight: "none" } as const;
+const daysAgo = (days: number) => new Date(2026, 11, 30 - days, 9).getTime();
+const FLUSH = {
+  id: "flush" as ProfileId,
+  title: "Cleaning/Forward flush",
+  folder: "Cleaning",
+  name: "Forward flush",
+  author: undefined,
+  notes: undefined,
+  temperature: 85,
+  targetYield: undefined,
+  steps: [],
+} as const;
+const kiamabara = (left: number | undefined, name = "Kiamabara"): Coffee => ({
+  id: name as CoffeeId,
+  roaster: "Northside",
+  name,
+  country: undefined,
+  region: undefined,
+  processing: undefined,
+  variety: [],
+  notes: undefined,
+  bags: [{ id: name as BagId, size: 250, left, roastedAt: daysAgo(9), roastLevel: undefined }],
+});
+
+test("a cleaning that's due is in its widget, or else a warning in every layout", async () => {
+  const station = { profiles: { forCleaning: [FLUSH] }, machine: ASLEEP, rest: { wakeUps: [EARLY] } };
+  const showCleaned = async (days: number, now: Partial<Screensaver>, isLow = false) => {
+    const { title } = FLUSH;
+    const cleanings = {
+      done: { [title]: daysAgo(0) },
+      withDetergent: { [title]: daysAgo(days) },
+      reminders: { [title]: { every: 7, countsWaterOnly: false } },
+    };
+    await show({}, { ...station, store: { all: { cleanings, screensaver: now } } }, { needsFilling: isLow });
+  };
+  const widgets = { ...NOWHERE, topLeft: "cleaning" } as const;
+  await showCleaned(4, { layout: "corners", widgets });
+  expect(page()).toHaveTextContent(/^4 daysof 7 since Forward Flush$/);
+  cleanup();
+  await showCleaned(9, { layout: "corners", widgets });
+  expect(page()).toHaveTextContent(/^9 daysForward Flush overdue$/);
+  cleanup();
+  for (const layout of LAYOUTS) {
+    await showCleaned(7, { layout, widgets: NOWHERE }, true);
+    expect(screen.getAllByText("Forward Flush is due")).toHaveLength(1);
+    expect(screen.getAllByText("Water will be low at next wake")).toHaveLength(1);
+    cleanup();
+    await showCleaned(6, { layout, widgets: NOWHERE });
+    expect(screen.queryByText("Forward Flush is due")).toBeNull();
+    cleanup();
+  }
+});
+
+test("the last cleaning is there without a reminder too", async () => {
+  const all = {
+    cleanings: { done: { [FLUSH.title]: daysAgo(1) } },
+    screensaver: { layout: "corners", widgets: { ...NOWHERE, topLeft: "cleaning" } },
+  };
+  const station = await show({}, { profiles: { forCleaning: undefined }, store: { all } });
+  expect(station.commands.askProfiles).toHaveBeenCalled();
+  station.change({ profiles: { forCleaning: [FLUSH] } });
+  await settle();
+  expect(page()).toHaveTextContent(/^1 daysince Forward Flush$/);
+});
+
+test("the bag in use is in a corner, and up to three are below the line", async () => {
+  const shelf = { chosen: "Kiamabara" };
+  const coffees = { all: [kiamabara(200, "Huila"), kiamabara(140), kiamabara(90, "Kieni"), kiamabara(80, "Sidra")] };
+  const bags = (screensaver: object) => show({}, { coffees, store: { all: { shelf, screensaver } } });
+  await bags({ layout: "corners", widgets: { ...NOWHERE, topRight: "coffee" } });
+  expect(page()).toHaveTextContent(/^140gKiamabararoasted 9 days ago$/);
+  cleanup();
+  await bags({ layout: "wide", widgets: { ...NOWHERE, wide: "coffee" } });
+  expect(page()).toHaveTextContent(/^140gKiamabara200gHuila90gKieni$/);
+});
+
+test("the weather is for a city that somebody chose, and there's none that's old", async () => {
+  const widgets = { ...NOWHERE, topRight: "weather" } as const;
+  await show({ layout: "corners", widgets });
+  expect(page()).toHaveTextContent("No city for the weather yet");
+  cleanup();
+  const weatherPlace = { name: "Berlin", latitude: 52, longitude: 13 };
+  await show({ layout: "corners", widgets, weatherPlace });
+  expect(page()).toHaveTextContent(/^$/);
+  cleanup();
+  const day = (date: number) =>
+    ({ temperature: 9 + date, sky: "clear", date: new Date(2027, 0, date).getTime() }) as const;
+  const days = [{ ...day(0), date: daysAgo(-1) }, day(1), day(2)];
+  const forecast: Forecast = { at: 0, now: { temperature: 6.6, sky: "rain", isNight: true }, days };
+  await show({ layout: "corners", widgets, weatherPlace }, {}, {}, forecast);
+  expect(page()).toHaveTextContent(/^7°Now9°Tomorrow$/);
+  cleanup();
+  await show({ layout: "wide", widgets: { ...NOWHERE, wide: "weather" }, weatherPlace }, {}, {}, forecast);
+  expect(page()).toHaveTextContent(/^7°Now9°Tomorrow10°Friday11°Saturday$/);
+});
+
+test("an insight stays all day, and is noted so that tomorrow has another", async () => {
+  const shot = (id: number): CountedShot => ({
+    id: String(id) as ShotId,
+    madeAt: daysAgo(id),
+    recipe: { dose: 18, targetYield: 36, grind: undefined, temperature: undefined },
+    weight: 36,
+    seconds: undefined,
+    rating: NOT_RATED,
+    grinder: undefined,
+    coffee: undefined,
+    drink: undefined,
+    profileTitle: undefined,
+  });
+  const all = Array.from({ length: 16 }, (_, id) => shot(id)).reverse();
+  const widgets = { ...NOWHERE, topLeft: "insight" } as const;
+  const station = await show({ layout: "corners", widgets }, { history: { all } });
+  expect(station.commands.askAllShots).toHaveBeenCalled();
+  expect(page()).toHaveTextContent(/^288gof coffee groundsince December 15$/);
+  const day = 24 * 60 * 60_000;
+  await vi.advanceTimersByTimeAsync(day);
+  flush();
+  expect(page()).not.toHaveTextContent("of coffee ground");
+  expect(page().textContent).not.toBe("");
 });
