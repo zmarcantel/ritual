@@ -1589,6 +1589,17 @@ export const screens = {
       await d.untilText("Water will be low at next wake");
     },
   },
+  "asleep-water-no-clock": {
+    begin: (decaid) => {
+      lowWater(decaid);
+      decaid.store.service.state.kept.ritual = { screensaver: { shows: "black", clock: "off" } };
+    },
+    go: async (d) => {
+      await open(d);
+      await d.press("Put the machine to sleep");
+      await d.untilText("Water will be low at next wake");
+    },
+  },
   "water-after-wake": {
     begin: lowWater,
     go: async (d) => {

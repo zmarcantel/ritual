@@ -44,3 +44,5 @@ The popup also goes by itself once the sensor sees enough water. If somebody tap
 Not covered by that: a machine that's awake may say `needsWater` while the tank is out, or below Block at. When it goes back to idle, Decaid starts the time over by itself. Whether taking out the tank does that on a real machine isn't known. To be decided by @zach.
 
 **Built** (2026-12-30), starting at 15mm. A test in the browser shows that nothing is sent for the tap on OK, and that the mock's machine sleeps when it would have, also after its tank was taken out. For that, Ritual puts it to sleep itself (@zach). With the screensaver off, only the two popups say it. Still to be seen on the real machine.
+
+Without a clock, the line is at the bottom in the middle and no longer at the left (@zach), where it can stay when widgets come.

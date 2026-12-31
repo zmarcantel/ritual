@@ -66,3 +66,10 @@ How dark it is below the line is a setting. A widget may cover a face, but there
 **Maintenance is the ring** with a piece for each day (@zach). The count of drinks should be elegant and not artful: none of the drawings so far.
 
 **Fun insights instead of a count of drinks** (@zach, 2026-12-30). How many there were today is of no interest: at home it's about the same number every day, and a café is closed when the machine sleeps.
+
+**Decided on the insights and the warnings** (@zach, 2026-12-30):
+
+- Facts and achievements from somebody's own history, such as the longest streak or the 200th shot. There have to be so many that they don't keep repeating.
+- **Warnings have a place of their own that's always there.** It dodges the widgets, so where it is depends on the layout: below the clock, and without a clock at the bottom in the middle.
+- A cleaning that's due can be said there too, and can be turned off. Ritual doesn't know when one is due yet, only when each was last done: so somebody has to be able to say how often. Where that's set isn't decided.
+- Whether the round widgets keep the line below them isn't decided.

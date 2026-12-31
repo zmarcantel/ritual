@@ -130,6 +130,7 @@ export function SleepScreen(props: { readonly sleeping: Sleeping }) {
       class={styles.screen}
       style={toned("home")}
       data-clock={clock()}
+      data-in-the-middle={screensaver.now.clock === "off" && isWaterLow()}
       data-photo={pictures().length > 0}
       data-gray={isGray(screensaver.now, now(), nightOf(station.options.now))}
       aria-label="Asleep"

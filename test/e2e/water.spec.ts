@@ -137,3 +137,33 @@ test("with a wake-up time it says that water will be low, and closing that never
   machine.service.state.waterLevel = millimeters(45);
   await tablet.reach(async () => (await onWaking.count()) === 0);
 });
+
+test("without a clock, that line is in the middle and free of the buttons", async ({ page, tablet }, info) => {
+  const { machine, presence, store } = await tablet.open("normalShot");
+  Object.assign(presence.service.state, {
+    schedules: [{ id: "early", time: "06:30", daysOfWeek: [], enabled: true }],
+  });
+  store.service.state.kept.ritual = { screensaver: { shows: "black", clock: "off" } };
+  machine.service.state.waterLevel = millimeters(9);
+  await tablet.reload();
+  await tablet.reachText("Water 9mm");
+  await page.getByRole("button", { name: "Put the machine to sleep" }).tap();
+  const asleep = page.getByRole("main", { name: "Asleep" });
+  const line = asleep.getByText("Water will be low at next wake");
+  await tablet.reach(() => line.isVisible());
+  await asleep.tap({ position: { x: 20, y: 20 } });
+  const wake = page.getByRole("button", { name: "Wake the machine" });
+  await tablet.reach(() => wake.isVisible());
+
+  const icon = (await line.locator("svg").boundingBox())!;
+  const words = await line.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().right;
+  });
+  const { width } = page.viewportSize()!;
+  // It drifts by a few pixels, so that it doesn't burn in.
+  expect(Math.abs((icon.x + words) / 2 - width / 2)).toBeLessThan(20);
+  expect(words).toBeLessThan((await wake.boundingBox())!.x);
+  await attach(page, info, "asleep without a clock");
+});

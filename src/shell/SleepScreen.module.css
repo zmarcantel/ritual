@@ -105,8 +105,23 @@
   color: var(--warn);
 }
 
-.screen[data-clock="large"] .water {
+.screen[data-clock="large"] .water,
+.screen[data-in-the-middle] .water {
   justify-content: center;
+}
+
+/* What has to be said has one place without a clock, that the buttons leave free. The clock that a tap brings goes above it. */
+.screen[data-in-the-middle] .words {
+  right: 0;
+  left: 0;
+  text-align: center;
+}
+
+/* Here it would reach below the buttons. */
+@media (max-width: 1040px) {
+  .screen[data-in-the-middle] .words {
+    font-size: 22px;
+  }
 }
 
 .screen[data-clock="large"] .words {
