@@ -60,3 +60,5 @@ It's designed, and somebody can choose what's shown and where.
 How dark it is below the line is a setting. A widget may cover a face, but there has to be a layout that leaves the middle free.
 
 **Maintenance** is a widget too: when the next cleaning is due. A ring with a piece for each day is liked, and a second design is being drawn. The count of drinks isn't settled: bars and dots only look good with many drinks, and at home it's 2 or 3 a day. Plain digits are understood at once, but boring.
+
+**Warnings supersede statuses** such as the wake-up time (@zach): they're below the clock in every layout, in the place of what's there. They don't stack upwards from the line.
