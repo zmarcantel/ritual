@@ -74,3 +74,13 @@ What was found out:
 - A page without HTTPS can copy with one tap (tried in WebKit on this Mac, not on an iPhone). It can't read the clipboard, so pasting is a tap into a field and then Paste.
 - A normal web link opens the app if it's installed, and the website if not. A page can't tell which. By the sites' own lists for iPhones, `claude.ai/new`, `chatgpt.com/?q=` and `gemini.google.com/chat` open the app. Whether the question is filled in or sent at once has to be tried.
 - Anybody who is 18 or older can make a key at Google, in the regions it supports. In the EEA, Switzerland and the UK an app may only use the paid tier.
+
+**The way with the AI app works** (@zach, 2026-12-31, a real bag with Claude and a test preview that saves nothing): every field could be read, and none was wrong. ChatGPT and Gemini haven't been tried.
+
+Agreed with @zach after it:
+
+- **Groups for filters are worked out by Ritual** from the text, and aren't stored: five roast levels, and one or more processes for each coffee. The text stays as it was written.
+- **A roaster or coffee that's like one that's already there is noticed** before saving. The bag said "Creature Coffee Co", and "Creature Coffee" was there. Somebody chooses: keep the old name, change it on the older coffees too, or add a new one.
+- **Every field can be tapped to change it or fill it in.** The roast date is often on the bottom, so it isn't in the photo.
+
+A past shot keeps the names that it was made with. So after a roaster is renamed, the totals and insights have to take the name from the coffee, or they would count two roasters.
