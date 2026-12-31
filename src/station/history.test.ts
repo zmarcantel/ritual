@@ -13,7 +13,7 @@ let mock: MockDecaid;
 let decaid: Simulation;
 let transport: Transport;
 let station: Station;
-const COFFEE = { id: "huila" as CoffeeId, name: "Huila", roaster: "Northside" };
+const COFFEE = { id: "huila" as CoffeeId, name: "Huila", roaster: "Northside", older: [] };
 beforeEach(async () => {
   stopRitualsClock();
   mock = await MockDecaid.start();
@@ -55,6 +55,15 @@ test("a coffee's shots are found by its bags and its name, but not another coffe
   expect(station.history.of[coffee.id]?.map(({ id }) => id)).toEqual(["ours", "by name", "by bag"]);
 });
 
+test("a coffee's shots are also found by what it was called before", async () => {
+  add("before", 1, context({ coffeeName: "Hulia", coffeeRoaster: "Northside Co." }));
+  add("now", 2, context());
+  add("another", 3, context({ coffeeName: "Kieni" }));
+  await station.history.ask({ ...COFFEE, older: [{ name: "Hulia", roaster: "Northside Co." }] });
+  await reach(mock, () => ids() !== undefined);
+  expect(ids()).toEqual(["now", "before"]);
+});
+
 test("a note about the coffee that another app left behind doesn't count, and a renamed coffee keeps its shots", async () => {
   const [huila, kieni] = ["Huila", "Kieni"].map((name) =>
     decaid.coffees.service.add({ roaster: "Northside", name }, { weight: 250 }),
@@ -65,7 +74,7 @@ test("a note about the coffee that another app left behind doesn't count, and a 
   add("switched", 1, context({ beanBatchId: bag, coffeeName: "Kieni", extras: { ritual } }));
   add("before the new name", 2, context({ extras: { ritual } }));
   const ask = async (id: string, name: string) => {
-    const coffee = { id: id as CoffeeId, name, roaster: "Northside" };
+    const coffee = { id: id as CoffeeId, name, roaster: "Northside", older: [] };
     await station.history.ask(coffee);
     await reach(mock, () => station.history.of[coffee.id] !== undefined);
     return station.history.of[coffee.id]?.map((shot) => shot.id);

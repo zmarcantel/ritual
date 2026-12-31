@@ -20,6 +20,7 @@ import {
   type ProfileTitle,
   type ShelfNotes,
 } from "../kitchen/shelf-notes.ts";
+import { isOfEither, isSameName, withCoffee, withRoaster } from "../kitchen/renames.ts";
 import { changesShot, chosenStyle, styleOf, type Style } from "../kitchen/tweaks.ts";
 import type { Added } from "../station/added.ts";
 import type { Bag, BagChange, BagId, Coffee, CoffeeId, CoffeeChange, CoffeeNames } from "../station/coffees.ts";
@@ -35,10 +36,11 @@ import {
 import { atTemperature, type BrewsWith } from "../station/machine.ts";
 import type { SavedProfile } from "../station/profiles.ts";
 import type { Station } from "../station/station.ts";
-import { byRoaster, isSame, mostOf } from "./coffee-order.ts";
+import { byRoaster, mostOf } from "./coffee-order.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { asOwn, dialIn, firstProfile, followingDrinks, isDialedIn, usedProfile, withDialIn } from "./dial-in.ts";
+import { createNaming, type Naming } from "./naming.ts";
 import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
 import { FIELDS, YIELDS, type Making, type RecipeField } from "./recipe.ts";
 import { STYLE_KEY_OF, styledShot, tweaked } from "./styled.ts";
@@ -66,6 +68,8 @@ export interface Shelf {
   readonly chosen: Coffee | undefined;
   readonly next: Coffee | undefined;
   readonly usual: Coffee | undefined;
+  /** What the coffees of shots are called now. */
+  readonly naming: Naming;
   /** With the roaster too if another coffee has the same name: "Huila, Harbor". */
   nameOf(coffee: Coffee): string;
   /** In the drink that's being made, or with another profile than it has there. */
@@ -116,7 +120,9 @@ export interface Shelf {
   isTaken(names: CoffeeNames, besides?: CoffeeId): boolean;
   /** Its recipe starts as that of `like`, or as what's set now. */
   add(names: CoffeeNames, bag: BagChange, like: CoffeeId | undefined): Promise<Added<CoffeeId>>;
-  /** Its names, and what else is known about the beans. */
+  /** Whatever comes from there is from `to` now: every coffee, and the shots with them. */
+  renameRoaster(from: string, to: string): Promise<CommandResult>;
+  /** Its names, and what else is known about the beans. Its shots go by the new name too. */
   correct(id: CoffeeId, change: CoffeeChange): Promise<CommandResult>;
   remove(coffee: Coffee): Promise<CommandResult>;
   addBag(coffee: Coffee, bag: BagChange, finishes: Bag | undefined): Promise<CommandResult>;
@@ -158,7 +164,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const note = (part: Partial<ShelfNotes>) => notes.change((now) => ({ ...now, ...part }));
   const find = (id: CoffeeId | undefined) => coffees.all?.find((coffee) => coffee.id === id);
   const all = createMemo(() => coffees.all && byRoaster(coffees.all));
-  const mostBrewed = createMemo(() => mostOf(all() ?? [], station.history.brewedLately ?? []));
+  const naming = createNaming(station, kitchen);
+  const everyKnown = () => [...(coffees.all ?? []), ...coffees.removed];
+  const mostBrewed = createMemo(() => mostOf(all() ?? [], (station.history.brewedLately ?? []).map(naming.coffeeOf)));
   const chosen = createMemo(() => find(notes.now.chosen));
 
   const unseenOf = ({ id, bags }: Coffee) => bags.find((bag) => bag.id === notes.now.unseenBags[id]);
@@ -565,8 +573,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     get usual() {
       return find(notes.now.usual);
     },
+    naming,
     nameOf({ id, name, roaster }) {
-      const hasTwin = coffees.all?.some((other) => other.id !== id && isSame(other.name, name));
+      const hasTwin = coffees.all?.some((other) => other.id !== id && isSameName(other.name, name));
       return hasTwin && roaster ? `${name}, ${roaster}` : name;
     },
     recipeOf,
@@ -670,8 +679,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       }),
     makeUsual: (usual) => note({ usual }),
     isTaken: ({ name, roaster }, besides) =>
-      coffees.all?.some((each) => each.id !== besides && isSame(each.name, name) && isSame(each.roaster, roaster)) ??
-      false,
+      coffees.all?.some(
+        (each) => each.id !== besides && isSameName(each.name, name) && isSameName(each.roaster, roaster),
+      ) ?? false,
     async add(names, bag, like) {
       const { recipe, own } = untrack(() => ({
         recipe: (like && recipeOf(like)) || asDrinkMakes(plain(), drink.kind),
@@ -691,7 +701,31 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       if (untrack(() => chosen()) === undefined) untrack(() => void apply(id, shotStyle()));
       return added;
     },
-    correct: (id, change) => coffees.change(id, change),
+    async renameRoaster(from, to) {
+      const known = untrack(everyKnown);
+      const results = await Promise.all(
+        known.filter(isOfEither(from, to)).map(({ id }) => coffees.change(id, { roaster: to.trim() })),
+      );
+      // Not before all of them have it, or those that don't would lose their shots. Doing it again does the rest.
+      const failed = results.find(({ type }) => type !== "done");
+      if (failed) return failed;
+      kitchen.renames.change((now) => withRoaster(now, known, from, to));
+      return { type: "done" };
+    },
+    async correct(id, change) {
+      const known = untrack(everyKnown);
+      const before = known.find((each) => each.id === id);
+      const result = await coffees.change(id, change);
+      if (result.type !== "done" || !before) return result;
+      const { roaster = before.roaster, name = before.name } = change;
+      // The roaster's only coffee, so it's the roaster that has another name. With others, this one was only under the wrong one.
+      const isRoasters = !known.some((each) => each.id !== id && isSameName(each.roaster, before.roaster));
+      kitchen.renames.change((now) => {
+        const its = roaster !== before.roaster && isRoasters ? withRoaster(now, known, before.roaster, roaster) : now;
+        return name === before.name ? its : withCoffee(its, roaster, before.name, name);
+      });
+      return result;
+    },
     async remove(coffee) {
       const before = untrack(() => notes.now);
       const { id } = coffee;

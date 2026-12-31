@@ -1,7 +1,7 @@
 import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
-import type { Coffee, CoffeeId } from "./coffees.ts";
-import { createEarlier, type Earlier } from "./earlier.ts";
+import type { CoffeeId } from "./coffees.ts";
+import { createEarlier, queriesFor, type CoffeeAsked, type Earlier } from "./earlier.ts";
 import { createQuestion } from "./question.ts";
 import {
   coffeeIn,
@@ -54,7 +54,7 @@ export interface History {
   /** Every drink, whatever its coffee. */
   readonly earlier: Earlier;
   /** Decaid doesn't announce new shots to skins. */
-  ask(coffee: Pick<Coffee, "id" | "name" | "roaster">): Promise<void>;
+  ask(coffee: CoffeeAsked): Promise<void>;
   /** It counts here at once, and is sent at once too, unless it's typed. It's over when Decaid has it. */
   note(id: ShotId, note: ShotNote): Promise<void>;
 }
@@ -244,16 +244,10 @@ const toNoted = ({ style, milk, water, ...drink }: NotedDrink) => ({
   water: water ?? null,
 });
 
-/** Decaid finds a coffee's shots by their bag, and those without one only by the name that it had. */
-async function askShots(
-  transport: Transport,
-  { id, name, roaster }: Pick<Coffee, "id" | "name" | "roaster">,
-): Promise<readonly SavedShot[] | undefined> {
-  const names = { coffeeName: name, ...(roaster ? { coffeeRoaster: roaster } : {}) };
+async function askShots(transport: Transport, coffee: CoffeeAsked): Promise<readonly SavedShot[] | undefined> {
+  const { id } = coffee;
   const answers = await Promise.all(
-    [{ beanId: id }, names].map((which) =>
-      transport.request("GET /api/v1/shots", { query: { ...which, limit: HOW_MANY } }),
-    ),
+    queriesFor(coffee).map((which) => transport.request("GET /api/v1/shots", { query: { ...which, limit: HOW_MANY } })),
   );
   const found = new Map<string, SavedShot>();
   for (const answer of answers) {

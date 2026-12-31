@@ -2,6 +2,8 @@ import { createEffect, createMemo, onSettled, Show, untrack } from "solid-js";
 import { useUnits } from "../../components/units.ts";
 import { dayNumber, insightFor, insightsOf, withShown } from "../../kitchen/insights.ts";
 import { useKitchen } from "../../kitchen/kitchen.ts";
+import { withNamesNow } from "../../drink/naming.ts";
+import { useShelf } from "../../drink/shelf.ts";
 import { useStation } from "../../station/context.ts";
 import { timeOnClock } from "../clock.ts";
 import { Lined } from "./Lined.tsx";
@@ -11,6 +13,7 @@ export function InsightWidget(props: { readonly now: Date }) {
   const station = useStation();
   const { insights } = useKitchen();
   const units = useUnits();
+  const shelf = useShelf();
   onSettled(() => void station.history.askAll());
   const day = createMemo(() => dayNumber(props.now.getTime()));
   const insight = createMemo(() => {
@@ -18,7 +21,11 @@ export function InsightWidget(props: { readonly now: Date }) {
     // Not before Decaid has said what was shown, or it would be another one for a moment.
     if (!all || !station.store.all) return undefined;
     const now = untrack(() => props.now.getTime());
-    return insightFor(insightsOf(all, { units, clock: timeOnClock, now }), insights.now, day());
+    return insightFor(
+      insightsOf(withNamesNow(all, shelf.naming), { units, clock: timeOnClock, now }),
+      insights.now,
+      day(),
+    );
   });
   createEffect(
     () => ({ now: insight(), day: day() }),

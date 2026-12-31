@@ -19,6 +19,8 @@ import {
 } from "../kitchen/totals.ts";
 import { useStation } from "../station/context.ts";
 import { burrsText } from "../station/grinder.ts";
+import { withNamesNow } from "../drink/naming.ts";
+import { useShelf } from "../drink/shelf.ts";
 import type { CountedShot } from "../station/saved-shot.ts";
 import styles from "./Totals.module.css";
 import { capital, dayOf, exactDaysAgo, grinderName } from "./words.ts";
@@ -44,12 +46,14 @@ export function Totals() {
   const [page, setPage] = createSignal<Page>("drinks");
   const [period, setPeriod] = createSignal<Period>("all");
   onSettled(() => void station.history.askAll());
-  const periods = createMemo(() => periodsOf(station.history.all ?? []));
+  const shelf = useShelf();
+  const shots = createMemo(() => station.history.all && withNamesNow(station.history.all, shelf.naming));
+  const periods = createMemo(() => periodsOf(shots() ?? []));
   return (
     <>
       <div class={styles.choices}>
         <Segments label="Totals of" choices={PAGES} chosen={page()} onChoose={setPage} />
-        <Show when={page() === "drinks" && station.history.all?.length}>
+        <Show when={page() === "drinks" && shots()?.length}>
           <Segments
             label="Time"
             choices={periods().map((each) => ({ value: nameOf(each), name: nameOf(each) }))}
@@ -58,7 +62,7 @@ export function Totals() {
           />
         </Show>
       </div>
-      <Show when={station.history.all} fallback={<p class={styles.quiet}>Counting the shots…</p>}>
+      <Show when={shots()} fallback={<p class={styles.quiet}>Counting the shots…</p>}>
         {(all) => (
           <Show when={page() === "drinks"} fallback={<Maintenance shots={all()} />}>
             <Drinks shots={shotsIn(all(), period(), Date.now())} />

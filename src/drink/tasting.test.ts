@@ -86,7 +86,12 @@ test("each shot is kept with its time, and then the coffee's shots are asked for
   await pull(1);
   expect(station.commands.note).toHaveBeenCalledExactlyOnceWith("shot-1", { seconds: 28 });
   expect(station.commands.askHistory).toHaveBeenCalledTimes(2);
-  expect(station.commands.askHistory).toHaveBeenLastCalledWith({ id: "Huila", name: "Huila", roaster: "Northside" });
+  expect(station.commands.askHistory).toHaveBeenLastCalledWith({
+    id: "Huila",
+    name: "Huila",
+    roaster: "Northside",
+    older: [],
+  });
   expect(tasting.rating).toEqual(NOT_RATED);
   await act(() => tasting.rate({ stars: 4 }));
   expect(station.commands.note).toHaveBeenLastCalledWith("shot-1", { stars: 4 });

@@ -55,7 +55,16 @@ export function Earlier(props: Props) {
   const [shotId, setShotId] = createSignal<ShotId | undefined>(untrack(() => props.shot));
   const shelf = useShelf();
   const coffee = createMemo(() => shelf.all?.find(({ id }) => id === coffeeId()));
-  createEffect(coffeeId, () => void earlier.ask(untrack(coffee)));
+  createEffect(
+    coffeeId,
+    () =>
+      void earlier.ask(
+        untrack(() => {
+          const now = coffee();
+          return now && shelf.naming.asked(now);
+        }),
+      ),
+  );
   const [isChoosing, setIsChoosing] = createSignal(false);
   const list = () => earlier.list;
   const shot = createMemo(() => list()?.shots.find(({ id }) => id === shotId()) ?? list()?.shots[0]);
@@ -142,7 +151,7 @@ function useCoffeeName(): (shot: EarlierShot) => string | undefined {
   const shelf = useShelf();
   return (shot) => {
     const coffee = again.coffeeOf(shot);
-    return coffee ? shelf.nameOf(coffee) : shot.coffee?.name;
+    return coffee ? shelf.nameOf(coffee) : shot.coffee && shelf.naming.now(shot.coffee).name;
   };
 }
 

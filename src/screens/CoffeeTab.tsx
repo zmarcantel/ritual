@@ -55,9 +55,15 @@ export function CoffeeTab() {
     const { all } = shelf;
     return all?.find(({ id }) => id === looking()) ?? shelf.chosen ?? all?.[0];
   });
-  createEffect(coffee, (now) => {
-    if (now) void station.history.ask(now);
-  });
+  createEffect(
+    () => {
+      const now = coffee();
+      return now && shelf.naming.asked(now);
+    },
+    (now) => {
+      if (now) void station.history.ask(now);
+    },
+  );
   const corrected = () => {
     const now = open();
     return now?.type === "correct" ? now.bag : undefined;

@@ -18,6 +18,7 @@ import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
 import { EMPTY_SHELF, readShelfNotes, type ShelfNotes } from "./shelf-notes.ts";
 import { FIRST_SCREENSAVER, readPercent, readScreensaver, type Screensaver } from "./screensaver.ts";
+import { NO_RENAMES, readRenames, type Renames } from "./renames.ts";
 import { NOT_SHARED, readSharedNotes, type SharedNotes } from "./shared-notes.ts";
 import { FIRST_STEAM, STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
@@ -50,6 +51,8 @@ export interface Kitchen {
   readonly drinkStyles: Kept<Styles>;
   /** Which coffee is in the drink, and how each is made. */
   readonly shelf: Kept<ShelfNotes>;
+  /** What roasters and coffees were called before, for the shots from then. */
+  readonly renames: Kept<Renames>;
   /** Which drinks other apps have a recipe for. */
   readonly shared: Kept<SharedNotes>;
   readonly cleanings: Kept<Cleanings>;
@@ -79,6 +82,7 @@ export function createKitchen(station: Station): Kitchen {
     teas: createKept(station, "teas", NO_TEAS, readTeas),
     drinkStyles: createKept(station, "styles", NO_STYLES, readStyles),
     shelf: createKept(station, "shelf", EMPTY_SHELF, readShelfNotes),
+    renames: createKept(station, "renames", NO_RENAMES, readRenames),
     shared: createKept(station, "shared", NOT_SHARED, readSharedNotes),
     cleanings: createKept(station, "cleanings", NO_CLEANINGS, readCleanings),
     water: createKept(station, "water", WATER_OPTIONS, readFlat),

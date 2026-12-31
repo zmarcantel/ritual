@@ -81,6 +81,54 @@ const pull = async (number = 1) => {
   await act(() => station.change({ shots: { latest: shot("over", number) } }));
 };
 
+test("a renamed roaster is renamed for all of its coffees, also a removed one, and for the shots from before", async () => {
+  const gift = coffee("gift", "Gift", "northside.");
+  await act(() => station.change({ coffees: { all: [HUILA, KIENI], removed: [gift] } }));
+  await act(() => shelf.renameRoaster("Northside", "Northside Co"));
+  expect(station.commands.changeCoffee.mock.calls).toEqual([
+    [HUILA.id, { roaster: "Northside Co" }],
+    [gift.id, { roaster: "Northside Co" }],
+  ]);
+  const renamed = [HUILA, gift].map((each) => ({ ...each, roaster: "Northside Co" }));
+  await act(() => station.change({ coffees: { all: [renamed[0]!, KIENI], removed: [renamed[1]!] } }));
+  const before = { id: undefined, name: "Huila", roaster: "Northside" };
+  expect(shelf.naming.now(before)).toEqual({ name: "Huila", roaster: "Northside Co" });
+  expect(shelf.naming.coffeeOf(before)?.id).toBe(HUILA.id);
+  // One that nobody has any more still counts for the same roaster.
+  expect(shelf.naming.now({ ...before, name: "Gift" }).roaster).toBe("Northside Co");
+  expect(shelf.naming.coffeeOf({ ...before, name: "Gift" })).toBeUndefined();
+  expect(shelf.naming.asked(renamed[0]!).older).toEqual([
+    { name: "Huila", roaster: "Northside" },
+    { name: "Huila", roaster: "northside." },
+  ]);
+});
+
+test("a roaster that wasn't renamed everywhere isn't noted, and can be tried again", async () => {
+  station.commands.changeCoffee.mockResolvedValueOnce({ type: "refused", reason: "no" });
+  expect(await act(() => shelf.renameRoaster("Northside", "Northside Co"))).toMatchObject({ type: "refused" });
+  expect(kitchen.renames.now.roasters).toEqual({});
+});
+
+test("a corrected coffee keeps its shots, and its roaster is renamed only if that has no others", async () => {
+  await act(() => shelf.correct(HUILA.id, { name: "Huila Washed", roaster: "Northside Co" }));
+  expect(kitchen.renames.now).toEqual({
+    roasters: { Northside: "Northside Co" },
+    coffees: { "Northside Co": { Huila: "Huila Washed" } },
+  });
+  const other = coffee("other", "Other", "Harbor");
+  await act(() => station.change({ coffees: { all: [HUILA, KIENI, other] } }));
+  await act(() => shelf.correct(KIENI.id, { roaster: "Onyx" }));
+  expect(kitchen.renames.now.roasters).toEqual({ Northside: "Northside Co" });
+});
+
+test("a shot counts by its coffee's id, or else by both names", () => {
+  const { coffeeOf } = shelf.naming;
+  expect(coffeeOf({ id: undefined, name: "huila ", roaster: "northside" })?.id).toBe(HUILA.id);
+  expect(coffeeOf({ id: undefined, name: "Huila", roaster: "Harbor" })).toBeUndefined();
+  expect(coffeeOf({ id: KIENI.id, name: "Huila", roaster: "Northside" })?.id).toBe(KIENI.id);
+  expect(coffeeOf({ id: "removed" as CoffeeId, name: "Huila", roaster: "Northside" })).toBeUndefined();
+});
+
 test("a coffee brings its recipe, and says so to Decaid", async () => {
   expect(shelf.chosen).toBeUndefined();
   expect(station.commands.brewWith).not.toHaveBeenCalled();

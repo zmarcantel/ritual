@@ -88,7 +88,7 @@ function oneAtATime<R extends Route, C extends Channel>(
 }
 
 /** Numbers from 0 up to 1 that look random, and are the same each time for the same seed. This is mulberry32. */
-function randomFrom(seed: number): () => number {
+export function randomFrom(seed: number): () => number {
   let state = seed | 0;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

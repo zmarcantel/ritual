@@ -73,7 +73,7 @@ test("only one coffee's, by its bags and by its name, without a gap between the 
   withBag.forEach((id, index) => add(id, -index, { beanBatchId: bag }));
   add("by name", -500, { coffeeName: "Huila", coffeeRoaster: "Northside" });
   add("another", -1, { coffeeName: "Huila", coffeeRoaster: "Northside", extras: { ritual: { coffeeId: "other" } } });
-  await station.history.earlier.ask({ id: bean.id as CoffeeId, name: "Huila", roaster: "Northside" });
+  await station.history.earlier.ask({ id: bean.id as CoffeeId, name: "Huila", roaster: "Northside", older: [] });
   await reach(mock, () => list() !== undefined);
   expect(ids()).toEqual(withBag.slice(0, EARLIER_AT_ONCE));
   await station.history.earlier.askMore();

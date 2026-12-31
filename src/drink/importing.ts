@@ -40,7 +40,6 @@ export interface Importing {
   add(picked: readonly Picked[]): Promise<CommandResult>;
 }
 
-const isSameCoffee = (a: CoffeeNames, b: CoffeeNames) => a.name === b.name && a.roaster === b.roaster;
 /** What an espresso usually is, for a coffee that only comes with a longer or shorter drink. */
 const USUAL_RATIO = 2;
 
@@ -88,7 +87,7 @@ export function createImporting(
       .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
       .flatMap((recipe) => toOther(recipe) ?? []),
   );
-  const coffeeOf = (names: CoffeeNames) => shelf.all?.find((coffee) => isSameCoffee(coffee, names));
+  const coffeeOf = (names: CoffeeNames) => shelf.naming.coffeeOf({ id: undefined, ...names });
   const hasOwn = (kind: DrinkKind) => hasOwnShot(settingsOf(drinks.now, kind).shot);
   const before = ({ from, drink: kind }: Picked) => {
     const coffee = coffeeOf(from.coffee);

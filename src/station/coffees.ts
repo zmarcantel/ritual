@@ -62,6 +62,8 @@ export interface BagChange {
 export interface Coffees {
   /** Without those that were removed, in the order that they were added. `undefined` until Decaid has answered. */
   readonly all: readonly Coffee[] | undefined;
+  /** Those that were removed. Their shots are still counted, and still need a name. */
+  readonly removed: readonly Coffee[];
   /** Asks Decaid again. It doesn't announce when they change. */
   ask(): Promise<void>;
   add(names: CoffeeNames): Promise<Added<CoffeeId>>;
@@ -81,11 +83,11 @@ export interface Coffees {
 type Raw = Partial<Record<string, unknown>>;
 
 export function createCoffees(transport: Transport): Coffees & { forget(): void } {
-  const [all, setAll] = createSignal<readonly Coffee[] | undefined>(undefined, {
+  const [known, setKnown] = createSignal<KnownCoffees | undefined>(undefined, {
     // So that asking again doesn't redraw anything when nothing changed.
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
-  const question = createQuestion(() => askCoffees(transport), setAll);
+  const question = createQuestion(() => askCoffees(transport), setKnown);
   /** What changed is only on screen once Decaid says so. */
   async function thenAsk<T>(command: Promise<T>): Promise<T> {
     const result = await command;
@@ -101,7 +103,10 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
 
   return {
     get all() {
-      return all();
+      return known()?.here;
+    },
+    get removed() {
+      return known()?.removed ?? [];
     },
     ask: () => question.ask(),
     forget: () => question.giveUp(),
@@ -148,15 +153,22 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
 
 const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);
 
-async function askCoffees(transport: Transport): Promise<readonly Coffee[] | undefined> {
+interface KnownCoffees {
+  readonly here: readonly Coffee[];
+  readonly removed: readonly Coffee[];
+}
+
+async function askCoffees(transport: Transport): Promise<KnownCoffees | undefined> {
   const [beans, batches] = await Promise.all([
-    transport.request("GET /api/v1/beans"),
+    transport.request("GET /api/v1/beans", { query: { includeArchived: true } }),
     transport.request("GET /api/v1/bean-batches"),
   ]);
-  const coffees = listIn(beans);
-  const bags = listIn(batches);
+  const coffees = listIn(beans)?.sort(byAge);
+  const bags = listIn(batches)?.sort(byAge);
   if (!coffees || !bags) return undefined;
-  return coffees.sort(byAge).flatMap((each) => toCoffee(each, bags.sort(byAge)) ?? []);
+  const those = (isRemoved: boolean) =>
+    coffees.filter(({ archived }) => (archived === true) === isRemoved).flatMap((each) => toCoffee(each, bags) ?? []);
+  return { here: those(false), removed: those(true) };
 }
 function listIn(answer: { readonly type: string; readonly body?: unknown }): Raw[] | undefined {
   return answer.type === "ok" && Array.isArray(answer.body) ? answer.body.filter(isRaw) : undefined;

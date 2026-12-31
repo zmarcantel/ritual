@@ -105,7 +105,7 @@ const DEFAULTS = {
   linked: { all: [] },
   curves: { all: undefined },
   profiles: { all: undefined, forCleaning: undefined },
-  coffees: { all: undefined },
+  coffees: { all: undefined, removed: [] },
   recipes: {},
   history: {
     of: {},
@@ -326,6 +326,9 @@ export function createFakeStation(change: Change = {}): FakeStation {
     coffees: {
       get all() {
         return coffees().all;
+      },
+      get removed() {
+        return coffees().removed;
       },
       ask: commands.askCoffees,
       add: commands.addCoffee,

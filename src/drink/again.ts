@@ -36,9 +36,7 @@ export function createAgain(station: Station, kitchen: Kitchen, shelf: Shelf, dr
   const { drinks, drinkStyles, milks } = kitchen;
 
   function coffeeOf({ coffee }: EarlierShot): Coffee | undefined {
-    if (!coffee) return undefined;
-    const { id, name, roaster } = coffee;
-    return shelf.all?.find((each) => (id ? each.id === id : each.name === name && each.roaster === roaster));
+    return coffee && shelf.naming.coffeeOf(coffee);
   }
   function kindOf({ drink: noted }: EarlierShot): DrinkKind | undefined {
     // One that's gone is known by nothing else than what it was like.
@@ -55,7 +53,12 @@ export function createAgain(station: Station, kitchen: Kitchen, shelf: Shelf, dr
     const instead = shelf.next ?? shelf.chosen;
     if (!instead) return { type: "not", why: "coffeeIsGone" };
     // The removed coffee's grind says nothing about this one, which has its own.
-    return { type: "otherCoffee", removed: shot.coffee.name, instead, make: () => make(shot, instead, undefined) };
+    return {
+      type: "otherCoffee",
+      removed: shelf.naming.now(shot.coffee).name,
+      instead,
+      make: () => make(shot, instead, undefined),
+    };
   }
   async function make(shot: EarlierShot, coffee: Coffee | undefined, grind: string | undefined): Promise<void> {
     // A shot that nobody noted a drink with is all that's known, and that's an espresso.

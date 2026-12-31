@@ -173,6 +173,29 @@ After a drink, [Changes?](/design/saving#changes) does the same.
 - **The roast level is the bag's**, so it's in the bag's Edit beside the roast date. The same coffee can be roasted differently next time. It's in somebody's own words, because Decaid keeps it as a text.
 - **Correcting a name saves only the name.** A coffee that nobody has brewed still has no values of its own then.
 
+## When a name changes
+
+Somebody typed "Creature Coffee", and the bag says "Creature Coffee Co". The coffee gets the new name, but Decaid lets nobody change the names in a saved shot. The totals would count two roasters.
+
+So Ritual remembers what each name is now (`src/kitchen/renames.ts`), and looks it up wherever shots are shown, counted or searched (`src/drink/naming.ts`):
+
+```json
+{
+  "roasters": { "Creature Coffee": "Creature Coffee Co" },
+  "coffees": { "Creature Coffee Co": { "Friend Blend Espresso": "Friend Blend" } }
+}
+```
+
+- **By roaster, and not by coffee.** One line is enough for all of its coffees, also those that were removed.
+- **It can't go in circles.** What a name is now is never an older name itself. A new rename first moves every line that ended at the old name, and then takes out the line that would lead back. So one look is always enough, and the newest choice wins.
+- **A name that a coffee has now is never an older one.** Another roaster can turn up later with a name that one gave up.
+- **A shot that Ritual made has the coffee's id**, so it goes by that. The names are for all others.
+- **Capitals, accents and punctuation don't count:** "Creature, Co." is "Creature Co". Each spelling still has its own line, because Decaid only finds a shot by exactly the one that it has.
+- **A roaster is renamed only when all of its coffees are.** If Decaid refuses one, nothing is noted, and doing it again does the rest.
+- **Another roaster for one coffee** renames the roaster only if it has no other coffee. Otherwise that coffee was just under the wrong one.
+
+`renames.test.ts` renames at random, with few names so that they come back all the time, and checks after each step that every shot ever made still finds its coffee.
+
 ## Where it's kept
 
 Coffees and bags are Decaid's own records, so other skins and DYE2 see the same ones. Decaid doesn't count

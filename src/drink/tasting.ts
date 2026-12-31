@@ -105,7 +105,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
   });
   const idOf = (shot: Shot | undefined) => (shot?.phase === "over" ? shot.id : undefined);
 
-  const asked = createMemo(() => shelf.chosen && pick(shelf.chosen), {
+  const asked = createMemo(() => shelf.chosen && shelf.naming.asked(shelf.chosen), {
     // Not again each time that its bag is counted down.
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
@@ -136,7 +136,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
       if (!shot.id) return;
       void station.visualizer.follow(shot.id, shot.seconds);
       void history.note(shot.id, { seconds: Math.round(shot.seconds * 10) / 10 }).then(() => {
-        if (now.coffee) void history.ask(pick(now.coffee));
+        if (now.coffee) void history.ask(untrack(() => shelf.naming.asked(now.coffee!)));
       });
     },
   );
@@ -152,7 +152,7 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
       savedWeight = { number: shot.number, weight };
       const coffee = untrack(() => made()[shot.number]?.coffee);
       void history.note(shot.id, { weight }).then(() => {
-        if (coffee) void history.ask(pick(coffee));
+        if (coffee) void history.ask(untrack(() => shelf.naming.asked(coffee)));
       });
     },
   );
@@ -375,7 +375,6 @@ export function createTasting(station: Station, { drinkStyles }: Kitchen, shelf:
   };
 }
 
-const pick = ({ id, name, roaster }: Coffee) => ({ id, name, roaster });
 /** Only the latest, so that it doesn't grow all day. */
 const lastOf = (made: Readonly<Record<number, Made>>) => Object.fromEntries(Object.entries(made).slice(-1));
 

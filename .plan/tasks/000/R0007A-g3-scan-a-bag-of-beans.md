@@ -83,4 +83,8 @@ Agreed with @zach after it:
 - **A roaster or coffee that's like one that's already there is noticed** before saving. The bag said "Creature Coffee Co", and "Creature Coffee" was there. Somebody chooses: keep the old name, change it on the older coffees too, or add a new one.
 - **Every field can be tapped to change it or fill it in.** The roast date is often on the bottom, so it isn't in the photo.
 
-A past shot keeps the names that it was made with. So after a roaster is renamed, the totals and insights have to take the name from the coffee, or they would count two roasters.
+**Older names are kept in one list** (@zach, 2026-12-31): what each roaster was called before, and under each roaster what its coffees were. A past shot keeps the names that it was made with, so the totals, the insights and the list of shots look up there what those are now. The newest rename wins, so renaming something back can't make a circle. Capitals, accents and punctuation don't count.
+
+Tried with 6,000 random series of renames, and with 208 real shots: after four renames in a row there were as many roasters as before.
+
+Done: the list, and everything that counts, shows or searches shots goes by it. Correcting a coffee's name adds to it. Not yet: the choices when a name is like one that's there.

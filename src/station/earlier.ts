@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
-import type { Coffee } from "./coffees.ts";
+import type { Coffee, CoffeeNames } from "./coffees.ts";
 import { isCupOff } from "./cup.ts";
 import { toState } from "./machine-state.ts";
 import { numberOf } from "./number-of.ts";
@@ -8,7 +8,18 @@ import { coffeeIn, isRaw, toEarlier, type EarlierShot, type ShotId } from "./sav
 import type { ShotSample } from "./shots.ts";
 import { textOf } from "./text-of.ts";
 
-export type CoffeeAsked = Pick<Coffee, "id" | "name" | "roaster">;
+export interface CoffeeAsked extends Pick<Coffee, "id" | "name" | "roaster"> {
+  /** What it was called before. */
+  readonly older: readonly CoffeeNames[];
+}
+/** Decaid finds a coffee's shots by their bag, and those without one only by the names that they were made with. */
+export const queriesFor = ({ id, name, roaster, older }: CoffeeAsked): readonly Readonly<Record<string, string>>[] => [
+  { beanId: id },
+  ...[{ name, roaster }, ...older].map((names) => ({
+    coffeeName: names.name,
+    ...(names.roaster && { coffeeRoaster: names.roaster }),
+  })),
+];
 
 export interface EarlierList {
   /** The latest first. */
@@ -108,10 +119,7 @@ export function createEarlier(transport: Transport) {
     /** For what decides by it in the same moment. */
     known: () => shown,
     ask(coffee?: CoffeeAsked): Promise<void> {
-      // Decaid finds a coffee's shots by their bag, and those without one only by the name that it had.
-      const queries: Source["query"][] = coffee
-        ? [{ beanId: coffee.id }, { coffeeName: coffee.name, ...(coffee.roaster && { coffeeRoaster: coffee.roaster }) }]
-        : [{}];
+      const queries: readonly Source["query"][] = coffee ? queriesFor(coffee) : [{}];
       const sources = queries.map((query) => ({ query, offset: 0, isDone: false, oldest: Infinity }));
       // What's there now stays until the answer comes, unless it's about something else.
       if (asked && asked.coffee?.id !== coffee?.id) setList(undefined);
