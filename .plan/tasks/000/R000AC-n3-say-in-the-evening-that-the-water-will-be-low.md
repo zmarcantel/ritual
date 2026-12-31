@@ -14,9 +14,10 @@ A machine that wakes by itself with little water has to be filled before the fir
 ## Scope
 
 - A third level beside Warn at and Block at. It counts only when a wake-up time is set.
-- **On the way to sleep**, by hand or by itself: a popup says that the water will be low at the next wake-up. It has no time in it, and never delays the sleep.
+- **10 minutes before the machine goes to sleep by itself**: a popup on the page says that the water will be low at the next wake-up. It has no time in it. Never over the screensaver (@zach). Closing it doesn't put off the sleep, so that tap isn't passed on to Decaid as somebody being there.
+- **Put to sleep by hand**, it sleeps at once, without a popup.
 - **While asleep**: one yellow line in place of the wake time, below the clock, large or small. With the clock off, it's there by itself.
-- **On waking**, if it's still below that level: a popup says that it may have to be filled soon.
+- **On waking**, if it's still below that level: a popup says that it may have to be filled soon. @zach likes how that one looks.
 - It goes once the tank is filled.
 
 ## Out of scope
@@ -25,9 +26,11 @@ A machine that wakes by itself with little water has to be filled before the fir
 
 ## Done when
 
-- Against the mock, with little water and a wake-up time, both popups and the line show, and neither does with enough water or without a wake-up time.
-- The machine sleeps at once, with the popup open.
+- Against the mock, with little water and a wake-up time, both popups and the line show, and none does with enough water or without a wake-up time.
+- Closing the first popup leaves the time of the sleep as it was.
 
 ## Notes
 
-The pictures are still to be agreed on with @zach, and so is the level it starts with.
+The level it starts with is still to be agreed on with @zach.
+
+Decaid doesn't say when it will put the machine to sleep. Only its answer to a heartbeat has the seconds left, and that starts the time over. Ritual can work it out, because its rules are known: the time in the settings, from the last touch in Ritual, the end of the last thing made, or waking up. While a wake-up keeps the machine on, it doesn't sleep. A touch in another skin at the same time isn't seen, and then the popup is early.
