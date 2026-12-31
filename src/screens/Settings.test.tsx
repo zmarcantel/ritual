@@ -249,6 +249,7 @@ test("each shade is there only where it does something", async () => {
   await press("Wide");
   choose("Top left", "Water");
   expect(shade("top")).toBeVisible();
+  expect(screen.getByRole("region", { name: "Widget options" })).toContainElement(shade("top"));
   await press("Black");
   expect([shade("top"), shade("bottom")]).toEqual([null, null]);
 });

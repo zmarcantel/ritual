@@ -87,81 +87,90 @@ export function WidgetSettings() {
   const [isChoosingPlace, setChoosingPlace] = createSignal(false);
   const hasStrip = () => layout() === "low" || layout() === "wide";
   return (
-    <Part title="Widgets">
-      <Preview />
-      <Option name="Layout" about={ABOUT[layout()]}>
-        <Segments label="Layout" choices={LAYOUT_CHOICES} chosen={layout()} onChoose={(layout) => change({ layout })} />
-      </Option>
-      <For each={PLACES_OF[layout()]}>
-        {(place) => (
-          <Option name={PLACE_NAMES[place]}>
-            <Dropdown
-              label={PLACE_NAMES[place]}
-              choices={hasOwnClock(layout()) ? WITHOUT_CLOCK : CHOICES}
-              chosen={shown().get(place) ?? "none"}
-              onChoose={(widget) => screensaver.change((now) => withWidget(now, place, widget))}
+    <>
+      <Part title="Widgets">
+        <Preview />
+        <Option name="Layout" about={ABOUT[layout()]}>
+          <Segments
+            label="Layout"
+            choices={LAYOUT_CHOICES}
+            chosen={layout()}
+            onChoose={(layout) => change({ layout })}
+          />
+        </Option>
+        <For each={PLACES_OF[layout()]}>
+          {(place) => (
+            <Option name={PLACE_NAMES[place]}>
+              <Dropdown
+                label={PLACE_NAMES[place]}
+                choices={hasOwnClock(layout()) ? WITHOUT_CLOCK : CHOICES}
+                chosen={shown().get(place) ?? "none"}
+                onChoose={(widget) => screensaver.change((now) => withWidget(now, place, widget))}
+              />
+            </Option>
+          )}
+        </For>
+      </Part>
+      <Part title="Widget options">
+        <Show when={has("weather")}>
+          <Option name="Weather for">
+            {/* Open-Meteo asks for this link. */}
+            <a class={styles.source} href="https://open-meteo.com/">
+              Weather data by Open-Meteo.com
+            </a>
+            <Pill onPress={() => setChoosingPlace(true)}>{screensaver.now.weatherPlace?.name ?? "Choose a city"}</Pill>
+          </Option>
+          <Show when={isChoosingPlace()}>
+            <WeatherPlaceSheet onClose={() => setChoosingPlace(false)} />
+          </Show>
+        </Show>
+        <Show when={has("cleaning") && !hasReminder()}>
+          <Option name="Cleaning reminders" about="Choose how often on the Clean tab, for each cleaning" />
+        </Show>
+        <Option name="Clock font">
+          <Dropdown
+            label="Clock font"
+            choices={CLOCK_FONTS}
+            chosen={screensaver.now.clockFont}
+            onChoose={(clockFont) => change({ clockFont })}
+          />
+        </Option>
+        <Option name="Widget font">
+          <Dropdown
+            label="Widget font"
+            choices={WIDGET_FONTS}
+            chosen={screensaver.now.widgetFont}
+            onChoose={(widgetFont) => change({ widgetFont })}
+          />
+        </Option>
+        <Show when={hasPictures() && hasAny("top")}>
+          <Option name="Shade at the top" about="So that widgets can be read on a bright picture">
+            <Stepper
+              label="Shade at the top"
+              value={screensaver.now.shadeTop}
+              kind="none"
+              write={inWords}
+              range={SHADE}
+              showsValue
+              onChange={(shadeTop) => change({ shadeTop })}
             />
           </Option>
-        )}
-      </For>
-      <Show when={has("weather")}>
-        <Option name="Weather for">
-          {/* Open-Meteo asks for this link. */}
-          <a class={styles.source} href="https://open-meteo.com/">
-            Weather data by Open-Meteo.com
-          </a>
-          <Pill onPress={() => setChoosingPlace(true)}>{screensaver.now.weatherPlace?.name ?? "Choose a city"}</Pill>
-        </Option>
-        <Show when={isChoosingPlace()}>
-          <WeatherPlaceSheet onClose={() => setChoosingPlace(false)} />
         </Show>
-      </Show>
-      <Show when={has("cleaning") && !hasReminder()}>
-        <Option name="Cleaning reminders" about="Choose how often on the Clean tab, for each cleaning" />
-      </Show>
-      <Option name="Clock font">
-        <Dropdown
-          label="Clock font"
-          choices={CLOCK_FONTS}
-          chosen={screensaver.now.clockFont}
-          onChoose={(clockFont) => change({ clockFont })}
-        />
-      </Option>
-      <Option name="Widget font">
-        <Dropdown
-          label="Widget font"
-          choices={WIDGET_FONTS}
-          chosen={screensaver.now.widgetFont}
-          onChoose={(widgetFont) => change({ widgetFont })}
-        />
-      </Option>
-      <Show when={hasPictures() && hasAny("top")}>
-        <Option name="Shade at the top" about="So that widgets can be read on a bright picture">
-          <Stepper
-            label="Shade at the top"
-            value={screensaver.now.shadeTop}
-            kind="none"
-            write={inWords}
-            range={SHADE}
-            showsValue
-            onChange={(shadeTop) => change({ shadeTop })}
-          />
-        </Option>
-      </Show>
-      <Show when={hasPictures() && (hasStrip() || hasAny("bottom"))}>
-        <Option name="Shade at the bottom">
-          <Stepper
-            label="Shade at the bottom"
-            value={screensaver.now.shadeBottom}
-            kind="none"
-            write={inWords}
-            range={SHADE}
-            showsValue
-            onChange={(shadeBottom) => change({ shadeBottom })}
-          />
-        </Option>
-      </Show>
-    </Part>
+        <Show when={hasPictures() && (hasStrip() || hasAny("bottom"))}>
+          <Option name="Shade at the bottom">
+            <Stepper
+              label="Shade at the bottom"
+              value={screensaver.now.shadeBottom}
+              kind="none"
+              write={inWords}
+              range={SHADE}
+              showsValue
+              onChange={(shadeBottom) => change({ shadeBottom })}
+            />
+          </Option>
+        </Show>
+      </Part>
+    </>
   );
 }
 
