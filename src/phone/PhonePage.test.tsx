@@ -1,18 +1,22 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { expect, test, vi } from "vitest";
-import type { FromPhone, Told } from "../station/phone.ts";
+import { createOpener } from "../bag/sealed.ts";
+import type { Wanted } from "../bag/wanted.ts";
+import { newVisit, type FromPhone, type Told } from "../station/phone.ts";
 import { PhonePage } from "./PhonePage.tsx";
 
 const BAG = '{ "ritual": 1, "photo": true, "roaster": "Harbor", "name": "Kieni" }';
 const paste = (text: string) => fireEvent.input(screen.getByLabelText("The AI's answer"), { target: { value: text } });
-function show(...answers: Told[]) {
+const VISIT = newVisit();
+const A_BAG: Wanted = { type: "bag", visit: VISIT };
+function show(wanted: Wanted, ...answers: Told[]) {
   const tell = vi.fn<(what: FromPhone) => Promise<Told>>(async () => answers.shift() ?? "told");
-  render(() => <PhonePage tell={tell} />);
+  render(() => <PhonePage wanted={wanted} tell={tell} />);
   return tell;
 }
 
 test("an answer goes to the tablet, and one without a bag doesn't", async () => {
-  const tell = show();
+  const tell = show(A_BAG);
   paste("Please send the photo of the bag");
   expect((await screen.findByRole("alert")).textContent).toContain("There's no bag in that");
   expect(tell.mock.calls).toEqual([[{ type: "opened" }]]);
@@ -22,7 +26,7 @@ test("an answer goes to the tablet, and one without a bag doesn't", async () => 
 });
 
 test("an answer that didn't get there can be sent again", async () => {
-  const tell = show("told", "unreachable");
+  const tell = show(A_BAG, "told", "unreachable");
   paste(BAG);
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
   await screen.findByRole("heading", { name: "It's on your tablet" });
@@ -30,7 +34,26 @@ test("an answer that didn't get there can be sent again", async () => {
 });
 
 test("an old code says what to do", async () => {
-  show("gone");
+  show(A_BAG, "gone");
   await screen.findByRole("heading", { name: "The tablet isn't waiting" });
-  expect(screen.getByRole("status").textContent).toContain("scan the new code");
+  expect(screen.getByRole("status").textContent).toContain("scan the new one");
+});
+
+test("a key is locked before it leaves the phone, and only the tablet can open it", async () => {
+  const tablet = createOpener();
+  const tell = show({ type: "key", visit: VISIT, ai: "google", publicKey: tablet.publicKey });
+  expect(screen.getByRole("link", { name: "Open Google" }).getAttribute("href")).toContain(
+    "https://aistudio.google.com/",
+  );
+  const field = screen.getByLabelText("The key");
+  fireEvent.input(field, { target: { value: "Your key is below" } });
+  expect((await screen.findByRole("alert")).textContent).toContain("That isn't a key");
+  expect(tell).toHaveBeenCalledTimes(1);
+  const key = "a-made-up-key-0123456789";
+  fireEvent.input(field, { target: { value: ` ${key}\n` } });
+  await screen.findByRole("heading", { name: "It's on your tablet" });
+  const [what] = tell.mock.lastCall!;
+  const text = what.type === "answered" ? what.text : "";
+  expect(text).not.toContain(key);
+  expect(tablet.open(text)).toBe(key);
 });

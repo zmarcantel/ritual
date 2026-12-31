@@ -4,6 +4,8 @@ import { normalizePath, type Plugin } from "vite";
 const root = join(import.meta.dirname, "..");
 /** Ritual, and what a phone opens. */
 const PAGES = ["index.html", "phone.html"].map((page) => normalizePath(join(root, page)));
+/** What Vite puts in the place of a part of Node that a package only uses outside of a browser. It's empty. */
+const EMPTY = "__vite-browser-external";
 /** The skin's own code, the types made from Decaid's API, and installed packages. */
 const FOLDERS = ["src", ".decaid", "node_modules"].map((folder) => normalizePath(join(root, folder, "/")));
 
@@ -30,6 +32,6 @@ export function onlyTheSkin(): Plugin {
 
 function belongs(id: string): boolean {
   // Vite and its plugins start the names of what they add themselves with this. Those aren't files.
-  if (id.startsWith("\0")) return true;
+  if (id.startsWith("\0") || id === EMPTY) return true;
   return PAGES.includes(id) || FOLDERS.some((folder) => id.startsWith(folder));
 }

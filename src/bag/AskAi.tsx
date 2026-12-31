@@ -2,7 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import { Pill } from "../components/Pill.tsx";
 import { dateText } from "../screens/grams.ts";
 import { readAnswer, type BagAnswer } from "./answer.ts";
-import styles from "./AskAi.module.css";
+import { PhoneSteps } from "./PhoneSteps.tsx";
 import { questionFor } from "./question.ts";
 
 /** Plain links, because those open the app if there is one. Only Gemini can't be given the question. */
@@ -48,7 +48,7 @@ export function AskAi(props: Props) {
     if (why === undefined) setAnswer("");
   }
   return (
-    <ol class={styles.steps}>
+    <PhoneSteps>
       <li>
         <h3>Ask your AI</h3>
         <p>This copies the question too. If it isn't there, paste it.</p>
@@ -84,7 +84,7 @@ export function AskAi(props: Props) {
           <Pill onPress={() => void take(answer())}>Try again</Pill>
         </Show>
       </li>
-    </ol>
+    </PhoneSteps>
   );
 }
 

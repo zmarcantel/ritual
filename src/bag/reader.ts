@@ -1,0 +1,63 @@
+// Reads a bag by itself, once somebody has connected an AI.
+
+import { createContext, createSignal, useContext } from "solid-js";
+import { dateText } from "../screens/grams.ts";
+import { AIS, type AiAnswer, type AiId, type AiProblem } from "./ais.ts";
+import { createKeySafe, type Kept, type KeySafe } from "./key-safe.ts";
+import { questionFor } from "./question.ts";
+
+export interface Reader {
+  /** Which AI is connected, if there's one. */
+  readonly connected: Kept | undefined;
+  /** Keeps the key if the AI takes it. Otherwise it's why not. */
+  connect(ai: AiId, key: string): Promise<AiProblem | undefined>;
+  /** Deletes the key here. At the AI it's still there. */
+  disconnect(): Promise<void>;
+  /** `photo` is a JPEG in base64. */
+  read(photo: string, signal: AbortSignal): Promise<AiAnswer>;
+}
+
+export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = AIS): Reader {
+  const [connected, setConnected] = createSignal(safe.kept);
+  return {
+    get connected() {
+      return connected();
+    },
+    async connect(ai, key) {
+      const problem = await ais[ai].check(key);
+      if (!problem) setConnected(await safe.keep(ai, key));
+      return problem;
+    },
+    async disconnect() {
+      await safe.clear();
+      setConnected(undefined);
+    },
+    async read(photo, signal) {
+      const key = await safe.open();
+      const ai = safe.kept?.ai;
+      if (key === undefined || !ai) return { type: "problem", problem: "badKey" };
+      return ais[ai].read(key, questionFor(dateText(Date.now())), photo, signal);
+    },
+  };
+}
+
+/** There's one tablet, so every page has the same one. Tests give their own. */
+export const ReaderContext = createContext<Reader>(createReader());
+export const useReader = (): Reader => useContext(ReaderContext);
+
+/** What went wrong, and what to do about it. */
+export function problemText(problem: AiProblem, id: AiId): string {
+  const { name, maker } = AIS[id];
+  switch (problem) {
+    case "badKey":
+      return `${maker} doesn't take this key. If you just made it, wait a minute and try again.`;
+    case "noCredit":
+      return `There's no credit left at ${maker}.`;
+    case "busy":
+      return `${name} has too much to do, or you've reached its limit. Try again in a minute.`;
+    case "unreachable":
+      return `${name} can't be reached. Is the tablet online?`;
+    case "failed":
+      return `${name} couldn't do it. Try again.`;
+  }
+}

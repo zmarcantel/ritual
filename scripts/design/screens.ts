@@ -472,6 +472,19 @@ const SCANNED = {
   tastingNotes: ["Bergamot", "Peach", "Honey"],
   fromWeb: ["process"],
 };
+const connectGoogle = async (d: Drive): Promise<void> => {
+  // Nothing real is asked: this is all there is of Google.
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  await d.page.route("https://generativelanguage.googleapis.com/**", (route) => route.fulfill({ headers, json: {} }));
+  await tab(d, "Coffee");
+  await d.press("Add a coffee");
+  await d.press("Scan bag");
+  await d.press("Connect an AI");
+  await d.page.getByRole("button", { name: /^Google/ }).tap();
+  await d.press("Do it on this tablet instead");
+  await d.page.getByLabel("The key").fill("a-made-up-key-0123456789");
+  await d.untilText("The key works.");
+};
 const recipes = ({ store }: Simulation): void => {
   const row = (name: string, coffee: string, index: number, grind: number) => ({
     id: `other-${index}`,
@@ -1603,6 +1616,26 @@ export const screens = {
       await d.press("Do it on this tablet instead");
       // Not with `type`: the field is gone as soon as it has the answer.
       await d.page.getByLabel("The AI's answer").fill(JSON.stringify(SCANNED));
+    },
+  },
+  "sheet-connect": {
+    begin: shelf,
+    go: async (d) => {
+      await tab(d, "Coffee");
+      await d.press("Add a coffee");
+      await d.press("Scan bag");
+      await d.press("Connect an AI");
+    },
+  },
+  "sheet-connected": {
+    begin: shelf,
+    go: connectGoogle,
+  },
+  "sheet-photo": {
+    begin: shelf,
+    go: async (d) => {
+      await connectGoogle(d);
+      await d.page.getByRole("dialog").last().getByRole("button", { name: "Scan bag" }).tap();
     },
   },
   "sheet-coffee-edit": {

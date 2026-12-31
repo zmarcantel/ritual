@@ -1,0 +1,35 @@
+.camera {
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  height: min(420px, 56vh);
+  border-radius: var(--round-row);
+  background: var(--raise);
+  color: var(--dim);
+  text-align: center;
+}
+
+.camera video,
+.camera img {
+  width: 100%;
+  height: min(420px, 56vh);
+  object-fit: contain;
+}
+
+.camera p {
+  max-width: 26em;
+  padding: 0 20px;
+}
+
+.status {
+  min-height: 1.4em;
+  color: var(--dim);
+}
+
+.status[role="alert"] {
+  color: var(--fault);
+}
+
+.first {
+  margin-right: auto;
+}

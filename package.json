@@ -53,7 +53,8 @@
     "@kobalte/core": "^2.2.0",
     "@solidjs/web": "^2.0.6",
     "qrcode-generator": "^2.0.4",
-    "solid-js": "^2.0.6"
+    "solid-js": "^2.0.6",
+    "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

@@ -54,7 +54,8 @@
   text-decoration: none;
 }
 
-.steps textarea {
+.steps textarea,
+.steps input {
   width: 100%;
   padding: 14px 16px;
   border: 1.5px dashed var(--track);
@@ -67,6 +68,7 @@
   resize: none;
 }
 
-.steps textarea::placeholder {
+.steps textarea::placeholder,
+.steps input::placeholder {
   color: var(--home);
 }

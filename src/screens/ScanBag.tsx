@@ -1,13 +1,15 @@
-import { createSignal, Match, onSettled, Show, Switch, untrack } from "solid-js";
+import { createSignal, Match, Show, Switch, untrack } from "solid-js";
 import { readAnswer, type ReadBag } from "../bag/answer.ts";
 import { AskAi } from "../bag/AskAi.tsx";
+import { useReader } from "../bag/reader.ts";
 import { Pill } from "../components/Pill.tsx";
-import { QrCode } from "../components/QrCode.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import type { CoffeeId } from "../station/coffees.ts";
 import { useStation } from "../station/context.ts";
-import { newVisit, type FromPhone } from "../station/phone.ts";
 import { CheckBag } from "./CheckBag.tsx";
+import { CodeForPhone } from "./CodeForPhone.tsx";
+import { ConnectAi } from "./ConnectAi.tsx";
+import { PhotographBag } from "./PhotographBag.tsx";
 import styles from "./ScanBag.module.css";
 
 interface Props {
@@ -18,88 +20,88 @@ interface Props {
   readonly onClose: () => void;
 }
 
-/** Reads a bag with somebody's own AI app, on their phone or here, and has them check what it found. */
+/** Reads a bag, and has somebody check what was found. With an AI connected, this tablet takes the photo. Otherwise it's somebody's own app. */
 export function ScanBag(props: Props) {
+  const reader = useReader();
+  const [bag, setBag] = createSignal<ReadBag>();
+  const [isConnecting, setIsConnecting] = createSignal(false);
+  return (
+    <Switch
+      fallback={<WithApp onBag={setBag} onConnect={() => setIsConnecting(true)} onClose={() => props.onClose()} />}
+    >
+      <Match when={bag()} keyed>
+        {(read) => (
+          <CheckBag bag={read} like={props.like} onAdded={(id) => props.onAdded(id)} onClose={() => props.onClose()} />
+        )}
+      </Match>
+      <Match when={isConnecting()}>
+        <ConnectAi onClose={() => setIsConnecting(false)} />
+      </Match>
+      <Match when={reader.connected?.ai}>
+        {(ai) => (
+          <PhotographBag
+            ai={ai()}
+            onBag={setBag}
+            onChangeAi={() => setIsConnecting(true)}
+            onClose={() => props.onClose()}
+          />
+        )}
+      </Match>
+    </Switch>
+  );
+}
+
+interface WithAppProps {
+  readonly onBag: (bag: ReadBag) => void;
+  readonly onConnect: () => void;
+  readonly onClose: () => void;
+}
+
+/** With somebody's own AI app, on their phone or here. */
+function WithApp(props: WithAppProps) {
   const station = useStation();
   const address = untrack(() => station.decaid?.address);
   const [isHere, setIsHere] = createSignal(address === undefined);
-  const [bag, setBag] = createSignal<ReadBag>();
   function take(text: string): void {
     const answer = readAnswer(text);
     // The phone's page only passes on what can be read, but anything on the network can write there.
-    if (answer.type === "bag") setBag(answer.bag);
+    if (answer.type === "bag") props.onBag(answer.bag);
   }
   async function takeHere(text: string): Promise<undefined> {
     take(text);
   }
   return (
-    <Show
-      when={bag()}
-      keyed
-      fallback={
-        <Sheet
-          title="Scan bag"
-          onClose={() => props.onClose()}
-          actions={
-            <>
-              <Show when={!isHere()}>
-                <Pill onPress={() => setIsHere(true)}>Do it on this tablet instead</Pill>
-              </Show>
-              <Pill onPress={() => props.onClose()}>Cancel</Pill>
-            </>
-          }
-        >
-          <Switch>
-            <Match when={isHere()}>
-              <AskAi onAnswer={takeHere} />
-            </Match>
-            <Match when={address}>{(where) => <OnPhone address={where()} onAnswer={take} />}</Match>
-          </Switch>
-        </Sheet>
+    <Sheet
+      title="Scan bag"
+      onClose={() => props.onClose()}
+      actions={
+        <>
+          <div class={styles.first}>
+            <Pill onPress={() => props.onConnect()}>Connect an AI</Pill>
+          </div>
+          <Show when={!isHere()}>
+            <Pill onPress={() => setIsHere(true)}>Do it on this tablet instead</Pill>
+          </Show>
+          <Pill onPress={() => props.onClose()}>Cancel</Pill>
+        </>
       }
     >
-      {(read) => (
-        <CheckBag bag={read} like={props.like} onAdded={(id) => props.onAdded(id)} onClose={() => props.onClose()} />
-      )}
-    </Show>
-  );
-}
-
-/** The code, for as long as it's shown. Closing it is the end of what the phone can do. */
-function OnPhone(props: { readonly address: string; readonly onAnswer: (text: string) => void }) {
-  const { phone } = useStation();
-  const visit = newVisit();
-  const [isOpened, setIsOpened] = createSignal(false);
-  function hear(heard: FromPhone): void {
-    if (heard.type === "opened") setIsOpened(true);
-    else props.onAnswer(heard.text);
-  }
-  onSettled(() => phone.listen(visit, hear));
-  const link = () => {
-    const page = new URL("phone.html", location.href);
-    // What this page has is often "localhost", which on the phone is the phone itself.
-    page.hostname = props.address;
-    page.hash = visit;
-    return page.href;
-  };
-  return (
-    <div class={styles.phone}>
-      <p>Your phone takes the photo.</p>
-      <QrCode text={link()} label="A code for your phone's camera" />
-      <p role="status">
-        <Show
-          when={isOpened()}
-          fallback={
-            <>
-              Scan with your phone's camera.
-              <br />
-              Both need to be on the same Wi-Fi.
-            </>
-          }
-        >
-          Go on with your phone. The coffee appears here by itself.
-        </Show>
-      </p>
-    </div>
+      <Switch>
+        <Match when={isHere()}>
+          <AskAi onAnswer={takeHere} />
+        </Match>
+        <Match when={address}>
+          {(where) => (
+            <CodeForPhone
+              address={where()}
+              about="Your phone takes the photo."
+              wanted={(visit) => ({ type: "bag", visit })}
+              meanwhile="Go on with your phone. The coffee appears here by itself."
+              onAnswer={take}
+            />
+          )}
+        </Match>
+      </Switch>
+    </Sheet>
   );
 }

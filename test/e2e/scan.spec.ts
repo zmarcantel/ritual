@@ -132,3 +132,83 @@ test("a bag can be scanned without a phone", async ({ page, tablet }, info) => {
   await tablet.press("Save coffee");
   await expect(page.getByRole("dialog", { name: "You have it already" })).toContainText("fills in what's missing");
 });
+
+test("a key comes from the phone, and then the tablet reads a bag by itself", async ({
+  page,
+  context,
+  tablet,
+  isOld,
+}, info) => {
+  const KEY = "a-made-up-key-0123456789";
+  const decaid = await open(tablet);
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  // The test's network has no AI on it, so this is all there is of Google.
+  const asked: { readonly key: string | undefined; readonly body: string | null }[] = [];
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  await page.route("https://generativelanguage.googleapis.com/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ headers });
+    asked.push({ key: request.headers()["x-goog-api-key"], body: request.postData() });
+    const steps = [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(BAG) }] }];
+    return route.fulfill({ headers, json: request.method() === "GET" ? { models: [] } : { steps } });
+  });
+
+  await scan(page, tablet);
+  await tablet.press("Connect an AI");
+  await look("01 which");
+  await page.getByRole("button", { name: /^Google/ }).tap();
+  const code = page.getByRole("img", { name: "A code for your phone's camera" });
+  const link = await code.getAttribute("data-text");
+  await look("02 code");
+  const places = () => decaid.store.service.state.kept["ritual-phone"] ?? {};
+  await tablet.reachMock(() => Object.keys(places()).length === 1);
+
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.goto(link!);
+  if (isOld) await helpPlaywright(phone);
+  await expect(phone.getByRole("heading", { name: "Connect Google" })).toBeVisible();
+  await attach(phone, info, "03 phone");
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await phone.getByLabel("The key").fill(KEY);
+  await expect(phone.getByRole("heading", { name: "It's on your tablet" })).toBeVisible();
+  await phone.close();
+  // Anybody on the network can read this.
+  expect(JSON.stringify(places())).toContain("answered");
+  expect(JSON.stringify(decaid.store.service.state.kept)).not.toContain(KEY);
+
+  await reachPhone(page, page.getByRole("dialog", { name: "Google is connected" }));
+  await look("04 connected");
+  expect(asked).toEqual([{ key: KEY, body: null }]);
+  await tablet.reachMock(() => Object.keys(places()).length === 0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(KEY);
+
+  // It's still there after Ritual was closed.
+  await tablet.reload();
+  await tablet.reachText("Choose a coffee");
+  await scan(page, tablet);
+  await expect(page.getByText("Take a photo of the bag, or choose one that you have.")).toBeVisible();
+  await look("05 camera");
+  await page.getByLabel("A photo of the bag").setInputFiles({
+    name: "bag.png",
+    mimeType: "image/png",
+    buffer: await page.screenshot(),
+  });
+  const check = page.getByRole("dialog", { name: "Is this right?" });
+  await expect(check).toBeVisible();
+  await expect(row(page, "Process")).toHaveText("ProcessNaturalFrom the web");
+  const [, sent] = asked;
+  expect(sent!.key).toBe(KEY);
+  // A JPEG, in base64.
+  expect(sent!.body).toContain('"/9j/');
+  await check.getByRole("button", { name: "Cancel" }).tap();
+
+  await tablet.press("Scan bag");
+  await tablet.press("Read by Google");
+  await tablet.press("Disconnect");
+  await page.getByRole("dialog", { name: "Connect an AI" }).getByRole("button", { name: "Cancel" }).tap();
+  await expect(code).toBeVisible();
+});

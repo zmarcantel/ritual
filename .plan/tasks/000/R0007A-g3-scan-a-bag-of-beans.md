@@ -101,3 +101,9 @@ Agreed with @zach about scanning (2026-12-31):
 **Scanning without a key is built** (2026-12-31): the Scan bag button, the code, the phone's page, "Is this right?", and the same steps on the tablet. Tested in browsers on four tablet sizes with a made-up answer. Still to do: the way with a key, and trying this one on the iPad with a real phone.
 
 The producer, the altitude and whether it's decaf aren't asked for any more, though the trial did: Ritual doesn't show them anywhere, so nobody could check them before saving.
+
+**The key is built** (2026-12-31): Connect an AI in the Scan bag sheet, for Claude, ChatGPT and Google. @zach chose to keep the key in Ritual's own storage on the tablet, encrypted if the browser can, and not in a Decaid plugin: a plugin has only 30 seconds for each request, and anybody on the network could use the key up through it. The phone hands it over with a one-time key exchange, whose public half is in the QR code.
+
+Tested with made-up AIs in browsers on four tablet sizes, and with a fake live camera in Chrome. No real key was used yet, and no photo was sent anywhere. The answers to a wrong key are real ones, for all three.
+
+To try on the iPad: whether the camera opens, whether the sheet says "locked" or "hidden", and one bag with a real key.

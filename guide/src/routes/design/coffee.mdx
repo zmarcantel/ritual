@@ -161,7 +161,10 @@ Then it asks the same about the coffee, if that roaster has one with a name like
 
 ### Scan a bag
 
-A bag says most of what the form asks for, so **Scan bag** has somebody's own AI app read it. It needs no key and no account with Ritual. The phone does it, because its camera is better, and it's where people are signed in.
+A bag says most of what the form asks for, so **Scan bag** has an AI read it. There are two ways, and both end at "Is this right?":
+
+- **With the AI app on somebody's phone**, which needs nothing. The phone does it, because its camera is better, and it's where people are signed in.
+- **[With a key](#with-a-key)**, which is made once. From then on, the tablet takes the photo and Ritual reads it by itself.
 
 <Screen name="sheet-scan" alt="Scan bag: a code for the phone's camera, and a button to do it on this tablet instead" />
 
@@ -184,6 +187,33 @@ How it works, and why:
 - **Only Gemini can't be given the question in its link**, so there it always has to be pasted.
 - **The phone leaves the answer in Decaid's storage**, and the tablet looks there each second while the code is shown. See [What a phone tells the tablet](/station#what-a-phone-tells-the-tablet).
 - `phone.html` is a page of its own, so the phone doesn't load Ritual, and never talks to the machine.
+
+#### With a key
+
+**Connect an AI** is in the same sheet, for Claude, ChatGPT or Google. A key is long and nobody wants to type it, so it's made on the phone too, and comes to the tablet by itself.
+
+<Screen name="sheet-connect" alt="Connect an AI: Claude, ChatGPT and Google, with what a key costs" />
+
+After that, **Scan bag** opens the tablet's camera. The button with the AI's name shows what's connected, and has **Disconnect**.
+
+<Screen name="sheet-photo" alt="Scan bag with an AI connected: the camera, the AI's name, Cancel, and Take a photo" />
+
+<Screen name="sheet-connected" alt="Google is connected: the key works, where it's kept, Disconnect, and Scan bag" />
+
+**The key is worth money**, so it's never anywhere as it is:
+
+| Where                                     | How it's protected                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| From the phone to the tablet, `sealed.ts` | Anybody on the Wi-Fi can read what the two leave for each other. So the tablet makes a pair of keys for one time, and only the public half is in the code. The phone locks with that and a pair of its own, which it throws away. Not even a photo of the code opens it. |
+| On the tablet, `key-safe.ts`              | It's locked in one of the browser's storages, and what unlocks it is in another. Where the browser can, that's a key that no code can read, only use.                                                                                                                    |
+| In Decaid                                 | Never. Its storage is open to the whole network.                                                                                                                                                                                                                         |
+
+- **"Locked" or "hidden"** in the sheet says which of the two the browser could do. Safari's engine keeps such a key only with the system's help, and says no in our tests on a Mac. "Hidden" keeps out somebody who only looks, and not somebody who has all of the browser's files.
+- **What this can't stop:** the phone's page comes without HTTPS. Somebody who can change what's sent on the Wi-Fi, and not only read it, could change the page itself. And a skin that's served from Ritual's own address could use the key.
+- **Ritual asks the AI itself, not a plugin of Decaid's.** A plugin gets 30 seconds, and a search on the web can take longer. Anybody on the network could also use the key up through it.
+- **Each AI is one entry in `ais.ts`**, with the page for its keys, how to try a key for free, and how to read a photo. TypeScript asks for all of it when another is added. The question and what reads the answer are the same as without a key.
+- **A free key of Google's can't search the web.** Google doesn't say how it refuses that, so Ritual asks again without the search.
+- **Without a live picture**, the tablet's own camera app or its photos do. A browser only gives a page the camera over HTTPS or at `localhost`, which is where Decaid opens a skin. So in the tests, and in a preview from another computer, there's only this.
 
 ### Without an open bag
 
