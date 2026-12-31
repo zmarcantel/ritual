@@ -3,6 +3,7 @@ id: R0006F
 title: "Totals over time: shots, drinks, water and milk"
 kind: task
 status: todo
+parent: R000AD
 ---
 
 # R0006F: Totals over time: shots, drinks, water and milk

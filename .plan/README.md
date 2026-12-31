@@ -42,7 +42,9 @@ Ritual is released in small steps, one milestone per version. Each milestone req
    good everyday skin, and packages it for release.
 7. **[v0.7.0, Proven at home](tasks/000/R000A6-q7-release-v0-7-0-proven-at-home.md)** is what only time and a real machine can show: installing from
    GitHub, updating, and a week of daily use.
-8. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Companion views, for
+8. **[v0.8.0](tasks/000/R000AD-8n-release-v0-8-0.md)** has more to see and less to type: widgets on the screensaver, exact values on a
+   shot's chart, totals over time, and scanning a bag of beans.
+9. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Companion views, for
    phones and tablets held upright, come after it. They're on other devices than Decaid, so they need one thing more:
    noticing that a connection has died without being closed, as when Wi-Fi drops. On Decaid's own tablet that can't
    happen.

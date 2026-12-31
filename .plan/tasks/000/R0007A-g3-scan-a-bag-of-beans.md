@@ -3,6 +3,7 @@ id: R0007A
 title: Scan a bag of beans
 kind: task
 status: todo
+parent: R000AD
 ---
 
 # R0007A: Scan a bag of beans

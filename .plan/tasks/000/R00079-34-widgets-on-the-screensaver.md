@@ -3,6 +3,7 @@ id: R00079
 title: Widgets on the screensaver
 kind: task
 status: todo
+parent: R000AD
 ---
 
 # R00079: Widgets on the screensaver

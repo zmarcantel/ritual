@@ -34,3 +34,9 @@ A machine that wakes by itself with little water has to be filled before the fir
 The level it starts with is still to be agreed on with @zach.
 
 Decaid doesn't say when it will put the machine to sleep. Only its answer to a heartbeat has the seconds left, and that starts the time over. Ritual can work it out, because its rules are known: the time in the settings, from the last touch in Ritual, the end of the last thing made, or waking up. While a wake-up keeps the machine on, it doesn't sleep. A touch in another skin at the same time isn't seen, and then the popup is early.
+
+**Closing the popup must never put off the sleep** (@zach, 2026-12-30, a hard requirement). In Decaid's source, touches in a skin don't count by themselves. Only a heartbeat, a change to Decaid's settings, the machine coming back to idle, or a new connection starts the time over. So it's enough that Ritual sends no heartbeat for that tap. A test has to show that nothing at all is sent, and that the mock's machine sleeps at the same time as without the tap.
+
+The popup also goes by itself once the sensor sees enough water. If somebody taps OK first and fills later, nothing more shows, and the line isn't there once the machine sleeps.
+
+Not covered by that: a machine that's awake may say `needsWater` while the tank is out, or below Block at. When it goes back to idle, Decaid starts the time over by itself. Whether taking out the tank does that on a real machine isn't known. To be decided by @zach.
