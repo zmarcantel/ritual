@@ -69,6 +69,11 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await box.getByRole("button", { name: "Summary", exact: true }).tap();
   await look("08 summary");
   expect(await chart.boundingBox()).toEqual(place);
+  // The numbers at one moment.
+  const reader = page.getByRole("slider", { name: "Read the chart" });
+  await page.touchscreen.tap(place!.x + place!.width * 0.4, place!.y + place!.height / 2);
+  await expect(reader).toHaveAttribute("aria-valuetext", /^\d+\.\ds, Pressure \d+\.\dbar, Flow .*ml\/s, Weight .*g$/);
+  await look("09 a moment of the shot");
 
   await tablet.press("Next drink");
   await reach(/at 2.3$/);

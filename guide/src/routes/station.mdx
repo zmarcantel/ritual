@@ -359,6 +359,9 @@ that it can be tested without a page. Two things in it are on purpose:
   every line look as if it's changing.
 - Above 10 bar or 10ml/s, the whole scale gets taller. A line that's cut off at the top would look steady.
 
+With `canBeRead`, a finger, a mouse or the arrow keys read [the numbers at one moment](/design/summary#the-numbers-at-one-moment). `Reader` lies over the drawing and takes them, so the drawing itself stays a picture for a screen reader.
+The numbers are those of the nearest sample, and never something in between.
+
 ## Shots from before
 
 `station.history` has the shots that Decaid saved. `ask` gets the last of one coffee, and `note` adds something to a shot: stars, tastes, a note, or how long it took.
@@ -370,6 +373,10 @@ that it can be tested without a page. Two things in it are on purpose:
 - **The time is sent at once**, by every tablet that's open. Decaid loses one of two changes that come at the same moment, and that could be somebody's stars.
 - **Decaid says no while it's still saving the shot**, so a note that's refused is sent again a few times.
 - **Decaid's ratings go to 10**, so a star is two of them. It has no place for tastes, so they're in `extras.ritual`.
+
+### All shots, for counting
+
+`station.history.all` has every shot, for [the insights](/design/sleep#insights). The first `askAll` goes through all pages, a few hundred KB for each 100 shots, so it's only called while an insight is on screen. After that it stops at the first page with a shot that it knows. A page that doesn't come means no answer at all, because the totals would be wrong.
 
 ### Every drink from before
 

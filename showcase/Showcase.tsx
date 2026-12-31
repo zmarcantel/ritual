@@ -137,6 +137,7 @@ function Charts() {
         behind={{ ...shotOf(29), seconds: 27 }}
         caption="Faint: previous shot, grind 2.4"
         target={36}
+        canBeRead
       />
       <ShotChart {...sizes} shot={shotOf(28)} caption="This shot, grind 2.4" />
       <ShotChart {...sizes} shot={undefined} />

@@ -63,6 +63,23 @@ export function areaFor(width: number, height: number, shots: readonly (ChartSho
 }
 
 export const xAt = (area: Area, seconds: number) => area.left + ((area.right - area.left) * seconds) / area.seconds;
+export const secondsAt = (area: Area, x: number) => ((x - area.left) * area.seconds) / (area.right - area.left);
+/** How far a sample may be from a moment to say something about it, in seconds. */
+const NEAR = 0.5;
+/** Where the sample is that's nearest to a moment. `undefined` if the shot had ended by then, or hadn't begun. */
+export function nearestTo({ samples }: ChartShot, seconds: number): number | undefined {
+  let best: number | undefined;
+  for (const [index, sample] of samples.entries()) {
+    const isNearer = (than: number) => Math.abs(sample.seconds - seconds) < Math.abs(samples[than]!.seconds - seconds);
+    if (best === undefined || isNearer(best)) best = index;
+  }
+  return best !== undefined && Math.abs(samples[best]!.seconds - seconds) <= NEAR ? best : undefined;
+}
+/** Where a line is at a sample. */
+export function heightOf(area: Area, name: LineName, sample: ChartSample, shot: ChartShot): number | undefined {
+  const value = valueOf(name, sample, shot);
+  return value === undefined ? undefined : yAt(area, value);
+}
 export const yAt = (area: Area, value: number) =>
   area.bottom - ((area.bottom - area.top) * Math.min(area.units, Math.max(0, value))) / area.units;
 

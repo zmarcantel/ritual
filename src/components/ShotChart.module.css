@@ -1,3 +1,7 @@
+.whole {
+  position: relative;
+}
+
 .chart {
   display: block;
   max-width: 100%;
@@ -76,4 +80,34 @@
   stroke: var(--page);
   stroke-linejoin: round;
   stroke-width: 6px;
+}
+
+/* Up and down still scrolls the page. */
+.reader {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.now {
+  stroke: var(--ink);
+}
+
+.reading text {
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.moment {
+  fill: var(--ink);
+}
+
+.reading .before {
+  fill: var(--dim);
+  font-weight: 400;
 }

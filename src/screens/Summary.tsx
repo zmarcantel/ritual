@@ -147,7 +147,14 @@ function About(props: Props) {
       <Show
         when={habit()}
         fallback={
-          <ShotChart width={width()} height={140} shot={props.shot} behind={tasting.behind} caption="This shot" />
+          <ShotChart
+            width={width()}
+            height={140}
+            shot={props.shot}
+            behind={tasting.behind}
+            caption="This shot"
+            canBeRead
+          />
         }
       >
         {(now) => <StopOffer habit={now()} />}

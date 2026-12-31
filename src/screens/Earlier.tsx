@@ -265,7 +265,7 @@ function About(props: AboutProps) {
         <Stars stars={props.shot.rating.stars} onRate={(stars) => rate({ stars })} />
       </header>
       <Numbers shot={props.shot} lasted={course()?.samples.slice(-1)[0]?.seconds} />
-      <ShotChart width={width() - LIST_AND_GAP} height={152} shot={course()} />
+      <ShotChart width={width() - LIST_AND_GAP} height={152} shot={course()} canBeRead />
       <div class={styles.said}>
         <Said rating={props.shot.rating} onRate={rate} />
       </div>

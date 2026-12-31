@@ -1,5 +1,16 @@
 import { expect, test } from "vitest";
-import { areaFor, lineOf, namePlaces, secondMarks, unitMarks, yAt, type ChartShot } from "./chart-shape.ts";
+import {
+  areaFor,
+  lineOf,
+  namePlaces,
+  nearestTo,
+  secondMarks,
+  secondsAt,
+  unitMarks,
+  xAt,
+  yAt,
+  type ChartShot,
+} from "./chart-shape.ts";
 
 const sample = (seconds: number, { pressure = 9, flow = 2, weight = 18 as number | undefined } = {}) => ({
   seconds,
@@ -50,4 +61,11 @@ test("names are at least 20 apart, whichever line is on top", () => {
   expect(heights[1]! - heights[2]!).toBeGreaterThanOrEqual(20);
   expect(namePlaces(area, { samples: [{ ...sample(1), weight: undefined }], targetYield: 36 })).toHaveLength(2);
   expect(namePlaces(area, { samples: [], targetYield: 36 })).toEqual([]);
+});
+
+test("the sample at a moment is the nearest one, and there's none after the end", () => {
+  const shot = { samples: [sample(0), sample(1), sample(2.5)], targetYield: 36 };
+  expect([0.4, 0.6, 1.4, 2.4, 2.9].map((seconds) => nearestTo(shot, seconds))).toEqual([0, 1, 1, 2, 2]);
+  expect([1.75, 3.1, -1].map((seconds) => nearestTo(shot, seconds))).toEqual([undefined, undefined, undefined]);
+  expect(secondsAt(area, xAt(area, 12.3))).toBeCloseTo(12.3);
 });
