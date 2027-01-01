@@ -34,3 +34,5 @@ What makes it safe is a weight below 0 that stays still: then there's less on th
 - **A cup that comes back**, such as one that was only lifted to look. Zeroed without it, its whole weight would count.
 - **During a shot**, Decaid doesn't let a skin zero the scale. When a shot starts, Decaid zeroes it itself, so Brew needs nothing.
 - **While the pitcher is being steamed.** From what was on the scale, Ritual tells whether a tap on Espresso was meant, and a zeroed pitcher counts there. Zeroing in between must not change that.
+
+[Know pitchers and mugs by their weight](R000BF-v4-know-pitchers-and-mugs-by-their-weight.md) goes further: a saved pitcher is zeroed without a question.
