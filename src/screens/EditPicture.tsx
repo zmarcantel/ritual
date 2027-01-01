@@ -68,6 +68,11 @@ export function EditPicture(props: Props) {
     () => coffees.changeLook(props.coffee.id, untrack(look)),
     () => props.onClose(),
   );
+  const removing = createSaving(
+    () => coffees.changeLook(props.coffee.id, undefined),
+    () => props.onClose(),
+  );
+  const isBusy = () => saving.isBusy() || removing.isBusy();
   const words = () => wordsOn(look(), props.coffee);
   return (
     <Switch>
@@ -95,20 +100,27 @@ export function EditPicture(props: Props) {
           actions={
             <>
               <div class={styles.first}>
-                <Pill isDisabled={saving.isBusy()} onPress={() => setAt("photo")}>
+                <Pill isDisabled={isBusy()} onPress={() => setAt("photo")}>
                   New photo
                 </Pill>
               </div>
-              <Problem text={saving.problem()} />
+              <Problem text={saving.problem() ?? removing.problem()} />
               <Pill onPress={() => props.onClose()}>Cancel</Pill>
-              <Pill isMain isDisabled={saving.isBusy()} onPress={saving.run}>
+              <Pill isMain isDisabled={isBusy()} onPress={saving.run}>
                 Save
               </Pill>
             </>
           }
         >
           <div class={styles.editor}>
-            <BagPicture look={look()} brand={words().brand} name={words().name} width={148} />
+            <div class={styles.picture}>
+              <BagPicture look={look()} brand={words().brand} name={words().name} width={148} />
+              <Show when={props.coffee.look}>
+                <Pill isDisabled={isBusy()} onPress={removing.run}>
+                  Remove
+                </Pill>
+              </Show>
+            </div>
             <div>
               <Option name="Shape">
                 <Segments

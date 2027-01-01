@@ -617,3 +617,42 @@ test("with pictures off, nothing leads to them", async ({ page, tablet }) => {
   await expect(page.getByRole("dialog", { name: "Edit Kieni" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Bag picture" })).toHaveCount(0);
 });
+
+test("a picture is removed from one coffee, or from all of them", async ({ page, tablet }, info) => {
+  const { decaid, extras } = await openWithPictures(page, tablet, LOOKS.sideways);
+  decaid.coffees.service.add({ roaster: "Harbor", name: "Gedeb", extras: { ritual: { look: LOOKS.sticker } } });
+  await tablet.reload();
+  await tablet.reachText("Choose a coffee");
+  await page.getByRole("button", { name: "Coffee", exact: true }).tap();
+  await page.getByRole("button", { name: /^Harbor ?Kieni/ }).tap();
+  await tablet.press("Change picture");
+  await attach(page, info, "70 remove");
+  expect(await cutOff(page)).toEqual([]);
+  await sheet(page).getByRole("button", { name: "Remove" }).tap();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Add picture" })).toBeVisible();
+  expect(extras()).toEqual({ ritual: { version: 1 }, another: { skin: "s" } });
+  await tablet.press("Add picture");
+  await expect(sheet(page).getByRole("button", { name: "Remove" })).toHaveCount(0);
+  await sheet(page).getByRole("button", { name: "Cancel" }).tap();
+  await expect(pictures(page)).toHaveCount(1);
+
+  await tablet.press("Settings");
+  await page.getByRole("button", { name: "Display", exact: true }).tap();
+  await attach(page, info, "71 settings");
+  expect(await cutOff(page)).toEqual([]);
+  const asks = page.getByRole("dialog", { name: "Remove all bag pictures?" });
+  await tablet.press("Remove all");
+  await attach(page, info, "72 asks");
+  expect(await cutOff(page)).toEqual([]);
+  await asks.getByRole("button", { name: "Cancel" }).tap();
+  await expect(asks).toBeHidden();
+  const kept = () => JSON.stringify([...decaid.coffees.service.state.beans.values()].map((bean) => bean.extras));
+  expect(kept()).toContain('"look"');
+  await tablet.press("Remove all");
+  await asks.getByRole("button", { name: "Remove all" }).tap();
+  await expect(asks).toBeHidden();
+  await expect(page.getByRole("button", { name: "Remove all" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Bag pictures" })).toBeChecked();
+  expect(kept()).not.toContain('"look"');
+});

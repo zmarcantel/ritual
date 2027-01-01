@@ -128,9 +128,9 @@ async function photograph(page: Page, name: string, screen: Screen): Promise<Pic
   const devtools = await page.context().newCDPSession(page);
   for (const theme of THEMES) {
     await page.evaluate(`document.documentElement.dataset.theme = "${theme}"`);
-    // Where the theme is chosen, the picture has to say so too.
+    // Where the theme is chosen, the picture has to say so too, also behind a sheet, where nobody could tap it.
     const choice = page.getByRole("group", { name: "Theme" }).getByRole("button", { name: theme, exact: false });
-    if (await choice.isVisible()) await choice.tap();
+    if (await choice.isVisible()) await choice.dispatchEvent("click");
     const { data } = await devtools.send("Page.captureScreenshot", {
       format: "webp",
       quality: QUALITY,

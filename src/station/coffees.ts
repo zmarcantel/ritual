@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { toAdded, type Added } from "./added.ts";
 import { readLook, type BagLook } from "./bag-look.ts";
@@ -77,7 +77,10 @@ export interface Coffees {
   ask(): Promise<void>;
   add(coffee: NewCoffee): Promise<Added<CoffeeId>>;
   change(id: CoffeeId, change: CoffeeChange): Promise<CommandResult>;
-  changeLook(id: CoffeeId, look: BagLook): Promise<CommandResult>;
+  /** `undefined` takes the picture away. */
+  changeLook(id: CoffeeId, look: BagLook | undefined): Promise<CommandResult>;
+  /** Also of the coffees that were removed: one that comes back would still have its picture. It stops at the first problem. */
+  removeLooks(): Promise<CommandResult>;
   /** It's only put away, so that its shots can still be found. `restore` brings it back. */
   remove(id: CoffeeId): Promise<CommandResult>;
   restore(id: CoffeeId): Promise<CommandResult>;
@@ -110,6 +113,15 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
     whyNot(await transport.request("PUT /api/v1/bean-batches/{id}", { params: { id }, body })) ?? {
       type: "done" as const,
     };
+  async function putLook(id: CoffeeId, look: BagLook | undefined): Promise<CommandResult> {
+    const answer = await transport.request("GET /api/v1/beans/{id}", { params: { id } });
+    const problem = whyNot(answer);
+    if (problem) return problem;
+    const { extras } = (answer.type === "ok" ? (answer.body ?? {}) : {}) as Raw;
+    const others = isRaw(extras) ? extras : {};
+    // It replaces all of `extras`, and some of that can be another skin's. JSON leaves out what's `undefined`.
+    return put(id, { extras: { ...others, ritual: { ...oursIn(extras), version: 1, look } } });
+  }
 
   return {
     get all() {
@@ -125,16 +137,18 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
       return thenAsk(transport.request("POST /api/v1/beans", { body }).then((answer) => toAdded<CoffeeId>(answer)));
     },
     change: (id, change) => thenAsk(put(id, { ...change })),
-    async changeLook(id, look) {
-      const answer = await transport.request("GET /api/v1/beans/{id}", { params: { id } });
-      const problem = whyNot(answer);
-      if (problem) return problem;
-      const { extras } = (answer.type === "ok" ? (answer.body ?? {}) : {}) as Raw;
-      const others = isRaw(extras) ? extras : {};
-      // It replaces all of `extras`, and some of that can be another skin's.
-      const ritual = { ...oursIn(extras), version: 1, look };
-      return thenAsk(put(id, { extras: { ...others, ritual } }));
-    },
+    changeLook: (id, look) => thenAsk(putLook(id, look)),
+    removeLooks: () =>
+      thenAsk(
+        (async () => {
+          const { here = [], removed = [] } = untrack(known) ?? {};
+          for (const { id, look } of [...here, ...removed]) {
+            const result: CommandResult = look ? await putLook(id, undefined) : { type: "done" };
+            if (result.type !== "done") return result;
+          }
+          return { type: "done" };
+        })(),
+      ),
     remove: (id) => thenAsk(put(id, { archived: true })),
     restore: (id) => thenAsk(put(id, { archived: false })),
     addBag(beanId, { size, roastedAt, roastLevel }) {

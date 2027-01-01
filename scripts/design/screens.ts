@@ -1679,6 +1679,13 @@ export const screens = {
       await d.press("Coffee", "Change picture");
     },
   },
+  "sheet-remove-pictures": {
+    begin: pictured(),
+    go: async (d) => {
+      await settings(d, "Display");
+      await d.press("Remove all");
+    },
+  },
   "sheet-coffee-edit-picture": {
     begin: pictured(),
     go: async (d) => {

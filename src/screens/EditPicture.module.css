@@ -8,3 +8,9 @@
 .first {
   margin-right: auto;
 }
+
+.picture {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}

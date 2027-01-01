@@ -1,10 +1,16 @@
-import { For } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import { Pill } from "../components/Pill.tsx";
 import { Part } from "../components/Part.tsx";
 import { Segments } from "../components/Segments.tsx";
+import { Sheet } from "../components/Sheet.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { UNIT_CHOICES, type UnitChoices, type UnitKey } from "../components/units.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { useTheme } from "../theme/theme.ts";
+import { useStation } from "../station/context.ts";
+import { createSaving } from "./coffee-text.ts";
+import styles from "./DisplaySettings.module.css";
+import { Problem } from "./Problem.tsx";
 import { Option } from "./Settings.tsx";
 
 interface Row {
@@ -46,12 +52,15 @@ export function DisplaySettings() {
         />
       </Option>
       <Option name="Bag pictures" about="Drawn from a scan of the bag">
-        <Switch
-          label="Bag pictures"
-          hidesLabel
-          isOn={preferences.now.bagPictures}
-          onChange={(bagPictures) => preferences.change((now) => ({ ...now, bagPictures }))}
-        />
+        <div class={styles.pictures}>
+          <RemovePictures />
+          <Switch
+            label="Bag pictures"
+            hidesLabel
+            isOn={preferences.now.bagPictures}
+            onChange={(bagPictures) => preferences.change((now) => ({ ...now, bagPictures }))}
+          />
+        </div>
       </Option>
       <Part title="Coffee and water">
         <Rows rows={COFFEE_AND_WATER} />
@@ -62,6 +71,39 @@ export function DisplaySettings() {
       <Part title="At the machine">
         <Rows rows={AT_THE_MACHINE} />
       </Part>
+    </>
+  );
+}
+
+/** Only while there's something to remove, also with the pictures off. */
+function RemovePictures() {
+  const { coffees } = useStation();
+  const [isAsking, setIsAsking] = createSignal(false);
+  const close = () => setIsAsking(false);
+  const removing = createSaving(() => coffees.removeLooks(), close);
+  const hasAny = () => [...(coffees.all ?? []), ...coffees.removed].some(({ look }) => look !== undefined);
+  return (
+    <>
+      <Show when={hasAny()}>
+        <Pill onPress={() => setIsAsking(true)}>Remove all</Pill>
+      </Show>
+      <Show when={isAsking()}>
+        <Sheet
+          title="Remove all bag pictures?"
+          onClose={close}
+          actions={
+            <>
+              <Problem text={removing.problem()} />
+              <Pill onPress={close}>Cancel</Pill>
+              <Pill isMain isDisabled={removing.isBusy()} onPress={removing.run}>
+                Remove all
+              </Pill>
+            </>
+          }
+        >
+          <p>Every coffee loses its picture. This can't be undone.</p>
+        </Sheet>
+      </Show>
     </>
   );
 }

@@ -166,3 +166,21 @@ test("what its bag looks like is kept with the coffee, beside what others keep t
   expect(station.coffees.all![0]!.look).toEqual(look);
   expect(await station.coffees.changeLook("gone" as CoffeeId, look)).toMatchObject({ type: "refused" });
 });
+
+test("a picture is removed from one coffee or from all, and what others keep there stays", async () => {
+  const look = readLook(LOOKS.sticker);
+  const theirs = { other: { color: "red" } };
+  const extras = { ...theirs, ritual: { version: 1, look, more: 7 } };
+  const add = (name: string) => decaid.coffees.service.add({ roaster: "Harbor", name, extras }).id as CoffeeId;
+  const [first, , last] = [add("Kieni"), add("Gedeb"), add("Huila")];
+  await station.coffees.remove(last);
+  await reach(mock, () => station.coffees.all?.length === 2 && station.coffees.removed.length === 1);
+  const withLook = () => [...station.coffees.all!, ...station.coffees.removed].filter((each) => each.look).length;
+  expect(withLook()).toBe(3);
+  expect(await station.coffees.changeLook(first, undefined)).toEqual({ type: "done" });
+  await reach(mock, () => withLook() === 2);
+  expect(await station.coffees.removeLooks()).toEqual({ type: "done" });
+  await reach(mock, () => withLook() === 0);
+  for (const { extras: now } of decaid.coffees.service.state.beans.values())
+    expect(now).toEqual({ ...theirs, ritual: { version: 1, more: 7 } });
+});
