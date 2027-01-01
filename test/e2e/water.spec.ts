@@ -36,7 +36,7 @@ test("Block at gets to the machine, and three flushes tell what one takes", asyn
   await tablet.press("Water");
   await tablet.press("More block at");
   await tablet.reachMock(() => machine.service.state.refillLevel === 6);
-  const flush = page.getByRole("listitem").filter({ hasText: "Flush10s" });
+  const flush = page.getByRole("listitem").filter({ hasText: "Flush" });
   await expect(page.getByText("Nothing measured yet")).toBeVisible();
   await expect(flush).toHaveCount(0);
   await tablet.press("Done");
@@ -58,7 +58,7 @@ test("Block at gets to the machine, and three flushes tell what one takes", asyn
   await tablet.reload();
   await tablet.press("Settings");
   await tablet.press("Water");
-  await expect(page.getByRole("listitem").filter({ hasText: "Flat White" })).toContainText(/steamabout [\d.]+mm/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Flat White" })).toContainText(/^Flat Whiteabout [\d.]+mm/);
   expect(await cutOff(page)).toEqual([]);
   await attach(page, info, "what everything takes");
   // The list is long, so the page scrolls, and fades out where it goes on.

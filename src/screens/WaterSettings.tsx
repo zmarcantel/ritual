@@ -7,11 +7,10 @@ import { useCleaning } from "../drink/cleaning.ts";
 import { createDraft } from "../drink/draft.ts";
 import { useTea } from "../drink/hot-water.ts";
 import { useTank } from "../drink/tank.ts";
-import { aboutDrink, type DrinkKind } from "../kitchen/drinks.ts";
+import { aboutDrink } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { BLOCK_LEVELS, WARN_LEVELS, waterFor } from "../kitchen/water.ts";
 import { useStation } from "../station/context.ts";
-import { secondsOf } from "./words.ts";
 import styles from "./WaterSettings.module.css";
 import { createExtra } from "./machine-extra.ts";
 import { createOptionsDraft, OptionSwitch, PredictiveStop } from "./DecaidOption.tsx";
@@ -116,48 +115,33 @@ function Levels() {
 
 interface Row {
   readonly name: string;
-  /** What it was worked out for. */
-  readonly of: string;
   readonly mm: number;
 }
 
 /** Everything that has been made and measured, to help with choosing the two levels. */
 function Estimates() {
-  const station = useStation();
   const kitchen = useKitchen();
   const tank = useTank();
   const { hotWater } = useTea();
   const cleaning = useCleaning();
   const units = useUnits();
-  const gramsOf = (value: number) => units.written("weight", value);
-  function ofDrink(kind: DrinkKind) {
-    const { dose, targetYield, steam, added, mm } = tank.ofDrink(kind);
-    const parts = [
-      dose !== undefined && `${gramsOf(dose)} in`,
-      targetYield !== undefined && `${gramsOf(targetYield)} out`,
-      steam !== undefined && `${secondsOf(steam)} steam`,
-      added !== undefined && `${units.written("water", added)} water`,
-    ];
-    return { name: aboutDrink(kitchen.drinks.now, kind).name, of: parts.filter(Boolean).join(", "), mm };
-  }
   const rows = createMemo((): readonly Row[] => {
     const use = kitchen.waterUse.now;
-    const flush = station.machine?.settings?.flush;
     return [
-      ...kitchen.drinks.now.lately.map(ofDrink),
+      ...kitchen.drinks.now.lately.map((kind) => ({
+        name: aboutDrink(kitchen.drinks.now, kind).name,
+        mm: tank.ofDrink(kind),
+      })),
       {
         name: "Hot Water",
-        of: `Each ${units.written("water", hotWater.full)}`,
         mm: waterFor(use.hotWater, hotWater.full),
       },
       {
         name: "Flush",
-        of: flush ? `${secondsOf(flush.seconds)} at ${units.written("ml/s", flush.flow)}` : "",
         mm: waterFor(use.flush, 1),
       },
       ...(cleaning.jobs ?? []).map(({ name, title }) => ({
         name,
-        of: "A cleaning",
         mm: waterFor(use.cleanings[title], 1),
       })),
     ]
@@ -175,11 +159,8 @@ function Estimates() {
             <For each={rows()} keyed={({ name }) => name}>
               {(row) => (
                 <li>
-                  <span>
-                    <b>{row().name}</b>
-                    <small>{row().of}</small>
-                  </span>
-                  <span class={styles.takes}>about {units.written("tank", row().mm)}</span>
+                  <b>{row().name}</b>
+                  <small>about {units.written("tank", row().mm)}</small>
                 </li>
               )}
             </For>

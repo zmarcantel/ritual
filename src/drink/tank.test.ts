@@ -122,17 +122,13 @@ test("the warning doesn't come and go with the jumps while the machine runs", ()
   expect(tank.isLow).toBe(false);
 });
 
-test("the settings say what any drink takes, and with what", () => {
-  const { mm, ...made } = tank.ofDrink("flatWhite");
-  expect(made).toEqual({
-    dose: 18,
-    targetYield: 36,
-    steam: expect.any(Number),
-    added: undefined,
-  });
-  expect(mm).toBeGreaterThan(5.4);
-  expect(tank.ofDrink("lungo").targetYield).toBe(54);
-  expect(tank.ofDrink("americano")).toMatchObject({ added: 150, steam: undefined, mm: expect.closeTo(5.4 + 15) });
+test("the settings say what any drink takes", () => {
+  const espresso = tank.ofDrink("espresso");
+  expect(espresso).toBeCloseTo(5.4);
+  expect(tank.ofDrink("flatWhite")).toBeGreaterThan(5.4);
+  // It's 54g out, and not 36g.
+  expect(tank.ofDrink("lungo")).toBeCloseTo(7.2);
+  expect(tank.ofDrink("americano")).toBeCloseTo(5.4 + 15);
 });
 
 test("the tank needs filling until it clearly is, and never with a refill kit", () => {

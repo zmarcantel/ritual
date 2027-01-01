@@ -692,7 +692,7 @@ test("the water list has everything that was made and measured, by name", async 
     "Flush",
     "Lungo",
   ]);
-  expect(part.getByText("Espresso").closest("li")).toHaveTextContent("Espresso18g in, 36g outabout 2mm");
+  expect(part.getByText("Espresso").closest("li")).toHaveTextContent(/^Espressoabout 2mm$/);
 });
 
 test("the water list says why it's empty", async () => {

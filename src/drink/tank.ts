@@ -24,17 +24,6 @@ export interface Shortage {
   readonly needs: number;
 }
 
-/** What a drink is made with, and how many mm of water it takes. `undefined` until every part of it has been measured often enough. */
-export interface DrinkWater {
-  readonly dose: number | undefined;
-  readonly targetYield: number | undefined;
-  /** In seconds. */
-  readonly steam: number | undefined;
-  /** In ml. */
-  readonly added: number | undefined;
-  readonly mm: number | undefined;
-}
-
 export interface Tank {
   /** In mm, and still while the machine runs. `undefined` until the machine has said. */
   readonly level: number | undefined;
@@ -52,8 +41,8 @@ export interface Tank {
   readonly shortage: Shortage | undefined;
   /** The same for the next tap on this, which may be for something else than the drink. */
   shortageFor(what: Operation | "cleaning"): Shortage | undefined;
-  /** What this drink takes from start to end, with the coffee and the milk in use. */
-  ofDrink(kind: DrinkKind): DrinkWater;
+  /** What this drink takes from start to end with the milk in use, in mm. `undefined` until all of it has been measured. */
+  ofDrink(kind: DrinkKind): number | undefined;
 }
 
 export function createTank(
@@ -170,13 +159,7 @@ export function createTank(
       const milk = chosenMilk(kitchen.milks.now);
       const seconds = usualSteamTime(kitchen, kind, milk);
       const added = adds === "milk" ? ofSteam(seconds, milk.flow) : adds ? ofWater(settings.water.amount) : 0;
-      return {
-        dose: hasCoffee ? dose : undefined,
-        targetYield: hasCoffee ? targetYield : undefined,
-        steam: adds === "milk" ? seconds : undefined,
-        added: adds === "water" ? settings.water.amount : undefined,
-        mm: sum(hasCoffee ? ofShot(dose, targetYield) : 0, added),
-      };
+      return sum(hasCoffee ? ofShot(dose, targetYield) : 0, added);
     },
   };
 }
