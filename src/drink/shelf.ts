@@ -337,10 +337,14 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   /** The same, once it's known how it was made the last time. */
   async function pick(id: CoffeeId, style: Style | undefined): Promise<void> {
     picked = id;
+    const turned = drink.recipe.collect();
     const looking = recipeOf(id) ? undefined : fromShots.look(id);
     if (looking) await looking;
     // Somebody was quicker, and chose another one.
     if (picked === id) await untrack(() => apply(id, style));
+    // What was turned since then is meant for this coffee, and its settings may have landed on top of it.
+    const kept = turned();
+    if (picked === id && Object.keys(kept).length > 0) drink.recipe.change(kept);
   }
   /** What the machine was last asked to make, so that nothing asks for the same again. */
   let asked: string | undefined;

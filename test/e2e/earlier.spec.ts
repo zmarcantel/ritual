@@ -13,7 +13,14 @@ const FLAT_WHITE = {
   milk: { id: "whole", name: "Whole", density: 1.03, inDrink: 145, poured: 160, seconds: 30 },
 };
 
-function add(decaid: Simulation, id: string, hours: number, coffee: { id: string; name: string }, drink?: object) {
+function add(
+  decaid: Simulation,
+  id: string,
+  hours: number,
+  coffee: { id: string; name: string },
+  drink?: object,
+  grinderSetting = "2.1",
+) {
   decaid.history.service.add({
     id,
     timestamp: before(hours),
@@ -24,7 +31,7 @@ function add(decaid: Simulation, id: string, hours: number, coffee: { id: string
         coffeeRoaster: "Northside",
         targetDoseWeight: 19,
         targetYield: 41,
-        grinderSetting: "2.1",
+        grinderSetting,
         extras: { ritual: { coffeeId: coffee.id } },
       },
     },
@@ -128,7 +135,7 @@ test("one whose coffee was removed is made with the coffee in use, once somebody
   await grind.fill("3.3");
   await grind.blur();
   await tablet.reachMock(() => decaid.workflow.service.state.current.context?.grinderSetting === "3.3");
-  add(decaid, "of a removed one", 0.5, { id: "gone", name: "Kenya" }, FLAT_WHITE);
+  add(decaid, "of a removed one", 0.5, { id: "gone", name: "Kenya" }, FLAT_WHITE, "1.7");
   await tablet.press("Earlier drinks");
   const about = page.getByRole("region", { name: "Earlier drink" });
   await expect(about.getByText(/^Kenya, /)).toBeVisible();
@@ -147,8 +154,8 @@ test("one whose coffee was removed is made with the coffee in use, once somebody
   await expect(page.getByRole("button", { name: /^Coffee: Kieni/ })).toBeVisible();
   await tablet.reachMock(() => decaid.workflow.service.state.current.context?.targetYield === 41);
   expect(decaid.workflow.service.state.current.context).toMatchObject({ targetDoseWeight: 19 });
-  expect(decaid.workflow.service.state.current.context?.grinderSetting).not.toBe("2.1");
-  await expect(grind).not.toHaveValue("2.1");
+  expect(decaid.workflow.service.state.current.context?.grinderSetting).not.toBe("1.7");
+  await expect(grind).not.toHaveValue("1.7");
 });
 
 test("a shot that's started at the group head has the screen", async ({ page, tablet }) => {

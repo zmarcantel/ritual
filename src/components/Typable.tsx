@@ -45,7 +45,6 @@ export function Typable(props: ParentProps<Props>) {
         autocomplete="off"
         maxlength={longest().length}
         aria-label={props.label}
-        value={text()}
         {...typing}
       />
     </span>

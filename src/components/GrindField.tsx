@@ -51,7 +51,6 @@ export function GrindField(props: Props) {
           maxlength={LONGEST}
           placeholder="Set"
           data-long={(props.value ?? "").length > 4}
-          value={props.value ?? ""}
           {...typing}
         />
         <Show when={props.was !== undefined && props.was !== props.value ? props.was : undefined}>

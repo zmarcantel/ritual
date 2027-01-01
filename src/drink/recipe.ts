@@ -35,6 +35,8 @@ export interface RecipeEditor extends Making {
   reset(fields: readonly RecipeField[]): void;
   /** From now on, these values count as unchanged, whatever they are. Without fields, that's all of them. */
   settle(fields?: readonly RecipeField[]): void;
+  /** Remembers everything that's turned from now on, until it's asked for. */
+  collect(): () => RecipeChange;
   /** What's saved for this drink, so that a change shows for as long as it isn't saved, over several drinks too. */
   compareWith(saved: Partial<Making> | undefined): void;
   /** Why a change didn't get to Decaid. The old value is back then. */
@@ -58,6 +60,7 @@ export function createRecipe(station: Station): RecipeEditor {
     async (changes) => (await station.machine?.changeRecipe(changes)) ?? { type: "unreachable" },
   );
   let before: RecipeChange = {};
+  const collecting = new Set<(wanted: RecipeChange) => void>();
   /** Kept as it was, or rounding the yield to whole grams would slowly change it. */
   let ratio: number | undefined;
   // What's saved, up to date at once, and as a signal.
@@ -77,6 +80,7 @@ export function createRecipe(station: Station): RecipeEditor {
   }
 
   function change(wanted: RecipeChange): void {
+    for (const collect of collecting) collect(wanted);
     const old = combine(draft.latest);
     let next = wanted;
     if (wanted.targetYield !== undefined) ratio = undefined;
@@ -125,6 +129,15 @@ export function createRecipe(station: Station): RecipeEditor {
       before = Object.fromEntries(Object.entries(before).filter(others));
       ratio = undefined;
       setChangedFrom(before);
+    },
+    collect() {
+      let all: RecipeChange = {};
+      const add = (wanted: RecipeChange) => void (all = { ...all, ...wanted });
+      collecting.add(add);
+      return () => {
+        collecting.delete(add);
+        return all;
+      };
     },
     compareWith: (saved = {}) => void setSaved((latestSaved = saved)),
     get problem() {

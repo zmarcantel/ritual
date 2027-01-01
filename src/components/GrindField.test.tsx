@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { createSignal, flush } from "solid-js";
 import { expect, test, vi } from "vitest";
 import { GrindField } from "./GrindField.tsx";
 
@@ -39,4 +40,23 @@ test("a field that nobody typed in says nothing when it goes", async () => {
   unmount();
   await Promise.resolve();
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test("a new value doesn't take the place of what's being typed, and shows once that's over", () => {
+  const onChange = vi.fn<(value: string) => void>();
+  const [value, setValue] = createSignal("2.4");
+  render(() => <GrindField value={value()} range={GRINDS} onChange={onChange} />);
+  const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Grind" });
+  fireEvent.focus(field);
+  field.value = "2.3";
+  fireEvent.input(field);
+  setValue("2.5");
+  flush();
+  expect(field.value).toBe("2.3");
+  fireEvent.blur(field);
+  expect(onChange.mock.calls).toEqual([["2.3"]]);
+  // Whoever shows it may not take it.
+  setValue("2.6");
+  flush();
+  expect(field.value).toBe("2.6");
 });

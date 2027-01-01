@@ -129,6 +129,7 @@ that stays until something changes in Ritual.
 - **A coffee brings its recipe**: dose, grind, yield, temperature, and profile. The whole profile is kept, so the recipe still works if somebody removes that profile in Decaid.
 - **A recipe only changes when somebody says so.** Turning a dial is for this drink. A coffee that has none gets [its last shot's](/design/coffee#a-coffee-that-has-no-settings-yet) when it's first chosen, or what's set now if it was never brewed.
 - **`from-shots.ts` only adds to what the shelf reads.** `added` gives the notes back with the shot's values where they say nothing, and never writes them. `pick` waits for the answer before it chooses a coffee, or a quick tap would save the last coffee's settings for good.
+- **What's turned right after choosing a coffee stays.** Its settings take a moment to reach the machine, and would land on top of that. So `pick` collects what's turned meanwhile, and turns it again.
 - **After the shot, another coffee is for the next drink.** `choose` works out which. It's put in when a new drink starts.
 - **During a cleaning** the machine has the cleaning's profile, and has to keep it. The coffee's recipe then takes the place of the one that comes back afterwards.
 - **Each shot takes its dose out of the bag in use**, also one that was stopped early, because the coffee is ground either way. Ritual leaves that to [DYE2](/station#coffees-and-bags) if it's on.

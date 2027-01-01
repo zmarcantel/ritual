@@ -164,3 +164,36 @@ test("somebody who chooses before the answer gets the last shot's settings too",
   expect(kitchen.shelf.now.recipes[HUILA.id]).toMatchObject({ dose: 20 });
   expect(station.commands.askLatest.mock.calls.filter(([{ id }]) => id === HUILA.id)).toHaveLength(1);
 });
+
+test("what somebody turns right after choosing a coffee stays, whether its settings are still looked for or sent", async () => {
+  const { promise, resolve: answer } = Promise.withResolvers<Answer>();
+  await begin(promise);
+  const loaded = Promise.withResolvers<{ readonly type: "done" }>();
+  station.commands.load.mockReturnValueOnce(loaded.promise);
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => drink.recipe.change({ grind: "2.3" }));
+  await act(() => answer([made()]));
+  expect(station.commands.load).toHaveBeenCalledOnce();
+  await act(() => drink.recipe.change({ temperature: 91 }));
+  station.commands.changeRecipe.mockClear();
+  await act(() => loaded.resolve({ type: "done" }));
+  expect(station.commands.changeRecipe).toHaveBeenLastCalledWith({ grind: "2.3", temperature: 91 });
+  // It's for this drink. The coffee's own is still its last shot's.
+  expect(kitchen.shelf.now.grinds[HUILA.id]).toEqual({ [WITHOUT_GRINDER]: "3.1" });
+});
+
+test("what's turned stays too when it's still on its way while the settings land", async () => {
+  await begin([made()]);
+  const done = { type: "done" } as const;
+  const loaded = Promise.withResolvers<typeof done>();
+  const turned = Promise.withResolvers<typeof done>();
+  station.commands.load.mockReturnValueOnce(loaded.promise);
+  station.commands.changeRecipe.mockReturnValueOnce(turned.promise);
+  await act(() => shelf.choose(HUILA.id));
+  await act(() => drink.recipe.change({ grind: "2.3" }));
+  expect(station.commands.changeRecipe).toHaveBeenCalledOnce();
+  await act(() => loaded.resolve(done));
+  await act(() => turned.resolve(done));
+  // Decaid may have heard the first one before the settings, so it has to hear it again.
+  expect(station.commands.changeRecipe.mock.calls).toEqual([[{ grind: "2.3" }], [{ grind: "2.3" }]]);
+});

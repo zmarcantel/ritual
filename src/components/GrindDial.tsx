@@ -237,7 +237,6 @@ export function GrindDial(props: ParentProps<Props>) {
           placeholder="Set"
           data-long={(props.value ?? "").length > 4}
           style={{ width: `${widthOf(props.value)}em` }}
-          value={props.value ?? ""}
           {...typing}
         />
         <div class={styles.about}>

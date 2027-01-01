@@ -1,4 +1,4 @@
-import { onCleanup, untrack } from "solid-js";
+import { createSignal, onCleanup, untrack } from "solid-js";
 
 interface Typing<T> {
   /** What's in the field before anybody types. */
@@ -14,6 +14,8 @@ interface Typing<T> {
 export function createTyping<T>({ text, read, take }: Typing<T>) {
   /** The field, while somebody types in it. */
   let typing: HTMLInputElement | undefined;
+  /** What's in it since then. A new value, such as from a coffee that was just chosen, would take the place of half a number. */
+  const [typed, setTyped] = createSignal<string>();
   // Safari leaves the keyboard open when a button is tapped, and that button may need what was typed, such as Save.
   const leave = ({ target }: PointerEvent) => {
     keepCursor();
@@ -42,6 +44,12 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
     if (value !== undefined) queueMicrotask(() => take(value));
   });
   return {
+    get value() {
+      return typed() ?? text();
+    },
+    onInput({ currentTarget }: { readonly currentTarget: HTMLInputElement }) {
+      if (typing) setTyped(currentTarget.value);
+    },
     onFocus({ currentTarget }: { readonly currentTarget: HTMLInputElement }) {
       typing = currentTarget;
       document.addEventListener("pointerdown", leave, true);
@@ -58,6 +66,7 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
     onBlur({ currentTarget }: { readonly currentTarget: HTMLInputElement }) {
       if (!typing) return;
       stop();
+      setTyped(undefined);
       const value = read(currentTarget.value);
       if (value === undefined) currentTarget.value = text();
       else take(value);
