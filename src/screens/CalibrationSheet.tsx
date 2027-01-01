@@ -23,6 +23,7 @@ import { toned } from "../theme/tone.ts";
 import styles from "./CalibrationSheet.module.css";
 import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { WhatsNext } from "./WhatsNext.tsx";
+import { onTheScale } from "./words.ts";
 
 const YES_OR_NO = [
   { value: "yes", name: "Yes" },
@@ -48,6 +49,7 @@ export function CalibrationSheet() {
   const step = () => calibrating.step;
   const weight = () => station.scale?.readings?.weight;
   const milk = (): Kind => calibrating.milk ?? "heap";
+  const isVolume = () => units.now.milk !== "g";
   const name = () => calibrating.milk?.name ?? "";
   const zero = createCommand(() => calibrating.zero());
   const needsScale = () => (step().type === "pitcher" || step().type === "milk") && weight() === undefined;
@@ -113,18 +115,22 @@ export function CalibrationSheet() {
           <Match when={step().type === "pitcher"}>
             <h3>{zero.problem() ?? "Empty pitcher on the scale"}</h3>
             <Ring size={210} part={(weight() ?? 0) / HEAVY} below="the pitcher">
-              <Figure number={units.live(milk(), weight() ?? 0)} kind={milk()} size={56} />
+              {/* A pitcher has no volume of milk. */}
+              <Figure number={units.live("heap", weight() ?? 0)} kind="heap" size={56} />
             </Ring>
             <p>You need a thermometer, a cold pitcher and cold milk.</p>
           </Match>
           <Match when={step().type === "milk"}>
             <h3>
               Add about {units.written(milk(), ABOUT)} of {name()} Milk
+              {isVolume() ? `: ${onTheScale(units, ABOUT)}` : ""}
             </h3>
             <Ring
               size={210}
               part={Math.max(0, (weight() ?? 0) / ABOUT)}
-              below={`about ${units.written(milk(), ABOUT)}`}
+              below={
+                isVolume() ? onTheScale(units, Math.max(0, weight() ?? 0)) : `about ${units.written(milk(), ABOUT)}`
+              }
             >
               <Figure number={units.live(milk(), weight() ?? 0)} kind={milk()} size={56} />
             </Ring>

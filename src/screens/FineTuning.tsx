@@ -12,7 +12,7 @@ import { useKitchen } from "../kitchen/kitchen.ts";
 import { LEAST_MILKS, STEAM_FLOWS, STEAM_TEMPERATURES } from "../kitchen/steaming.ts";
 import { grams, volumeOfWeight } from "../kitchen/units.ts";
 import styles from "./FineTuning.module.css";
-import { calibratedElsewhere } from "./words.ts";
+import { calibratedElsewhere, onTheScale } from "./words.ts";
 
 /** What's set once for this milk, or this pitcher, and then left alone. So it isn't in the way of anybody who only makes a drink. */
 export function FineTuning(props: { readonly onClose: () => void }) {
@@ -101,7 +101,7 @@ function Lines(props: { readonly onClose: () => void; readonly onSteam: () => vo
   }
   /** A scale has grams, and a pitcher has lines for ml or ounces. */
   function otherwise(): string {
-    if (units.now.milk !== "g") return `That's ${units.written("heap", step.least)} on the scale`;
+    if (units.now.milk !== "g") return `That's ${onTheScale(units, step.least)}`;
     const ml = volumeOfWeight(step.least, step.milk.density);
     return `That's ${Math.round(ml)}ml, or ${(ml / ML_IN_OUNCE).toFixed(1)} fl oz`;
   }

@@ -68,4 +68,14 @@ test("a flat white in ounces, Fahrenheit and psi", async ({ page, tablet }, info
   // Someone with a scale and a pitcher needs both.
   await expect(page.getByText("That's 5.6oz on the scale").first()).toBeVisible();
   await look("7 fine-tuning");
+  await tablet.press("Calibrate");
+  // The scale was zeroed with the other pitcher on it. All of this is a pitcher too, so it has no volume.
+  await place(312 + 312);
+  await expect(page.getByRole("dialog").getByText("11.0oz")).toBeVisible();
+  await tablet.press("Zero it");
+  await tablet.pass(2);
+  await place(312 + 312 + 120);
+  await expect(page.getByText("Add about 3.9 fl oz of Whole Milk: 4.2oz on the scale")).toBeVisible();
+  await expect(page.getByText("4.2oz on the scale", { exact: true })).toBeVisible();
+  await look("8 calibrating");
 });

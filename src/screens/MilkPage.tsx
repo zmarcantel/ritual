@@ -30,7 +30,7 @@ import styles from "./MilkPage.module.css";
 import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
 import { Steamed, Steaming, stopsWhen } from "./Steaming.tsx";
 import { useWayToStart, WhatsNext } from "./WhatsNext.tsx";
-import { calibratedElsewhere } from "./words.ts";
+import { calibratedElsewhere, onTheScale } from "./words.ts";
 
 export function MilkPage() {
   const drink = useDrink();
@@ -193,7 +193,7 @@ function Weighing() {
   };
   const below = () => {
     const now = compared();
-    if (now) return isVolume() ? `${now}: ${units.written("heap", step.grams ?? 0)} on the scale` : now;
+    if (now) return isVolume() ? `${now}: ${onTheScale(units, step.grams ?? 0)}` : now;
     if (Math.round(shown()) > 0) return "on the scale";
     return `then ${units.written(step.milk, step.target)} of ${step.milk.name} Milk`;
   };

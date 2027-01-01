@@ -124,3 +124,6 @@ export function calibratedElsewhere(units: Units, { calibratedAt, flow, temperat
   if (calibratedAt.flow !== flow) return units.written("ml/s", calibratedAt.flow);
   return calibratedAt.temperature === temperature ? undefined : units.written("temperature", calibratedAt.temperature);
 }
+
+/** Beside a volume of milk: 175ml weigh 180g, and somebody who compares the two would think that one of them is wrong. */
+export const onTheScale = (units: Units, milk: number): string => `${units.written("heap", milk)} on the scale`;
