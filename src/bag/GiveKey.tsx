@@ -32,7 +32,10 @@ export function GiveKey(props: Props) {
       <li>
         <h3>Sign in and copy the key</h3>
         <p>Make a new key there. It's a long row of letters and digits.</p>
-        <a href={ai().keyPage}>Open {ai().maker}</a>
+        {/* In a tab of its own, because this one has the field to come back to. */}
+        <a href={ai().keyPage} target="_blank" rel="noreferrer">
+          Open {ai().maker}
+        </a>
       </li>
       <li>
         <h3>Come back and paste</h3>

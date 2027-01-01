@@ -17,12 +17,26 @@ interface Props {
 
 /** Enough for small print. The camera gives what it has. */
 const WIDTH = 2_560;
+/** The one on the side of the display: a tablet stands at the machine, and the bag is held up to it. */
+const CAMERA = "user";
+/**
+ * Whether videos only play in the system's own player, over the whole page and with a play button. Decaid's web view on an iPad is like
+ * that, and there nobody could take a photo of a live picture. Only Safari's engine knows this question.
+ */
+const hasOnlyPlayer = (): boolean => matchMedia("(-webkit-video-playable-inline: 0)").matches;
+
+const ABOUT = {
+  starting: "Opening the camera…",
+  live: "",
+  app: "Hold the bag up to the tablet's camera.",
+  none: "Take a photo of the bag, or choose one that you have.",
+} as const;
 
 /** Takes a photo of a bag with this tablet, and has the connected AI read it. */
 export function PhotographBag(props: Props) {
   const reader = useReader();
-  /** `none` is without a live picture. Then the tablet's own camera app or its photos have to do. */
-  const [camera, setCamera] = createSignal<"starting" | "live" | "none">("starting");
+  /** Without a live picture, `app` is the tablet's own camera, and with `none` somebody can also choose a photo. */
+  const [camera, setCamera] = createSignal<"starting" | "live" | "app" | "none">(hasOnlyPlayer() ? "app" : "starting");
   const [photo, setPhoto] = createSignal<string>();
   const [problem, setProblem] = createSignal<string>();
   const [isReading, setIsReading] = createSignal(false);
@@ -31,12 +45,13 @@ export function PhotographBag(props: Props) {
   const reading = new AbortController();
 
   onSettled(() => {
+    if (hasOnlyPlayer()) return () => reading.abort();
     let stream: MediaStream | undefined;
     let isOver = false;
     async function start(): Promise<void> {
       try {
         // Not there without HTTPS or `localhost`. Decaid opens Ritual at the latter.
-        const asked = { video: { facingMode: "environment", width: { ideal: WIDTH } }, audio: false };
+        const asked = { video: { facingMode: CAMERA, width: { ideal: WIDTH } }, audio: false };
         stream = await navigator.mediaDevices.getUserMedia(asked);
         if (isOver) return stop();
         video.srcObject = stream;
@@ -101,7 +116,7 @@ export function PhotographBag(props: Props) {
                 </>
               )}
             </Match>
-            <Match when={camera() === "none"}>
+            <Match when={camera() === "app" || camera() === "none"}>
               <Pill isMain isDisabled={isReading()} onPress={choose}>
                 Take a photo
               </Pill>
@@ -119,9 +134,7 @@ export function PhotographBag(props: Props) {
         <video ref={video} playsinline muted hidden={camera() !== "live" || photo() !== undefined} />
         <Show when={photo()}>{(taken) => <img src={`data:image/jpeg;base64,${taken()}`} alt="The bag" />}</Show>
         <Show when={camera() !== "live" && photo() === undefined}>
-          <p>
-            {camera() === "starting" ? "Opening the camera…" : "Take a photo of the bag, or choose one that you have."}
-          </p>
+          <p>{ABOUT[camera()]}</p>
         </Show>
       </div>
       <Show
@@ -144,6 +157,7 @@ export function PhotographBag(props: Props) {
         ref={file}
         type="file"
         accept="image/*"
+        capture={camera() === "app" ? CAMERA : undefined}
         aria-label="A photo of the bag"
         hidden
         onChange={(event) => {

@@ -221,12 +221,15 @@ After that, **Scan bag** opens the tablet's camera. The button with the AI's nam
 | On the tablet, `key-safe.ts`              | It's locked in one of the browser's storages, and what unlocks it is in another. Where the browser can, that's a key that no code can read, only use.                                                                                                                    |
 | In Decaid                                 | Never. Its storage is open to the whole network.                                                                                                                                                                                                                         |
 
-- **"Locked" or "hidden"** in the sheet says which of the two the browser could do. Safari's engine keeps such a key only with the system's help, and says no in our tests on a Mac. "Hidden" keeps out somebody who only looks, and not somebody who has all of the browser's files.
+- **"Locked" or "hidden"** in the sheet says which of the two the browser could do. Safari's engine keeps such a key only with the system's help, and says no in our tests on a Mac. In Decaid on an iPad mini it's "locked". "Hidden" keeps out somebody who only looks, and not somebody who has all of the browser's files.
 - **What this can't stop:** the phone's page comes without HTTPS. Somebody who can change what's sent on the Wi-Fi, and not only read it, could change the page itself. And a skin that's served from Ritual's own address could use the key.
 - **Ritual asks the AI itself, not a plugin of Decaid's.** A plugin gets 30 seconds, and a search on the web can take longer. Anybody on the network could also use the key up through it.
 - **Each AI is one entry in `ais.ts`**, with the page for its keys, how to try a key for free, and how to read a photo. TypeScript asks for all of it when another is added. The question and what reads the answer are the same as without a key.
 - **A free key of Google's can't search the web.** Google doesn't say how it refuses that, so Ritual asks again without the search.
-- **Without a live picture**, the tablet's own camera app or its photos do. A browser only gives a page the camera over HTTPS or at `localhost`, which is where Decaid opens a skin. So in the tests, and in a preview from another computer, there's only this.
+- **It's the camera on the side of the display**, because a tablet stands at the machine, and the bag is held up to it.
+- **On an iPad, the system's camera takes the photo.** Decaid's web view there plays every video in the system's player, over the whole page, so a live picture would cover the button. Safari's engine can be asked about that, and `PhotographBag.tsx` does.
+- **The page for the keys opens in a tab of its own**, because the phone's page has the field to come back to.
+- **Without a live picture** anywhere else, the tablet's own camera app or its photos do. A browser only gives a page the camera over HTTPS or at `localhost`, which is where Decaid opens a skin. So in the tests, and in a preview from another computer, there's only this.
 
 ### Without an open bag
 

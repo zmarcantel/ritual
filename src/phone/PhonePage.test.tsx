@@ -42,9 +42,10 @@ test("an old code says what to do", async () => {
 test("a key is locked before it leaves the phone, and only the tablet can open it", async () => {
   const tablet = createOpener();
   const tell = show({ type: "key", visit: VISIT, ai: "google", publicKey: tablet.publicKey });
-  expect(screen.getByRole("link", { name: "Open Google" }).getAttribute("href")).toContain(
-    "https://aistudio.google.com/",
-  );
+  const link = screen.getByRole("link", { name: "Open Google" });
+  expect(link.getAttribute("href")).toContain("https://aistudio.google.com/");
+  // This page has the field to come back to.
+  expect(link.getAttribute("target")).toBe("_blank");
   const field = screen.getByLabelText("The key");
   fireEvent.input(field, { target: { value: "Your key is below" } });
   expect((await screen.findByRole("alert")).textContent).toContain("That isn't a key");

@@ -109,3 +109,5 @@ Tested with made-up AIs in browsers on four tablet sizes, and with a fake live c
 To try on the iPad: whether the camera opens, whether the sheet says "locked" or "hidden", and one bag with a real key.
 
 **The model is somebody's choice, and the key has a page in the settings** (@zach, 2026-12-31). The choices are kinds, not versions: Haiku, Sonnet or Opus; Luna or Sol; Flash or Pro. The cheapest is the default, and Ritual looks up the newest of its kind. The sheet says "Open link on tablet" and "Set up automatic scanning". A page in the settings connects an AI, changes its model and disconnects it, without scanning a bag.
+
+**Tried on the iPad** (@zach, 2026-12-31): handing over a key works, and the key is "locked". The camera opened as a video and was the rear one, so no bag was read yet. Changed after it: the camera on the side of the display, the system's camera where Decaid's web view plays videos only in its own player, and a tab of its own for the page of the keys. To try again: the camera, and one bag with a real key.
