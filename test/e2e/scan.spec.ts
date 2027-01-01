@@ -609,6 +609,66 @@ test("with a key, a new photo asks only for the picture", async ({ page, tablet 
   expect(extras()).toMatchObject({ ritual: { look: JSON.parse(JSON.stringify(readLook(LOOKS.script))) } });
 });
 
+test("with a key, the picture can come from a photo on the web", async ({ page, tablet }, info) => {
+  const { extras } = await openWithPictures(page, tablet, LOOKS.sideways);
+  const button = sheet(page).getByRole("button", { name: "Web search" });
+  await tablet.press("Change picture");
+  await expect(sheet(page).getByRole("button", { name: "New photo" })).toBeVisible();
+  await expect(button).toHaveCount(0);
+  await sheet(page).getByRole("button", { name: "Cancel" }).tap();
+  await connect(page, tablet);
+  for (const name of ["Google is connected", "Scan bag", "Add a coffee"])
+    await page
+      .getByRole("dialog", { name })
+      .getByRole("button", { name: /^Close/ })
+      .tap();
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  const site = "https://cdn.example";
+  const images = [`${site}/gone.png`, `${site}/front.png`, `${site}/back.png`];
+  const found = JSON.stringify({ page: "https://www.harbor.example/products/kieni", images });
+  const answers = ['{"page": null, "images": []}', found, "I can't see a bag.", JSON.stringify(LOOKS.script)];
+  const asked: string[] = [];
+  await page.route("https://generativelanguage.googleapis.com/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ headers });
+    asked.push(request.postData()!);
+    const json = { steps: [{ type: "model_output", content: [{ type: "text", text: answers.shift() }] }] };
+    return route.fulfill({ headers, json });
+  });
+  const body = await page.screenshot();
+  await page.route(`${site}/**`, (route) =>
+    route.request().url().includes("gone")
+      ? route.fulfill({ headers, contentType: "text/html", body: "It moved." })
+      : route.fulfill({ headers, contentType: "image/png", body }),
+  );
+  await tablet.press("Change picture");
+  await attach(page, info, "80 web search");
+  expect(await cutOff(page)).toEqual([]);
+  await button.tap();
+  const web = page.getByRole("dialog", { name: "Web search" });
+  await expect(web.getByRole("alert")).toContainText("No photo of this bag was found.");
+  await expect(web.getByRole("button", { name: "Use this" })).toHaveCount(0);
+  await attach(page, info, "81 none");
+  expect(await cutOff(page)).toEqual([]);
+  await web.getByRole("button", { name: "Cancel" }).tap();
+  await button.tap();
+  await expect(web.getByRole("status")).toContainText("1 of 2, from harbor.example");
+  await web.getByRole("button", { name: "Try another" }).tap();
+  await expect(web.getByRole("status")).toContainText("2 of 2");
+  await attach(page, info, "82 found");
+  expect(await cutOff(page)).toEqual([]);
+  await web.getByRole("button", { name: "Use this" }).tap();
+  await expect(web.getByRole("alert")).toContainText("No bag could be seen in that photo.");
+  await web.getByRole("button", { name: "Use this" }).tap();
+  await expect(sheet(page).getByRole("button", { name: "Save" })).toBeVisible();
+  // Nothing is kept until then.
+  expect(extras()).toMatchObject({ ritual: { look: { shape: "bag", label: { shape: "arch" } } } });
+  await sheet(page).getByRole("button", { name: "Save" }).tap();
+  await expect(sheet(page)).toBeHidden();
+  expect(extras()).toMatchObject({ ritual: { look: JSON.parse(JSON.stringify(readLook(LOOKS.script))) } });
+  expect(asked.map((each) => each.includes("url_context"))).toEqual([true, true, false, false]);
+});
+
 test("with pictures off, nothing leads to them", async ({ page, tablet }) => {
   await open(tablet);
   await page.getByRole("button", { name: "Coffee", exact: true }).tap();

@@ -21,6 +21,7 @@ import styles from "./EditPicture.module.css";
 import { PhotographBag } from "./PhotographBag.tsx";
 import { Problem } from "./Problem.tsx";
 import { Option } from "./Settings.tsx";
+import { WebSearch } from "./WebSearch.tsx";
 
 interface Props {
   readonly coffee: Coffee;
@@ -49,7 +50,7 @@ export function EditPicture(props: Props) {
   const [changes, setChanges] = createSignal<BagChanges>({});
   const look = createMemo(() => changed(before(), changes()));
   const change = (part: BagChanges) => setChanges((now) => ({ ...now, ...part }));
-  const [at, setAt] = createSignal<"edit" | "photo" | "ai">("edit");
+  const [at, setAt] = createSignal<"edit" | "photo" | "web" | "ai">("edit");
   const backToEdit = () => setAt("edit");
   function take(found: BagLook): void {
     setBefore(found);
@@ -60,7 +61,10 @@ export function EditPicture(props: Props) {
     const answer = await reader.look(photo, props.coffee, signal);
     if (signal.aborted) return undefined;
     if (answer.type === "problem") return problemText(answer.problem, ai);
-    if (answer.type === "noBag") return "No bag could be seen in that photo. Go closer, and keep it still.";
+    if (answer.type === "noBag")
+      return at() === "web"
+        ? "No bag could be seen in that photo."
+        : "No bag could be seen in that photo. Go closer, and keep it still.";
     take(answer.look);
     return undefined;
   }
@@ -78,6 +82,17 @@ export function EditPicture(props: Props) {
     <Switch>
       <Match when={at() === "ai"}>
         <ConnectAi done="Take a photo" onClose={() => setAt("photo")} />
+      </Match>
+      <Match when={at() === "web" && reader.connected?.ai}>
+        {(ai) => (
+          <WebSearch
+            coffee={props.coffee}
+            ai={ai()}
+            read={(photo, signal) => read(photo, signal, ai())}
+            onPhoto={() => setAt("photo")}
+            onClose={backToEdit}
+          />
+        )}
       </Match>
       <Match when={at() === "photo" && reader.connected?.ai}>
         {(ai) => (
@@ -103,6 +118,11 @@ export function EditPicture(props: Props) {
                 <Pill isDisabled={isBusy()} onPress={() => setAt("photo")}>
                   New photo
                 </Pill>
+                <Show when={reader.connected}>
+                  <Pill isDisabled={isBusy()} onPress={() => setAt("web")}>
+                    Web search
+                  </Pill>
+                </Show>
               </div>
               <Problem text={saving.problem() ?? removing.problem()} />
               <Pill onPress={() => props.onClose()}>Cancel</Pill>

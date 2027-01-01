@@ -146,3 +146,5 @@ Found on the real machine, and fixed here because 0.8 is next: carrying the scal
 **A new photo of a bag with a real key works** on the iPad mini (@zach, 2027-01-01).
 
 **Finding a picture online is a "Web search" button** beside "New photo", only with an AI connected (@zach, 2027-01-01). Whether an AI gives addresses of photos at all is being tried in a preview first.
+
+**Web search is built** (2027-01-01). @zach tried it in a preview on the iPad mini with a real key for Claude: it found the front of Airship's Black Apple at the roaster's own shop, and it worked as hoped, but a little slowly (14 seconds). Now it searches and opens less, doesn't ask the shop a second time, and only loads the photos that the AI chose. To try: how long it takes now. ChatGPT and Google haven't been asked for real.

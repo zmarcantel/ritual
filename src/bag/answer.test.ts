@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readLookAnswer, readAnswer, type Answered } from "./answer.ts";
+import { readLookAnswer, readAnswer, readPhotosAnswer, type Answered } from "./answer.ts";
 import { LOOKS } from "../../test/bag-looks.ts";
 import { readLook } from "../station/bag-look.ts";
 import { isQuestion, lookQuestionFor, questionFor, questionForApp } from "./question.ts";
@@ -23,6 +23,19 @@ const facts = (text: string) => {
   const answer = readAnswer(text);
   return answer.type === "bag" ? answer.bag.facts : answer.type;
 };
+
+test("photos on the web come from public sites only", () => {
+  const photos = (images: unknown, page: unknown = "https://www.harbor.example/products/kieni?x=1") =>
+    readPhotosAnswer(JSON.stringify({ page, images }));
+  const [front, back] = ["https://cdn.example/front.png?v=1", "https://cdn.example/back.jpg"];
+  expect(photos([front, back, front])).toEqual({ site: "harbor.example", addresses: [front, back] });
+  const others = ["http://cdn.example/a.png", "https://10.0.0.1/a", "https://[::1]/a", "https://decaid.local/a"];
+  const wrong = ["https://localhost/a", "https://cdn.example:8080/a", "https://me:x@cdn.example/a", "a.png", 3, null];
+  expect(photos([...others, ...wrong], "javascript:alert(1)")).toEqual({ site: undefined, addresses: [] });
+  expect(photos([1, 2, 3, 4, 5].map((each) => `https://cdn.example/${each}`)).addresses).toHaveLength(4);
+  for (const text of ["", "No page found.", '{"images": "none"}'])
+    expect(readPhotosAnswer(text)).toEqual({ site: undefined, addresses: [] });
+});
 
 test("everything that's asked for is read, whatever is around it", () => {
   expect(readAnswer(`Here you go:\n\`\`\`json\n${JSON.stringify(FULL, null, 2)}\n\`\`\`\nEnjoy!`)).toEqual({

@@ -15,8 +15,8 @@ import {
   type ModelId,
 } from "./ais.ts";
 import { createKeySafe, type Kept, type KeySafe } from "./key-safe.ts";
-import { readLookAnswer } from "./answer.ts";
-import { lookQuestionFor, questionFor } from "./question.ts";
+import { readLookAnswer, readPhotosAnswer, type PhotosOnWeb } from "./answer.ts";
+import { lookQuestionFor, photosQuestionFor, questionFor } from "./question.ts";
 
 export interface Reader {
   /** Which AI is connected, if there's one. */
@@ -31,7 +31,12 @@ export interface Reader {
   read(photo: string, signal: AbortSignal): Promise<AiAnswer>;
   /** What the bag in the photo looks like. */
   look(photo: string, names: CoffeeNames, signal: AbortSignal): Promise<LookAnswer>;
+  /** Photos of this coffee's bag on the web. */
+  find(names: CoffeeNames, signal: AbortSignal): Promise<PhotosAnswer>;
 }
+
+export type PhotosAnswer =
+  { readonly type: "photos"; readonly photos: PhotosOnWeb } | Extract<AiAnswer, { type: "problem" }>;
 
 export type LookAnswer =
   | { readonly type: "look"; readonly look: BagLook }
@@ -64,12 +69,16 @@ export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = 
       setConnected(undefined);
     },
     read: (photo, signal) =>
-      ask({ question: questionFor(dateText(Date.now()), { withLook: false }), photo, canSearch: true }, signal),
+      ask({ question: questionFor(dateText(Date.now()), { withLook: false }), photo, web: "search" }, signal),
     async look(photo, names, signal) {
-      const answer = await ask({ question: lookQuestionFor(names), photo, canSearch: false }, signal);
+      const answer = await ask({ question: lookQuestionFor(names), photo, web: "none" }, signal);
       if (answer.type === "problem") return answer;
       const look = readLookAnswer(answer.text);
       return look ? { type: "look", look } : { type: "noBag" };
+    },
+    async find(names, signal) {
+      const answer = await ask({ question: photosQuestionFor(names), photo: undefined, web: "open" }, signal);
+      return answer.type === "problem" ? answer : { type: "photos", photos: readPhotosAnswer(answer.text) };
     },
   };
 }

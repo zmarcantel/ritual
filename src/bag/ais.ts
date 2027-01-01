@@ -23,11 +23,18 @@ export type AiAnswer =
 
 export interface AiRequest {
   readonly question: string;
-  /** A JPEG in base64. */
-  readonly photo: string;
-  /** On the web, for what isn't in the photo. It takes longer and costs more. */
-  readonly canSearch: boolean;
+  /** A JPEG in base64, if it's about one. */
+  readonly photo: string | undefined;
+  readonly web: WebUse;
 }
+
+/** What it may do on the web. Each takes longer and costs more than the one before. */
+export type WebUse =
+  | "none"
+  /** For what isn't in the photo. */
+  | "search"
+  /** Also open the pages that it finds: a search alone doesn't say which photos are on them. */
+  | "open";
 
 /** A kind of model and never a version, so that Ritual doesn't get old. */
 export type ModelId = "haiku" | "sonnet" | "opus" | "luna" | "sol" | "flash" | "pro";
@@ -82,6 +89,11 @@ export async function readWith(
 const LONGEST_MS = 180_000;
 const LONGEST_CHECK_MS = 20_000;
 const SEARCHES = 3;
+/** To find one page. With more, Claude looked at the whole shop first. */
+const SEARCHES_FOR_PAGE = 2;
+const PAGES = 2;
+/** Of each page, in tokens. The photos of a product come early. */
+const LONGEST_PAGE = 20_000;
 /** Claude pauses when it searches for long, and goes on when it's asked again. */
 const PAUSES = 4;
 
@@ -156,6 +168,24 @@ const claudeHeaders = (key: string): Headers => ({
   "anthropic-dangerous-direct-browser-access": "true",
 });
 
+function claudeTools(web: WebUse): readonly object[] {
+  const search = { type: "web_search_20260318", name: "web_search" };
+  if (web === "none") return [];
+  if (web === "search") return [{ ...search, max_uses: SEARCHES }];
+  // Called directly, because otherwise Claude first writes a program that reads the page.
+  const allowed_callers = ["direct"];
+  return [
+    { ...search, max_uses: SEARCHES_FOR_PAGE, allowed_callers },
+    {
+      type: "web_fetch_20260318",
+      name: "web_fetch",
+      max_uses: PAGES,
+      max_content_tokens: LONGEST_PAGE,
+      allowed_callers,
+    },
+  ];
+}
+
 const claudeModel = (value: ModelId, name: string): AiModel => ({
   value,
   name,
@@ -198,12 +228,15 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     about: "Needs credit in the Claude Console, apart from a Claude plan.",
     models: [claudeModel("haiku", "Haiku"), claudeModel("sonnet", "Sonnet"), claudeModel("opus", "Opus")],
     check: (key) => checked(`${CLAUDE}/models?limit=1`, claudeHeaders(key)),
-    async read(key, version, { question, photo, canSearch }, signal) {
+    async read(key, version, { question, photo, web }, signal) {
+      const tools = claudeTools(web);
       const messages: object[] = [
         {
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo } },
+            ...(photo === undefined
+              ? []
+              : [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo } }]),
             { type: "text", text: question },
           ],
         },
@@ -214,7 +247,7 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
           model: version,
           max_tokens: 16_000,
           output_config: { effort: "low" },
-          ...(canSearch && { tools: [{ type: "web_search_20260318", name: "web_search", max_uses: SEARCHES }] }),
+          ...(tools.length > 0 && { tools }),
           messages,
           ...(typeof container === "string" && { container }),
         };
@@ -235,17 +268,18 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     about: "Needs credit at OpenAI, apart from a ChatGPT plan.",
     models: [openAiModel("luna", "Luna"), openAiModel("sol", "Sol")],
     check: (key) => checked(`${OPENAI}/models`, openAiHeaders(key)),
-    async read(key, version, { question, photo, canSearch }, signal) {
+    async read(key, version, { question, photo, web }, signal) {
       const body = {
         model: version,
         store: false,
-        ...(canSearch && { tools: [{ type: "web_search" }] }),
+        // Its search opens pages too.
+        ...(web !== "none" && { tools: [{ type: "web_search" }] }),
         input: [
           {
             role: "user",
             content: [
               { type: "input_text", text: question },
-              { type: "input_image", image_url: `data:image/jpeg;base64,${photo}` },
+              ...(photo === undefined ? [] : [{ type: "input_image", image_url: `data:image/jpeg;base64,${photo}` }]),
             ],
           },
         ],
@@ -268,7 +302,7 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     about: "A free key can't search the web, and Google uses what it's sent.",
     models: [googleModel("flash", "Flash"), googleModel("pro", "Pro")],
     check: (key) => checked(`${GOOGLE}/models?pageSize=1`, googleHeaders(key)),
-    async read(key, version, { question, photo, canSearch }, signal) {
+    async read(key, version, { question, photo, web }, signal) {
       const read = (tools: readonly object[]) =>
         ask(
           `${GOOGLE}/interactions`,
@@ -279,14 +313,17 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
             ...(tools.length > 0 && { tools }),
             input: [
               { type: "text", text: question },
-              { type: "image", data: photo, mime_type: "image/jpeg" },
+              ...(photo === undefined ? [] : [{ type: "image", data: photo, mime_type: "image/jpeg" }]),
             ],
           },
           signal,
         );
-      let reply = await read(canSearch ? [{ type: "google_search" }] : []);
+      let reply = await read([
+        ...(web === "none" ? [] : [{ type: "google_search" }]),
+        ...(web === "open" ? [{ type: "url_context" }] : []),
+      ]);
       // Only a paid key can search, and Google doesn't say how it refuses a free one. Without it, what's on the bag can still be read.
-      if (canSearch && reply.type === "problem" && reply.problem !== "unreachable") reply = await read([]);
+      if (web === "search" && reply.type === "problem" && reply.problem !== "unreachable") reply = await read([]);
       if (reply.type === "problem") return reply;
       const steps = listIn(reply.body.steps).filter(({ type }) => type === "model_output");
       return answerOf(

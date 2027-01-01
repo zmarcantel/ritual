@@ -93,8 +93,44 @@ export function readAnswer(text: string): BagAnswer {
 /** The answer to the question for the picture alone. */
 export const readLookAnswer = (text: string): BagLook | undefined => readLook(objectIn(text));
 
+/** Photos of a bag on the web, the best first. */
+export interface PhotosOnWeb {
+  /** The site that has them, such as "airshipcoffee.com". */
+  readonly site: string | undefined;
+  readonly addresses: readonly string[];
+}
+const MOST_PHOTOS = 4;
+
+/** An AI read this on somebody else's page, so it mustn't lead to anything on this network. */
+function webAddress(value: unknown): URL | undefined {
+  if (typeof value !== "string") return undefined;
+  const url = urlIn(value);
+  if (!url) return undefined;
+  const isPublic =
+    /\.[a-z][a-z0-9-]*$/i.test(url.hostname) && !/\.(?:local|lan|home|internal|arpa)$/i.test(url.hostname);
+  return url.protocol === "https:" && url.port === "" && url.username === "" && isPublic ? url : undefined;
+}
+
+function urlIn(text: string): URL | undefined {
+  try {
+    return new URL(text);
+  } catch {
+    return undefined;
+  }
+}
+
+export function readPhotosAnswer(text: string): PhotosOnWeb {
+  const answer = objectIn(text);
+  const images: readonly unknown[] = Array.isArray(answer?.images) ? answer.images : [];
+  const addresses = [...new Set(images.flatMap((image) => webAddress(image)?.href ?? []))];
+  const site = webAddress(answer?.page)?.hostname.replace(/^www\./, "");
+  return { site, addresses: addresses.slice(0, MOST_PHOTOS) };
+}
+
 /** From the first brace to the last, whatever is around it. */
-function objectIn(text: string): (Partial<Answered> & { readonly look?: unknown }) | undefined {
+function objectIn(
+  text: string,
+): (Partial<Answered> & { readonly look?: unknown; readonly page?: unknown; readonly images?: unknown }) | undefined {
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   // On its way through a phone, a quote can become a curly one.
   const plain = json.replace(/[“”„]/g, '"').replace(/\u00a0/g, " ");

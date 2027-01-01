@@ -16,7 +16,7 @@ import {
 
 const KEY = "a-made-up-key-0123456789";
 const PHOTO = "cGhvdG8=";
-const REQUEST: AiRequest = { question: "The question", photo: PHOTO, canSearch: true };
+const REQUEST: AiRequest = { question: "The question", photo: PHOTO, web: "search" };
 afterEach(() => vi.unstubAllGlobals());
 
 interface Asked {
@@ -78,11 +78,27 @@ test.for(AI_IDS)("%s gets the photo and the question, and may search", async (ai
 
 test.for(AI_IDS)("%s doesn't search if it isn't asked to", async (ai) => {
   const asked = answers([403, {}], [200, ANSWERS[ai]]);
-  const ask = () => AIS[ai].read(KEY, "a-model", { ...REQUEST, canSearch: false }, signal);
+  const ask = () => AIS[ai].read(KEY, "a-model", { ...REQUEST, web: "none" }, signal);
   // Google isn't asked twice then, because there's nothing to leave out.
   expect(await ask()).toEqual({ type: "problem", problem: "badKey" });
   expect(await ask()).toEqual({ type: "answered", text: "{ answer }" });
   for (const { body } of asked) expect(JSON.stringify(body)).not.toContain("search");
+});
+
+test.for<[AiId, readonly string[]]>([
+  ["claude", ["web_search_20260318", "web_fetch_20260318"]],
+  ["openai", ["web_search"]],
+  ["google", ["google_search", "url_context"]],
+])("%s opens pages without a photo", async ([ai, tools]) => {
+  const asked = answers([403, {}], [200, ANSWERS[ai]]);
+  const ask = () => AIS[ai].read(KEY, "a-model", { question: "Where?", photo: undefined, web: "open" }, signal);
+  // Without the web there's nothing to find, so it isn't asked again without it.
+  expect(await ask()).toEqual({ type: "problem", problem: "badKey" });
+  expect(await ask()).toEqual({ type: "answered", text: "{ answer }" });
+  expect(asked).toHaveLength(2);
+  const { tools: sent, ...rest } = asked[1]!.body!;
+  expect((sent as readonly { type: string }[]).map(({ type }) => type)).toEqual(tools);
+  expect(JSON.stringify(rest)).not.toMatch(/image/);
 });
 
 test("Claude goes on after a pause", async () => {

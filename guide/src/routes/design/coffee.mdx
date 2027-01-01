@@ -345,6 +345,7 @@ A tap on the bag on the coffee's page opens it, and so does **Bag picture** in E
 
 - **It works without an AI.** A coffee without a picture starts with a plain bag that has its names on it, and nothing is kept until Save.
 - **New photo changes only the picture**, and never the coffee's details. With a key it's the tablet's camera, and without one the code for a phone, as for [scanning a bag](#scan-a-bag). What comes back is shown in the same sheet first.
+- **Web search finds a photo of the bag**, for a bag that's gone or isn't at hand. It's only there with a key. The first photo is the one that the AI thinks is right, **Try another** shows the next, and **Use this** has it drawn. Somebody always looks at it first, because an AI can find the bag of another coffee.
 - **The picture has its own Save.** Edit keeps what was typed while it's open, and Cancel there doesn't take the picture back.
 - **Remove takes the picture away at once.** It's only there if one is saved. The settings have **Remove all** beside the switch, which asks first, because that can be a lot of bags. It also takes those of coffees that were removed: one that comes back would still have its picture.
 - **Its arrow in Edit points to the right**, because it leads to a sheet. The one of the profile points down, to a list.
@@ -355,6 +356,7 @@ A tap on the bag on the coffee's page opens it, and so does **Bag picture** in E
 #### How it works
 
 - **With a key, it's a second request** with the same photo, after the details were read. It takes several seconds, and nobody should wait for a picture to see whether the details are right. It doesn't search the web, because it's all in the photo. `ScanBag.tsx` keeps the picture with the coffee once both are there, in either order. Closing the sheet without saving stops the request.
+- **A web search asks for the addresses of the photos on the product's page**, and Ritual loads them itself. On a real tablet it took 14 seconds at first. Claude had looked at the whole shop before the page, and a second request for the shop's own list of photos found nothing. So now it may search twice and open two pages, and it's asked to do less. What it finds has to be on a public site over HTTPS, because the addresses come from somebody else's page. Many shops let other pages load their photos, and one that doesn't is left out. ChatGPT and Google are asked in the way that their documents say, but only Claude was tried for real.
 - **If that fails, nobody is told**, except in the browser's console. The coffee is saved all the same.
 - **Without a key, the phone's question asks for both**, because nobody wants to send the same photo twice. The code says whether the picture is wanted, so the switch makes a new code, and it's gone once the phone is there.
 - **What an AI says is never trusted.** `readLook` in `src/station/bag-look.ts` only takes the shapes it knows, colors such as `#1a9db0`, and numbers inside of the bag, and not too many of any. `BagPicture` makes real elements out of that, and never reads it as HTML.
