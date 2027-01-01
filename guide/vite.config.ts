@@ -33,6 +33,7 @@ export default defineConfig({
                 { title: "Your first espresso", link: "/using/first-drink" },
                 { title: "Milk drinks", link: "/using/milk" },
                 { title: "Every day", link: "/using/everyday" },
+                { title: "Scan your coffee", link: "/using/scan" },
                 { title: "When something's wrong", link: "/using/problems" },
               ],
             },

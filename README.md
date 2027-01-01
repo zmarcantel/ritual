@@ -47,6 +47,20 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 - **Last time's taste comes back as advice**: "Last one was sour. Finer, hotter or more yield can help."
 - **Every grinder keeps its own setting for every coffee**, and Ritual says when to turn it.
 
+### It reads your coffee bags
+
+- **Scan a bag instead of typing.** Claude, ChatGPT or Gemini reads the roaster, the origin, the process and the roast date. You check it, and save.
+- **Use the AI app on your phone**, without an account or a key for Ritual. Scan a code on the tablet, and the coffee appears there.
+- **Or hold the bag up to the tablet.** Connect an AI with your own key, and its camera does the rest. The key stays on your tablet, and is locked on its way from your phone.
+- **Find a coffee by its bag.** Ritual draws each one, from your photo or from one that it finds on the web.
+
+It's all optional. [How to scan your coffee](https://zmarcantel.github.io/ritual/using/scan).
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/bag-pictures-light.webp">
+  <img width="600" alt="The Coffee tab. Each coffee has a small drawing of its bag, and the chosen one is shown large" src="guide/public/pictures/bag-pictures-dark.webp">
+</picture>
+
 ### It's easy to live with
 
 - **Pick a drink, not a setting.** Or go straight to one job: brewing, steam, hot water and cleaning each have a tab.

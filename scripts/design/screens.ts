@@ -565,6 +565,32 @@ const SHOW_BAG = `{
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
 }`;
 
+/** As in a shop: a bag in front of white. It's a PNG in base64. */
+const BAG_PHOTO = `(() => {
+  const drawn = document.createElement("canvas");
+  [drawn.width, drawn.height] = [900, 1100];
+  const context = drawn.getContext("2d");
+  const box = (color, x, y, width, height) => {
+    context.fillStyle = color;
+    context.fillRect(x, y, width, height);
+  };
+  const write = (text, size, y) => {
+    context.font = "600 " + size + "px sans-serif";
+    context.fillText(text, 450, y);
+  };
+  box("#ffffff", 0, 0, 900, 1100);
+  box("#e9e9e7", 150, 1010, 600, 26);
+  box("#1f6f6b", 170, 90, 560, 930);
+  box("#195b58", 170, 90, 560, 86);
+  box("#f4e9d6", 250, 360, 400, 400);
+  context.fillStyle = "#23302f";
+  context.textAlign = "center";
+  write("NORTHSIDE", 40, 450);
+  write("Huila", 104, 580);
+  write("Colombia, washed", 36, 660);
+  return drawn.toDataURL("image/png").split(",")[1];
+})()`;
+
 const SHOWN = `new Promise((resolve) => {
   const video = document.querySelector("video");
   let left = 5;
@@ -1677,6 +1703,35 @@ export const screens = {
     go: async (d) => {
       await huila(d);
       await d.press("Coffee", "Change picture");
+    },
+  },
+  "sheet-web-search": {
+    begin: pictured(),
+    go: async (d) => {
+      await connectGoogle(d);
+      for (const name of ["Google is connected", "Scan bag", "Add a coffee"])
+        await d.page
+          .getByRole("dialog", { name })
+          .getByRole("button", { name: /^Close/ })
+          .tap();
+      await d.press("Drinks");
+      await huila(d);
+      await d.press("Coffee", "Change picture");
+      // A made-up shop has a photo of a made-up bag.
+      const body = Buffer.from(await d.page.evaluate<string>(BAG_PHOTO), "base64");
+      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      const photos = [1, 2, 3].map((each) => ({ src: `https://northside.example/${each}.png` }));
+      await d.page.route("https://northside.example/**", (route) =>
+        route.request().url().includes("products.json")
+          ? route.fulfill({ headers, json: { products: [{ title: "Huila", images: photos }] } })
+          : route.fulfill({ headers, contentType: "image/png", body }),
+      );
+      const text = '{"shops": ["https://northside.example"]}';
+      await d.page.route("https://generativelanguage.googleapis.com/**", (route) =>
+        route.fulfill({ headers, json: { steps: [{ type: "model_output", content: [{ type: "text", text }] }] } }),
+      );
+      await d.press("Web search");
+      await d.untilText("1 of 3, from northside.example");
     },
   },
   "sheet-remove-pictures": {

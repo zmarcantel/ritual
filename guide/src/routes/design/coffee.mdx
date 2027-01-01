@@ -339,6 +339,10 @@ A tap on the bag on the coffee's page opens it, and so does **Bag picture** in E
 />
 
 <Screen
+  name="sheet-web-search"
+  alt="Web search: a photo of a bag, 1 of 3, from northside.example, Take a photo, Try another, Cancel and Use this"
+/>
+<Screen
   name="sheet-remove-pictures"
   alt="Remove all bag pictures? Every coffee loses its picture, and this can't be undone. Cancel and Remove all"
 />
@@ -356,12 +360,12 @@ A tap on the bag on the coffee's page opens it, and so does **Bag picture** in E
 #### How it works
 
 - **With a key, it's a second request** with the same photo, after the details were read. It takes several seconds, and nobody should wait for a picture to see whether the details are right. It doesn't search the web, because it's all in the photo. `ScanBag.tsx` keeps the picture with the coffee once both are there, in either order. Closing the sheet without saving stops the request.
+- **If that fails, nobody is told**, except in the browser's console. The coffee is saved all the same.
 - **A web search starts with the roaster's own shop.** The AI says from memory where that is, without searching. Most of them run on Shopify, which gives any page its whole list of products with their photos (`src/bag/shops.ts`), and Ritual looks for the coffee's name in it. With a real key that took about 2 to 3 seconds for most coffees, and 14 when the AI searched and opened pages.
 - **Each slower way is only for what the one before didn't find.** First the AI searches for pages that sell the coffee, and their shops are asked for its photos: about 5 seconds more. Only then does it open a page itself, which takes about 14 seconds in all, and often misses the photos, because pages only load them later.
 - **The coffee's whole name has to be in the product's**, without words such as "espresso" and "blend", which are often only in one of them. The product that says the least besides comes first, so "Kieni" comes before "Decaf Kieni". Mugs, gift cards, capsules and the like are left out.
 - **The photo of the roaster comes first, then one of each other shop**, and only then the further photos of any: those are often of a larger bag, or of the tasting notes.
 - **What's found has to be on a public site over HTTPS**, because the addresses come from somebody else's page. A site that lets no other page load its photos is left out. ChatGPT and Google are asked in the way that their documents say, but only Claude was tried for real.
-- **If that fails, nobody is told**, except in the browser's console. The coffee is saved all the same.
 - **Without a key, the phone's question asks for both**, because nobody wants to send the same photo twice. The code says whether the picture is wanted, so the switch makes a new code, and it's gone once the phone is there.
 - **What an AI says is never trusted.** `readLook` in `src/station/bag-look.ts` only takes the shapes it knows, colors such as `#1a9db0`, and numbers inside of the bag, and not too many of any. `BagPicture` makes real elements out of that, and never reads it as HTML.
 - **An AI is a little off**, so `src/components/bag-layout.ts` tidies: what's nearly in the middle goes there, words never touch each other, and nothing is beside lettering that runs up the side. A test tries thousands of random bags.
