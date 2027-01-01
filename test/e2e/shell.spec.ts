@@ -72,7 +72,7 @@ test("light is remembered", async ({ page, tablet }) => {
   await tablet.open("normalShot");
   await tablet.reachStatus("Ready");
   await tablet.press("Settings");
-  await tablet.press("Appearance");
+  await tablet.press("Display");
   await tablet.press("Light");
   await tablet.reload();
   await tablet.reachStatus("Ready");

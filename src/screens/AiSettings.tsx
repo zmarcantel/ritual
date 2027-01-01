@@ -7,8 +7,8 @@ import { ConnectAi } from "./ConnectAi.tsx";
 import { ConnectedAi } from "./ConnectedAi.tsx";
 import { Option } from "./Settings.tsx";
 
-/** Connects an AI that reads bags, or disconnects it, without a bag to scan. */
-export function ScanSettings() {
+/** Connects an AI or disconnects it, without a bag to scan. */
+export function AiSettings() {
   const reader = useReader();
   const [isConnecting, setIsConnecting] = createSignal(false);
   return (
@@ -16,9 +16,11 @@ export function ScanSettings() {
       <Show
         when={reader.connected?.ai}
         fallback={
-          <Option name="Automatic scanning" about="Connect an AI once, and this tablet's camera does the rest">
-            <Pill onPress={() => setIsConnecting(true)}>Set up</Pill>
-          </Option>
+          <Part title="Nothing is connected">
+            <Option name="Connect an AI" about="Claude, ChatGPT or Google, with your own key">
+              <Pill onPress={() => setIsConnecting(true)}>Set up</Pill>
+            </Option>
+          </Part>
         }
       >
         {(ai) => (
@@ -27,6 +29,9 @@ export function ScanSettings() {
           </Part>
         )}
       </Show>
+      <Part title="What it does">
+        <Option name="Scan bags" about="Take a photo of a bag, and the coffee is filled in" />
+      </Part>
       <Show when={isConnecting()}>
         <ConnectAi done="Done" onClose={() => setIsConnecting(false)} />
       </Show>

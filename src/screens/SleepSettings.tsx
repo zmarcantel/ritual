@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import { describeResult } from "../components/command.ts";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
@@ -18,7 +18,11 @@ import { WakeUpSheet } from "./WakeUpSheet.tsx";
 /** Decaid's own limits, in minutes. 0 is never. */
 const SLEEPS_AFTER = { min: 0, max: 240, step: 5 };
 
-export function SleepSettings() {
+export function SleepSettings(props: { readonly startsAtNight: boolean }) {
+  let night!: HTMLElement;
+  onSettled(() => {
+    if (props.startsAtNight) night.scrollIntoView({ block: "nearest" });
+  });
   const { rest } = useStation();
   const wakeUps = useWakeUps();
   const now = createMinutes();
@@ -82,7 +86,7 @@ export function SleepSettings() {
         </Show>
         <p class={styles.note}>Leave Decaid open and the tablet plugged in, or nothing wakes the machine.</p>
       </Part>
-      <Part title="Night">
+      <Part title="Night" ref={(element) => (night = element)}>
         <OptionTime
           draft={options}
           of="bedtime"

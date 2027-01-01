@@ -16,7 +16,7 @@ test("a flat white in ounces, Fahrenheit and psi", async ({ page, tablet }, info
   await tablet.reachText("Next: Brew");
   await chooseDrink(page, "Flat White");
   await tablet.press("Settings");
-  await tablet.press("Units");
+  await tablet.press("Display");
   for (const [name, unit] of [
     ["Coffee", "oz"],
     ["Milk", "fl oz"],

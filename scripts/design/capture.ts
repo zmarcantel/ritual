@@ -129,7 +129,7 @@ async function photograph(page: Page, name: string, screen: Screen): Promise<Pic
   for (const theme of THEMES) {
     await page.evaluate(`document.documentElement.dataset.theme = "${theme}"`);
     // Where the theme is chosen, the picture has to say so too.
-    const choice = page.getByRole("group", { name: "Look" }).getByRole("button", { name: theme, exact: false });
+    const choice = page.getByRole("group", { name: "Theme" }).getByRole("button", { name: theme, exact: false });
     if (await choice.isVisible()) await choice.tap();
     const { data } = await devtools.send("Page.captureScreenshot", {
       format: "webp",

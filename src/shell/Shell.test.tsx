@@ -103,8 +103,8 @@ test.for([
   ["Brew", "Brewing"],
   ["Steam", "Milk and Steam"],
   ["Hot Water", "Water"],
-  ["Clean", "Appearance"],
-  ["Coffee", "Bag Scanning"],
+  ["Clean", "Display"],
+  ["Coffee", "AI"],
 ] as const)("the cog on %s opens %s", ([tab, page]) => {
   show();
   press(tab);
@@ -268,7 +268,7 @@ test("newer firmware is only in the bar when nothing else needs the space, and t
   station.change({ machine: { water: { level: 10.4, refillLevel: 5 } } });
   expect(bar()).not.toHaveTextContent("Firmware update");
   openPanel();
-  expect(panel()).toHaveTextContent("Firmware 1360 is out. See Updates and About in the settings.");
+  expect(panel()).toHaveTextContent("Firmware 1360 is out. See System in the settings.");
 });
 
 test("a scale that's gone while the machine sleeps is nothing to warn about", () => {

@@ -218,7 +218,7 @@ test("a key comes from the phone, and then the tablet reads a bag by itself", as
 
   // The same is in the settings, without a bag to scan.
   await tablet.press("Settings");
-  await expect(page.getByRole("button", { name: "Bag Scanning" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "AI", exact: true })).toHaveAttribute("aria-current", "true");
   await expect(model("Pro")).toHaveAttribute("aria-pressed", "true");
   await look("06 settings");
   await tablet.press("Disconnect");

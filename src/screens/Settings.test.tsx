@@ -76,7 +76,7 @@ async function show(change: Parameters<typeof createFakeStation>[0] = {}, frameM
                                   value={createWeather(kitchen, { forecast: async () => undefined, find })}
                                 >
                                   <SharingContext value={createSharing(station, kitchen, shelf, drink)}>
-                                    <Settings startsAt="appearance" onDone={() => {}} />
+                                    <Settings startsAt="display" onDone={() => {}} />
                                   </SharingContext>
                                 </WeatherContext>
                               </CalibratingContext>
@@ -184,11 +184,24 @@ test("the drink's pages come first, in the order of its steps, and sleep and the
       .getAllByRole("button")
       .map(({ textContent }) => textContent);
   expect(pagesOf("Making drinks")).toEqual(["Brewing", "Milk and Steam", "Water"]);
-  expect(pagesOf("Ritual")).toEqual(["Appearance", "Units", "Sleep and Wake", "Screensaver", "Bag Scanning", "Totals"]);
-  expect(pagesOf("Decaid")).toEqual(["Battery", "Plugins", "Updates and About"]);
-  expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "true");
+  expect(pagesOf("Ritual")).toEqual(["Display", "Sleep and Wake", "Screensaver", "AI", "Totals"]);
+  expect(pagesOf("Decaid")).toEqual(["Plugins", "System"]);
+  expect(screen.getByRole("button", { name: "Display" })).toHaveAttribute("aria-current", "true");
   await press("Light");
   expect(document.documentElement.dataset.theme).toBe("light");
+});
+
+test("the screensaver leads to the hours of the night, and the menu to the start of their page", async () => {
+  const scrolled = vi.fn<Element["scrollIntoView"]>();
+  Element.prototype.scrollIntoView = scrolled;
+  await show();
+  await press("Screensaver");
+  await press("Change hours");
+  expect(screen.getByRole("button", { name: "Sleep and Wake" })).toHaveAttribute("aria-current", "true");
+  expect(scrolled.mock.contexts).toEqual([screen.getByRole("region", { name: "Night" })]);
+  await press("Screensaver");
+  await press("Sleep and Wake");
+  expect(scrolled).toHaveBeenCalledOnce();
 });
 
 const choose = (label: string, name: string) => {
@@ -407,7 +420,7 @@ test("a milk that was calibrated with other steam says so as soon as that's chan
 
 test("every unit can be chosen, and only that one changes", async () => {
   const station = await show();
-  await press("Units");
+  await press("Display");
   const row = within(screen.getByRole("group", { name: "Water and mugs" }));
   expect(row.getByRole("button", { name: "fl oz" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(row.getByRole("button", { name: "ml" }));
@@ -432,7 +445,7 @@ test("About has what somebody is asked for when they ask for help, and leaves ou
   const station = await show({
     machine: { info: { model: "DE1Pro", firmware: "1352", serialNumber: "4127" } },
   });
-  await press("Updates and About");
+  await press("System");
   for (const fact of [version, "0.9.5", "DE1Pro", "1352", "4127", "192.168.1.24"]) {
     expect(screen.getByText(fact)).toBeVisible();
   }
@@ -486,7 +499,7 @@ test("one that Decaid doesn't take goes back, and only that one says so", async 
 
 test("the pause at night is only there when Decaid would do it, and it's the same night as the screensaver's", async () => {
   const station = await show();
-  await press("Battery");
+  await press("System");
   expect(screen.getByText("80% and charging")).toBeVisible();
   expect(screen.queryByText("Pause charging at night")).toBeNull();
   await press("40–80%");
@@ -498,10 +511,10 @@ test("the pause at night is only there when Decaid would do it, and it's the sam
   await pass(SEND_EVERY_MS);
   expect(station.commands.changeOptions).toHaveBeenLastCalledWith({ bedtime: 21 * 60 + 45 });
   station.change({ options: { now: { bedtime: 21 * 60 + 45 } } });
-  await press("Battery");
+  await press("System");
   expect(about("Pause charging at night")).toHaveTextContent("From 9:45 PM to 7:00 AM.");
   await press("Screensaver");
-  expect(about("Brightness at night")).toHaveTextContent("From 9:45 PM to 7:00 AM.");
+  expect(about("Brightness at night")).toHaveTextContent("From 9:45 PM to 7:00 AM");
 });
 
 test("the machine keeps its refill kit and its purge, and they aren't there until it has said", async () => {
@@ -521,7 +534,7 @@ test("the machine keeps its refill kit and its purge, and they aren't there unti
 
 test("newer firmware says how it gets on the machine", async () => {
   await show({ machine: { update: { version: "1360", notes: "Better steam." } } });
-  await press("Updates and About");
+  await press("System");
   expect(screen.getByText("You have 1352. It's installed from Decaid's own screens.")).toBeVisible();
   await press("How to install");
   expect(sheet()).toHaveTextContent("Better steam.");

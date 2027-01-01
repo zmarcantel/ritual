@@ -1997,12 +1997,7 @@
         ]
       }
     },
-    "settings-appearance": {
-      "width": 1133,
-      "height": 744,
-      "marks": {}
-    },
-    "settings-units": {
+    "settings-display": {
       "width": 1133,
       "height": 744,
       "marks": {}
@@ -2057,7 +2052,7 @@
       "height": 744,
       "marks": {}
     },
-    "settings-scanning": {
+    "settings-ai": {
       "width": 1133,
       "height": 744,
       "marks": {}
@@ -2072,17 +2067,12 @@
       "height": 744,
       "marks": {}
     },
-    "settings-battery": {
-      "width": 1133,
-      "height": 744,
-      "marks": {}
-    },
     "settings-plugins": {
       "width": 1133,
       "height": 744,
       "marks": {}
     },
-    "settings-about": {
+    "settings-system": {
       "width": 1133,
       "height": 744,
       "marks": {}

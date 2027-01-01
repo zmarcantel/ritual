@@ -90,7 +90,7 @@ function ConnectedDevice(props: { readonly device: Device }) {
           <small>{about().join(". ")}</small>
         </Show>
         <Show when={machine()?.update}>
-          {(update) => <small>Firmware {update().version} is out. See Updates and About in the settings.</small>}
+          {(update) => <small>Firmware {update().version} is out. See System in the settings.</small>}
         </Show>
         <Show when={advice()}>{(text) => <strong>{text()}</strong>}</Show>
       </About>

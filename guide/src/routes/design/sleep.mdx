@@ -22,27 +22,25 @@ The cog at the top right opens them, on a page of their own.
 | Brew, and a drink's Setup, Brew and summary         | Brewing        |
 | Steam, a drink's milk, and Setup without any coffee | Milk and Steam |
 | Hot Water, and a drink's water                      | Water          |
-| Coffee                                              | Bag Scanning   |
-| Clean, which has nothing behind the cog             | Appearance     |
+| Coffee                                              | AI             |
+| Clean, which has nothing behind the cog             | Display        |
 
 `SETTINGS_FOR` and `SETTINGS_FOR_STAGE` in `src/shell/Shell.tsx` say so. A new tab or step doesn't compile until it has a page too.
 
 The pages are in three sections:
 
-| Section       | Page              | What's in it                                                                                                                                                                                                                                                                         |
-| ------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Making drinks | Brewing           | Stop if the scale is lost, stop if the weight doesn't go up, and the [predictive stop](#predictive-stop). Whether the scale can be zeroed during a shot, and what it does while the machine sleeps. [Recipes from other apps](/design/sharing#bringing-recipes-in), if there are any |
-|               | Milk and Steam    | Weigh the milk, stop automatically, the extra time, [when the wand is purged](/design/milk#purging), and the milks                                                                                                                                                                   |
-|               | Water             | [When to warn and when to block](/design/water#the-settings), the refill kit, whether hot water stops by weight and how early, and what each drink takes                                                                                                                             |
-| Ritual        | Appearance        | Dark or light                                                                                                                                                                                                                                                                        |
-|               | Units             | [What everything is shown in](#units)                                                                                                                                                                                                                                                |
-|               | Sleep and Wake    | When the machine wakes and sleeps, and [when it's night](#night)                                                                                                                                                                                                                     |
-|               | Screensaver       | What's shown while it sleeps                                                                                                                                                                                                                                                         |
-|               | Bag Scanning      | [The AI that reads bags](/design/coffee#with-a-key): connecting one, its model, and disconnecting it                                                                                                                                                                                 |
-|               | Totals            | [What all the shots add up to](#totals)                                                                                                                                                                                                                                              |
-| Decaid        | Battery           | [How full the tablet is kept](#battery)                                                                                                                                                                                                                                              |
-|               | Plugins           | [Which are on, and what's set in them](#plugins)                                                                                                                                                                                                                                     |
-|               | Updates and About | [Updates](#updates), and what to read out when asking for help: versions, serial number, this tablet's address                                                                                                                                                                       |
+| Section       | Page           | What's in it                                                                                                                                                                                                                                                                         |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Making drinks | Brewing        | Stop if the scale is lost, stop if the weight doesn't go up, and the [predictive stop](#predictive-stop). Whether the scale can be zeroed during a shot, and what it does while the machine sleeps. [Recipes from other apps](/design/sharing#bringing-recipes-in), if there are any |
+|               | Milk and Steam | Weigh the milk, stop automatically, the extra time, [when the wand is purged](/design/milk#purging), and the milks                                                                                                                                                                   |
+|               | Water          | [When to warn and when to block](/design/water#the-settings), the refill kit, whether hot water stops by weight and how early, and what each drink takes                                                                                                                             |
+| Ritual        | Display        | Dark or light, and [what everything is shown in](#units)                                                                                                                                                                                                                             |
+|               | Sleep and Wake | When the machine wakes and sleeps, and [when it's night](#night)                                                                                                                                                                                                                     |
+|               | Screensaver    | What's shown while it sleeps                                                                                                                                                                                                                                                         |
+|               | AI             | [Connecting an AI](/design/coffee#with-a-key), its model, and disconnecting it. Below that, what it's for                                                                                                                                                                            |
+|               | Totals         | [What all the shots add up to](#totals)                                                                                                                                                                                                                                              |
+| Decaid        | Plugins        | [Which are on, and what's set in them](#plugins)                                                                                                                                                                                                                                     |
+|               | System         | [Updates](#updates), [how full the tablet is kept](#battery), and what to read out when asking for help: versions, serial number, this tablet's address                                                                                                                              |
 
 <Screen
   name="settings-brewing"
@@ -52,16 +50,17 @@ The pages are in three sections:
   name="settings-milk"
   alt="Milk and Steam: weigh the milk, stop automatically, extra time 4s, when you stop the steam, and each milk with Edit"
 />
-<Screen name="settings-appearance" alt="Appearance: look, dark or light" />
 <Screen
-  name="settings-units"
-  alt="Units: coffee, milk, water and mugs, temperature, pressure and the water tank, each with its choices"
+  name="settings-display"
+  alt="Display: the theme, dark or light, then the units of coffee, milk, water and mugs, temperature, pressure and the water tank, each with its choices"
 />
 
 - **Decaid's own options are where somebody would look for them**, such as the scale's under Brewing. Only what has nothing to do with drinks is in the section Decaid. They count for every skin.
 - **Making drinks is first, in the order of a drink's steps**, because that's where the cog leads most often.
 - **A list that grows is last on its page**, such as the milks, or what each drink takes of the water. Nothing below it moves away then.
 - **An option is in one place.** Oz or ml was in the list of mugs, and then with the water, though it also counted for milk. Now all units are on one page.
+- **A page is for a subject, not for one option.** Dark or light had a page of its own, and is now with the units, because both are about how things are shown. The battery is with the updates, as both are about the tablet and not about coffee. The AI has a page though it only scans bags, because its key and its model would be the same for anything else.
+- **Sleep and Wake and Screensaver aren't one page**, though they share the night. It would be very long, with the wake-up times far from the widgets. So **Change hours**, beside the screensaver's brightness at night, leads to the night itself.
 - **Pages that belong together stay next to each other.** Sleep and Wake and Screensaver are two sides of the same thing, so if one moves, the other moves with it.
 - **An option that doesn't go with what's chosen is hidden**, not gray: without pictures there's no "Next picture every". The page stays short, and nobody wonders about something they can't use.
 
@@ -106,10 +105,7 @@ Hot water has one of its own, under Water. A Bengle stops at the weight itself, 
 
 ### Battery
 
-<Screen
-  name="settings-battery"
-  alt="Battery: 80% and charging, keep it charged to 40–80%, pause charging at night, dim when it's low"
-/>
+It's a part of the page System.
 
 - **"Pause charging at night" says what happens**, because Decaid's name for it, night mode, sounds like charging at night. Decaid charges to 95% before bedtime, and then not until morning.
 - It's hidden on Always charge, because Decaid ignores it then.
@@ -130,8 +126,8 @@ Hot water has one of its own, under Water. A Bengle stops at the weight itself, 
 ### Updates
 
 <Screen
-  name="settings-about"
-  alt="Updates and About: update automatically, firmware 1360 is out with How to install, then versions, the machine and its serial number"
+  name="settings-system"
+  alt="System: update automatically, firmware 1360 is out with How to install, then the battery, 80% and charging, and how full it is kept"
 />
 
 **Firmware is only looked for.** Decaid's own screens install it, and How to install says where they are. Until then a small gray "Firmware update" is in [the top bar](/design/shell#the-top-bar), but only while nothing else needs the space. It can wait for weeks, so it isn't yellow.

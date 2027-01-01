@@ -3,6 +3,7 @@ import { Part } from "../components/Part.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { UNIT_CHOICES, type UnitChoices, type UnitKey } from "../components/units.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
+import { useTheme } from "../theme/theme.ts";
 import { Option } from "./Settings.tsx";
 
 interface Row {
@@ -23,14 +24,28 @@ const AT_THE_MACHINE: readonly Row[] = [
   { of: "tank", name: "Water tank", about: "How high the water stands" },
 ];
 
-/** Only what's shown changes. What's saved, and what Decaid and the machine get, stays the same. */
-export function UnitSettings() {
+/** How things are shown. A unit changes nothing that's saved, or that Decaid and the machine get. */
+export function DisplaySettings() {
+  const theme = useTheme();
   return (
     <>
-      <Part title="In the cup">
+      <Part title="Look">
+        <Option name="Theme">
+          <Segments
+            label="Theme"
+            choices={[
+              { value: "dark", name: "Dark" },
+              { value: "light", name: "Light" },
+            ]}
+            chosen={theme.theme}
+            onChoose={(look) => theme.choose(look)}
+          />
+        </Option>
+      </Part>
+      <Part title="Units in the cup">
         <Rows rows={IN_THE_CUP} />
       </Part>
-      <Part title="At the machine">
+      <Part title="Units at the machine">
         <Rows rows={AT_THE_MACHINE} />
       </Part>
     </>

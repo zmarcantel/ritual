@@ -11,10 +11,11 @@ export function Part(
     readonly detail?: string;
     /** Before the title, when it's about a thing that has a picture elsewhere too. */
     readonly picture?: ParentProps["children"];
+    readonly ref?: (element: HTMLElement) => void;
   }>,
 ) {
   return (
-    <section class={styles.part} aria-label={props.label ?? props.title}>
+    <section ref={(element) => props.ref?.(element)} class={styles.part} aria-label={props.label ?? props.title}>
       <h3>
         {props.picture}
         {props.title}

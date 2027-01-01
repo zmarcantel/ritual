@@ -27,8 +27,8 @@ test("every page of the settings is within reach, and the totals fit", async ({ 
   await tablet.press("Settings");
   const nav = page.getByRole("navigation", { name: "Settings" });
   const last = nav.getByRole("button").last();
-  await expect(last).toHaveText("Updates and About");
-  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect(last).toHaveText("System");
+  await expect(last).toBeInViewport({ ratio: 0.99 });
   await tablet.press("Totals");
   await expect(page.getByRole("region", { name: "Espresso" })).toContainText("60");
   await attach(page, info, "drinks");

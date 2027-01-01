@@ -2,6 +2,7 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
+import { QuietLink } from "../components/QuietLink.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Slider } from "../components/Slider.tsx";
@@ -57,7 +58,7 @@ const GRAYS = [
 ] as const;
 
 /** An option that doesn't go with what's chosen isn't there. */
-export function ScreensaverSettings() {
+export function ScreensaverSettings(props: { readonly onNight: () => void }) {
   const { screensaver } = useKitchen();
   const station = useStation();
   const night = () => nightOf(station.options.now);
@@ -146,8 +147,9 @@ export function ScreensaverSettings() {
         </Option>
         <Option
           name="Brightness at night"
-          about={`From ${timeOnClock(night().bedtime)} to ${timeOnClock(night().morning)}. That's under Sleep and Wake.`}
+          about={`From ${timeOnClock(night().bedtime)} to ${timeOnClock(night().morning)}`}
         >
+          <QuietLink onPress={() => props.onNight()}>Change hours</QuietLink>
           <Stepper
             label="Brightness at night"
             value={screensaver.now.brightnessAtNight}

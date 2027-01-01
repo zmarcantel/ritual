@@ -6,12 +6,13 @@ import { Sheet } from "../components/Sheet.tsx";
 import { version } from "../public/skin-manifest.json";
 import { useStation } from "../station/context.ts";
 import type { FirmwareUpdate } from "../station/machine.ts";
-import styles from "./AboutSettings.module.css";
+import { BatterySettings } from "./BatterySettings.tsx";
+import styles from "./SystemSettings.module.css";
 import { createOptionsDraft, OptionSwitch } from "./DecaidOption.tsx";
 import { Option } from "./Settings.tsx";
 
-/** Whether it's up to date, and what somebody is asked for when they ask for help. */
-export function AboutSettings() {
+/** The tablet, the machine and Decaid. What's only looked up is last. */
+export function SystemSettings() {
   const station = useStation();
   const draft = createOptionsDraft();
   const facts = () =>
@@ -34,6 +35,7 @@ export function AboutSettings() {
         />
         <Show when={station.machine?.update}>{(update) => <Firmware update={update()} />}</Show>
       </Part>
+      <BatterySettings />
       <Part title="About">
         <For each={facts()} keyed={({ name }) => name}>
           {(fact) => (

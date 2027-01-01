@@ -46,13 +46,13 @@ const SHOWN_ON: Readonly<Record<Operation, readonly [TabName, ...TabName[]]>> = 
   flush: ["clean"],
 };
 
-/** Where the cog leads from each tab. A drink goes by its step. Clean and Coffee have nothing behind the cog, so theirs is about Ritual. */
+/** Where the cog leads from each tab. A drink goes by its step. Coffee's is the AI that scans bags. Clean has nothing behind the cog, so its page is how things are shown. */
 const SETTINGS_FOR: Readonly<Record<Exclude<TabName, "drinks">, SettingsPage>> = {
   brew: "brewing",
   steam: "milk",
   hotWater: "water",
-  clean: "appearance",
-  coffee: "scanning",
+  clean: "display",
+  coffee: "ai",
 };
 const SETTINGS_FOR_STAGE: Readonly<Record<Stage, SettingsPage>> = {
   setup: "brewing",

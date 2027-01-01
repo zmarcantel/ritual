@@ -1679,8 +1679,7 @@ export const screens = {
     },
   },
   // --- Settings, sleep and the first time
-  "settings-appearance": { go: (d) => settings(d, "Appearance") },
-  "settings-units": { go: (d) => settings(d, "Units") },
+  "settings-display": { go: (d) => settings(d, "Display") },
   "settings-brewing": {
     begin: (decaid) => (shelf(decaid), recipes(decaid)),
     go: async (d) => {
@@ -1718,12 +1717,12 @@ export const screens = {
     },
   },
   "settings-screensaver": { go: (d) => settings(d, "Screensaver") },
-  "settings-scanning": {
+  "settings-ai": {
     begin: shelf,
     go: async (d) => {
       await connectGoogle(d);
       await d.page.reload();
-      await settings(d, "Bag Scanning");
+      await settings(d, "AI");
     },
   },
   "settings-totals": { begin: manyShots, go: (d) => settings(d, "Totals") },
@@ -1735,10 +1734,6 @@ export const screens = {
       await d.untilText("Forward Flush");
     },
   },
-  "settings-battery": {
-    begin: ({ settings: { service } }) => void Object.assign(service.others, { chargingMode: "balanced" }),
-    go: (d) => settings(d, "Battery"),
-  },
   "settings-plugins": {
     go: async (d) => {
       await settings(d, "Plugins");
@@ -1746,10 +1741,12 @@ export const screens = {
       await d.pass(1);
     },
   },
-  "settings-about": {
-    begin: ({ machine: { service } }) =>
-      void (service.state.newFirmware = { version: "1360", notes: "Better steam at low flow." }),
-    go: (d) => settings(d, "Updates and About"),
+  "settings-system": {
+    begin: ({ machine, settings: { service } }) => {
+      machine.service.state.newFirmware = { version: "1360", notes: "Better steam at low flow." };
+      Object.assign(service.others, { chargingMode: "balanced" });
+    },
+    go: (d) => settings(d, "System"),
   },
   "water-before-sleep": {
     begin: lowWater,

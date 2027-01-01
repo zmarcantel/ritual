@@ -8,22 +8,25 @@ test("every page of the settings fits, and Decaid hears of what's its own", asyn
   await tablet.press("Settings");
   await expect(page.getByText("Weigh the milk").first()).toBeVisible();
   for (const [name, text] of [
-    ["Appearance", "Look"],
+    ["Display", "Water and mugs"],
     ["Brewing", "Stop if the scale is lost"],
     ["Milk and Steam", "Weigh the milk"],
-    ["Units", "Water and mugs"],
     ["Water", "Stop by weight"],
-    ["Bag Scanning", "Automatic scanning"],
-    ["Battery", "Keep it charged to"],
+    ["AI", "Scan bags"],
     ["Plugins", "Visualizer upload"],
-    ["Updates and About", "Serial number"],
+    ["System", "Keep it charged to"],
   ] as const) {
     await tablet.press(name);
     await expect(page.getByText(text).first()).toBeVisible();
     expect(await cutOff(page)).toEqual([]);
     await attach(page, info, name);
   }
+  await tablet.press("Screensaver");
+  await tablet.press("Change hours");
+  await expect(page.getByRole("group", { name: "Morning" })).toBeInViewport({ ratio: 0.99 });
+  await attach(page, info, "Night");
   await tablet.press("Brewing");
+  await expect(page.getByText("Stop if the scale is lost")).toBeInViewport({ ratio: 0.99 });
   const stops = page.getByRole("switch", { name: "Stop if the scale is lost" });
   await stops.tap();
   await tablet.reachMock(() => !settings.service.state.blockOnNoScale);

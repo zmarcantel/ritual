@@ -13,6 +13,7 @@ const CHARGING = [
   { value: "highAvailability", name: "80–95%" },
 ] as const;
 
+/** A part of the page System. */
 export function BatterySettings() {
   const station = useStation();
   const draft = createOptionsDraft();
@@ -22,7 +23,7 @@ export function BatterySettings() {
   };
   const night = () => nightOf(draft.now);
   return (
-    <Part title="This tablet" {...(detail() ? { detail: detail()! } : {})}>
+    <Part title="Battery" {...(detail() ? { detail: detail()! } : {})}>
       <OptionChoice
         draft={draft}
         of="charging"
