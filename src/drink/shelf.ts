@@ -47,8 +47,9 @@ import type { SavedProfile } from "../station/profiles.ts";
 import type { Station } from "../station/station.ts";
 import { byRoaster, mostOf, recentOf } from "./coffee-order.ts";
 import type { Drink } from "./drink.ts";
-import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
+import { copyGrinds, grinderUsed, guessGrind, isGrinderUnknown, keyOf, type GrinderUsed } from "./grinds.ts";
 import { asOwn, dialIn, firstProfile, followingDrinks, isDialedIn, usedProfile, withDialIn } from "./dial-in.ts";
+import { createFromShots } from "./from-shots.ts";
 import { createNaming, type Naming } from "./naming.ts";
 import { differenceFrom, mergedShot, withOwnShot } from "./own-shot.ts";
 import { FIELDS, YIELDS, type Making, type RecipeField } from "./recipe.ts";
@@ -119,6 +120,8 @@ export interface Shelf {
   /** Whether this coffee was never on this grinder, but on another. Then the grind is only a guess, if there's any. */
   readonly isNewToGrinder: boolean;
   readonly guessedGrind: string | undefined;
+  /** Whether nobody said which grinder its grind is from, because another skin made its last shot. */
+  readonly isGrinderUnknown: boolean;
   /** Where the grinder was left, if this drink needs it somewhere else and nobody turned a dial for that. */
   readonly grinderWasAt: string | undefined;
   readonly countsBags: boolean;
@@ -176,6 +179,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const find = (id: CoffeeId | undefined) => coffees.all?.find((coffee) => coffee.id === id);
   const all = createMemo(() => coffees.all && byRoaster(coffees.all));
   const naming = createNaming(station, kitchen);
+  const fromShots = createFromShots(station, kitchen, naming);
+  /** What's known about a coffee, saved or not. */
+  const notesOn = (id: CoffeeId) => fromShots.added(notes.now, id);
   const everyKnown = () => [...(coffees.all ?? []), ...coffees.removed];
   const brewedLately = createMemo(() => (station.history.brewedLately ?? []).map(naming.coffeeOf));
   const mostBrewed = createMemo(() => mostOf(all() ?? [], brewedLately()));
@@ -232,9 +238,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const unsettled = () => station.grinder.records.find(({ changedElsewhere }) => changedElsewhere !== undefined);
   const changeIn = (record: GrinderRecord | undefined) =>
     record && JSON.stringify([record.id, record.changedElsewhere]);
-  const usedIn = (id: CoffeeId, kind: DrinkKind) => usedProfile(notes.now, kitchen.drinks.now, id, kind);
+  const usedIn = (id: CoffeeId, kind: DrinkKind) => usedProfile(notesOn(id), kitchen.drinks.now, id, kind);
   const recipeOf = (id: CoffeeId, using: OwnProfile | undefined = usedIn(id, drink.kind)) =>
-    dialIn(notes.now, id, grindKey(), using);
+    dialIn(notesOn(id), id, grindKey(), using);
   const titleOf = (profile: CoffeeRecipe["profile"]) => profile?.title ?? undefined;
   const titleIn = (id: CoffeeId | undefined, kind: DrinkKind) =>
     titleOf((id && notes.now.recipes[id] ? usedIn(id, kind) : profileOf(kitchen.drinks.now, kind))?.profile);
@@ -295,7 +301,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     if (!its || titleOf(its.profile) === titleOf(recipe.profile)) return recipe;
     return { ...recipe, profile: its.profile, temperature: its.temperature };
   }
-  const guess = (id: CoffeeId) => guessGrind(notes.now.grinds, id, grindKey(), grinder()?.grinder.step ?? USUAL_STEP);
+  const guess = (id: CoffeeId) => guessGrind(notesOn(id).grinds, id, grindKey(), grinder()?.grinder.step ?? USUAL_STEP);
   const isNewToGrinder = (id: CoffeeId) =>
     notes.now.grinds[id]?.[grindKey()] === undefined && Object.keys(notes.now.grinds[id] ?? {}).length > 0;
   const current = (): CoffeeRecipe => {
@@ -315,7 +321,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   async function apply(id: CoffeeId, style: Style | undefined): Promise<void> {
     const recipe = recipeOf(id);
     const { kind } = drink;
-    // One from another skin has none yet, so it's made like the last one.
+    // Nobody has made it yet, so it's made like the last one.
     if (!recipe) {
       const before = plain();
       const now = asDrinkMakes(before, kind);
@@ -323,9 +329,18 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       notes.change((all) => ({ ...withRecipe(all, id, now, kind), chosen: id, next: undefined }));
       return isMadeSo ? undefined : make(forDrink(now, kind, style, id), now.grind, kind, style);
     }
-    note({ chosen: id, next: undefined });
+    notes.change((all) => ({ ...fromShots.added(all, id), chosen: id, next: undefined }));
     // The last coffee's grind would be wrong for sure.
     return make(forDrink(recipe, kind, style, id), guess(id), kind, style);
+  }
+  let picked: CoffeeId | undefined;
+  /** The same, once it's known how it was made the last time. */
+  async function pick(id: CoffeeId, style: Style | undefined): Promise<void> {
+    picked = id;
+    const looking = recipeOf(id) ? undefined : fromShots.look(id);
+    if (looking) await looking;
+    // Somebody was quicker, and chose another one.
+    if (picked === id) await untrack(() => apply(id, style));
   }
   /** What the machine was last asked to make, so that nothing asks for the same again. */
   let asked: string | undefined;
@@ -426,7 +441,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   }
   async function makeLike(id: CoffeeId | undefined, { profile, ...values }: ShotLike): Promise<void> {
     await lastMake;
-    if (id) await untrack(() => apply(id, shotStyle()));
+    if (id) await untrack(() => pick(id, shotStyle()));
     const isOther = profile !== undefined && titleOf(profile) !== untrack(() => titleOf(current().profile));
     if (isOther) {
       const { dose, targetYield, grind } = values;
@@ -445,7 +460,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     const { profile } = recipe;
     const its = { own: profileFrom === "coffee" ? profile : undefined, dialedWith: titleOf(profile) };
     const key = grindKey();
-    notes.change((now) => withDialIn(now, id, key, recipe, its));
+    notes.change((now) => withDialIn(fromShots.added(now, id), id, key, recipe, its));
     if (id !== notes.now.chosen) return;
     if (drink.shot === undefined) setAgain(kept);
     else if (!notes.now.next) note({ next: id });
@@ -512,7 +527,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   createEffect(
     () => (drink.shot === undefined ? notes.now.next : undefined),
     (next) => {
-      if (next) untrack(() => void apply(next, shotStyle()));
+      if (next) untrack(() => void pick(next, shotStyle()));
     },
   );
   /** Without one, what Decaid has may be another skin's, so that stays. Only one that was removed here has to go. */
@@ -600,7 +615,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       return hasTwin && roaster ? `${name}, ${roaster}` : name;
     },
     recipeOf,
-    ownProfileOf: (id) => notes.now.recipes[id]?.profile,
+    ownProfileOf: (id) => notesOn(id).recipes[id]?.profile,
     recipeFor,
     makeAgain: () => setAgain({}),
     async makeLike(id, values) {
@@ -682,6 +697,10 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
       const now = chosen();
       return now && guess(now.id);
     },
+    get isGrinderUnknown() {
+      const now = chosen();
+      return grinder() !== undefined && now !== undefined && isGrinderUnknown(notes.now.grinds[now.id] ?? {});
+    },
     get grinderWasAt() {
       const { grind } = drink.recipe;
       const grinderAt = notes.now.grinderAt[grindKey()];
@@ -694,7 +713,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     countBags: (countsBags) => note({ countsBags }),
     choose: (id) =>
       untrack(() => {
-        if (drink.shot === undefined) void apply(id, shotStyle());
+        if (drink.shot === undefined) void pick(id, shotStyle());
         else note({ next: id === notes.now.chosen ? undefined : id });
         void haveBag(id);
       }),
@@ -706,7 +725,7 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     async add(coffee, bag, like) {
       const { recipe, own } = untrack(() => ({
         recipe: (like && recipeOf(like)) || asDrinkMakes(plain(), drink.kind),
-        own: like && notes.now.recipes[like]?.profile,
+        own: like && notesOn(like).recipes[like]?.profile,
       }));
       const added = await coffees.add(coffee);
       if (added.type !== "added") return added;

@@ -56,6 +56,22 @@ test("a coffee's shots are found by its bags and its name, but not another coffe
   expect(station.history.of[coffee.id]?.map(({ id }) => id)).toEqual(["ours", "by name", "by bag"]);
 });
 
+test("a coffee's last shots come with their profiles, the latest first", async () => {
+  const { profile } = decaid.workflow.service.state.current;
+  const timestamp = (minutes: number) => new Date(Date.UTC(2026, 0, 1, 12, minutes)).toISOString();
+  const workflow = { context: context({ targetDoseWeight: 20, targetYield: 45, grinderSetting: "3.1" }), profile };
+  decaid.history.service.add({ id: "before", timestamp: timestamp(1), workflow, annotations: {} });
+  decaid.history.service.add({ id: "last", timestamp: timestamp(2), workflow, annotations: {} });
+  const shots = await station.history.askLatest(COFFEE);
+  expect(shots?.map(({ id }) => id)).toEqual(["last", "before"]);
+  expect(shots?.[0]).toMatchObject({
+    recipe: { dose: 20, targetYield: 45, grind: "3.1" },
+    profile: { title: profile?.title },
+  });
+  // It isn't shown anywhere by that.
+  expect(ids()).toBeUndefined();
+});
+
 test("a coffee's shots are also found by what it was called before", async () => {
   add("before", 1, context({ coffeeName: "Hulia", coffeeRoaster: "Northside Co." }));
   add("now", 2, context());

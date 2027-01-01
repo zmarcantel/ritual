@@ -9,11 +9,14 @@ import {
   NOT_RATED,
   toBrewed,
   toCounted,
+  toEarlier,
   toSaved,
   type BrewedCoffee,
   type CountedShot,
+  type EarlierShot,
   type NotedDrink,
   type Rating,
+  type Raw,
   type SavedShot,
   type ShotId,
 } from "./saved-shot.ts";
@@ -57,6 +60,8 @@ export interface History {
   readonly earlier: Earlier;
   /** Decaid doesn't announce new shots to skins. */
   ask(coffee: CoffeeAsked): Promise<void>;
+  /** The last few of a coffee, with their profiles, the latest first. `undefined` if Decaid doesn't answer. */
+  askLatest(coffee: CoffeeAsked): Promise<readonly EarlierShot[] | undefined>;
   /** It counts here at once, and is sent at once too, unless it's typed. It's over when Decaid has it. */
   note(id: ShotId, note: ShotNote): Promise<void>;
 }
@@ -68,6 +73,8 @@ export const TRY_NOTE_AGAIN_MS = 3_000;
 const MOST_REFUSALS = 5;
 /** More than anybody looks at, because some may have been stopped early. */
 const HOW_MANY = 20;
+/** Only the last counts, but it may not say enough. Each has its whole profile with it. */
+const FEW = 5;
 
 /**
  * What counts as lately. It's a time and not a number of shots, so that a big bag that's long finished doesn't count for more than what
@@ -146,11 +153,12 @@ export function createHistory(transport: Transport): History & { forget(): void 
     async ask(coffee) {
       const question = (questions.get(coffee.id) ?? 0) + 1;
       questions.set(coffee.id, question);
-      const shots = await askShots(transport, coffee);
+      const shots = await askShots(transport, coffee, HOW_MANY, toSaved);
       if (!shots || questions.get(coffee.id) !== question) return;
       known = { ...known, [coffee.id]: shots };
       setSaved(known);
     },
+    askLatest: (coffee) => askShots(transport, coffee, FEW, toEarlier),
     note(id, note) {
       const { seconds: _, weight: __, drink: ___, ...rating } = note;
       if (Object.keys(rating).length > 0) {
@@ -250,23 +258,28 @@ const toNoted = ({ style, milk, water, ...drink }: NotedDrink) => ({
   water: water ?? null,
 });
 
-async function askShots(transport: Transport, coffee: CoffeeAsked): Promise<readonly SavedShot[] | undefined> {
+async function askShots<Shot extends SavedShot>(
+  transport: Transport,
+  coffee: CoffeeAsked,
+  limit: number,
+  toShot: (raw: Raw) => Shot | undefined,
+): Promise<readonly Shot[] | undefined> {
   const { id } = coffee;
   const answers = await Promise.all(
-    queriesFor(coffee).map((which) => transport.request("GET /api/v1/shots", { query: { ...which, limit: HOW_MANY } })),
+    queriesFor(coffee).map((which) => transport.request("GET /api/v1/shots", { query: { ...which, limit } })),
   );
-  const found = new Map<string, SavedShot>();
+  const found = new Map<string, Shot>();
   for (const answer of answers) {
     const body: unknown = answer.type === "ok" ? answer.body : undefined;
     if (!isRaw(body) || !Array.isArray(body.items)) return undefined;
     for (const raw of body.items.filter(isRaw)) {
-      const shot = toSaved(raw);
+      const shot = toShot(raw);
       const coffee = coffeeIn(raw);
       // A new coffee can have the name of an old one. And with a note that was left behind, it's any coffee but that one.
       if (shot && (coffee === undefined || (coffee.id === id) === coffee.isRight)) found.set(shot.id, shot);
     }
   }
-  return [...found.values()].sort((a, b) => b.madeAt - a.madeAt).slice(0, HOW_MANY);
+  return [...found.values()].sort((a, b) => b.madeAt - a.madeAt).slice(0, limit);
 }
 
 async function askLately(transport: Transport): Promise<readonly BrewedCoffee[] | undefined> {

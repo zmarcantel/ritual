@@ -51,6 +51,9 @@ export function copyGrinds(
   };
 }
 
+/** Whether all that's known is a number, and not which grinder it's from. */
+export const isGrinderUnknown = (grinds: Grinds): boolean => Object.keys(grinds).join() === WITHOUT_GRINDER;
+
 /** Some grinders aren't set by a plain number, and there's nothing to work out from those. */
 function numberIn(grind: string | undefined): number | undefined {
   const number = Number(grind);
@@ -59,7 +62,7 @@ function numberIn(grind: string | undefined): number | undefined {
 
 /**
  * What a coffee may need on a grinder that it was never on: as much more or less than on another grinder as the other
- * coffees need. `undefined` if no coffee was on both.
+ * coffees need. If nobody knows which grinder its number is from, it may well be this one. `undefined` if there's nothing to go by.
  */
 export function guessGrind(all: ShelfNotes["grinds"], coffee: CoffeeId, key: GrindKey, step: number) {
   for (const [other, grind] of Object.entries(all[coffee] ?? {}) as [GrindKey, string][]) {
@@ -75,5 +78,6 @@ export function guessGrind(all: ShelfNotes["grinds"], coffee: CoffeeId, key: Gri
     const ratio = ratios[Math.floor(ratios.length / 2)];
     if (ratio !== undefined) return String(within({ ...GRINDS, step }, number * ratio));
   }
-  return undefined;
+  const grinds = all[coffee];
+  return grinds && isGrinderUnknown(grinds) ? grinds[WITHOUT_GRINDER] : undefined;
 }

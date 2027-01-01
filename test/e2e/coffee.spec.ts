@@ -498,3 +498,38 @@ test("many roasters and countries get more lines, and then all of it scrolls", a
   await expect(sheet.getByRole("button", { name: "Show 18 coffees" })).toBeInViewport({ ratio: 0.99 });
   await attach(page, info, "24 the end of them");
 });
+
+test("a coffee from another skin has the settings of its last shot", async ({ page, tablet }, info) => {
+  const { coffees, history, workflow } = await tablet.open("normalShot");
+  coffees.service.add({ roaster: "Northside", name: "Huila" }, { weight: 250 });
+  coffees.service.add({ roaster: "Northside", name: "Decaf" }, { weight: 250 });
+  const now = () => workflow.service.state.current;
+  const shot = (id: string, days: number, context: object) =>
+    history.service.add({
+      id,
+      timestamp: daysBefore(days),
+      workflow: { ...now(), context: { coffeeName: "Huila", coffeeRoaster: "Northside", ...context } },
+      annotations: {},
+    });
+  // Longer ago than what counts as lately.
+  shot("before", 50, { targetDoseWeight: 15, targetYield: 30, grinderSetting: "9" });
+  shot("last", 40, { targetDoseWeight: 20, targetYield: 50, grinderSetting: "3.1" });
+  await tablet.reload();
+  await page.getByRole("banner").getByRole("button", { expanded: false }).tap();
+  await tablet.press("Add a grinder");
+  await page.getByLabel("Model", { exact: true }).fill("Zero");
+  await tablet.press("Add");
+  await tablet.press("Close");
+  await page.getByRole("button", { name: /^Coffee:/ }).tap();
+  await expect(page.getByRole("button", { name: /Huila.*20g, 1:2\.5/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Decaf.*no settings yet/ })).toBeVisible();
+  await attach(page, info, "01 list");
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByRole("button", { name: /Huila/ }).tap();
+  await tablet.reachMock(() => now().context?.targetDoseWeight === 20 && now().context?.grinderSetting === "3.1");
+  expect(now().context?.targetYield).toBe(50);
+  // It's from a shot that doesn't say what it was ground with.
+  await tablet.reachText("Nobody noted the grinder. 3.1 is only a guess.");
+  await attach(page, info, "02 setup");
+  expect(await cutOff(page)).toEqual([]);
+});

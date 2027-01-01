@@ -380,6 +380,8 @@ The numbers are those of the nearest sample, and never something in between.
 
 ### Every drink from before
 
+`station.history.askLatest` answers with the last few of one coffee and their profiles, and keeps nothing. [The shelf](/drink#coffees) wants them for a coffee without settings.
+
 `station.history.earlier` has all of them, whatever their coffee. `saved-shot.ts` turns what Decaid sends into Ritual's types, and `earlier.ts` asks for it.
 
 - **30 at a time.** `askMore` adds older ones. Decaid counts from the latest, so a new shot moves the others on by one, and the same one can come twice. It's only kept once.

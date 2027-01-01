@@ -110,8 +110,10 @@ function CoffeeSetup(props: Props) {
     const { grinder, grinderWasAt } = shelf;
     if (grinder && shelf.isNewToGrinder) {
       const guess = shelf.guessedGrind;
-      const name = grinderName(grinder.grinder);
-      return `First time on the ${name}.${guess !== undefined && guess === recipe.grind ? ` ${guess} is only a guess.` : ""}`;
+      const why = shelf.isGrinderUnknown
+        ? "Nobody noted the grinder."
+        : `First time on the ${grinderName(grinder.grinder)}.`;
+      return `${why}${guess !== undefined && guess === recipe.grind ? ` ${guess} is only a guess.` : ""}`;
     }
     return turnGrinder(recipe.grind, grinderWasAt);
   };

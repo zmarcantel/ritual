@@ -72,6 +72,15 @@ The last three that you brewed come first, for whoever goes back and forth betwe
 
 Decaid can't count shots by coffee, so Ritual reads the last month's when it connects, and again when the Coffee tab opens. In between, each shot is added to those in memory. No count is saved: another skin brews too, and a saved count would soon be wrong.
 
+## A coffee that has no settings yet
+
+One that you brewed with another skin has shots in Decaid, and nothing in Ritual. **Ritual takes its settings from its last shot**: the dose, yield, grind, temperature, and profile. The list shows them like any other coffee's, and they're saved when you first choose it. Only a coffee that was never brewed says "no settings yet", and that one starts like the coffee before it.
+
+- **What you saved always counts.** A shot is only used where Ritual knows nothing about a coffee.
+- **The last shot is taken as it is**, also if it was a bad one. Somebody chose those settings, and Ritual can't know whether they would again. Cleanings, and shots without a dose or a yield, are passed over.
+- **The grind is only kept for the grinder that made it.** If the shot names one that isn't yours now, it's [another number for the same coffee](/drink). If it names none, Setup says "Nobody noted the grinder. 3.1 is only a guess."
+- **The drinks' own profile doesn't become the coffee's.** If the shot had the same one as your drinks, the coffee still follows them when you change it.
+
 ## Sorting and filtering
 
 <Screen name="sheet-coffee-sort" alt="Sort and filter: seven ways to sort, and filters for stock, roast, process, rating, roaster, and country. Show 3 coffees">

@@ -118,9 +118,11 @@ export function toProfile({ profile }: Workflow): Profile | undefined {
     name: typeof name === "string" ? name : "",
   }));
   // The same two that Decaid lets run without a scale.
-  const isForDrinking = profile.beverage_type !== "cleaning" && profile.beverage_type !== "calibrate";
-  return { title: profile.title, isForDrinking, steps };
+  return { title: profile.title, isForDrinking: isDrinkProfile(profile), steps };
 }
+
+export const isDrinkProfile = ({ beverage_type: beverage }: { readonly beverage_type?: unknown }): boolean =>
+  beverage !== "cleaning" && beverage !== "calibrate";
 
 export function toRecipe({ context, profile }: Workflow): Recipe {
   const { targetDoseWeight, targetYield, grinderSetting } = context ?? {};
