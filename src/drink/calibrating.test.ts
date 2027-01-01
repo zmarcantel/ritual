@@ -38,7 +38,7 @@ async function weigh(grams: number) {
   act(() => calibrating.begin("whole"));
   await calibrating.zero();
   flush();
-  act(() => calibrating.weighed(grams));
+  act(() => calibrating.measured({ grams, by: "scale" }));
 }
 const whole = () => kitchen.milks.now.all.find(({ id }) => id === "whole");
 
@@ -59,6 +59,15 @@ test("from the pitcher to what it means for a drink", async () => {
   expect(calibrating.milk).toBeUndefined();
   expect(whole()).toMatchObject({ pace: 21 / (122 * 61), calibratedAt: { flow: 0.8, temperature: 160 } });
   expect(kitchen.milks.now.all[1]?.pace).not.toBe(whole()?.pace);
+});
+
+test("milk that was poured up to a line counts like milk that was weighed", () => {
+  act(() => calibrating.begin("whole"));
+  act(() => calibrating.measured({ grams: 155, by: "lines" }));
+  steam(1, 26);
+  expect(calibrating.step).toMatchObject({ type: "result", amount: { grams: 155, by: "lines" } });
+  act(() => calibrating.save(false));
+  expect(whole()).toMatchObject({ pace: 26 / (155 * 56), calibratedAt: { flow: 0.8, temperature: 160 } });
 });
 
 test("it says which drinks lose their own time, and can be for other milks too", async () => {
@@ -98,7 +107,7 @@ test("milk that was only warmer this time leaves the drinks as cold as before", 
 test("a purge doesn't count", async () => {
   await weigh(122);
   steam(1, 3);
-  expect(calibrating.step).toEqual({ type: "ready", grams: 122 });
+  expect(calibrating.step).toEqual({ type: "ready", amount: { grams: 122, by: "scale" } });
 });
 
 test("in the middle of a drink, it leaves the drink alone", async () => {

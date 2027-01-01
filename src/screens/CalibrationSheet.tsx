@@ -1,4 +1,4 @@
-import { createSignal, For, Match, Show, Switch as Either } from "solid-js";
+import { createSignal, For, Match, Show, Switch as Either, untrack } from "solid-js";
 import { createCommand } from "../components/command.ts";
 import { Figure } from "../components/Figure.tsx";
 import { StopButton } from "../components/NextThing.tsx";
@@ -8,17 +8,21 @@ import { Segments } from "../components/Segments.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Stepper } from "../components/Stepper.tsx";
 import { Switch } from "../components/Switch.tsx";
-import { useUnits, type Kind } from "../components/units.ts";
+import { byLines, useUnits, type Kind } from "../components/units.ts";
 import {
   HIGHEST_TEMPERATURES,
   LEAST_MILK,
   LONGEST,
+  POURED_AMOUNTS,
   useCalibrating,
   type CalibrationStep,
 } from "../drink/calibrating.ts";
 import { toStop } from "../shell/StopNow.tsx";
+import { useKitchen } from "../kitchen/kitchen.ts";
 import { START_TEMPERATURES } from "../kitchen/milks.ts";
+import type { VolumeUnit } from "../kitchen/volume.ts";
 import { useStation } from "../station/context.ts";
+import type { Device } from "../station/devices.ts";
 import { toned } from "../theme/tone.ts";
 import styles from "./CalibrationSheet.module.css";
 import { createReconnect, ReconnectPill, useLostScale, useWhyGone } from "./reconnect.tsx";
@@ -40,11 +44,15 @@ const NUMBERS: Readonly<Record<CalibrationStep["type"], number>> = {
   result: 4,
 };
 
+/** A line that many pitchers have. Less milk would make a slip of the eye count for more. */
+const USUAL_LINE: Readonly<Record<VolumeUnit, number>> = { ml: 150, oz: 5 };
+
 /** Four steps with one thing to do on each. All of them have their title, ring and buttons in the same places. */
 export function CalibrationSheet() {
   const units = useUnits();
   const station = useStation();
   const calibrating = useCalibrating();
+  const { steamOptions } = useKitchen();
   const [alsoOthers, setAlsoOthers] = createSignal(false);
   const step = () => calibrating.step;
   const weight = () => station.scale?.readings?.weight;
@@ -52,7 +60,26 @@ export function CalibrationSheet() {
   const isVolume = () => units.now.milk !== "g";
   const name = () => calibrating.milk?.name ?? "";
   const zero = createCommand(() => calibrating.zero());
-  const needsScale = () => (step().type === "pitcher" || step().type === "milk") && weight() === undefined;
+  /** In ml or ounces, because that's what a pitcher's lines are. */
+  const lines = (): Kind => (calibrating.milk ? byLines(calibrating.milk) : "heap");
+  const [poured, setPoured] = createSignal(
+    untrack(() => units.counted(lines(), USUAL_LINE[units.now.milk === "g" ? units.now.drinkMilk : units.now.milk])),
+  );
+  const lostScale = useLostScale();
+  const weighs = () => steamOptions.now.weighsMilk;
+  const isPouring = () =>
+    (step().type === "pitcher" || step().type === "milk") && (!weighs() || weight() === undefined);
+  const amount = () => {
+    const now = step();
+    return "amount" in now ? now.amount : undefined;
+  };
+  const measuredIn = () => (amount()?.by === "lines" ? lines() : milk());
+  /** Pouring up to a line is one step, and weighing is two. */
+  const number = () => {
+    if (isPouring()) return "1 of 3";
+    const at = NUMBERS[step().type];
+    return amount()?.by === "lines" ? `${at - 1} of 3` : `${at} of 4`;
+  };
   const steaming = () => {
     const now = step();
     return now.type === "steaming" ? now : undefined;
@@ -67,7 +94,7 @@ export function CalibrationSheet() {
       title={`Calibrate ${name()} Milk`}
       isLocked={toStop(station) !== undefined}
       onClose={() => calibrating.close()}
-      tools={<span class={styles.number}>{NUMBERS[step().type]} of 4</span>}
+      tools={<span class={styles.number}>{number()}</span>}
       actions={
         <div class={styles.actions}>
           <Either>
@@ -79,6 +106,12 @@ export function CalibrationSheet() {
                 </div>
               )}
             </Match>
+            <Match when={isPouring()}>
+              <Show when={weighs() ? lostScale() : undefined}>{(scale) => <ReconnectScale scale={scale()} />}</Show>
+              <Pill isMain onPress={() => calibrating.measured({ grams: poured(), by: "lines" })}>
+                Next
+              </Pill>
+            </Match>
             <Match when={step().type === "pitcher"}>
               <Pill isMain isDisabled={!weight() || weight()! < 20 || zero.isBusy()} onPress={zero.run}>
                 Zero it
@@ -88,7 +121,7 @@ export function CalibrationSheet() {
               <Pill
                 isMain
                 isDisabled={(weight() ?? 0) < LEAST_MILK}
-                onPress={() => calibrating.weighed(Math.round(weight() ?? 0))}
+                onPress={() => calibrating.measured({ grams: Math.round(weight() ?? 0), by: "scale" })}
               >
                 Next
               </Pill>
@@ -108,9 +141,20 @@ export function CalibrationSheet() {
     >
       <div class={styles.step} data-bare={step().type === "ready"} style={toned("steam")}>
         <Either>
-          <Match when={needsScale()}>
-            <h3>No scale</h3>
-            <NoScale />
+          <Match when={isPouring()}>
+            <h3>Pour cold {name()} Milk up to a line</h3>
+            <Stepper
+              label="Milk in the pitcher"
+              value={poured()}
+              kind={lines()}
+              range={POURED_AMOUNTS}
+              onChange={setPoured}
+            >
+              <Ring size={210} part={poured() / POURED_AMOUNTS.max} below="in the pitcher">
+                <Figure number={units.number(lines(), poured())} kind={lines()} size={56} />
+              </Ring>
+            </Stepper>
+            <p>You need a thermometer and a cold pitcher.{weighs() ? " A scale is more exact." : ""}</p>
           </Match>
           <Match when={step().type === "pitcher"}>
             <h3>{zero.problem() ?? "Empty pitcher on the scale"}</h3>
@@ -192,8 +236,8 @@ export function CalibrationSheet() {
                   {(outcome) => (
                     <div class={styles.outcome}>
                       <p>
-                        {Math.round(now().seconds)}s for {units.written(milk(), now().grams)}. So{" "}
-                        {units.written(milk(), outcome().grams)} takes about <b>{outcome().after}s</b> to{" "}
+                        {Math.round(now().seconds)}s for {units.written(measuredIn(), now().amount.grams)}. So{" "}
+                        {units.written(measuredIn(), outcome().grams)} takes about <b>{outcome().after}s</b> to{" "}
                         {units.written("temperature", start())}. Until now it was {outcome().before}s.
                       </p>
                       <For each={outcome().replaced} keyed={(drink) => drink.name}>
@@ -220,20 +264,16 @@ export function CalibrationSheet() {
   );
 }
 
-function NoScale() {
-  const lostScale = useLostScale();
+/** A scale is more exact, so one that's gone is still offered. */
+function ReconnectScale(props: { readonly scale: Device }) {
+  const command = createReconnect(() => props.scale);
+  const why = useWhyGone(command);
   return (
-    <Show when={lostScale()} fallback={<p>Turn your scale on.</p>}>
-      {(scale) => {
-        const command = createReconnect(scale);
-        const why = useWhyGone(command);
-        return (
-          <>
-            <ReconnectPill isUrgent command={command} />
-            <p role="alert">{why()}</p>
-          </>
-        );
-      }}
-    </Show>
+    <>
+      <p class={styles.why} role="alert">
+        {why()}
+      </p>
+      <ReconnectPill command={command}>Reconnect scale</ReconnectPill>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import type { ParentProps } from "solid-js";
 import { createCommand, describeResult, type Command } from "../components/command.ts";
 import { Pill } from "../components/Pill.tsx";
 import { useStation } from "../station/context.ts";
@@ -24,7 +25,8 @@ export function useWhyGone(command: Command): () => string | undefined {
   return () => (isAsleep(station) ? ASLEEP : command.problem());
 }
 
-export function ReconnectPill(props: { readonly command: Command; readonly isUrgent?: boolean }) {
+/** What's in it is its text, for where nothing beside it says that it's about the scale. */
+export function ReconnectPill(props: ParentProps<{ readonly command: Command; readonly isUrgent?: boolean }>) {
   const station = useStation();
   return (
     <Pill
@@ -32,7 +34,7 @@ export function ReconnectPill(props: { readonly command: Command; readonly isUrg
       isDisabled={props.command.isBusy() || isAsleep(station)}
       onPress={props.command.run}
     >
-      {props.command.isBusy() ? "Looking…" : "Reconnect"}
+      {props.command.isBusy() ? "Looking…" : (props.children ?? "Reconnect")}
     </Pill>
   );
 }

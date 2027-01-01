@@ -36,6 +36,11 @@
   min-height: 72px;
 }
 
+.why {
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
 .stop {
   margin: 0 auto;
 }

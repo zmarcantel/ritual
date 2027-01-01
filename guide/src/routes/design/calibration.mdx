@@ -7,7 +7,7 @@ import { Screen, Mark } from "../../design/Screen";
 # Calibrating a milk
 
 Ritual knows how long to steam from how much milk there is. How fast it heats up depends on the milk, the machine, the steam's flow and its
-temperature. The times it starts with are estimates. Calibrating measures it: **steam a weighed amount, and say how hot it got.**
+temperature. The times it starts with are estimates. Calibrating measures it: **steam a known amount, and say how hot it got.**
 
 - **It's optional**, and nobody is asked to do it before their first drink. The estimates are good enough to begin with.
 - **The Milk step says "estimate for 163g of Whole Milk"** before the steam. The word is gone once the milk is calibrated, or somebody sets the time themselves. The number has no
@@ -26,6 +26,19 @@ A cold pitcher, because a warm one takes less heat, and the result would be wron
 The amount doesn't have to be exact, because it's weighed. With the pitcher [in ml or fl oz](/design/sleep#units), both are there: "Add about 117ml of Whole Milk: 120g on the scale". The empty pitcher is always a weight.
 
 It makes no difference to the result. Ritual counts seconds for each gram, and works out the volume from the milk's weight per ml.
+
+**Without a scale, the pitcher's lines will do.** One page takes the place of those two, so it's "1 of 3":
+
+<Screen
+  name="calibrate-lines"
+  alt="1 of 3: pour cold Whole Milk up to a line. 5 fl oz in the pitcher, with minus and plus. A scale is more exact"
+/>
+
+- **Nobody is asked to choose.** It's there if no scale is connected, or if **Weigh the milk** is off, such as for a pitcher that doesn't fit on the scale. Otherwise weighing is as
+  little work, and more exact.
+- **It's always in ml or fl oz**, also if the pitcher is in grams, because that's what its lines are. Only this milk's weight per ml turns it into grams.
+- **It begins at 150ml or 5 fl oz**, and not at the 120g that are weighed. Reading a line 5ml off makes the time about 3% wrong there, and about 4% at 120ml.
+- **It says that a scale is more exact**, and offers to reconnect one that's gone, but not to somebody who has chosen not to weigh. The result counts the same: the milk is calibrated either way.
 
 <Screen name="calibrate-ready" alt="3 of 4: thermometer in the pitcher, what does it say now, is this its usual temperature, tap Steam on the group head">
   <Mark at="reading">
@@ -90,7 +103,7 @@ the heat that the pitcher takes.
 ## While it's open
 
 - **It has one size**, with its title, ring and buttons in one place, so nothing jumps from step to step.
-- **What's wrong is said inside it.** Without a scale, it has Reconnect. While heating, it says "Heating, 86° of 93°" instead of "Tap Steam".
+- **What's wrong is said inside it.** A scale that's gone has Reconnect. While heating, it says "Heating, 86° of 93°" instead of "Tap Steam".
 - **It leaves a drink that's under way alone.** Its milk is still to be steamed afterward.
 
 What to do with a result that can't be right is an [open question](/design/open#calibration).

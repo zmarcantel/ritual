@@ -1144,6 +1144,13 @@ export const screens = {
       await d.put(PITCHER + 122);
     },
   },
+  "calibrate-lines": {
+    go: async (d) => {
+      await calibrate(d);
+      d.decaid.scale.service.state.connected = false;
+      await d.untilText("Reconnect scale");
+    },
+  },
   "calibrate-ready": {
     go: calibrateReady,
     marks: {

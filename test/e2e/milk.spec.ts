@@ -361,6 +361,61 @@ test("a milk is calibrated, and somebody who stops early is asked about it", asy
   await look("7 the offer");
 });
 
+test("without a scale, a milk is calibrated by the pitcher's lines", async ({ page, tablet }, info) => {
+  const { machine, scale, workflow } = await tablet.open("normalShot");
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await tablet.reachText("Next: Brew");
+  await chooseDrink(page, "Hot Chocolate");
+  await tablet.press("Next: Milk");
+  scale.service.state.connected = false;
+  await tablet.reachText("Pour the milk");
+  await tablet.reachText("Reconnect");
+  await tablet.press("Fine-tuning");
+  await tablet.press("Calibrate");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Pour cold Whole Milk up to a line")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Reconnect scale" })).toBeVisible();
+  await expect(sheet.getByText("1 of 3")).toBeVisible();
+  await expect(sheet.getByRole("group", { name: "Milk in the pitcher" })).toContainText("5 fl oz");
+  await look("1 up to a line");
+  await sheet.getByRole("button", { name: "More milk in the pitcher" }).tap();
+  await expect(sheet.getByRole("group", { name: "Milk in the pitcher" })).toContainText("5.2 fl oz");
+  await tablet.press("Next");
+  await expect(sheet.getByText("2 of 3")).toBeVisible();
+  await tablet.reachMock(() => workflow.service.state.current.steamSettings.duration === 120);
+  machine.service.tapGroupHead("steam");
+  await tablet.reach(() => sheet.getByText("25s").isVisible());
+  await tablet.stop();
+  await tablet.reachText("What was the highest temperature?");
+  await expect(sheet.getByText(/^25s for 5\.2 fl oz\. So [\d.]+ fl oz takes/)).toBeVisible();
+  await expect(sheet.getByText("3 of 3")).toBeVisible();
+  await look("2 the result");
+  await tablet.press("Save");
+  await tablet.press("Fine-tuning");
+  await expect(page.getByText("The time is calibrated")).toBeVisible();
+});
+
+test("with Weigh the milk off, calibrating doesn't ask for a scale that's there", async ({ page, tablet }, info) => {
+  const { store } = await tablet.open("normalShot");
+  store.service.state.kept.ritual = { steamOptions: { weighsMilk: false } };
+  await tablet.reload();
+  await tablet.reachText("Next: Brew");
+  await chooseDrink(page, "Hot Chocolate");
+  await tablet.press("Next: Milk");
+  await tablet.press("Fine-tuning");
+  await tablet.press("Calibrate");
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Pour cold Whole Milk up to a line")).toBeVisible();
+  await expect(sheet.getByText("You need a thermometer and a cold pitcher.", { exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Reconnect scale" })).toHaveCount(0);
+  await attach(page, info, "up to a line, by choice");
+  await tablet.press("Next");
+  await expect(sheet.getByText("2 of 3")).toBeVisible();
+});
+
 test("after 15 minutes, there's a new drink with the usual milk", async ({ page, tablet }, info) => {
   const decaid = await tablet.open("normalShot");
   await tablet.reachText("Next: Brew");

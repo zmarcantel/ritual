@@ -18,13 +18,21 @@ export const HIGHEST_TEMPERATURES: Range = { min: 40, max: 85, step: 1 };
 export const LONGEST = 120;
 /** Less milk than this is too little to go by, in g. */
 export const LEAST_MILK = 50;
+/** Up to a pitcher's line, in g. */
+export const POURED_AMOUNTS: Range = { min: LEAST_MILK, max: 400, step: 5 };
+
+interface Amount {
+  readonly grams: number;
+  /** Without a scale, it's read from the pitcher's lines. */
+  readonly by: "scale" | "lines";
+}
 
 export type CalibrationStep =
   | { readonly type: "pitcher" }
   | { readonly type: "milk" }
-  | { readonly type: "ready"; readonly grams: number }
-  | { readonly type: "steaming"; readonly grams: number; readonly run: Run }
-  | { readonly type: "result"; readonly grams: number; readonly seconds: number };
+  | { readonly type: "ready"; readonly amount: Amount }
+  | { readonly type: "steaming"; readonly amount: Amount; readonly run: Run }
+  | { readonly type: "result"; readonly amount: Amount; readonly seconds: number };
 
 /** A drink with this milk that's known, before and after. */
 interface Outcome {
@@ -44,7 +52,8 @@ export interface Calibrating {
   close(): void;
   startAgain(): void;
   zero(): Promise<CommandResult>;
-  weighed(grams: number): void;
+  /** Now it can be steamed. */
+  measured(amount: Amount): void;
   /** Of the milk before steaming, and the highest that it got to, in °C. */
   readonly start: number;
   changeStart(temperature: number): void;
@@ -74,17 +83,17 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
     () => (id() === undefined ? undefined : station.runs.latest),
     (run) => {
       const now = untrack(step);
-      if (run?.what !== "steam" || run.number <= runsBefore || !("grams" in now) || now.type === "result") return;
-      const { grams } = now;
-      if (run.phase !== "over") return void setStep({ type: "steaming", grams, run });
+      if (run?.what !== "steam" || run.number <= runsBefore || !("amount" in now) || now.type === "result") return;
+      const { amount } = now;
+      if (run.phase !== "over") return void setStep({ type: "steaming", amount, run });
       runsBefore = run.number;
-      setStep(run.seconds <= PURGE ? { type: "ready", grams } : { type: "result", grams, seconds: run.seconds });
+      setStep(run.seconds <= PURGE ? { type: "ready", amount } : { type: "result", amount, seconds: run.seconds });
     },
   );
 
   const pace = createMemo(() => {
     const now = step();
-    return now.type === "result" ? now.seconds / (now.grams * Math.max(1, highest() - start())) : undefined;
+    return now.type === "result" ? now.seconds / (now.amount.grams * Math.max(1, highest() - start())) : undefined;
   });
   const outcome = createMemo((): Outcome | undefined => {
     const now = milk();
@@ -140,9 +149,9 @@ export function createCalibrating(station: Station, kitchen: Kitchen): Calibrati
       if (result.type === "done") setStep({ type: "milk" });
       return result;
     },
-    weighed(grams) {
+    measured(amount) {
       runsBefore = untrack(() => station.runs.latest?.number ?? 0);
-      setStep({ type: "ready", grams });
+      setStep({ type: "ready", amount });
     },
     get start() {
       return start();
