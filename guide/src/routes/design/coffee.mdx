@@ -63,11 +63,71 @@ At the bottom right is **Brew with it**, which puts it into the drink. For the c
 What you brewed the most in the last 30 days comes first, three at most. Below that is every coffee, **by roaster** and then by name. The first three are in both, so that the list by roaster is complete.
 
 - **It's a time, not a number of shots.** Counted over the last 100 shots, a big bag that was finished weeks ago would still come before what you drink now.
-- With six coffees or fewer there's only the list by roaster.
+- With six coffees or fewer there's only the list by roaster. With more, it can also be [sorted and filtered](#sorting-and-filtering).
 - **Add a coffee** stays below the list, however long that is. It's green on dark green: in gray it looked like one more coffee, and in gold it would compete with **Brew with it**.
 - Choosing a coffee in a drink shows the same list. Both use `src/screens/CoffeeList.tsx`, which knows the order. Whoever shows it only says what a row looks like.
 
 Decaid can't count shots by coffee, so Ritual reads the last month's when it connects, and again when the Coffee tab opens.
+
+## Sorting and filtering
+
+<Screen name="sheet-coffee-sort" alt="Sort and filter: seven ways to sort, and filters for stock, roast, process, rating, roaster and country. Show 3 coffees">
+  <Mark at="sort">
+
+It stays until somebody changes it, on every tablet.
+
+  </Mark>
+  <Mark at="stock">
+
+**No open bag** is a list of what to buy again.
+
+  </Mark>
+  <Mark at="count">
+
+How many coffees it leaves, with the other filters that are on.
+
+  </Mark>
+  <Mark at="none">
+
+It can't be tapped, so nobody ends up with an empty list.
+
+  </Mark>
+</Screen>
+
+Above every list of coffees, once there are more than six: in the tab, in a drink, for the recipe that a new coffee starts with, and for earlier drinks. Two menus right above the list were quicker, but they'd have no room for
+more than roast and process.
+
+- **Any choice of one filter will do, and a coffee needs one of each filter.** "Light, Medium-light, Washed" is every washed coffee that's either.
+- **Filters are gone when the list closes.** Otherwise a coffee would be missing tomorrow, and nobody would know why. A new coffee clears them too.
+- **A filter with many choices gets more lines**, and then all of the page scrolls. Nothing scrolls sideways, where half of the choices would be out of sight.
+- **A filter that makes no difference isn't there**, such as Country if all are from Kenya.
+- **Not set** finds what nobody has filled in, so that it can be.
+- What isn't known comes last, whatever it's sorted by. The freshest roast comes first.
+
+<Screen name="tab-coffee-sorted" alt="3 of 8 coffees. Best rated, open bag, light. Gedeb: 5 stars from 1 shot">
+  <Mark at="button">
+
+What's on. It can be too long for its place, so the number comes first.
+
+  </Mark>
+  <Mark at="clear">
+
+One tap back to all of them. The order stays.
+
+  </Mark>
+  <Mark at="why">
+
+**Each coffee says why it's there.** The number of shots is part of a rating, because one shot with 5 stars says little.
+
+  </Mark>
+</Screen>
+
+**Groups are worked out, and never saved.** People write "Light to medium" or "Fully washed", and other apps see that text. So `src/drink/coffee-groups.ts` finds the group from the words each time, and the text stays. An
+anaerobic natural is in both groups, and what fits nowhere is **Other**.
+
+**A finished bag still says how the coffee is roasted**, because Decaid keeps the roast with the bag. Ritual asks for finished bags too, and goes by the last one.
+
+`src/drink/arranging.ts` has the rest. Ratings need [every shot there is](/station#all-shots-for-counting), so those are only read once there are enough coffees to sort.
 
 ## Shots
 

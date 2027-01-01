@@ -13,6 +13,7 @@ import {
 } from "./gathered.ts";
 import { BREWING_OPTIONS, readBrewing, type BrewingOptions } from "./brewing.ts";
 import { NO_CLEANINGS, readCleanings, type Cleanings } from "./cleanings.ts";
+import { readCoffeeOrder, USUAL_ORDER, type CoffeeOrder } from "./coffee-sort.ts";
 import { FIRST_DRINKS, readDrinks, type Drinks } from "./drinks.ts";
 import { FIRST_MILKS, readMilks, type Milks } from "./milks.ts";
 import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
@@ -51,6 +52,8 @@ export interface Kitchen {
   readonly drinkStyles: Kept<Styles>;
   /** Which coffee is in the drink, and how each is made. */
   readonly shelf: Kept<ShelfNotes>;
+  /** What the lists of coffees go by. */
+  readonly coffeeOrder: Kept<CoffeeOrder>;
   /** What roasters and coffees were called before, for the shots from then. */
   readonly renames: Kept<Renames>;
   /** Which drinks other apps have a recipe for. */
@@ -82,6 +85,7 @@ export function createKitchen(station: Station): Kitchen {
     teas: createKept(station, "teas", NO_TEAS, readTeas),
     drinkStyles: createKept(station, "styles", NO_STYLES, readStyles),
     shelf: createKept(station, "shelf", EMPTY_SHELF, readShelfNotes),
+    coffeeOrder: createKept(station, "coffeeOrder", USUAL_ORDER, readCoffeeOrder),
     renames: createKept(station, "renames", NO_RENAMES, readRenames),
     shared: createKept(station, "shared", NOT_SHARED, readSharedNotes),
     cleanings: createKept(station, "cleanings", NO_CLEANINGS, readCleanings),

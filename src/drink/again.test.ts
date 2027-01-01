@@ -25,6 +25,7 @@ const coffee = (id: string): Coffee => ({
   processing: undefined,
   notes: undefined,
   bags: [],
+  finished: undefined,
 });
 const HUILA = coffee("Huila");
 const KIENI = coffee("Kieni");

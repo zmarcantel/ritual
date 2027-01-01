@@ -3,7 +3,7 @@ import type { Coffee, CoffeeNames } from "../station/coffees.ts";
 /** How many are the most brewed. */
 const MOST = 3;
 
-const inWords = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+export const inWords = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
 
 /** By roaster, and by name within a roaster. Those without a roaster come last. */
 export function byRoaster(coffees: readonly Coffee[]): readonly Coffee[] {

@@ -1,35 +1,39 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, type Accessor } from "solid-js";
+import { createMemo, For, Show, type Accessor } from "solid-js";
+import type { Arranging, Known } from "../drink/arranging.ts";
 import { useShelf } from "../drink/shelf.ts";
-import type { Coffee } from "../station/coffees.ts";
 import styles from "./CoffeeList.module.css";
 
-/** With no more than this many, each is found at a glance, and none is worth showing twice. */
-const FEW = 6;
-
 /**
- * Every coffee, in the order that it's in wherever there's a list of them: what's brewed the most, and then all by roaster. What a row
- * looks like is up to whoever shows it.
+ * Coffees in the order that they're in wherever there's a list of them: what's brewed the most, and then all by roaster, unless somebody
+ * sorted or filtered them. What a row looks like is up to whoever shows it.
  */
 export function CoffeeList(props: {
-  /** Which ones belong in this list. Without it, all do. */
-  readonly only?: ((coffee: Coffee) => boolean) | undefined;
-  readonly children: (coffee: Accessor<Coffee>) => JSX.Element;
+  readonly arranging: Arranging;
+  readonly children: (known: Accessor<Known>) => JSX.Element;
 }) {
   const shelf = useShelf();
-  const listed = (coffees: readonly Coffee[]) => (props.only ? coffees.filter(props.only) : coffees);
-  const all = () => listed(shelf.all ?? []);
-  const most = () => (all().length > FEW ? listed(shelf.mostBrewed) : []);
+  const isAsUsual = () =>
+    props.arranging.isWorthIt && props.arranging.sort === "roaster" && props.arranging.chosen.length === 0;
+  const most = createMemo(() =>
+    isAsUsual()
+      ? shelf.mostBrewed.flatMap(({ id }) => props.arranging.all.find(({ coffee }) => coffee.id === id) ?? [])
+      : [],
+  );
   return (
     <>
       <Show when={most().length > 0}>
         <h3 class={styles.group}>Most brewed</h3>
-        <For each={most()} keyed={({ id }) => id}>
+        <For each={most()} keyed={({ coffee }) => coffee.id}>
           {props.children}
         </For>
         <h3 class={styles.group}>All, by roaster</h3>
       </Show>
-      <For each={all()} keyed={({ id }) => id}>
+      <For
+        each={props.arranging.shown}
+        keyed={({ coffee }) => coffee.id}
+        fallback={<p class={styles.group}>No coffee is like that any more</p>}
+      >
         {props.children}
       </For>
     </>

@@ -12,6 +12,7 @@ import { Stars } from "../components/Stars.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { inVolume, useUnits, type Kind } from "../components/units.ts";
 import { useAgain, type Chance, type NotAgain } from "../drink/again.ts";
+import { createArranging } from "../drink/arranging.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { aboutDrink } from "../kitchen/drinks.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
@@ -21,6 +22,7 @@ import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import { useStation } from "../station/context.ts";
 import type { EarlierShot, ShotId } from "../station/saved-shot.ts";
 import { CoffeeList } from "./CoffeeList.tsx";
+import { SortAndFilter, SortButton, whyThere, withRoaster } from "./SortAndFilter.tsx";
 import styles from "./Earlier.module.css";
 import { Said } from "./Rating.tsx";
 import { capital, dayOf, ratioOf, resultOf } from "./words.ts";
@@ -127,19 +129,47 @@ export function Earlier(props: Props) {
         </Switch>
       </div>
       <Show when={isChoosing()}>
-        <Sheet title="Which coffee?" onClose={() => setIsChoosing(false)}>
-          <SheetRow name="All coffees" isChosen={coffee() === undefined} onPress={() => choose(undefined)} />
-          <CoffeeList>
-            {(each) => (
-              <SheetRow
-                name={shelf.nameOf(each())}
-                detail={each().roaster}
-                isChosen={each().id === coffeeId()}
-                onPress={() => choose(each().id)}
-              />
-            )}
-          </CoffeeList>
-        </Sheet>
+        <WhichCoffee chosen={coffeeId()} onChoose={choose} onClose={() => setIsChoosing(false)} />
+      </Show>
+    </>
+  );
+}
+
+interface WhichProps {
+  /** `undefined` for all of them. */
+  readonly chosen: CoffeeId | undefined;
+  readonly onChoose: (id: CoffeeId | undefined) => void;
+  readonly onClose: () => void;
+}
+
+function WhichCoffee(props: WhichProps) {
+  const shelf = useShelf();
+  const arranging = createArranging();
+  const [isSorting, setIsSorting] = createSignal(false);
+  return (
+    <>
+      <Sheet title="Which coffee?" onClose={() => props.onClose()}>
+        <SortButton arranging={arranging} onOpen={() => setIsSorting(true)} />
+        <Show when={arranging.chosen.length === 0}>
+          <SheetRow
+            name="All coffees"
+            isChosen={props.chosen === undefined}
+            onPress={() => props.onChoose(undefined)}
+          />
+        </Show>
+        <CoffeeList arranging={arranging}>
+          {(each) => (
+            <SheetRow
+              name={shelf.nameOf(each().coffee)}
+              detail={withRoaster(each().coffee, whyThere(arranging.sort, each(), Date.now()))}
+              isChosen={each().coffee.id === props.chosen}
+              onPress={() => props.onChoose(each().coffee.id)}
+            />
+          )}
+        </CoffeeList>
+      </Sheet>
+      <Show when={isSorting()}>
+        <SortAndFilter arranging={arranging} onClose={() => setIsSorting(false)} />
       </Show>
     </>
   );

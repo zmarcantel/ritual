@@ -17,8 +17,10 @@ import { Pill } from "../components/Pill.tsx";
 import { Segments } from "../components/Segments.tsx";
 import { Switch as OnOff } from "../components/Switch.tsx";
 import { useUnits, type Units } from "../components/units.ts";
+import { createArranging, type Known } from "../drink/arranging.ts";
 import { useDrink } from "../drink/drink.ts";
 import { useShelf } from "../drink/shelf.ts";
+import type { CoffeeSort } from "../kitchen/coffee-sort.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import { OpenTabContext } from "../shell/open-tab.ts";
 import type { Bag, Coffee, CoffeeId } from "../station/coffees.ts";
@@ -29,9 +31,11 @@ import { CoffeeList } from "./CoffeeList.tsx";
 import { Earlier } from "./Earlier.tsx";
 import styles from "./CoffeeTab.module.css";
 import { ShotList } from "./ShotList.tsx";
+import { SortAndFilter, SortButton, whyThere } from "./SortAndFilter.tsx";
 import { shotInWords, exactDaysAgo, resultOf } from "./words.ts";
 
 type Open =
+  | { readonly type: "sort" }
   | { readonly type: "add" }
   | { readonly type: "edit" }
   | { readonly type: "newBag" }
@@ -70,6 +74,12 @@ export function CoffeeTab() {
   };
   const close = () => setOpen(undefined);
   const openTab = useContext(OpenTabContext);
+  const arranging = createArranging();
+  /** A new one is always there to be seen. */
+  const add = (id: CoffeeId) => {
+    arranging.clear();
+    setLooking(id);
+  };
   const [shot, setShot] = createSignal<ShotId>();
   return (
     <Show
@@ -86,10 +96,16 @@ export function CoffeeTab() {
           {(now) => (
             <div class={styles.columns}>
               <div class={styles.list}>
+                <SortButton arranging={arranging} onOpen={() => setOpen({ type: "sort" })} />
                 <Scrolls class={styles.coffees}>
-                  <CoffeeList>
+                  <CoffeeList arranging={arranging}>
                     {(each) => (
-                      <Card coffee={each()} isChosen={each().id === now().id} onPress={() => setLooking(each().id)} />
+                      <Card
+                        known={each()}
+                        sort={arranging.sort}
+                        isChosen={each().coffee.id === now().id}
+                        onPress={() => setLooking(each().coffee.id)}
+                      />
                     )}
                   </CoffeeList>
                 </Scrolls>
@@ -111,7 +127,10 @@ export function CoffeeTab() {
         </Match>
       </Switch>
       <Show when={open()?.type === "add"}>
-        <AddCoffee onClose={close} onAdded={setLooking} />
+        <AddCoffee onClose={close} onAdded={add} />
+      </Show>
+      <Show when={open()?.type === "sort"}>
+        <SortAndFilter arranging={arranging} onClose={close} />
       </Show>
       <Show when={open()?.type === "edit" && coffee()}>{(now) => <EditCoffee coffee={now()} onClose={close} />}</Show>
       <Show when={open()?.type === "newBag" && coffee()}>{(now) => <NewBag coffee={now()} onClose={close} />}</Show>
@@ -123,21 +142,25 @@ export function CoffeeTab() {
 }
 
 interface CardProps {
-  readonly coffee: Coffee;
+  readonly known: Known;
+  readonly sort: CoffeeSort;
   readonly isChosen: boolean;
   readonly onPress: () => void;
 }
 
 function Card(props: CardProps) {
   const shelf = useShelf();
-  const bag = () => shelf.bagsOf(props.coffee)[0];
+  const coffee = () => props.known.coffee;
+  const bag = () => shelf.bagsOf(coffee())[0];
   const badge = () =>
-    props.coffee.id === shelf.chosen?.id ? "In use" : props.coffee.id === shelf.next?.id ? "Next" : undefined;
+    coffee().id === shelf.chosen?.id ? "In use" : coffee().id === shelf.next?.id ? "Next" : undefined;
   const level = () => {
     const { size, left } = bag() ?? {};
     return shelf.countsBags && size && left !== undefined ? Math.min(1, left / size) : undefined;
   };
   const about = () => {
+    const why = whyThere(props.sort, props.known, Date.now());
+    if (why !== undefined) return why;
     const now = bag();
     if (!shelf.countsBags) return now?.roastedAt === undefined ? "" : bagWords(now, false);
     return now ? bagWords(now, true) : "No open bag";
@@ -149,9 +172,9 @@ function Card(props: CardProps) {
       aria-pressed={props.isChosen ? "true" : "false"}
       onClick={() => props.onPress()}
     >
-      <small>{props.coffee.roaster}</small>
+      <small>{coffee().roaster}</small>
       <span class={styles.name}>
-        <b>{props.coffee.name}</b>
+        <b>{coffee().name}</b>
         <Show when={badge()}>{(text) => <span class={styles.badge}>{text()}</span>}</Show>
       </span>
       <small>{about()}</small>

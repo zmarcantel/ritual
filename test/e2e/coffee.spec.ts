@@ -381,3 +381,116 @@ test("a coffee without an open bag asks for one, and can be brewed without", asy
   await tablet.reachText("Next: Brew");
   await expect(page.getByText("No open bag.")).toHaveCount(0);
 });
+
+test("many coffees are sorted and filtered, in the tab and in a drink", async ({ page, tablet }, info) => {
+  const decaid = await tablet.open("normalShot");
+  fill(decaid);
+  const { coffees, history, workflow } = decaid;
+  const more = [
+    ["Gedeb", "Ethiopia", "Natural", "Light", 5],
+    ["Las Flores", "Colombia", "Anaerobic", "Light", 4],
+    ["Nightfall", "Brazil", "Natural", "Dark", 3],
+    ["Tarrazu", "Costa Rica", "Honey", "Medium-light", undefined],
+  ] as const;
+  for (const [name, country, processing, roastLevel, stars] of more) {
+    const { id } = coffees.service.add(
+      { roaster: "Lantern", name, country, processing },
+      { weight: 250, weightRemaining: 100, roastDate: daysBefore(8), roastLevel, archived: name === "Nightfall" },
+    );
+    if (stars === undefined) continue;
+    history.service.add({
+      id: `of-${name}`,
+      timestamp: daysBefore(stars),
+      workflow: {
+        ...workflow.service.state.current,
+        context: { coffeeName: name, coffeeRoaster: "Lantern", extras: { ritual: { coffeeId: id } } },
+      },
+      annotations: { enjoyment: stars * 2 },
+    });
+  }
+  await tablet.reload();
+  const look = async (name: string) => {
+    await attach(page, info, name);
+    expect(await cutOff(page)).toEqual([]);
+  };
+  await tablet.reachText("Choose a coffee");
+  await tab(page, "Coffee");
+  await page.getByRole("button", { name: /^Sort and filter/ }).tap();
+  const sheet = page.getByRole("dialog", { name: "Sort and filter" });
+  const choose = (group: string, name: string | RegExp) =>
+    sheet.getByRole("group", { name: group }).getByRole("button", { name }).tap();
+  await expect(sheet.getByRole("group", { name: "Rating" })).toBeVisible();
+  // A bag that's finished still says how it was roasted.
+  await expect(sheet.getByRole("button", { name: "Dark 1" })).toBeVisible();
+  await choose("Sort by", "Best rated");
+  await choose("In stock", /^Open bag/);
+  await choose("Process", /^Natural/);
+  await choose("Process", /^Anaerobic/);
+  await expect(sheet.getByRole("button", { name: "Dark 0" })).toBeDisabled();
+  await look("20 sort and filter");
+  await tablet.press("Show 2 coffees");
+  const cards = page.getByRole("button", { name: /^Lantern/ });
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("5 stars from 1 shot");
+  await expect(page.getByRole("button", { name: /^2 of 7 coffees/ })).toContainText(
+    "Best rated, open bag, natural, anaerobic",
+  );
+  await look("21 sorted and filtered");
+  await tablet.press("Clear filters");
+  await expect(cards).toHaveCount(4);
+
+  // The order stays, in every list. The filters don't.
+  await tab(page, "Drinks");
+  await page.getByRole("button", { name: /^Coffee:/ }).tap();
+  await expect(page.getByRole("button", { name: /^Sort and filter/ })).toContainText("Best rated");
+  await expect(page.getByText("Lantern, 5 stars from 1 shot")).toBeVisible();
+  await page.getByRole("button", { name: /^Sort and filter/ }).tap();
+  await choose("In stock", /^No open bag/);
+  await tablet.press("Show 1 coffee");
+  await look("22 in a drink");
+  await page.getByRole("button", { name: /^Nightfall/ }).tap();
+  await expect(page.getByRole("button", { name: /^Coffee: Nightfall/ })).toBeVisible();
+});
+
+test("many roasters and countries get more lines, and then all of it scrolls", async ({ page, tablet }, info) => {
+  const { coffees } = await tablet.open("normalShot");
+  const places = ["Bolivia", "Brazil", "Burundi", "Colombia", "Costa Rica", "Ecuador", "El Salvador", "Ethiopia"];
+  const more = [
+    "Guatemala",
+    "Honduras",
+    "India",
+    "Indonesia",
+    "Kenya",
+    "Mexico",
+    "Nicaragua",
+    "Panama",
+    "Peru",
+    "Yemen",
+  ];
+  const processes = ["Washed", "Natural", "Honey"];
+  const roasts = ["Light", "Medium", "Dark"];
+  for (const [index, country] of [...places, ...more].entries())
+    coffees.service.add(
+      { roaster: `${country} Coffee Roasters`, name: `From ${country}`, country, processing: processes[index % 3]! },
+      { weight: 250, roastLevel: roasts[index % 3]!, archived: index === 0 },
+    );
+  await tablet.reload();
+  await tablet.reachText("Choose a coffee");
+  await tab(page, "Coffee");
+  await page.getByRole("button", { name: /^Sort and filter/ }).tap();
+  const sheet = page.getByRole("dialog", { name: "Sort and filter" });
+  const last = sheet.getByRole("group", { name: "Country" }).getByRole("button", { name: /^Yemen/ });
+  await expect(last).not.toBeInViewport();
+  expect(await cutOff(page)).toEqual([]);
+  await attach(page, info, "23 many of each");
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
+  // Nothing goes sideways, and the button to close it is always there.
+  const sideways = await sheet.evaluate(
+    (element) =>
+      [element, ...element.querySelectorAll("div")].filter((each) => each.scrollWidth > each.clientWidth + 1).length,
+  );
+  expect(sideways).toBe(0);
+  await expect(sheet.getByRole("button", { name: "Show 18 coffees" })).toBeInViewport({ ratio: 0.99 });
+  await attach(page, info, "24 the end of them");
+});

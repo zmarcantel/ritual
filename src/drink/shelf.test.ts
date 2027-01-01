@@ -30,6 +30,7 @@ const coffee = (id: string, name: string, roaster: string, ...bags: Bag[]): Coff
   processing: undefined,
   notes: undefined,
   bags,
+  finished: undefined,
 });
 const HUILA = coffee("huila", "Huila", "Northside", bag("old", 12), bag("new", 162));
 const KIENI = coffee("kieni", "Kieni", "Harbor");

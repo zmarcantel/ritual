@@ -427,6 +427,7 @@ A [cleaning](/drink#cleaning) is in it, as `"cleaning"`, although the machine ca
 same ones. Some things about them aren't obvious:
 
 - **Decaid doesn't say when they change**, so the Coffee tab asks again each time it's opened, and every change of ours is followed by another question.
+- **The last finished bag is there too**, apart from the open ones, because Decaid keeps how a coffee is roasted with its bags.
 - **Removing a coffee only puts it away.** Decaid would delete its bags with it, and Undo couldn't bring those back.
 - **Decaid doesn't count a bag down, but DYE2 does.** That's a plugin that comes with Decaid, and it's on unless somebody turned it off. So `takeFrom` first asks
   whether DYE2 counts (`dye2.ts`), after every shot, and then leaves it alone. Otherwise each dose would come off twice.

@@ -59,6 +59,8 @@ test("a coffee and its bags are Decaid's own records", async () => {
   expect(station.coffees.all![0]!.bags[0]!.roastedAt).toBeUndefined();
   await station.coffees.changeBag(bag.id, { isFinished: true });
   await reach(mock, () => station.coffees.all![0]!.bags.length === 0);
+  // How it's roasted is still known.
+  expect(station.coffees.all![0]!.finished).toMatchObject({ id: bag.id, left: 162 });
   await station.coffees.remove(id);
   await reach(mock, () => station.coffees.all!.length === 1);
   expect(decaid.coffees.service.state.beans.get(id)).toMatchObject({ archived: true });

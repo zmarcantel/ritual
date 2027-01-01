@@ -33,6 +33,7 @@ const HUILA: Coffee = {
   processing: undefined,
   notes: undefined,
   bags: [],
+  finished: undefined,
 };
 const style = (changes: StyleChanges, id = "a") => ({ id: id as StyleId, name: id, changes });
 const percent = (value: number) => value as Percent;

@@ -1,10 +1,12 @@
-import type { ParentProps } from "solid-js";
+import { createSignal, Show, type ParentProps } from "solid-js";
 import { Sheet, SheetRow } from "../components/Sheet.tsx";
 import { useUnits, type Units } from "../components/units.ts";
+import { createArranging, type Known } from "../drink/arranging.ts";
 import { useShelf } from "../drink/shelf.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import { CoffeeList } from "./CoffeeList.tsx";
+import { SortAndFilter, SortButton, whyThere, withRoaster } from "./SortAndFilter.tsx";
 import { doseAtGrind, ratioOf } from "./words.ts";
 
 interface Props {
@@ -21,28 +23,42 @@ interface Props {
 export function CoffeePicker(props: Props) {
   const units = useUnits();
   const shelf = useShelf();
+  const arranging = createArranging(() => props.only);
+  const [isSorting, setIsSorting] = createSignal(false);
   return (
-    <Sheet title={props.title} onClose={() => props.onClose()} actions={props.actions}>
-      <CoffeeList only={props.only}>
-        {(coffee) => (
-          <SheetRow
-            name={shelf.nameOf(coffee())}
-            caption={coffee().id === shelf.usual?.id ? "Your usual" : undefined}
-            detail={aboutIt(coffee())}
-            figure={leftOf(coffee())}
-            isChosen={coffee().id === props.chosen}
-            onPress={() => {
-              props.onChoose(coffee().id);
-              props.onClose();
-            }}
-          />
-        )}
-      </CoffeeList>
-    </Sheet>
+    <>
+      <Sheet title={props.title} onClose={() => props.onClose()} actions={props.actions}>
+        <SortButton arranging={arranging} onOpen={() => setIsSorting(true)} />
+        <CoffeeList arranging={arranging}>
+          {(known) => {
+            const coffee = () => known().coffee;
+            return (
+              <SheetRow
+                name={shelf.nameOf(coffee())}
+                caption={coffee().id === shelf.usual?.id ? "Your usual" : undefined}
+                detail={aboutIt(known())}
+                figure={leftOf(coffee())}
+                isChosen={coffee().id === props.chosen}
+                onPress={() => {
+                  props.onChoose(coffee().id);
+                  props.onClose();
+                }}
+              />
+            );
+          }}
+        </CoffeeList>
+      </Sheet>
+      <Show when={isSorting()}>
+        <SortAndFilter arranging={arranging} onClose={() => setIsSorting(false)} />
+      </Show>
+    </>
   );
 
   /** They go by roaster, so it says whose each is. */
-  function aboutIt({ id, roaster }: Coffee): string {
+  function aboutIt(known: Known): string {
+    const { id, roaster } = known.coffee;
+    const why = whyThere(arranging.sort, known, Date.now());
+    if (why !== undefined) return withRoaster(known.coffee, why);
     const recipe = shelf.recipeOf(id);
     if (recipe) return [roaster, shortRecipe(units, recipe)].filter(Boolean).join(", ");
     return roaster ? `${roaster}, not brewed here yet` : "Not brewed here yet";

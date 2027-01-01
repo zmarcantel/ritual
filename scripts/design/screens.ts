@@ -202,6 +202,49 @@ function shelf(decaid: Simulation, shots: readonly Before[] = HUILA_SHOTS): void
   }
 }
 
+/** More than are found at a glance, with what some were rated. */
+function manyCoffees(decaid: Simulation): void {
+  shelf(decaid);
+  const { coffees, history, workflow } = decaid;
+  const more = [
+    ["Lantern", "Gedeb", "Ethiopia", "Natural", "Light", 5],
+    ["Lantern", "Las Flores", "Colombia", "Anaerobic", "Light", 4],
+    ["Lantern", "Nightfall", "Brazil", "Natural", "Dark", 3],
+    ["Old Mill", "Tarrazu", "Costa Rica", "Honey", "Medium-light", 4],
+    ["Old Mill", "Sidra", "Ecuador", "Washed", "Light", undefined],
+  ] as const;
+  for (const [index, [roaster, name, country, processing, roastLevel, stars]] of more.entries()) {
+    const { id } = coffees.service.add(
+      { roaster, name, country, processing },
+      {
+        weight: 250,
+        weightRemaining: 210 - index * 30,
+        roastDate: daysAgo(8 + index),
+        roastLevel,
+        archived: name === "Nightfall",
+      },
+    );
+    if (stars === undefined) continue;
+    history.service.add({
+      id: `of-${name}`,
+      timestamp: daysAgo(40 + index),
+      workflow: {
+        ...workflow.service.state.current,
+        context: { coffeeName: name, coffeeRoaster: roaster, extras: { ritual: { coffeeId: id } } },
+      },
+      annotations: { enjoyment: stars * 2 },
+    });
+  }
+}
+const sortCoffees = async (d: Drive): Promise<void> => {
+  await huila(d);
+  await d.press("Coffee");
+  await d.pass(2);
+  await d.press(/^Sort and filter/);
+  await d.pass(2);
+  await d.press("Best rated", /^Open bag/, /^Light/);
+};
+
 /** Some drinks from before, as Ritual notes them, and one that it knows nothing about. */
 function drinksBefore(decaid: Simulation): void {
   shelf(decaid, []);
@@ -1548,6 +1591,24 @@ export const screens = {
       usual: button("Make it my usual"),
       add: button("Add a coffee"),
     },
+  },
+  "sheet-coffee-sort": {
+    begin: manyCoffees,
+    go: sortCoffees,
+    marks: {
+      sort: inSheet(group("Sort by")),
+      stock: inSheet(group("In stock")),
+      count: inSheet(button(/^Light/)),
+      none: inSheet(button(/^Dark/)),
+    },
+  },
+  "tab-coffee-sorted": {
+    begin: manyCoffees,
+    go: async (d) => {
+      await sortCoffees(d);
+      await d.press(/^Show/);
+    },
+    marks: { button: button(/^\d of \d+ coffees/), clear: button("Clear filters"), why: text(/^5 stars from/) },
   },
   "tab-coffee-shots": {
     begin: shelf,

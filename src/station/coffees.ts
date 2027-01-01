@@ -39,6 +39,8 @@ export interface Coffee {
   readonly notes: string | undefined;
   /** The oldest first. */
   readonly bags: readonly Bag[];
+  /** The last bag that was finished. It still says how this coffee is roasted. */
+  readonly finished: Bag | undefined;
 }
 
 export type CoffeeNames = Pick<Coffee, "roaster" | "name">;
@@ -171,7 +173,7 @@ interface KnownCoffees {
 async function askCoffees(transport: Transport): Promise<KnownCoffees | undefined> {
   const [beans, batches] = await Promise.all([
     transport.request("GET /api/v1/beans", { query: { includeArchived: true } }),
-    transport.request("GET /api/v1/bean-batches"),
+    transport.request("GET /api/v1/bean-batches", { query: { includeArchived: true } }),
   ]);
   const coffees = listIn(beans)?.sort(byAge);
   const bags = listIn(batches)?.sort(byAge);
@@ -188,6 +190,10 @@ const byAge = (a: Raw, b: Raw) => String(a.createdAt).localeCompare(String(b.cre
 function toCoffee(raw: Raw, bags: readonly Raw[]): Coffee | undefined {
   const { id, roaster, name, country, region, processing, variety, notes } = raw;
   if (typeof id !== "string" || typeof name !== "string") return undefined;
+  const its = (isFinished: boolean) =>
+    bags
+      .filter(({ beanId, archived }) => beanId === id && (archived === true) === isFinished)
+      .flatMap((bag) => toBag(bag) ?? []);
   return {
     id: id as CoffeeId,
     roaster: textOf(roaster) ?? "",
@@ -197,7 +203,8 @@ function toCoffee(raw: Raw, bags: readonly Raw[]): Coffee | undefined {
     processing: textOf(processing),
     variety: Array.isArray(variety) ? variety.flatMap((each) => textOf(each) ?? []) : [],
     notes: textOf(notes),
-    bags: bags.filter(({ beanId }) => beanId === id).flatMap((bag) => toBag(bag) ?? []),
+    bags: its(false),
+    finished: its(true).pop(),
   };
 }
 

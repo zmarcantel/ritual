@@ -272,6 +272,7 @@ const kiamabara = (left: number | undefined, name = "Kiamabara"): Coffee => ({
   variety: [],
   notes: undefined,
   bags: [{ id: name as BagId, size: 250, left, roastedAt: daysAgo(9), roastLevel: undefined }],
+  finished: undefined,
 });
 
 test("a cleaning that's due is in its widget, or else a warning in every layout", async () => {

@@ -12,6 +12,7 @@ const coffee = (about: Partial<Coffee>): Coffee => ({
   processing: undefined,
   notes: undefined,
   bags: [],
+  finished: undefined,
   ...about,
 });
 
