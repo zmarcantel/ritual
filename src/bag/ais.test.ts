@@ -2,10 +2,21 @@
 // in their documents: none was asked for real.
 
 import { afterEach, expect, test, vi } from "vitest";
-import { AI_IDS, AIS, canBeKey, modelOf, readWith, type AiId, type AiProblem, type ModelId } from "./ais.ts";
+import {
+  AI_IDS,
+  AIS,
+  canBeKey,
+  modelOf,
+  readWith,
+  type AiId,
+  type AiProblem,
+  type AiRequest,
+  type ModelId,
+} from "./ais.ts";
 
 const KEY = "a-made-up-key-0123456789";
 const PHOTO = "cGhvdG8=";
+const REQUEST: AiRequest = { question: "The question", photo: PHOTO, canSearch: true };
 afterEach(() => vi.unstubAllGlobals());
 
 interface Asked {
@@ -25,9 +36,8 @@ function answers(...all: readonly (readonly [status: number, body: unknown])[]):
   return asked;
 }
 const signal = new AbortController().signal;
-const read = (ai: AiId) => AIS[ai].read(KEY, "a-model", "The question", PHOTO, signal);
-const readNewest = (ai: AiId, model?: ModelId) =>
-  readWith(AIS[ai], modelOf(ai, model), KEY, "The question", PHOTO, signal);
+const read = (ai: AiId) => AIS[ai].read(KEY, "a-model", REQUEST, signal);
+const readNewest = (ai: AiId, model?: ModelId) => readWith(AIS[ai], modelOf(ai, model), KEY, REQUEST, signal);
 
 const ANSWERS: Readonly<Record<AiId, unknown>> = {
   claude: {
@@ -64,6 +74,15 @@ test.for(AI_IDS)("%s gets the photo and the question, and may search", async (ai
   // The key is in a header, because an address can end up in somebody's logs.
   expect(Object.values(headers).some((value) => value.includes(KEY))).toBe(true);
   expect(url + sent).not.toContain(KEY);
+});
+
+test.for(AI_IDS)("%s doesn't search if it isn't asked to", async (ai) => {
+  const asked = answers([403, {}], [200, ANSWERS[ai]]);
+  const ask = () => AIS[ai].read(KEY, "a-model", { ...REQUEST, canSearch: false }, signal);
+  // Google isn't asked twice then, because there's nothing to leave out.
+  expect(await ask()).toEqual({ type: "problem", problem: "badKey" });
+  expect(await ask()).toEqual({ type: "answered", text: "{ answer }" });
+  for (const { body } of asked) expect(JSON.stringify(body)).not.toContain("search");
 });
 
 test("Claude goes on after a pause", async () => {

@@ -2,9 +2,21 @@
 
 import { createContext, createSignal, useContext } from "solid-js";
 import { dateText } from "../screens/grams.ts";
-import { AIS, modelOf, readWith, type AiAnswer, type AiId, type AiProblem, type ModelId } from "./ais.ts";
+import type { BagLook } from "../station/bag-look.ts";
+import type { CoffeeNames } from "../station/coffees.ts";
+import {
+  AIS,
+  modelOf,
+  readWith,
+  type AiAnswer,
+  type AiId,
+  type AiProblem,
+  type AiRequest,
+  type ModelId,
+} from "./ais.ts";
 import { createKeySafe, type Kept, type KeySafe } from "./key-safe.ts";
-import { questionFor } from "./question.ts";
+import { readLookAnswer } from "./answer.ts";
+import { lookQuestionFor, questionFor } from "./question.ts";
 
 export interface Reader {
   /** Which AI is connected, if there's one. */
@@ -17,10 +29,18 @@ export interface Reader {
   disconnect(): Promise<void>;
   /** `photo` is a JPEG in base64. */
   read(photo: string, signal: AbortSignal): Promise<AiAnswer>;
+  /** What the bag in the photo looks like. Nobody waits for it, so it only says why not in the console. */
+  look(photo: string, names: CoffeeNames, signal: AbortSignal): Promise<BagLook | undefined>;
 }
 
 export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = AIS): Reader {
   const [connected, setConnected] = createSignal(safe.kept);
+  async function ask(request: AiRequest, signal: AbortSignal): Promise<AiAnswer> {
+    const key = await safe.open();
+    const { kept } = safe;
+    if (key === undefined || !kept) return { type: "problem", problem: "badKey" };
+    return readWith(ais[kept.ai], modelOf(kept.ai, kept.model), key, request, signal);
+  }
   return {
     get connected() {
       return connected();
@@ -38,12 +58,13 @@ export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = 
       await safe.clear();
       setConnected(undefined);
     },
-    async read(photo, signal) {
-      const key = await safe.open();
-      const { kept } = safe;
-      if (key === undefined || !kept) return { type: "problem", problem: "badKey" };
-      const model = modelOf(kept.ai, kept.model);
-      return readWith(ais[kept.ai], model, key, questionFor(dateText(Date.now())), photo, signal);
+    read: (photo, signal) =>
+      ask({ question: questionFor(dateText(Date.now()), { withLook: false }), photo, canSearch: true }, signal),
+    async look(photo, names, signal) {
+      const answer = await ask({ question: lookQuestionFor(names), photo, canSearch: false }, signal);
+      if (answer.type === "answered") return readLookAnswer(answer.text);
+      if (!signal.aborted) console.warn("There's no picture of the bag:", answer.problem);
+      return undefined;
     },
   };
 }

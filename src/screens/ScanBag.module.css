@@ -1,3 +1,9 @@
 .first {
   margin-right: auto;
 }
+
+.choice {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 18px;
+}

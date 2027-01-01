@@ -433,6 +433,7 @@ same ones. Some things about them aren't obvious:
   whether DYE2 counts (`dye2.ts`), after every shot, and then leaves it alone. Otherwise each dose would come off twice.
 - **When Ritual counts, it leaves the shot's id in the bag**, so that two tablets don't both take the same dose.
 - **Changing `extras` replaces all of it**, and some can be another skin's. So the rest is sent back as it was.
+- **What a bag looks like is in the coffee's `extras.ritual.look`**, and not with [what Ritual itself remembers](#what-ritual-itself-remembers). There, every change would send the pictures of all coffees again, and somebody would have to clean up after a coffee that's gone. Here it's put away, comes back and is deleted with its coffee. `changeLook` asks for the record first, as `takeFrom` does.
 - **A roast date is a day, but Decaid keeps a time.** Ritual sends noon. Midnight in UTC, which others may send, would still be the day before in America.
 
 `machine.brewWith` says which coffee is in the drink, and which grinder, and Decaid saves that with each shot. Decaid has a place for the bag and for the coffee's name, but not for the
@@ -669,6 +670,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `sensor-kind.ts`                     | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
 | `runs.ts`                            | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
 | `coffees.ts`                         | [Coffees and their bags](#coffees-and-bags)                                                                     |
+| `bag-look.ts`                        | [What a bag looks like](/design/coffee#bag-pictures), checked before it counts                                  |
 | `history.ts`                         | [Shots that Decaid saved](#shots-from-before), and what's said about them                                       |
 | `dye2.ts`                            | Whether [DYE2 counts the bags down](#coffees-and-bags)                                                          |
 | `visualizer.ts`                      | [Whether a shot is on Visualizer](#whether-a-shot-is-on-visualizer)                                             |

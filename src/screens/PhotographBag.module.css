@@ -33,3 +33,10 @@
 .first {
   margin-right: auto;
 }
+
+.corner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 20px;
+}

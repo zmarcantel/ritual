@@ -1,4 +1,4 @@
-Fonts for the screensaver's widgets. All are under the SIL Open Font License, which is below.
+Fonts for the screensaver's widgets and the pictures of bags. All are under the SIL Open Font License, which is below.
 
 Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
@@ -6,6 +6,8 @@ Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrume
 Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
 Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Copyright (c) 2012, Rodrigo Fuenzalida, Nicolas Massi (www.taip.com.ar / abc.taip.com.ar), with Reserved Font Name 'Pirata'
 
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

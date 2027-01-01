@@ -5,6 +5,7 @@ import type { Service } from "../server/service.ts";
 type R =
   | "GET /api/v1/beans"
   | "POST /api/v1/beans"
+  | "GET /api/v1/beans/{id}"
   | "PUT /api/v1/beans/{id}"
   | "GET /api/v1/bean-batches"
   | "GET /api/v1/bean-batches/{id}"
@@ -38,6 +39,10 @@ export class MockCoffees implements Service<R, never> {
       body: newestFirst(this.state.beans).filter(({ archived }) => !archived || query?.includeArchived),
     }),
     "POST /api/v1/beans": ({ body }) => ({ status: 201, body: this.add(body) }),
+    "GET /api/v1/beans/{id}": ({ params }) => {
+      const found = this.state.beans.get(params.id);
+      return found ? { status: 200, body: found } : NOT_FOUND;
+    },
     "PUT /api/v1/beans/{id}": ({ params, body }) => {
       const before = this.state.beans.get(params.id);
       if (!before) return NOT_FOUND;

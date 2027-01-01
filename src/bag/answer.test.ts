@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
-import { readAnswer, type Answered } from "./answer.ts";
-import { questionFor } from "./question.ts";
+import { readLookAnswer, readAnswer, type Answered } from "./answer.ts";
+import { LOOKS } from "../../test/bag-looks.ts";
+import { readLook } from "../station/bag-look.ts";
+import { lookQuestionFor, questionFor } from "./question.ts";
 
 const FULL = {
   ritual: 1,
@@ -61,7 +63,7 @@ test.for([
 });
 
 test("why there's no bag in it", () => {
-  expect(facts(questionFor("2026-12-31"))).toBe("isQuestion");
+  expect(facts(questionFor("2026-12-31", { withLook: false }))).toBe("isQuestion");
   expect(facts("Please send the photo of the bag")).toBe("noBag");
   expect(facts("")).toBe("noBag");
   expect(facts("} {")).toBe("noBag");
@@ -70,7 +72,33 @@ test("why there's no bag in it", () => {
 });
 
 test("the question has the day, and every field that's read", () => {
-  const question = questionFor("2026-12-31");
+  const question = questionFor("2026-12-31", { withLook: false });
   expect(question).toContain("Today is 2026-12-31.");
   expect(Object.keys(FULL).filter((field) => !question.includes(`"${field}": `))).toEqual([]);
+});
+
+test("a picture of the bag comes with the answer if it's asked for, and a bad one doesn't spoil the rest", () => {
+  const look = (given: unknown) => {
+    const answer = readAnswer(JSON.stringify({ ...FULL, look: given }));
+    return answer.type === "bag" ? answer.bag.look : undefined;
+  };
+  expect(look(LOOKS.sticker)).toEqual(readLook(LOOKS.sticker));
+  expect(look("a teal bag")).toBeUndefined();
+  expect(facts(JSON.stringify({ ...FULL, look: 7 }))).toMatchObject({ name: "Kieni" });
+  expect(readLookAnswer(`Here:\n\`\`\`json\n${JSON.stringify(LOOKS.sticker)}\n\`\`\``)).toEqual(
+    readLook(LOOKS.sticker),
+  );
+  expect(readLookAnswer("I can't see a bag")).toBeUndefined();
+});
+
+test("each part of the picture is in both questions", () => {
+  const withLook = questionFor("2026-12-31", { withLook: true });
+  const alone = lookQuestionFor({ roaster: 'The "Harbor"', name: "Kieni" });
+  for (const question of [withLook, alone])
+    expect(Object.keys(LOOKS.sticker).filter((field) => !question.includes(`"${field}": `))).toEqual([]);
+  expect(facts(withLook)).toBe("isQuestion");
+  expect(alone).toContain('The coffee is "Kieni". Its roaster is "The \\"Harbor\\"".');
+  expect(lookQuestionFor({ roaster: "", name: "" })).toContain("coffee. Describe");
+  // It's in a link, and a server can refuse one that's longer than 8 KB.
+  expect(encodeURIComponent(withLook).length).toBeLessThan(7_500);
 });

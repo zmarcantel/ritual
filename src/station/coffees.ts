@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import type { Transport } from "../decaid/transport.ts";
 import { toAdded, type Added } from "./added.ts";
+import { readLook, type BagLook } from "./bag-look.ts";
 import { whyNot, type CommandResult } from "./command.ts";
 import { doesDye2Count } from "./dye2.ts";
 import type { ShotId } from "./history.ts";
@@ -41,6 +42,8 @@ export interface Coffee {
   readonly bags: readonly Bag[];
   /** The last bag that was finished. It still says how this coffee is roasted. */
   readonly finished: Bag | undefined;
+  /** What its bag looks like, if an AI has described it. */
+  readonly look: BagLook | undefined;
 }
 
 export type CoffeeNames = Pick<Coffee, "roaster" | "name">;
@@ -74,6 +77,7 @@ export interface Coffees {
   ask(): Promise<void>;
   add(coffee: NewCoffee): Promise<Added<CoffeeId>>;
   change(id: CoffeeId, change: CoffeeChange): Promise<CommandResult>;
+  changeLook(id: CoffeeId, look: BagLook): Promise<CommandResult>;
   /** It's only put away, so that its shots can still be found. `restore` brings it back. */
   remove(id: CoffeeId): Promise<CommandResult>;
   restore(id: CoffeeId): Promise<CommandResult>;
@@ -121,6 +125,16 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
       return thenAsk(transport.request("POST /api/v1/beans", { body }).then((answer) => toAdded<CoffeeId>(answer)));
     },
     change: (id, change) => thenAsk(put(id, { ...change })),
+    async changeLook(id, look) {
+      const answer = await transport.request("GET /api/v1/beans/{id}", { params: { id } });
+      const problem = whyNot(answer);
+      if (problem) return problem;
+      const { extras } = (answer.type === "ok" ? (answer.body ?? {}) : {}) as Raw;
+      const others = isRaw(extras) ? extras : {};
+      // It replaces all of `extras`, and some of that can be another skin's.
+      const ritual = { ...oursIn(extras), version: 1, look };
+      return thenAsk(put(id, { extras: { ...others, ritual } }));
+    },
     remove: (id) => thenAsk(put(id, { archived: true })),
     restore: (id) => thenAsk(put(id, { archived: false })),
     addBag(beanId, { size, roastedAt, roastLevel }) {
@@ -152,7 +166,7 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
       const { weightRemaining, extras } = (answer.type === "ok" ? (answer.body ?? {}) : {}) as Raw;
       const left = numberOf(weightRemaining);
       const others = isRaw(extras) ? extras : {};
-      const ours = isRaw(others.ritual) ? others.ritual : {};
+      const ours = oursIn(extras);
       if (left === undefined || ours.lastShot === shotId) return { type: "done" };
       // It replaces all of `extras`, and some of that can be another skin's.
       const ritual = { ...ours, version: 1, lastShot: shotId };
@@ -164,6 +178,9 @@ export function createCoffees(transport: Transport): Coffees & { forget(): void 
 }
 
 const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** What Ritual keeps with one of Decaid's records. */
+const oursIn = (extras: unknown): Raw => (isRaw(extras) && isRaw(extras.ritual) ? extras.ritual : {});
 
 interface KnownCoffees {
   readonly here: readonly Coffee[];
@@ -188,7 +205,7 @@ function listIn(answer: { readonly type: string; readonly body?: unknown }): Raw
 const byAge = (a: Raw, b: Raw) => String(a.createdAt).localeCompare(String(b.createdAt));
 
 function toCoffee(raw: Raw, bags: readonly Raw[]): Coffee | undefined {
-  const { id, roaster, name, country, region, processing, variety, notes } = raw;
+  const { id, roaster, name, country, region, processing, variety, notes, extras } = raw;
   if (typeof id !== "string" || typeof name !== "string") return undefined;
   const its = (isFinished: boolean) =>
     bags
@@ -205,6 +222,7 @@ function toCoffee(raw: Raw, bags: readonly Raw[]): Coffee | undefined {
     notes: textOf(notes),
     bags: its(false),
     finished: its(true).pop(),
+    look: readLook(oursIn(extras).look),
   };
 }
 

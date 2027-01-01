@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled, Show, untrack } from "solid-js";
 import { hashOf, type Wanted } from "../bag/wanted.ts";
 import { QrCode } from "../components/QrCode.tsx";
@@ -15,6 +16,8 @@ interface Props {
   readonly wanted: (visit: VisitId) => Wanted;
   /** Once the phone is there. */
   readonly meanwhile: string;
+  /** What somebody can choose until the phone is there. */
+  readonly choice?: JSX.Element;
   readonly onAnswer: (text: string) => void;
   /** Does the same steps here, for somebody without a phone. */
   readonly onHere: () => void;
@@ -55,6 +58,7 @@ export function CodeForPhone(props: Props) {
           {props.meanwhile}
         </Show>
       </p>
+      <Show when={!isOpened()}>{props.choice}</Show>
       <QuietLink onPress={() => props.onHere()}>Open link on tablet</QuietLink>
     </div>
   );

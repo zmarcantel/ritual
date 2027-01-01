@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { reach, stopRitualsClock } from "../../test/simulation.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
 import { simulate, type Simulation } from "../../test/mock/simulate.ts";
+import { LOOKS } from "../../test/bag-looks.ts";
+import { readLook } from "./bag-look.ts";
 import { createTransport, type Transport } from "../decaid/transport.ts";
 import type { BagId, CoffeeId } from "./coffees.ts";
 import type { ShotId } from "./history.ts";
@@ -145,4 +147,22 @@ test("what's known about the beans can be written, and taken away again", async 
   await station.coffees.changeBag(bag.id, { roastLevel: "medium-light" });
   await reach(mock, () => station.coffees.all![0]!.bags[0]?.roastLevel === "medium-light");
   expect(station.coffees.all![0]!.bags[0]).toMatchObject({ size: 250 });
+});
+
+test("what its bag looks like is kept with the coffee, beside what others keep there", async () => {
+  const look = readLook(LOOKS.sticker)!;
+  const theirs = { other: { color: "red" } };
+  const { id } = decaid.coffees.service.add({ roaster: "Harbor", name: "Kieni", extras: theirs });
+  await station.coffees.ask();
+  await reach(mock, () => station.coffees.all?.length === 1);
+  expect(station.coffees.all![0]!.look).toBeUndefined();
+  expect(await station.coffees.changeLook(id as CoffeeId, look)).toEqual({ type: "done" });
+  await reach(mock, () => station.coffees.all![0]!.look !== undefined);
+  expect(station.coffees.all![0]!.look).toEqual(look);
+  expect(decaid.coffees.service.state.beans.get(id)!.extras).toMatchObject(theirs);
+  // Another change leaves it there.
+  await station.coffees.change(id as CoffeeId, { name: "Kieni AA" });
+  await reach(mock, () => station.coffees.all![0]!.name === "Kieni AA");
+  expect(station.coffees.all![0]!.look).toEqual(look);
+  expect(await station.coffees.changeLook("gone" as CoffeeId, look)).toMatchObject({ type: "refused" });
 });

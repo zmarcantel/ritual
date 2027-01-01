@@ -15,6 +15,7 @@ const coffee = (roaster: string, name: string): Coffee => ({
   notes: undefined,
   bags: [],
   finished: undefined,
+  look: undefined,
 });
 const FRIEND = coffee("Creature Coffee", "Friend Blend");
 const here = [FRIEND, coffee("Creature Coffee", "Flirty Bird"), coffee("Onyx", "Geometry")];

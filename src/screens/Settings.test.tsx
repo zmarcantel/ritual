@@ -432,7 +432,7 @@ test("every unit can be chosen, and only that one changes", async () => {
 
 test("what's saved about a milk stays in Celsius when it's shown in Fahrenheit", async () => {
   await show();
-  kitchen.preferences.change((now) => ({ units: { ...now.units, temperature: "°F" } }));
+  kitchen.preferences.change((now) => ({ ...now, units: { ...now.units, temperature: "°F" } }));
   await press("Milk and Steam");
   await press("Edit Whole");
   await press("More milk temperature");
@@ -806,4 +806,14 @@ test("maintenance says how much was made since each cleaning, whatever time is c
   );
   expect(screen.getByRole("region", { name: "Running" })).toHaveTextContent("Espresso2minin 4 shots");
   expect(station.commands.askProfiles).toHaveBeenCalled();
+});
+
+test("pictures of bags are off until somebody wants them", async () => {
+  const station = await show();
+  const pictures = screen.getByRole("switch", { name: "Bag pictures" });
+  expect(pictures).not.toBeChecked();
+  fireEvent.click(pictures);
+  await pass(SEND_EVERY_MS);
+  expect(pictures).toBeChecked();
+  expect(station.commands.keep).toHaveBeenLastCalledWith("preferences", { units: FIRST_UNITS, bagPictures: true });
 });

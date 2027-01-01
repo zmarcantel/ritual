@@ -1,6 +1,7 @@
 // Reads what an AI said about a bag. It came through somebody's clipboard, so it can be anything.
 
 import { ROAST_LEVELS } from "../drink/known-words.ts";
+import { readLook, type BagLook } from "../station/bag-look.ts";
 import { ONLY_ASKED } from "./question.ts";
 
 /** The answer that's asked for. */
@@ -42,6 +43,8 @@ export interface ReadBag {
   readonly facts: BagFacts;
   /** What wasn't on the bag. */
   readonly fromWeb: ReadonlySet<BagField>;
+  /** If that was asked for too. */
+  readonly look: BagLook | undefined;
 }
 
 export type BagAnswer =
@@ -83,11 +86,15 @@ export function readAnswer(text: string): BagAnswer {
   const fields = Object.keys(NAMES) as BagField[];
   if (fields.every((field) => facts[field] === undefined)) return { type: "nothingKnown" };
   const web: readonly unknown[] = Array.isArray(answer.fromWeb) ? answer.fromWeb : [];
-  return { type: "bag", bag: { facts, fromWeb: new Set(fields.filter((field) => web.includes(NAMES[field]))) } };
+  const fromWeb = new Set(fields.filter((field) => web.includes(NAMES[field])));
+  return { type: "bag", bag: { facts, fromWeb, look: readLook(answer.look) } };
 }
 
+/** The answer to the question for the picture alone. */
+export const readLookAnswer = (text: string): BagLook | undefined => readLook(objectIn(text));
+
 /** From the first brace to the last, whatever is around it. */
-function objectIn(text: string): Partial<Answered> | undefined {
+function objectIn(text: string): (Partial<Answered> & { readonly look?: unknown }) | undefined {
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   // On its way through a phone, a quote can become a curly one.
   const plain = json.replace(/[“”„]/g, '"').replace(/\u00a0/g, " ");

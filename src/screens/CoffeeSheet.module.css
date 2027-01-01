@@ -1,0 +1,5 @@
+/* A bag is wider than an icon. Like this, the name is below those of the other rows. */
+.picture {
+  display: block;
+  margin: 0 -4px;
+}

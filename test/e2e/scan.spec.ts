@@ -1,6 +1,8 @@
 // Scanning a bag: the code on the tablet, the page on a phone, and checking what came back.
 
 import type { Locator, Page } from "@playwright/test";
+import { readLook } from "../../src/station/bag-look.ts";
+import { LOOKS } from "../bag-looks.ts";
 import type { Simulation } from "../mock/simulate.ts";
 import { SKIN_HOST } from "./addresses.ts";
 import { attach, cutOff, expect, test, type Tablet } from "./fixtures.ts";
@@ -345,4 +347,135 @@ test("the ring light is set and tried in the settings", async ({ page, tablet },
   for (const _ of [15, 10, 5]) await tablet.press("Less ring light");
   await expect(page.getByRole("group", { name: "Ring light" })).toContainText("Off");
   await expect(page.getByRole("group", { name: "Brightness" })).toBeHidden();
+});
+
+const pictures = (page: Page) => page.locator("svg:has(clipPath)");
+
+test("without a key, the picture of a bag comes with the same answer", async ({ page, tablet }, info) => {
+  const decaid = await open(tablet);
+  await scan(page, tablet);
+  const code = page.getByRole("img", { name: "A code for your phone's camera" });
+  const isWanted = page.getByRole("switch", { name: "Bag picture" });
+  await expect(isWanted).not.toBeChecked();
+  await expect(code).not.toHaveAttribute("data-text", /look/);
+  await isWanted.tap();
+  await expect(isWanted).toBeChecked();
+  await expect(code).toHaveAttribute("data-text", /\.look$/);
+  await attach(page, info, "50 wanted");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Open link on tablet");
+  const claude = page.getByRole("link", { name: "Copy and open Claude" });
+  expect(decodeURIComponent((await claude.getAttribute("href"))!)).toContain('"look"');
+  await expect(isWanted).toBeChecked();
+  await attach(page, info, "51 here");
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByLabel("The AI's answer").fill(JSON.stringify({ ...BAG, roaster: "Harbor", look: LOOKS.sticker }));
+  await tablet.press("Save coffee");
+  await expect(page.getByRole("heading", { name: "Gedeb" })).toBeVisible();
+  // In the list and on its page. The other coffee has an empty space.
+  await expect(pictures(page)).toHaveCount(2);
+  await expect(pictures(page).first()).toContainText("GEDEB");
+  await attach(page, info, "52 the coffee");
+  expect(await cutOff(page)).toEqual([]);
+  const bean = [...decaid.coffees.service.state.beans.values()].find(({ name }) => name === "Gedeb")!;
+  expect(bean.extras).toMatchObject({ ritual: { look: JSON.parse(JSON.stringify(readLook(LOOKS.sticker))) } });
+
+  // Off shows none, and the coffee keeps it.
+  await tablet.press("Settings");
+  await page.getByRole("button", { name: "Display", exact: true }).tap();
+  const isShown = page.getByRole("switch", { name: "Bag pictures" });
+  await expect(isShown).toBeChecked();
+  await attach(page, info, "53 settings");
+  expect(await cutOff(page)).toEqual([]);
+  await isShown.tap();
+  await tablet.press("Done");
+  await page.getByRole("button", { name: "Coffee", exact: true }).tap();
+  await expect(page.getByRole("heading", { name: /Gedeb|Kieni/ })).toBeVisible();
+  await expect(pictures(page)).toHaveCount(0);
+  expect(decaid.coffees.service.state.beans.get(bean.id)!.extras).toEqual(bean.extras);
+});
+
+/** An AI that answers about the bag at once, and about its picture when it's told to. */
+async function askTwice(page: Page, tablet: Tablet) {
+  let answer: (text: string) => void = () => {};
+  const answered = new Promise<string>((resolve) => (answer = resolve));
+  const asked: string[] = [];
+  await connect(page, tablet);
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  await page.route("https://generativelanguage.googleapis.com/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ headers });
+    asked.push(request.postData()!);
+    const text = asked.length === 1 ? JSON.stringify({ ...BAG, roaster: "Harbor" }) : await answered;
+    const json = { steps: [{ type: "model_output", content: [{ type: "text", text }] }] };
+    // Nobody is there to hear it, if Ritual gave up.
+    return route.fulfill({ headers, json }).catch(() => {});
+  });
+  await page.getByRole("dialog", { name: "Google is connected" }).getByRole("button", { name: "Scan bag" }).tap();
+  const photo = async () =>
+    page.getByLabel("A photo of the bag").setInputFiles({
+      name: "bag.png",
+      mimeType: "image/png",
+      buffer: await page.screenshot(),
+    });
+  return { asked, answer, photo };
+}
+
+test("with a key, the picture comes later, and nobody waits for it", async ({ page, tablet }, info) => {
+  const decaid = await open(tablet);
+  const { asked, answer, photo } = await askTwice(page, tablet);
+  await page.getByRole("switch", { name: "Bag picture" }).tap();
+  await attach(page, info, "54 photo");
+  expect(await cutOff(page)).toEqual([]);
+  const second = page.waitForRequest((request) => request.postData()?.includes("Describe its front") ?? false);
+  await photo();
+  await expect(page.getByRole("dialog", { name: "Is this right?" })).toBeVisible();
+  await tablet.press("Save coffee");
+  await expect(page.getByRole("heading", { name: "Gedeb" })).toBeVisible();
+  await second;
+  expect(asked).toHaveLength(2);
+  expect(asked[0]).toContain("google_search");
+  expect(asked[1]).not.toContain("google_search");
+  expect(asked[1]).toContain("Describe its front");
+  expect(asked[1]).toContain("Harbor");
+  await expect(pictures(page)).toHaveCount(0);
+  answer(JSON.stringify(LOOKS.sideways));
+  const look = () => [...decaid.coffees.service.state.beans.values()].find(({ name }) => name === "Gedeb")!.extras;
+  await tablet.reachMock(() => look() != null);
+  await expect(pictures(page)).toHaveCount(2);
+  await attach(page, info, "55 it came");
+  expect(await cutOff(page)).toEqual([]);
+  // And in the drink.
+  await tablet.press("Go to Drinks");
+  await expect(pictures(page)).toHaveCount(1);
+  await attach(page, info, "56 setup");
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByRole("button", { name: /^Coffee:/ }).tap();
+  await expect(page.getByRole("dialog").locator("svg:has(clipPath)")).toHaveCount(1);
+  await attach(page, info, "57 choose");
+  expect(await cutOff(page)).toEqual([]);
+});
+
+test("with a key, a bag that isn't saved leaves nothing, and without the switch there's one request", async ({
+  page,
+  tablet,
+}) => {
+  const decaid = await open(tablet);
+  const { asked, photo } = await askTwice(page, tablet);
+  const check = page.getByRole("dialog", { name: "Is this right?" });
+  await photo();
+  await expect(check).toBeVisible();
+  expect(asked).toHaveLength(1);
+  await check.getByRole("button", { name: "Cancel" }).tap();
+  await tablet.press("Scan bag");
+  await page.getByRole("switch", { name: "Bag picture" }).tap();
+  asked.length = 0;
+  const second = page.waitForRequest((request) => request.postData()?.includes("Describe its front") ?? false);
+  await photo();
+  const request = await second;
+  await expect(check).toBeVisible();
+  const stopped = page.waitForEvent("requestfailed", (failed) => failed === request);
+  await check.getByRole("button", { name: "Cancel" }).tap();
+  await stopped;
+  expect([...decaid.coffees.service.state.beans.values()].map(({ name }) => name)).toEqual(["Kieni"]);
 });

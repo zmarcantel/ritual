@@ -21,6 +21,14 @@ export type AiProblem =
 export type AiAnswer =
   { readonly type: "answered"; readonly text: string } | { readonly type: "problem"; readonly problem: AiProblem };
 
+export interface AiRequest {
+  readonly question: string;
+  /** A JPEG in base64. */
+  readonly photo: string;
+  /** On the web, for what isn't in the photo. It takes longer and costs more. */
+  readonly canSearch: boolean;
+}
+
 /** A kind of model and never a version, so that Ritual doesn't get old. */
 export type ModelId = "haiku" | "sonnet" | "opus" | "luna" | "sol" | "flash" | "pro";
 type Found =
@@ -45,8 +53,7 @@ export interface Ai {
   check(key: string): Promise<AiProblem | undefined>;
   /** From the cheapest. The first is used until somebody chooses: it's enough to read what's on a bag. */
   readonly models: readonly [AiModel, ...AiModel[]];
-  /** `photo` is a JPEG in base64. */
-  read(key: string, version: string, question: string, photo: string, signal: AbortSignal): Promise<AiAnswer>;
+  read(key: string, version: string, request: AiRequest, signal: AbortSignal): Promise<AiAnswer>;
 }
 
 /** With a version too new for Ritual, the one before it may still do. */
@@ -57,15 +64,14 @@ export async function readWith(
   ai: Ai,
   model: AiModel,
   key: string,
-  question: string,
-  photo: string,
+  request: AiRequest,
   signal: AbortSignal,
 ): Promise<AiAnswer> {
   const found = await model.find(key, signal);
   if (found.type === "problem") return found;
   let answer: AiAnswer = { type: "problem", problem: "noModel" };
   for (const version of found.versions.slice(0, VERSIONS)) {
-    answer = await ai.read(key, version, question, photo, signal);
+    answer = await ai.read(key, version, request, signal);
     // Any other problem is the same with every version.
     if (answer.type === "answered" || answer.problem !== "failed") return answer;
   }
@@ -192,7 +198,7 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     about: "Needs credit in the Claude Console, apart from a Claude plan.",
     models: [claudeModel("haiku", "Haiku"), claudeModel("sonnet", "Sonnet"), claudeModel("opus", "Opus")],
     check: (key) => checked(`${CLAUDE}/models?limit=1`, claudeHeaders(key)),
-    async read(key, version, question, photo, signal) {
+    async read(key, version, { question, photo, canSearch }, signal) {
       const messages: object[] = [
         {
           role: "user",
@@ -208,7 +214,7 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
           model: version,
           max_tokens: 16_000,
           output_config: { effort: "low" },
-          tools: [{ type: "web_search_20260318", name: "web_search", max_uses: SEARCHES }],
+          ...(canSearch && { tools: [{ type: "web_search_20260318", name: "web_search", max_uses: SEARCHES }] }),
           messages,
           ...(typeof container === "string" && { container }),
         };
@@ -229,11 +235,11 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     about: "Needs credit at OpenAI, apart from a ChatGPT plan.",
     models: [openAiModel("luna", "Luna"), openAiModel("sol", "Sol")],
     check: (key) => checked(`${OPENAI}/models`, openAiHeaders(key)),
-    async read(key, version, question, photo, signal) {
+    async read(key, version, { question, photo, canSearch }, signal) {
       const body = {
         model: version,
         store: false,
-        tools: [{ type: "web_search" }],
+        ...(canSearch && { tools: [{ type: "web_search" }] }),
         input: [
           {
             role: "user",
@@ -262,7 +268,7 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     about: "A free key can't search the web, and Google uses what it's sent.",
     models: [googleModel("flash", "Flash"), googleModel("pro", "Pro")],
     check: (key) => checked(`${GOOGLE}/models?pageSize=1`, googleHeaders(key)),
-    async read(key, version, question, photo, signal) {
+    async read(key, version, { question, photo, canSearch }, signal) {
       const read = (tools: readonly object[]) =>
         ask(
           `${GOOGLE}/interactions`,
@@ -278,9 +284,9 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
           },
           signal,
         );
-      let reply = await read([{ type: "google_search" }]);
+      let reply = await read(canSearch ? [{ type: "google_search" }] : []);
       // Only a paid key can search, and Google doesn't say how it refuses a free one. Without it, what's on the bag can still be read.
-      if (reply.type === "problem" && reply.problem !== "unreachable") reply = await read([]);
+      if (canSearch && reply.type === "problem" && reply.problem !== "unreachable") reply = await read([]);
       if (reply.type === "problem") return reply;
       const steps = listIn(reply.body.steps).filter(({ type }) => type === "model_output");
       return answerOf(

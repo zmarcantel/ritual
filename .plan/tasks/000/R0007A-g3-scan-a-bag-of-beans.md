@@ -121,3 +121,12 @@ To try on the iPad: whether the camera opens, whether the sheet says "locked" or
 **The ring light can be set** under AI in the settings (wished for by @zach, 2026-12-31): its size, up to 25% on each side, and its brightness, with a small tablet that shows it and a button to try it with the camera.
 
 **An idea that's open:** Ritual draws each bag in one simple style from what the AI says about its colors, its label and its lettering. Nine bags of Onyx, Perc and Airship were tried with Haiku, and @zach decides whether it's in 0.8.
+
+**Bag pictures, part 1, is built** (approved by @zach, 2027-01-01). Ritual draws a bag from the shapes, colors and names that an AI says, and never as an image from an AI.
+
+- **Off by default**, under Display. Both ways to scan have the same switch, so turning it on there turns it on everywhere.
+- **No picture is an empty space** in a list, and nothing at all if no coffee has one.
+- **With a key it's a second request** in the background, so "Is this right?" never waits. Without a key, the phone's question asks for both.
+- The picture is kept with the coffee in Decaid, in `extras.ritual.look`.
+
+Tested with made-up answers. Still to do: the "Bag picture" row in Edit coffee, a new photo without changing the details, and finding pictures for older bags online. To try with a real key on the iPad: one bag with the switch on.

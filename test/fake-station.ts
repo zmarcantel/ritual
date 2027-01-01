@@ -7,6 +7,7 @@ import type { Operation } from "../src/station/machine-state.ts";
 import type { BagId, CoffeeId } from "../src/station/coffees.ts";
 import type { BrewsWith, LoadedProfile, SettingsChange, Starting } from "../src/station/machine.ts";
 import type { GrinderRecordId, RitualGrinder } from "../src/station/grinder.ts";
+import type { BagLook } from "../src/station/bag-look.ts";
 import type { ProfileId } from "../src/station/profiles.ts";
 import type { PhotoId } from "../src/station/photos.ts";
 import type { WakeUpId } from "../src/station/rest.ts";
@@ -16,7 +17,8 @@ type AnyFunction = (...args: never[]) => unknown;
 /** Has a `type` that says which of several variants it is, like an enum in Rust. */
 type Variant = { readonly type: string };
 /** Has no parts of its own to change. An id is text too. */
-type Whole = string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown> | LoadedProfile | RitualGrinder;
+type Whole =
+  string | number | boolean | undefined | AnyFunction | ReadonlySet<unknown> | LoadedProfile | RitualGrinder | BagLook;
 
 /** What there is to know in `T`, so without its commands. */
 type Data<T> = T extends Whole
@@ -142,6 +144,7 @@ function createCommands() {
     brewWith: command<[what: BrewsWith]>(),
     askCoffees: vi.fn<() => Promise<void>>(async () => {}),
     addCoffee: vi.fn<Station["coffees"]["add"]>(async () => ({ type: "added", id: "new" as CoffeeId })),
+    changeLook: command<Parameters<Station["coffees"]["changeLook"]>>(),
     changeCoffee: command<Parameters<Station["coffees"]["change"]>>(),
     removeCoffee: command<[id: CoffeeId]>(),
     restoreCoffee: command<[id: CoffeeId]>(),
@@ -336,6 +339,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       ask: commands.askCoffees,
       add: commands.addCoffee,
       change: commands.changeCoffee,
+      changeLook: commands.changeLook,
       remove: commands.removeCoffee,
       restore: commands.restoreCoffee,
       addBag: commands.addBag,

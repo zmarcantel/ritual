@@ -22,7 +22,7 @@ beforeEach(() => {
   });
   flush();
   // Whole numbers are easier to read: 190ml.
-  kitchen.preferences.change((now) => ({ units: { ...now.units, water: "ml" } }));
+  kitchen.preferences.change((now) => ({ ...now, units: { ...now.units, water: "ml" } }));
   flush();
 });
 afterEach(() => {

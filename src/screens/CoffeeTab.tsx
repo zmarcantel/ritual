@@ -29,6 +29,7 @@ import type { SavedShot, ShotId } from "../station/history.ts";
 import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
 import { CoffeeList } from "./CoffeeList.tsx";
 import { Earlier } from "./Earlier.tsx";
+import { CoffeePicture, CoffeePictureInList, createPictures } from "./CoffeePicture.tsx";
 import styles from "./CoffeeTab.module.css";
 import { ShotList } from "./ShotList.tsx";
 import { SortAndFilter, SortButton, whyThere } from "./SortAndFilter.tsx";
@@ -149,6 +150,7 @@ interface CardProps {
 }
 
 function Card(props: CardProps) {
+  const pictures = createPictures();
   const shelf = useShelf();
   const coffee = () => props.known.coffee;
   const bag = () => shelf.bagsOf(coffee())[0];
@@ -169,20 +171,24 @@ function Card(props: CardProps) {
     <button
       type="button"
       class={styles.card}
+      data-pictured={pictures.hasAny()}
       aria-pressed={props.isChosen ? "true" : "false"}
       onClick={() => props.onPress()}
     >
-      <small>{coffee().roaster}</small>
-      <span class={styles.name}>
-        <b>{coffee().name}</b>
-        <Show when={badge()}>{(text) => <span class={styles.badge}>{text()}</span>}</Show>
-      </span>
-      <small>{about()}</small>
-      <Show when={level() !== undefined}>
-        <span class={styles.level}>
-          <span style={{ width: `${(level() ?? 0) * 100}%` }} />
+      <CoffeePictureInList coffee={coffee()} width={44} />
+      <span class={styles.words}>
+        <small>{coffee().roaster}</small>
+        <span class={styles.name}>
+          <b>{coffee().name}</b>
+          <Show when={badge()}>{(text) => <span class={styles.badge}>{text()}</span>}</Show>
         </span>
-      </Show>
+        <small>{about()}</small>
+        <Show when={level() !== undefined}>
+          <span class={styles.level}>
+            <span style={{ width: `${(level() ?? 0) * 100}%` }} />
+          </span>
+        </Show>
+      </span>
     </button>
   );
 }
@@ -237,12 +243,17 @@ function About(props: AboutProps) {
   return (
     <section class={styles.about} aria-label={props.coffee.name}>
       <Scrolls class={styles.scrolls}>
-        <header>
-          <h1>{props.coffee.name}</h1>
-          <Pill onPress={() => props.onOpen({ type: "edit" })}>Edit</Pill>
-        </header>
-        <p class={styles.origin}>{origin()}</p>
-        <p class={styles.origin}>{props.coffee.notes}</p>
+        <div class={styles.top}>
+          <CoffeePicture coffee={props.coffee} width={104} />
+          <div>
+            <header>
+              <h1>{props.coffee.name}</h1>
+              <Pill onPress={() => props.onOpen({ type: "edit" })}>Edit</Pill>
+            </header>
+            <p class={styles.origin}>{origin()}</p>
+            <p class={styles.origin}>{props.coffee.notes}</p>
+          </div>
+        </div>
         <Row label="Recipe">
           <div class={styles.facts}>
             <Show when={recipe()} fallback={<b>None yet</b>}>

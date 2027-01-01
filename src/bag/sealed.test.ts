@@ -29,11 +29,20 @@ test("a phone knows what a code asks for, and nothing else counts", () => {
   const visit = newVisit();
   const { publicKey } = createOpener();
   const all: Wanted[] = [
-    { type: "bag", visit },
+    { type: "bag", visit, withLook: false },
+    { type: "bag", visit, withLook: true },
     { type: "key", visit, ai: "claude", publicKey },
   ];
   for (const wanted of all) expect(wantedIn(`#${hashOf(wanted)}`)).toEqual(wanted);
-  for (const hash of ["", "#", "#abc", `#${visit}.claude`, `#${visit}.other.${publicKey}`, `#${visit}.claude.abc`]) {
+  for (const hash of [
+    "",
+    "#",
+    "#abc",
+    `#${visit}.claude`,
+    `#${visit}.other.${publicKey}`,
+    `#${visit}.look.${publicKey}`,
+    `#${visit}.claude.abc`,
+  ]) {
     expect(wantedIn(hash)).toBeUndefined();
   }
   expect(publicKeyIn("not one")).toBeUndefined();

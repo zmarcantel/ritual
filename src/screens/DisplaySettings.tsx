@@ -1,6 +1,7 @@
 import { For } from "solid-js";
 import { Part } from "../components/Part.tsx";
 import { Segments } from "../components/Segments.tsx";
+import { Switch } from "../components/Switch.tsx";
 import { UNIT_CHOICES, type UnitChoices, type UnitKey } from "../components/units.ts";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import { useTheme } from "../theme/theme.ts";
@@ -30,6 +31,7 @@ const AT_THE_MACHINE: readonly Row[] = [
 /** How things are shown. A unit changes nothing that's saved, or that Decaid and the machine get. */
 export function DisplaySettings() {
   const theme = useTheme();
+  const { preferences } = useKitchen();
   return (
     <>
       <Option name="Theme">
@@ -41,6 +43,14 @@ export function DisplaySettings() {
           ]}
           chosen={theme.theme}
           onChoose={(look) => theme.choose(look)}
+        />
+      </Option>
+      <Option name="Bag pictures" about="Drawn from a scan of the bag">
+        <Switch
+          label="Bag pictures"
+          hidesLabel
+          isOn={preferences.now.bagPictures}
+          onChange={(bagPictures) => preferences.change((now) => ({ ...now, bagPictures }))}
         />
       </Option>
       <Part title="Coffee and water">

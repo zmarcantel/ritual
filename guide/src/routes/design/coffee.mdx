@@ -228,7 +228,7 @@ A bag says most of what the form asks for, so **Scan bag** has an AI read it. Th
 
 <Screen
   name="sheet-scan"
-  alt="Scan bag: a code for the phone's camera, Open link on tablet, and Set up automatic scanning"
+  alt="Scan bag: a code for the phone's camera, Bag picture, Open link on tablet, and Set up automatic scanning"
 />
 
 The code opens a small page of Ritual on the phone, with three steps: open the AI, send it a photo, and paste its answer. The coffee then appears on the tablet by itself. **Open link on tablet** has the same three steps here, for somebody without a phone.
@@ -266,7 +266,10 @@ After that, **Scan bag** opens the tablet's camera over the whole page, and a ta
 
 Where there's no live picture, a sheet asks for a photo instead:
 
-<Screen name="sheet-photo" alt="Scan bag without a live picture: the AI's name, Cancel, and Take a photo" />
+<Screen
+  name="sheet-photo"
+  alt="Scan bag without a live picture: Bag picture, the AI's name, Cancel, and Take a photo"
+/>
 
 <Screen
   name="sheet-connected"
@@ -305,6 +308,30 @@ Where there's no live picture, a sheet asks for a photo instead:
 - **No package does this.** Those for cameras and for codes all need a `<video>` that plays in the page.
 - **The page for the keys opens in a tab of its own**, because the phone's page has the field to come back to.
 - **Without a live picture**, such as on an older iPad or when somebody didn't allow the camera, the tablet's own camera app or its photos do. A browser only gives a page the camera over HTTPS or at `localhost`, which is where Decaid opens a skin. So in the tests, and in a preview from another computer, there's only this.
+
+### Bag pictures
+
+Each coffee can have a picture of its bag, so that it's found without reading. Ritual draws it: an AI that reads the bag also says which shape and colors it has, what's on it, and where the names are.
+
+<Screen
+  name="bag-pictures"
+  alt="The Coffee tab with a small drawn bag beside each coffee, and a large one beside Huila's name"
+/>
+<Screen name="bag-pictures-choose" alt="Choosing a coffee: Huila and Kieni have a bag, and Decaf has an empty space" />
+
+- **They're off at first.** Display has **Bag pictures**, and both ways to scan have **Bag picture**, which is the same switch: whoever wants one while scanning wants to see it too. Off, no AI is asked for a picture, and those that are there come back once it's on.
+- **No picture is no picture.** There's never a plain bag in its place, because that would look like the coffee's own. In a list it's an empty space, so that the names stay below each other, and if no coffee has one, there's no space either. Setup has its icon then.
+- **Drawn, and not a photo.** A photo from a kitchen is dark and crooked, and ten of them don't look like one app. The package, the fold and the fonts are Ritual's, so they all belong together.
+- **Words are Ritual's.** An AI misreads large lettering, so the picture has the roaster and the name as they're saved, with the capitals of the bag. Only when the largest lettering is clearly something else, such as the name of a line, it stays as it was read. `src/drink/bag-words.ts` decides that.
+
+How it works, and why:
+
+- **With a key, it's a second request** with the same photo, after the details were read. It takes several seconds, and nobody should wait for a picture to see whether the details are right. It doesn't search the web, because it's all in the photo. `ScanBag.tsx` keeps the picture with the coffee once both are there, in either order. Closing the sheet without saving stops the request.
+- **If that fails, nobody is told**, except in the browser's console. The coffee is saved all the same.
+- **Without a key, the phone's question asks for both**, because nobody wants to send the same photo twice. The code says whether the picture is wanted, so the switch makes a new code, and it's gone once the phone is there.
+- **What an AI says is never trusted.** `readLook` in `src/station/bag-look.ts` only takes the shapes it knows, colors such as `#1a9db0`, and numbers inside of the bag, and not too many of any. `BagPicture` makes real elements out of that, and never reads it as HTML.
+- **An AI is a little off**, so `src/components/bag-layout.ts` tidies: what's nearly in the middle goes there, words never touch each other, and nothing is beside lettering that runs up the side. A test tries thousands of random bags.
+- **It's kept with [the coffee in Decaid](/station#coffees-and-bags)**, so every tablet has it, and it goes when the coffee does.
 
 ### Without an open bag
 

@@ -34,7 +34,11 @@ export const FIRST_UNITS: UnitChoices = { ...COUNTED_IN, drinkMilk: "oz", water:
 
 export interface Preferences {
   readonly units: UnitChoices;
+  /** Whether coffees have a picture of their bag. Then an AI that reads a bag is asked for that too. */
+  readonly bagPictures: boolean;
 }
+
+export const FIRST_PREFERENCES: Preferences = { units: FIRST_UNITS, bagPictures: false };
 
 export interface Brightness {
   /** In percent, while Ritual doesn't change it. */
@@ -95,7 +99,7 @@ export function createKitchen(station: Station): Kitchen {
     water: createKept(station, "water", WATER_OPTIONS, readFlat),
     waterUse: createKept(station, "waterUse", NOTHING_MEASURED, readWaterUse),
     mugs: createKept(station, "mugs", NO_MUGS, readMugs),
-    preferences: createKept(station, "preferences", { units: FIRST_UNITS }, readPreferences),
+    preferences: createKept(station, "preferences", FIRST_PREFERENCES, readPreferences),
     screensaver: createKept(station, "screensaver", FIRST_SCREENSAVER, readScreensaver),
     insights: createKept(station, "insights", NO_INSIGHTS, readInsights),
     paintings: createKept(station, "paintings", NO_PAINTINGS, readPaintings),
@@ -110,7 +114,7 @@ export function createKitchen(station: Station): Kitchen {
  * What somebody has chosen, and what's new since then as it is at first. Until 0.5, only water had a choice, under another name. Until 0.7,
  * the milk in the drink was in the pitcher's unit, or in water's if the pitcher was in grams.
  */
-export function readPreferences({ units, volumeUnit }: Parts): Preferences {
+export function readPreferences({ units, volumeUnit, bagPictures }: Parts): Preferences {
   const kept: Record<string, unknown> =
     typeof units === "object" && units !== null ? { ...units } : { water: volumeUnit };
   kept.drinkMilk ??= kept.milk === "ml" || kept.milk === "oz" ? kept.milk : kept.water;
@@ -118,7 +122,7 @@ export function readPreferences({ units, volumeUnit }: Parts): Preferences {
     const choices: readonly unknown[] = UNIT_CHOICES[key];
     return [key, choices.includes(kept[key]) ? kept[key] : FIRST_UNITS[key]];
   });
-  return { units: Object.fromEntries(read) as UnitChoices };
+  return { units: Object.fromEntries(read) as UnitChoices, bagPictures: bagPictures === true };
 }
 
 /** Not 0, or a tablet could stay dark. */

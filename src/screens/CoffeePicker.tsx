@@ -6,6 +6,7 @@ import { useShelf } from "../drink/shelf.ts";
 import type { CoffeeRecipe } from "../kitchen/shelf-notes.ts";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
 import { CoffeeList } from "./CoffeeList.tsx";
+import { CoffeePictureInList } from "./CoffeePicture.tsx";
 import { SortAndFilter, SortButton, whyThere, withRoaster } from "./SortAndFilter.tsx";
 import { doseAtGrind, ratioOf } from "./words.ts";
 
@@ -34,6 +35,7 @@ export function CoffeePicker(props: Props) {
             const coffee = () => known().coffee;
             return (
               <SheetRow
+                picture={<CoffeePictureInList coffee={coffee()} width={38} />}
                 name={shelf.nameOf(coffee())}
                 caption={coffee().id === shelf.usual?.id ? "Your usual" : undefined}
                 detail={aboutIt(known())}

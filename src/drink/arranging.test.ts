@@ -16,6 +16,7 @@ const known = (name: string, more: Partial<Coffee> = {}, about: Partial<Known> =
     notes: undefined,
     bags: [],
     finished: undefined,
+    look: undefined,
     ...more,
   },
   hasBag: true,

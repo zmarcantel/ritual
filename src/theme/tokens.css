@@ -54,6 +54,21 @@
   src: url("./fonts/jetbrains-mono.woff2") format("woff2");
 }
 
+/* For the lettering on the pictures of bags, which also has some of the above. */
+@font-face {
+  font-family: "Pacifico";
+  font-weight: 400;
+  font-display: block;
+  src: url("./fonts/pacifico.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pirata One";
+  font-weight: 400;
+  font-display: block;
+  src: url("./fonts/pirata-one.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
 

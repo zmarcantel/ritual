@@ -1,0 +1,13 @@
+.bag {
+  display: block;
+  flex: none;
+}
+
+/* Or a black bag ends nowhere on a dark page, and a white one on a light page. */
+.edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.28;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}

@@ -38,8 +38,8 @@ const LONG_ENOUGH = 5;
 const digits = (text: string) => text.replace(/\D+/g, " ").trim();
 
 /** One letter too many, missing or wrong, or two the wrong way around. */
-function isTypo(a: string, b: string): boolean {
-  if (Math.min(a.length, b.length) < LONG_ENOUGH || digits(a) !== digits(b)) return false;
+function isTypo(a: string, b: string, shortest = LONG_ENOUGH): boolean {
+  if (Math.min(a.length, b.length) < shortest || digits(a) !== digits(b)) return false;
   let start = 0;
   while (start < a.length && a[start] === b[start]) start++;
   let end = 0;
@@ -58,14 +58,29 @@ export function isSimilar(a: string, b: string, what: Named): boolean {
   return left === right || isTypo(left, right);
 }
 
+/** A name as a bag has it in large letters: "Perc" of "Perc Coffee Roasters". */
+export function shortened(name: string, what: Named): string {
+  const little: readonly string[] = SAYS_LITTLE[what];
+  const words = name.trim().split(/\s+/);
+  // "&" is a word that says little too.
+  return words.filter((word) => !little.includes(folded(` ${word.replace("&", "and")}`))).join(" ") || name.trim();
+}
+
+const SHORTEST_ON_BAG = 3;
+/** Whether an AI meant this name by what it read. It misreads short words too, and there's nothing else that it could be. */
+export function isMeant(read: string, name: string, what: Named): boolean {
+  const [left, right] = [essence(read, what), essence(name, what)];
+  return left === right || ` ${right} `.includes(` ${left} `) || isTypo(left, right, SHORTEST_ON_BAG);
+}
+
 const MOST_SUGGESTED = 5;
 
 /** Which of these somebody may be typing. None once it's there. */
 export function suggested(typed: string, names: readonly string[], what: Named): readonly string[] {
   const start = folded(typed);
   if (start === "" || names.some((name) => isSameName(name, typed))) return [];
-  const isMeant = (name: string) => ` ${folded(name)}`.includes(` ${start}`) || isSimilar(name, typed, what);
-  return names.filter(isMeant).slice(0, MOST_SUGGESTED);
+  const canBe = (name: string) => ` ${folded(name)}`.includes(` ${start}`) || isSimilar(name, typed, what);
+  return names.filter(canBe).slice(0, MOST_SUGGESTED);
 }
 
 /** For a list that gets shorter while somebody types: each word has to be somewhere in the text, in any order, or nearly. */

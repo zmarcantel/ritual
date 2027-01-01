@@ -20,6 +20,8 @@ const PROBLEMS: Readonly<Record<Exclude<BagAnswer["type"], "bag">, string>> = {
 };
 
 interface Props {
+  /** Whether to ask for a picture of the bag too. */
+  readonly withLook: boolean;
   /** With an answer that a bag can be read from. What it gives back is why that didn't work. */
   readonly onAnswer: (text: string) => Promise<string | undefined>;
 }
@@ -29,7 +31,8 @@ interface Props {
  * does it on the tablet.
  */
 export function AskAi(props: Props) {
-  const question = questionFor(dateText(Date.now()));
+  const today = dateText(Date.now());
+  const question = () => questionFor(today, { withLook: props.withLook });
   const [canCopy, setCanCopy] = createSignal(true);
   const [answer, setAnswer] = createSignal("");
   const [problem, setProblem] = createSignal<string>();
@@ -54,7 +57,7 @@ export function AskAi(props: Props) {
         <p>This copies the question too. If it isn't there, paste it.</p>
         <For each={AIS}>
           {({ name, link }) => (
-            <a href={link(question)} onClick={(event) => setCanCopy(copy(question, event.currentTarget))}>
+            <a href={link(question())} onClick={(event) => setCanCopy(copy(question(), event.currentTarget))}>
               Copy and open {name}
             </a>
           )}

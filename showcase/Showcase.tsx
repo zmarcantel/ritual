@@ -2,6 +2,8 @@
 // showcase.test.ts fails if one is missing.
 
 import { createSignal, For, Show, type ParentProps } from "solid-js";
+import { LOOKS } from "../test/bag-looks.ts";
+import { BagPicture } from "../src/components/BagPicture.tsx";
 import { Band } from "../src/components/Band.tsx";
 import { Battery } from "../src/components/Battery.tsx";
 import { ChoiceButton, ChoiceList } from "../src/components/ChoiceButton.tsx";
@@ -47,6 +49,7 @@ import { WavyFill } from "../src/components/WavyFill.tsx";
 import { createOpenWater } from "../src/components/waves.ts";
 import { TimerRing } from "../src/components/TimerRing.tsx";
 import { MUG_SHAPES } from "../src/kitchen/mugs.ts";
+import { readLook } from "../src/station/bag-look.ts";
 import type { CommandResult } from "../src/station/command.ts";
 import type { ThemeSwitch } from "../src/theme/theme.ts";
 import { toned, type Tone } from "../src/theme/tone.ts";
@@ -82,6 +85,21 @@ export function Showcase(props: { readonly theme: ThemeSwitch }) {
       </Shown>
       <Shown name="A code for a phone">
         <QrCode text="http://192.0.2.1:24800/phone.html" label="A code" />
+      </Shown>
+      <Shown name="Pictures of bags">
+        <Beside>
+          <For each={Object.values(LOOKS)}>
+            {({ brand, name, ...look }) => (
+              <Show when={readLook({ ...look, brand, name })}>
+                {(read) => (
+                  <For each={[120, 44]}>
+                    {(width) => <BagPicture look={read()} brand={brand.text} name={name.text} width={width} />}
+                  </For>
+                )}
+              </Show>
+            )}
+          </For>
+        </Beside>
       </Shown>
       <Shown name="Icons">
         <Beside>

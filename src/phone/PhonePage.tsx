@@ -44,7 +44,7 @@ export function PhonePage(props: Props) {
         </Match>
         <Match when={state() === "ready"}>
           <h1>Scan a bag</h1>
-          <AskAi onAnswer={send} />
+          <AskAi withLook={props.wanted?.type === "bag" && props.wanted.withLook} onAnswer={send} />
         </Match>
         <Match when={state() === "sent"}>
           <h1>It's on your tablet</h1>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { expect, test, vi } from "vitest";
 import { createOpener } from "../bag/sealed.ts";
 import type { Wanted } from "../bag/wanted.ts";
@@ -8,12 +8,21 @@ import { PhonePage } from "./PhonePage.tsx";
 const BAG = '{ "ritual": 1, "photo": true, "roaster": "Harbor", "name": "Kieni" }';
 const paste = (text: string) => fireEvent.input(screen.getByLabelText("The AI's answer"), { target: { value: text } });
 const VISIT = newVisit();
-const A_BAG: Wanted = { type: "bag", visit: VISIT };
+const A_BAG = { type: "bag", visit: VISIT, withLook: false } as const;
 function show(wanted: Wanted, ...answers: Told[]) {
   const tell = vi.fn<(what: FromPhone) => Promise<Told>>(async () => answers.shift() ?? "told");
   render(() => <PhonePage wanted={wanted} tell={tell} />);
   return tell;
 }
+
+test("the picture of the bag is only asked for if the code says so", () => {
+  const link = () => decodeURIComponent(screen.getByRole<HTMLAnchorElement>("link", { name: /Claude/ }).href);
+  show(A_BAG);
+  expect(link()).not.toContain('"look"');
+  cleanup();
+  show({ ...A_BAG, withLook: true });
+  expect(link()).toContain('"look"');
+});
 
 test("an answer goes to the tablet, and one without a bag doesn't", async () => {
   const tell = show(A_BAG);

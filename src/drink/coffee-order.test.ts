@@ -13,6 +13,7 @@ const coffee = (roaster: string, name: string): Coffee => ({
   notes: undefined,
   bags: [],
   finished: undefined,
+  look: undefined,
 });
 const names = (coffees: readonly Coffee[]) => coffees.map(({ name }) => name);
 

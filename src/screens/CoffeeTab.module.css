@@ -26,9 +26,10 @@
 }
 
 .card {
-  display: grid;
+  display: flex;
   flex: none;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
   padding: 14px 18px;
   border-radius: var(--round-strip);
   background: var(--raise);
@@ -45,6 +46,18 @@
   font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Beside a picture there's less room for the words. */
+.card[data-pictured] {
+  padding: 12px 10px 12px 12px;
 }
 
 .name {
@@ -103,6 +116,17 @@
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 6px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.top > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .about h1 {

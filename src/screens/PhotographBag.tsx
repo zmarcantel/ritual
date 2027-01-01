@@ -8,11 +8,13 @@ import { CAMERA, hasOnlyPlayer } from "../camera/live.ts";
 import { photoIn } from "../camera/photo.ts";
 import { Pill } from "../components/Pill.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { PictureSwitch } from "./CoffeePicture.tsx";
 import styles from "./PhotographBag.module.css";
 
 interface Props {
   readonly ai: AiId;
-  readonly onBag: (bag: ReadBag) => void;
+  /** With the photo that it was read from. */
+  readonly onBag: (bag: ReadBag, photo: string) => void;
   /** To see which AI it is, or disconnect it. */
   readonly onChangeAi: () => void;
   readonly onClose: () => void;
@@ -47,7 +49,7 @@ export function PhotographBag(props: Props) {
     setIsReading(false);
     if (answer.type === "problem") return void setProblem(problemText(answer.problem, props.ai));
     const bag = readAnswer(answer.text);
-    if (bag.type === "bag") props.onBag(bag.bag);
+    if (bag.type === "bag") props.onBag(bag.bag, taken);
     else setProblem("No bag could be read in that photo. Go closer, and keep it still.");
   }
   const choose = () => {
@@ -94,6 +96,7 @@ export function PhotographBag(props: Props) {
             </>
           }
         >
+          <PictureSwitch />
           <div class={styles.camera}>
             <Show when={photo()} fallback={<p>{ABOUT[without]}</p>}>
               {(taken) => <img src={`data:image/jpeg;base64,${taken()}`} alt="The bag" />}
@@ -137,9 +140,12 @@ export function PhotographBag(props: Props) {
         status={`${AIS[props.ai].name} is reading the bag. That can take a minute.`}
         problem={problem()}
         corner={
-          <Pill isDisabled={isReading()} label={`Read by ${AIS[props.ai].name}`} onPress={() => props.onChangeAi()}>
-            {AIS[props.ai].name}
-          </Pill>
+          <div class={styles.corner}>
+            <Pill isDisabled={isReading()} label={`Read by ${AIS[props.ai].name}`} onPress={() => props.onChangeAi()}>
+              {AIS[props.ai].name}
+            </Pill>
+            <PictureSwitch />
+          </div>
         }
         action={
           <Show when={problem() && photo()}>

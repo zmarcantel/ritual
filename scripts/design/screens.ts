@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { LOOKS } from "../../test/bag-looks.ts";
 import type { MachineOptions } from "../../test/mock/devices/machine.ts";
 import { celsius, millimeters } from "../../test/mock/server/units.ts";
 import type { Simulation } from "../../test/mock/simulate.ts";
@@ -201,6 +202,21 @@ function shelf(decaid: Simulation, shots: readonly Before[] = HUILA_SHOTS): void
     });
   }
 }
+
+const WITH_PICTURES: Readonly<Record<string, unknown>> = {
+  Huila: { ...LOOKS.sideways, brand: { ...LOOKS.sideways.brand, text: "NORTHSIDE" } },
+  Decaf: LOOKS.script,
+  Kieni: LOOKS.sticker,
+};
+/** `but` has none, as a coffee that was typed. */
+const pictured =
+  (but?: string) =>
+  (decaid: Simulation): void => {
+    shelf(decaid);
+    decaid.store.service.state.kept.ritual = { preferences: { bagPictures: true } };
+    for (const bean of decaid.coffees.service.state.beans.values())
+      if (bean.name !== but) bean.extras = { ritual: { version: 1, look: WITH_PICTURES[bean.name] } };
+  };
 
 /** More than are found at a glance, with what some were rated. */
 function manyCoffees(decaid: Simulation): void {
@@ -1631,6 +1647,21 @@ export const screens = {
       tracking: role("switch", "Keep track of bags"),
       usual: button("Make it my usual"),
       add: button("Add a coffee"),
+    },
+  },
+  "bag-pictures": {
+    begin: pictured(),
+    go: async (d) => {
+      await huila(d);
+      await d.press("Coffee");
+      await d.pass(2);
+    },
+  },
+  "bag-pictures-choose": {
+    begin: pictured("Decaf"),
+    go: async (d) => {
+      await huila(d);
+      await d.press(/^Coffee:/);
     },
   },
   "sheet-coffee-sort": {
