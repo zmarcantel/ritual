@@ -52,7 +52,7 @@ const SETTINGS_FOR: Readonly<Record<Exclude<TabName, "drinks">, SettingsPage>> =
   steam: "milk",
   hotWater: "water",
   clean: "appearance",
-  coffee: "appearance",
+  coffee: "scanning",
 };
 const SETTINGS_FOR_STAGE: Readonly<Record<Stage, SettingsPage>> = {
   setup: "brewing",

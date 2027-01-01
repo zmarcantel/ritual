@@ -1,6 +1,7 @@
 import { createSignal, onSettled, Show, untrack } from "solid-js";
 import { hashOf, type Wanted } from "../bag/wanted.ts";
 import { QrCode } from "../components/QrCode.tsx";
+import { QuietLink } from "../components/QuietLink.tsx";
 import { useStation } from "../station/context.ts";
 import { newVisit, type FromPhone, type VisitId } from "../station/phone.ts";
 import styles from "./CodeForPhone.module.css";
@@ -15,6 +16,8 @@ interface Props {
   /** Once the phone is there. */
   readonly meanwhile: string;
   readonly onAnswer: (text: string) => void;
+  /** Does the same steps here, for somebody without a phone. */
+  readonly onHere: () => void;
 }
 
 /** The code, for as long as it's shown. Closing it is the end of what the phone can do. */
@@ -52,6 +55,7 @@ export function CodeForPhone(props: Props) {
           {props.meanwhile}
         </Show>
       </p>
+      <QuietLink onPress={() => props.onHere()}>Open link on tablet</QuietLink>
     </div>
   );
 }

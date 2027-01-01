@@ -184,7 +184,7 @@ test("the drink's pages come first, in the order of its steps, and sleep and the
       .getAllByRole("button")
       .map(({ textContent }) => textContent);
   expect(pagesOf("Making drinks")).toEqual(["Brewing", "Milk and Steam", "Water"]);
-  expect(pagesOf("Ritual")).toEqual(["Appearance", "Units", "Sleep and Wake", "Screensaver", "Totals"]);
+  expect(pagesOf("Ritual")).toEqual(["Appearance", "Units", "Sleep and Wake", "Screensaver", "Bag Scanning", "Totals"]);
   expect(pagesOf("Decaid")).toEqual(["Battery", "Plugins", "Updates and About"]);
   expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "true");
   await press("Light");

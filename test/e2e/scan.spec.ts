@@ -123,7 +123,7 @@ test("a bag comes from the phone, is checked, and becomes a coffee", async ({ pa
 test("a bag can be scanned without a phone", async ({ page, tablet }, info) => {
   await open(tablet);
   await scan(page, tablet);
-  await tablet.press("Do it on this tablet instead");
+  await tablet.press("Open link on tablet");
   await expect(page.getByRole("link", { name: "Copy and open Gemini" })).toBeVisible();
   await attach(page, info, "01 here");
   expect(await cutOff(page)).toEqual([]);
@@ -157,7 +157,7 @@ test("a key comes from the phone, and then the tablet reads a bag by itself", as
   });
 
   await scan(page, tablet);
-  await tablet.press("Connect an AI");
+  await tablet.press("Set up automatic scanning");
   await look("01 which");
   await page.getByRole("button", { name: /^Google/ }).tap();
   const code = page.getByRole("img", { name: "A code for your phone's camera" });
@@ -202,13 +202,34 @@ test("a key comes from the phone, and then the tablet reads a bag by itself", as
   await expect(row(page, "Process")).toHaveText("ProcessNaturalFrom the web");
   const [, sent] = asked;
   expect(sent!.key).toBe(KEY);
+  expect(sent!.body).toContain('"gemini-flash-latest"');
   // A JPEG, in base64.
   expect(sent!.body).toContain('"/9j/');
   await check.getByRole("button", { name: "Cancel" }).tap();
 
   await tablet.press("Scan bag");
   await tablet.press("Read by Google");
+  const model = (name: string) => page.getByRole("button", { name, exact: true }).last();
+  await expect(model("Flash")).toHaveAttribute("aria-pressed", "true");
+  await model("Pro").tap();
+  await page.getByRole("dialog", { name: "Google is connected" }).getByRole("button", { name: "Close" }).tap();
+  await page.getByRole("dialog", { name: "Scan bag" }).getByRole("button", { name: "Cancel" }).tap();
+  await page.getByRole("dialog", { name: "Add a coffee" }).getByRole("button", { name: "Close" }).tap();
+
+  // The same is in the settings, without a bag to scan.
+  await tablet.press("Settings");
+  await expect(page.getByRole("button", { name: "Bag Scanning" })).toHaveAttribute("aria-current", "true");
+  await expect(model("Pro")).toHaveAttribute("aria-pressed", "true");
+  await look("06 settings");
   await tablet.press("Disconnect");
-  await page.getByRole("dialog", { name: "Connect an AI" }).getByRole("button", { name: "Cancel" }).tap();
-  await expect(code).toBeVisible();
+  await look("07 settings without");
+  await tablet.press("Set up");
+  await page.getByRole("button", { name: /^Google/ }).tap();
+  await tablet.press("Open link on tablet");
+  await page.getByLabel("The key").fill(KEY);
+  const connected = page.getByRole("dialog", { name: "Google is connected" });
+  await expect(model("Flash")).toHaveAttribute("aria-pressed", "true");
+  await connected.getByRole("button", { name: "Done" }).tap();
+  await expect(connected).toBeHidden();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
 });

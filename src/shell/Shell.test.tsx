@@ -104,7 +104,7 @@ test.for([
   ["Steam", "Milk and Steam"],
   ["Hot Water", "Water"],
   ["Clean", "Appearance"],
-  ["Coffee", "Appearance"],
+  ["Coffee", "Bag Scanning"],
 ] as const)("the cog on %s opens %s", ([tab, page]) => {
   show();
   press(tab);

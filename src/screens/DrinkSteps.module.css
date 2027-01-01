@@ -17,14 +17,3 @@
   display: flex;
   justify-content: flex-end;
 }
-
-.link {
-  min-height: var(--touch);
-  padding: 0 4px;
-  color: var(--dim);
-  font-size: var(--text-control);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--track);
-  text-underline-offset: 5px;
-}

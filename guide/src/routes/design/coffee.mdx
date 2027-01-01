@@ -166,9 +166,12 @@ A bag says most of what the form asks for, so **Scan bag** has an AI read it. Th
 - **With the AI app on somebody's phone**, which needs nothing. The phone does it, because its camera is better, and it's where people are signed in.
 - **[With a key](#with-a-key)**, which is made once. From then on, the tablet takes the photo and Ritual reads it by itself.
 
-<Screen name="sheet-scan" alt="Scan bag: a code for the phone's camera, and a button to do it on this tablet instead" />
+<Screen
+  name="sheet-scan"
+  alt="Scan bag: a code for the phone's camera, Open link on tablet, and Set up automatic scanning"
+/>
 
-The code opens a small page of Ritual on the phone, with three steps: open the AI, send it a photo, and paste its answer. The coffee then appears on the tablet by itself. **Do it on this tablet instead** has the same three steps here.
+The code opens a small page of Ritual on the phone, with three steps: open the AI, send it a photo, and paste its answer. The coffee then appears on the tablet by itself. **Open link on tablet** has the same three steps here, for somebody without a phone.
 
 <Screen
   name="sheet-scan-check"
@@ -190,15 +193,25 @@ How it works, and why:
 
 #### With a key
 
-**Connect an AI** is in the same sheet, for Claude, ChatGPT or Google. A key is long and nobody wants to type it, so it's made on the phone too, and comes to the tablet by itself.
+**Set up automatic scanning** is in the same sheet, and in the settings under **Bag Scanning**, for Claude, ChatGPT or Google. A key is long and nobody wants to type it, so it's made on the phone too, and comes to the tablet by itself.
 
-<Screen name="sheet-connect" alt="Connect an AI: Claude, ChatGPT and Google, with what a key costs" />
+<Screen name="sheet-connect" alt="Automatic scanning: Claude, ChatGPT and Google, with what a key costs" />
 
-After that, **Scan bag** opens the tablet's camera. The button with the AI's name shows what's connected, and has **Disconnect**.
+After that, **Scan bag** opens the tablet's camera. The button with the AI's name opens what's connected, with the model and **Disconnect**. The settings have the same two, in `ConnectedAi.tsx`.
 
 <Screen name="sheet-photo" alt="Scan bag with an AI connected: the camera, the AI's name, Cancel, and Take a photo" />
 
-<Screen name="sheet-connected" alt="Google is connected: the key works, where it's kept, Disconnect, and Scan bag" />
+<Screen
+  name="sheet-connected"
+  alt="Google is connected: the key works, Flash or Pro, where the key is kept, Disconnect, and Scan bag"
+/>
+<Screen name="settings-scanning" alt="Bag Scanning in the settings: the model, and the key with Disconnect" />
+
+**The model is a kind, never a version**, such as Haiku, Sonnet or Opus. So Ritual doesn't get old, and nobody has to update it for a new model:
+
+- **The cheapest is used until somebody chooses.** Reading a label isn't hard, and it costs a small part of what the biggest does.
+- **Claude and ChatGPT are asked for their models** before each photo, and Ritual takes the newest of that kind. Google has a name for it, such as `gemini-flash-latest`.
+- **A new model can refuse what Ritual asks.** Then the version before it gets the same photo, and no other after that.
 
 **The key is worth money**, so it's never anywhere as it is:
 

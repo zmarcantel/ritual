@@ -4,7 +4,7 @@
 // itself, and no code can ever read it, only use it. Not every browser can keep such a thing: then it's only as good as hiding it.
 
 import nacl from "tweetnacl";
-import { isAiId, type AiId } from "./ais.ts";
+import { isAiId, modelOf, type AiId, type ModelId } from "./ais.ts";
 import { toBytes, toText } from "./sealed.ts";
 
 export type HowKept =
@@ -16,6 +16,8 @@ export type HowKept =
   | "forgotten";
 export interface Kept {
   readonly ai: AiId;
+  /** What reads a bag. It's no secret, but it goes when the key does. */
+  readonly model: ModelId;
   readonly how: HowKept;
 }
 
@@ -29,6 +31,8 @@ export interface Drawer {
 export interface KeySafe {
   readonly kept: Kept | undefined;
   keep(ai: AiId, key: string): Promise<Kept>;
+  /** Another model of the same AI. */
+  choose(model: ModelId): void;
   /** `undefined` if it's gone, or can't be unlocked any more. */
   open(): Promise<string | undefined>;
   clear(): Promise<void>;
@@ -42,16 +46,16 @@ interface Locked extends Kept {
 }
 
 export function createKeySafe(drawer: Drawer = browserDrawer): KeySafe {
-  let inMemory: { readonly ai: AiId; readonly key: string } | undefined;
+  let inMemory: { readonly ai: AiId; readonly model: ModelId; readonly key: string } | undefined;
 
-  async function lock(ai: AiId, key: string): Promise<Locked | undefined> {
+  async function lock(ai: AiId, model: ModelId, key: string): Promise<Locked | undefined> {
     const plain = Uint8Array.from(new TextEncoder().encode(key));
     try {
       const unlocks = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
       await drawer.put(unlocks);
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const text = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, unlocks, plain));
-      return { ai, how: "locked", nonce: toText(iv), text: toText(text) };
+      return { ai, model, how: "locked", nonce: toText(iv), text: toText(text) };
     } catch {
       // There's none without HTTPS, or the browser can't keep it.
     }
@@ -59,7 +63,7 @@ export function createKeySafe(drawer: Drawer = browserDrawer): KeySafe {
       const unlocks = nacl.randomBytes(nacl.secretbox.keyLength);
       await drawer.put(unlocks);
       const nonce = nacl.randomBytes(nacl.secretbox.nonceLength);
-      return { ai, how: "hidden", nonce: toText(nonce), text: toText(nacl.secretbox(plain, nonce, unlocks)) };
+      return { ai, model, how: "hidden", nonce: toText(nonce), text: toText(nacl.secretbox(plain, nonce, unlocks)) };
     } catch {
       return undefined;
     }
@@ -67,16 +71,22 @@ export function createKeySafe(drawer: Drawer = browserDrawer): KeySafe {
 
   return {
     get kept(): Kept | undefined {
-      if (inMemory) return { ai: inMemory.ai, how: "forgotten" };
+      if (inMemory) return { ai: inMemory.ai, model: inMemory.model, how: "forgotten" };
       const locked = read();
-      return locked && { ai: locked.ai, how: locked.how };
+      return locked && { ai: locked.ai, model: locked.model, how: locked.how };
     },
     async keep(ai, key) {
-      const locked = await lock(ai, key);
+      const model = modelOf(ai, undefined).value;
+      const locked = await lock(ai, model, key);
       inMemory = undefined;
-      if (locked && write(locked)) return { ai, how: locked.how };
-      inMemory = { ai, key };
-      return { ai, how: "forgotten" };
+      if (locked && write(locked)) return { ai, model, how: locked.how };
+      inMemory = { ai, model, key };
+      return { ai, model, how: "forgotten" };
+    },
+    choose(model) {
+      if (inMemory) inMemory = { ...inMemory, model };
+      const locked = read();
+      if (locked) write({ ...locked, model });
     },
     async open() {
       if (inMemory) return inMemory.key;
@@ -111,9 +121,11 @@ function read(): Locked | undefined {
   try {
     const kept = JSON.parse(localStorage.getItem(NAME) ?? "null") as Partial<Record<keyof Locked, unknown>> | null;
     if (typeof kept !== "object" || kept === null) return undefined;
-    const { ai, how, nonce, text } = kept;
+    const { ai, model, how, nonce, text } = kept;
     if (!isAiId(ai) || (how !== "locked" && how !== "hidden")) return undefined;
-    return typeof nonce === "string" && typeof text === "string" ? { ai, how, nonce, text } : undefined;
+    return typeof nonce === "string" && typeof text === "string"
+      ? { ai, model: modelOf(ai, model).value, how, nonce, text }
+      : undefined;
   } catch {
     return undefined;
   }

@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js";
+import { QuietLink } from "../components/QuietLink.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Steps, type Step, type StepState } from "../components/Steps.tsx";
@@ -131,27 +132,15 @@ export function DrinkSteps(props: { readonly onEarlier?: () => void }) {
                 when={canStartOver()}
                 fallback={
                   <Show when={now() === "setup" && props.onEarlier}>
-                    <button type="button" class={styles.link} onClick={() => props.onEarlier?.()}>
-                      Earlier drinks
-                    </button>
+                    <QuietLink onPress={() => props.onEarlier?.()}>Earlier drinks</QuietLink>
                   </Show>
                 }
               >
-                <button
-                  type="button"
-                  class={styles.link}
-                  onClick={() => (drink.shot ? setIsAsking(true) : drink.startOver())}
-                >
-                  Start over
-                </button>
+                <QuietLink onPress={() => (drink.shot ? setIsAsking(true) : drink.startOver())}>Start over</QuietLink>
               </Show>
             }
           >
-            {(undo) => (
-              <button type="button" class={styles.link} onClick={() => undo()()}>
-                Undo
-              </button>
-            )}
+            {(undo) => <QuietLink onPress={() => undo()()}>Undo</QuietLink>}
           </Show>
         </div>
       </div>

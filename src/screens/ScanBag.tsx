@@ -1,4 +1,4 @@
-import { createSignal, Match, Show, Switch, untrack } from "solid-js";
+import { createSignal, Match, Switch, untrack } from "solid-js";
 import { readAnswer, type ReadBag } from "../bag/answer.ts";
 import { AskAi } from "../bag/AskAi.tsx";
 import { useReader } from "../bag/reader.ts";
@@ -35,7 +35,7 @@ export function ScanBag(props: Props) {
         )}
       </Match>
       <Match when={isConnecting()}>
-        <ConnectAi onClose={() => setIsConnecting(false)} />
+        <ConnectAi done="Scan bag" onClose={() => setIsConnecting(false)} />
       </Match>
       <Match when={reader.connected?.ai}>
         {(ai) => (
@@ -77,11 +77,8 @@ function WithApp(props: WithAppProps) {
       actions={
         <>
           <div class={styles.first}>
-            <Pill onPress={() => props.onConnect()}>Connect an AI</Pill>
+            <Pill onPress={() => props.onConnect()}>Set up automatic scanning</Pill>
           </div>
-          <Show when={!isHere()}>
-            <Pill onPress={() => setIsHere(true)}>Do it on this tablet instead</Pill>
-          </Show>
           <Pill onPress={() => props.onClose()}>Cancel</Pill>
         </>
       }
@@ -98,6 +95,7 @@ function WithApp(props: WithAppProps) {
               wanted={(visit) => ({ type: "bag", visit })}
               meanwhile="Go on with your phone. The coffee appears here by itself."
               onAnswer={take}
+              onHere={() => setIsHere(true)}
             />
           )}
         </Match>

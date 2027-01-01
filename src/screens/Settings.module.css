@@ -14,8 +14,10 @@
   flex-direction: column;
 }
 
+/* Twelve pages have to fit, so it starts a little higher than what's beside it. */
 .settings nav {
-  gap: 10px;
+  gap: 6px;
+  margin-top: -12px;
 }
 
 .settings nav h2 {

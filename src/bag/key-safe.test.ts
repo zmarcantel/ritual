@@ -22,18 +22,18 @@ function drawer(refuses: (value: unknown) => boolean = () => false) {
 
 test("the browser guards what unlocks the key, and what's kept says nothing", async () => {
   const place = drawer();
-  expect(await createKeySafe(place).keep("claude", KEY)).toEqual({ ai: "claude", how: "locked" });
+  expect(await createKeySafe(place).keep("claude", KEY)).toEqual({ ai: "claude", model: "haiku", how: "locked" });
   expect(JSON.stringify(localStorage)).not.toContain(KEY);
   await expect(crypto.subtle.exportKey("raw", place.look() as CryptoKey)).rejects.toThrow(/extractable/);
   // As after Ritual was closed.
   const later = createKeySafe(place);
-  expect(later.kept).toEqual({ ai: "claude", how: "locked" });
+  expect(later.kept).toEqual({ ai: "claude", model: "haiku", how: "locked" });
   expect(await later.open()).toBe(KEY);
 });
 
 test("a browser that can't keep such a thing hides the key", async () => {
   const place = drawer((value) => !(value instanceof Uint8Array));
-  expect(await createKeySafe(place).keep("google", KEY)).toEqual({ ai: "google", how: "hidden" });
+  expect(await createKeySafe(place).keep("google", KEY)).toEqual({ ai: "google", model: "flash", how: "hidden" });
   expect(JSON.stringify(localStorage)).not.toContain(KEY);
   expect(await createKeySafe(place).open()).toBe(KEY);
 });
@@ -41,7 +41,7 @@ test("a browser that can't keep such a thing hides the key", async () => {
 test("without any storage, it's there until Ritual closes", async () => {
   const place = drawer(() => true);
   const safe = createKeySafe(place);
-  expect(await safe.keep("openai", KEY)).toEqual({ ai: "openai", how: "forgotten" });
+  expect(await safe.keep("openai", KEY)).toEqual({ ai: "openai", model: "luna", how: "forgotten" });
   expect([safe.kept?.ai, await safe.open()]).toEqual(["openai", KEY]);
   expect(createKeySafe(place).kept).toBeUndefined();
 });
@@ -65,4 +65,23 @@ test("something else in its place is ignored", async () => {
     localStorage.setItem("ritual.ai", text);
     expect(createKeySafe(drawer()).kept).toBeUndefined();
   }
+});
+
+test("the chosen model stays with the key, and goes with it", async () => {
+  for (const place of [drawer(), drawer(() => true)]) {
+    const safe = createKeySafe(place);
+    await safe.keep("claude", KEY);
+    safe.choose("opus");
+    expect([safe.kept?.model, await safe.open()]).toEqual(["opus", KEY]);
+    await safe.keep("openai", KEY);
+    expect(safe.kept?.model).toBe("luna");
+    await safe.clear();
+  }
+});
+
+test("a model that this AI doesn't have is its cheapest", async () => {
+  const safe = createKeySafe(drawer());
+  await safe.keep("claude", KEY);
+  safe.choose("sol");
+  expect(safe.kept?.model).toBe("haiku");
 });

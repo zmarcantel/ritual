@@ -2,7 +2,7 @@
 
 import { createContext, createSignal, useContext } from "solid-js";
 import { dateText } from "../screens/grams.ts";
-import { AIS, type AiAnswer, type AiId, type AiProblem } from "./ais.ts";
+import { AIS, modelOf, readWith, type AiAnswer, type AiId, type AiProblem, type ModelId } from "./ais.ts";
 import { createKeySafe, type Kept, type KeySafe } from "./key-safe.ts";
 import { questionFor } from "./question.ts";
 
@@ -11,6 +11,8 @@ export interface Reader {
   readonly connected: Kept | undefined;
   /** Keeps the key if the AI takes it. Otherwise it's why not. */
   connect(ai: AiId, key: string): Promise<AiProblem | undefined>;
+  /** Another model of the connected AI. */
+  choose(model: ModelId): void;
   /** Deletes the key here. At the AI it's still there. */
   disconnect(): Promise<void>;
   /** `photo` is a JPEG in base64. */
@@ -28,15 +30,20 @@ export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = 
       if (!problem) setConnected(await safe.keep(ai, key));
       return problem;
     },
+    choose(model) {
+      safe.choose(model);
+      setConnected(safe.kept);
+    },
     async disconnect() {
       await safe.clear();
       setConnected(undefined);
     },
     async read(photo, signal) {
       const key = await safe.open();
-      const ai = safe.kept?.ai;
-      if (key === undefined || !ai) return { type: "problem", problem: "badKey" };
-      return ais[ai].read(key, questionFor(dateText(Date.now())), photo, signal);
+      const { kept } = safe;
+      if (key === undefined || !kept) return { type: "problem", problem: "badKey" };
+      const model = modelOf(kept.ai, kept.model);
+      return readWith(ais[kept.ai], model, key, questionFor(dateText(Date.now())), photo, signal);
     },
   };
 }
@@ -55,6 +62,8 @@ export function problemText(problem: AiProblem, id: AiId): string {
       return `There's no credit left at ${maker}.`;
     case "busy":
       return `${name} has too much to do, or you've reached its limit. Try again in a minute.`;
+    case "noModel":
+      return `${name} has no such model for this key. Choose another one.`;
     case "unreachable":
       return `${name} can't be reached. Is the tablet online?`;
     case "failed":

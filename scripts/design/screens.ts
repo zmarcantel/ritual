@@ -479,9 +479,9 @@ const connectGoogle = async (d: Drive): Promise<void> => {
   await tab(d, "Coffee");
   await d.press("Add a coffee");
   await d.press("Scan bag");
-  await d.press("Connect an AI");
+  await d.press("Set up automatic scanning");
   await d.page.getByRole("button", { name: /^Google/ }).tap();
-  await d.press("Do it on this tablet instead");
+  await d.press("Open link on tablet");
   await d.page.getByLabel("The key").fill("a-made-up-key-0123456789");
   await d.untilText("The key works.");
 };
@@ -1613,7 +1613,7 @@ export const screens = {
       await tab(d, "Coffee");
       await d.press("Add a coffee");
       await d.press("Scan bag");
-      await d.press("Do it on this tablet instead");
+      await d.press("Open link on tablet");
       // Not with `type`: the field is gone as soon as it has the answer.
       await d.page.getByLabel("The AI's answer").fill(JSON.stringify(SCANNED));
     },
@@ -1624,7 +1624,7 @@ export const screens = {
       await tab(d, "Coffee");
       await d.press("Add a coffee");
       await d.press("Scan bag");
-      await d.press("Connect an AI");
+      await d.press("Set up automatic scanning");
     },
   },
   "sheet-connected": {
@@ -1718,6 +1718,14 @@ export const screens = {
     },
   },
   "settings-screensaver": { go: (d) => settings(d, "Screensaver") },
+  "settings-scanning": {
+    begin: shelf,
+    go: async (d) => {
+      await connectGoogle(d);
+      await d.page.reload();
+      await settings(d, "Bag Scanning");
+    },
+  },
   "settings-totals": { begin: manyShots, go: (d) => settings(d, "Totals") },
   "settings-maintenance": {
     begin: manyShots,

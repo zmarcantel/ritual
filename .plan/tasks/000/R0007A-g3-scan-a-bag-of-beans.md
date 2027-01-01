@@ -107,3 +107,5 @@ The producer, the altitude and whether it's decaf aren't asked for any more, tho
 Tested with made-up AIs in browsers on four tablet sizes, and with a fake live camera in Chrome. No real key was used yet, and no photo was sent anywhere. The answers to a wrong key are real ones, for all three.
 
 To try on the iPad: whether the camera opens, whether the sheet says "locked" or "hidden", and one bag with a real key.
+
+**The model is somebody's choice, and the key has a page in the settings** (@zach, 2026-12-31). The choices are kinds, not versions: Haiku, Sonnet or Opus; Luna or Sol; Flash or Pro. The cheapest is the default, and Ritual looks up the newest of its kind. The sheet says "Open link on tablet" and "Set up automatic scanning". A page in the settings connects an AI, changes its model and disconnects it, without scanning a bag.

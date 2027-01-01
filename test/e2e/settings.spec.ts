@@ -13,6 +13,7 @@ test("every page of the settings fits, and Decaid hears of what's its own", asyn
     ["Milk and Steam", "Weigh the milk"],
     ["Units", "Water and mugs"],
     ["Water", "Stop by weight"],
+    ["Bag Scanning", "Automatic scanning"],
     ["Battery", "Keep it charged to"],
     ["Plugins", "Visualizer upload"],
     ["Updates and About", "Serial number"],

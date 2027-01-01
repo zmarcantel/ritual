@@ -8,6 +8,7 @@ import { BatterySettings } from "./BatterySettings.tsx";
 import { BrewingSettings } from "./BrewingSettings.tsx";
 import { MilkSettings } from "./MilkSettings.tsx";
 import { PluginSettings } from "./PluginSettings.tsx";
+import { ScanSettings } from "./ScanSettings.tsx";
 import { ScreensaverSettings } from "./ScreensaverSettings.tsx";
 import styles from "./Settings.module.css";
 import { SleepSettings } from "./SleepSettings.tsx";
@@ -23,6 +24,7 @@ export type SettingsPage =
   | "units"
   | "sleep"
   | "screensaver"
+  | "scanning"
   | "totals"
   | "battery"
   | "plugins"
@@ -48,6 +50,7 @@ const SECTIONS: readonly Section[] = [
       { value: "units", name: "Units", icon: "ruler" },
       { value: "sleep", name: "Sleep and Wake", icon: "moon" },
       { value: "screensaver", name: "Screensaver", icon: "screen" },
+      { value: "scanning", name: "Bag Scanning", icon: "scan" },
       { value: "totals", name: "Totals", icon: "totals" },
     ],
   },
@@ -103,6 +106,9 @@ export function Settings(props: { readonly startsAt: SettingsPage; readonly onDo
           </Match>
           <Match when={open() === "screensaver"}>
             <ScreensaverSettings />
+          </Match>
+          <Match when={open() === "scanning"}>
+            <ScanSettings />
           </Match>
           <Match when={open() === "totals"}>
             <Totals />

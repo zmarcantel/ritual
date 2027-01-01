@@ -14,12 +14,26 @@ export type AiProblem =
   | "noCredit"
   /** Too much was asked at once, or it has too much to do. */
   | "busy"
+  /** None of the chosen kind, for this key. */
+  | "noModel"
   | "unreachable"
   | "failed";
 export type AiAnswer =
   { readonly type: "answered"; readonly text: string } | { readonly type: "problem"; readonly problem: AiProblem };
 
-interface Ai {
+/** A kind of model and never a version, so that Ritual doesn't get old. */
+export type ModelId = "haiku" | "sonnet" | "opus" | "luna" | "sol" | "flash" | "pro";
+type Found =
+  | { readonly type: "ok"; readonly versions: readonly string[] }
+  | { readonly type: "problem"; readonly problem: AiProblem };
+export interface AiModel {
+  readonly value: ModelId;
+  readonly name: string;
+  /** Its versions as the AI calls them, the newest first. */
+  find(key: string, signal: AbortSignal): Promise<Found>;
+}
+
+export interface Ai {
   /** As somebody knows it. */
   readonly name: string;
   /** Who makes it, and has the page for the keys. */
@@ -29,8 +43,33 @@ interface Ai {
   readonly about: string;
   /** Whether it takes this key. That costs nothing. */
   check(key: string): Promise<AiProblem | undefined>;
+  /** From the cheapest. The first is used until somebody chooses: it's enough to read what's on a bag. */
+  readonly models: readonly [AiModel, ...AiModel[]];
   /** `photo` is a JPEG in base64. */
-  read(key: string, question: string, photo: string, signal: AbortSignal): Promise<AiAnswer>;
+  read(key: string, version: string, question: string, photo: string, signal: AbortSignal): Promise<AiAnswer>;
+}
+
+/** With a version too new for Ritual, the one before it may still do. */
+const VERSIONS = 2;
+
+/** Reads a photo with the newest model of the chosen kind. */
+export async function readWith(
+  ai: Ai,
+  model: AiModel,
+  key: string,
+  question: string,
+  photo: string,
+  signal: AbortSignal,
+): Promise<AiAnswer> {
+  const found = await model.find(key, signal);
+  if (found.type === "problem") return found;
+  let answer: AiAnswer = { type: "problem", problem: "noModel" };
+  for (const version of found.versions.slice(0, VERSIONS)) {
+    answer = await ai.read(key, version, question, photo, signal);
+    // Any other problem is the same with every version.
+    if (answer.type === "answered" || answer.problem !== "failed") return answer;
+  }
+  return answer;
 }
 
 /** A search on the web can take most of a minute. */
@@ -88,6 +127,21 @@ const checked = async (url: string, headers: Headers): Promise<AiProblem | undef
   return reply.type === "ok" ? undefined : reply.problem;
 };
 
+/** The models that a key can use. Both Claude and OpenAI give the newest first. */
+async function versionsIn(
+  url: string,
+  headers: Headers,
+  signal: AbortSignal,
+  isOne: (model: Parts) => boolean,
+): Promise<Found> {
+  const reply = await ask(url, headers, undefined, signal);
+  if (reply.type === "problem") return reply;
+  const versions = listIn(reply.body.data).flatMap((model) =>
+    typeof model.id === "string" && isOne(model) ? [model.id] : [],
+  );
+  return { type: "ok", versions };
+}
+
 const CLAUDE = "https://api.anthropic.com/v1";
 const claudeHeaders = (key: string): Headers => ({
   "x-api-key": key,
@@ -96,12 +150,39 @@ const claudeHeaders = (key: string): Headers => ({
   "anthropic-dangerous-direct-browser-access": "true",
 });
 
+const claudeModel = (value: ModelId, name: string): AiModel => ({
+  value,
+  name,
+  find: (key, signal) =>
+    versionsIn(`${CLAUDE}/models?limit=1000`, claudeHeaders(key), signal, ({ line }) => line === value),
+});
+
 const OPENAI = "https://api.openai.com/v1";
 const openAiHeaders = (key: string): Headers => ({ authorization: `Bearer ${key}` });
+
+const openAiModel = (value: ModelId, name: string): AiModel => ({
+  value,
+  name,
+  // Such as "gpt-6-luna". Nothing else in its list says what kind it is.
+  find: (key, signal) =>
+    versionsIn(
+      `${OPENAI}/models`,
+      openAiHeaders(key),
+      signal,
+      ({ id }) => typeof id === "string" && /^gpt-[\d.]+-([a-z]+)$/.exec(id)?.[1] === value,
+    ),
+});
 
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta";
 // Its documents also have `Api-Revision`, but Google refuses that from a web page.
 const googleHeaders = (key: string): Headers => ({ "x-goog-api-key": key });
+
+/** Google has a name of its own for the newest of each. */
+const googleModel = (value: ModelId, name: string): AiModel => ({
+  value,
+  name,
+  find: async () => ({ type: "ok", versions: [`gemini-${value}-latest`] }),
+});
 
 export const AIS: Readonly<Record<AiId, Ai>> = {
   claude: {
@@ -109,8 +190,9 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     maker: "Claude",
     keyPage: "https://platform.claude.com/keys/api-keys",
     about: "Needs credit in the Claude Console, apart from a Claude plan.",
+    models: [claudeModel("haiku", "Haiku"), claudeModel("sonnet", "Sonnet"), claudeModel("opus", "Opus")],
     check: (key) => checked(`${CLAUDE}/models?limit=1`, claudeHeaders(key)),
-    async read(key, question, photo, signal) {
+    async read(key, version, question, photo, signal) {
       const messages: object[] = [
         {
           role: "user",
@@ -123,7 +205,7 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
       let container: unknown;
       for (let pauses = 0; pauses <= PAUSES; pauses++) {
         const body = {
-          model: "claude-opus-5-5",
+          model: version,
           max_tokens: 16_000,
           output_config: { effort: "low" },
           tools: [{ type: "web_search_20260318", name: "web_search", max_uses: SEARCHES }],
@@ -145,10 +227,11 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     maker: "OpenAI",
     keyPage: "https://platform.openai.com/api-keys",
     about: "Needs credit at OpenAI, apart from a ChatGPT plan.",
+    models: [openAiModel("luna", "Luna"), openAiModel("sol", "Sol")],
     check: (key) => checked(`${OPENAI}/models`, openAiHeaders(key)),
-    async read(key, question, photo, signal) {
+    async read(key, version, question, photo, signal) {
       const body = {
-        model: "gpt-6.2-sol",
+        model: version,
         store: false,
         tools: [{ type: "web_search" }],
         input: [
@@ -177,14 +260,15 @@ export const AIS: Readonly<Record<AiId, Ai>> = {
     maker: "Google",
     keyPage: "https://aistudio.google.com/apikey",
     about: "A free key can't search the web, and Google uses what it's sent.",
+    models: [googleModel("flash", "Flash"), googleModel("pro", "Pro")],
     check: (key) => checked(`${GOOGLE}/models?pageSize=1`, googleHeaders(key)),
-    async read(key, question, photo, signal) {
+    async read(key, version, question, photo, signal) {
       const read = (tools: readonly object[]) =>
         ask(
           `${GOOGLE}/interactions`,
           googleHeaders(key),
           {
-            model: "gemini-3.8-flash",
+            model: version,
             store: false,
             ...(tools.length > 0 && { tools }),
             input: [
@@ -213,6 +297,10 @@ const IDS: Readonly<Record<AiId, true>> = { claude: true, openai: true, google: 
 /** In the order that somebody chooses from. */
 export const AI_IDS = Object.keys(IDS) as readonly AiId[];
 export const isAiId = (value: unknown): value is AiId => typeof value === "string" && isOneOf(IDS, value);
+
+/** The chosen model, or the cheapest if that AI has no such thing. */
+export const modelOf = (ai: AiId, chosen: unknown): AiModel =>
+  AIS[ai].models.find(({ value }) => value === chosen) ?? AIS[ai].models[0];
 
 /** Only what surely isn't one, such as a sentence or an address. The AI knows better. */
 export const canBeKey = (text: string): boolean => /^[\w.~+/=-]{20,400}$/.test(text) && !text.includes("://");

@@ -31,6 +31,7 @@ import type { StarCount } from "../src/station/history.ts";
 import { Stat } from "../src/components/Stat.tsx";
 import { Slider } from "../src/components/Slider.tsx";
 import { Stepper } from "../src/components/Stepper.tsx";
+import { QuietLink } from "../src/components/QuietLink.tsx";
 import { Tip } from "../src/components/Tip.tsx";
 import { ValueButton, ValueRow } from "../src/components/ValueButton.tsx";
 import { UnsavedDot } from "../src/components/UnsavedDot.tsx";
@@ -521,6 +522,7 @@ function Small() {
           onChoose={setUnit}
         />
         <Stars stars={stars()} onRate={setStars} />
+        <QuietLink onPress={() => {}}>Start over</QuietLink>
         <Tip label="Tips!" text="Finer, hotter or more yield can help." />
         <Battery percent={64} isLow={false} />
         <Battery percent={18} isLow />
