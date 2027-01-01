@@ -60,3 +60,18 @@ test("a new value doesn't take the place of what's being typed, and shows once t
   flush();
   expect(field.value).toBe("2.6");
 });
+
+test("a new value that comes between the tap and the first key leaves all of it selected, and a tap alone keeps the new one", () => {
+  const onChange = vi.fn<(value: string) => void>();
+  const [value, setValue] = createSignal("2.4");
+  render(() => <GrindField value={value()} range={GRINDS} onChange={onChange} />);
+  const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Grind" });
+  fireEvent.focus(field);
+  setValue("2.5");
+  flush();
+  expect(field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0)).toBe("2.4");
+  fireEvent.blur(field);
+  flush();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(field.value).toBe("2.5");
+});

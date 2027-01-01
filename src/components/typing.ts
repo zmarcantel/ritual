@@ -14,8 +14,15 @@ interface Typing<T> {
 export function createTyping<T>({ text, read, take }: Typing<T>) {
   /** The field, while somebody types in it. */
   let typing: HTMLInputElement | undefined;
-  /** What's in it since then. A new value, such as from a coffee that was just chosen, would take the place of half a number. */
+  /**
+   * What's in it since then. A new value, such as from a coffee that was just chosen, waits until somebody is done: it would take the
+   * place of half a number, or what's typed would end up behind it, because what was selected isn't any more.
+   */
   const [typed, setTyped] = createSignal<string>();
+  /** What was in it when somebody tapped it. */
+  let before = "";
+  /** Whoever only tapped it says nothing, also when there's a new value by now. */
+  const readNew = (now: string) => (now === before ? undefined : read(now));
   // Safari leaves the keyboard open when a button is tapped, and that button may need what was typed, such as Save.
   const leave = ({ target }: PointerEvent) => {
     keepCursor();
@@ -40,7 +47,7 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
     const field = typing;
     if (!field) return;
     stop();
-    const value = untrack(() => read(field.value));
+    const value = untrack(() => readNew(field.value));
     if (value !== undefined) queueMicrotask(() => take(value));
   });
   return {
@@ -53,7 +60,9 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
     onFocus({ currentTarget }: { readonly currentTarget: HTMLInputElement }) {
       typing = currentTarget;
       document.addEventListener("pointerdown", leave, true);
-      currentTarget.value = text();
+      before = text();
+      currentTarget.value = before;
+      setTyped(before);
       currentTarget.select();
       document.addEventListener("selectionchange", selectAgain);
     },
@@ -67,7 +76,7 @@ export function createTyping<T>({ text, read, take }: Typing<T>) {
       if (!typing) return;
       stop();
       setTyped(undefined);
-      const value = read(currentTarget.value);
+      const value = readNew(currentTarget.value);
       if (value === undefined) currentTarget.value = text();
       else take(value);
     },
