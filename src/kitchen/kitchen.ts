@@ -36,7 +36,7 @@ export interface Preferences {
 }
 
 export interface Brightness {
-  /** In percent, while nothing is dimmed. */
+  /** In percent, while Ritual doesn't change it. */
   readonly usual: number;
 }
 

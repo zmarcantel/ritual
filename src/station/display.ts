@@ -13,6 +13,9 @@ export interface Display {
 /** In percent, as all of these. Decaid's way of not having a say. */
 export const AS_THE_TABLET_WANTS = 100;
 
+/** One more would be `AS_THE_TABLET_WANTS`. */
+export const BRIGHTEST = 99;
+
 export function createDisplay(transport: Transport): Display {
   let isKeptOn = false;
   /** One after another, so that the last one that was asked for is also the last that Decaid hears. */

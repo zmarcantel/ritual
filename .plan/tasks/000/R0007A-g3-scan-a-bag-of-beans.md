@@ -113,3 +113,7 @@ To try on the iPad: whether the camera opens, whether the sheet says "locked" or
 **Tried on the iPad** (@zach, 2026-12-31): handing over a key works, and the key is "locked". The camera opened as a video and was the rear one, so no bag was read yet. Changed after it: the camera on the side of the display, the system's camera where Decaid's web view plays videos only in its own player, and a tab of its own for the page of the keys. To try again: the camera, and one bag with a real key.
 
 **A bag was read on the iPad mini with a real key** (@zach, 2026-12-31), and it was mostly fine. The camera is the system's own, whose button is at the right, and there it was right above the tablet's camera: a hand on it is in the picture. A volume button took the photo instead. Ritual can't move that button.
+
+**Ritual has a camera view of its own** (wished for by @zach, 2026-12-31): over the whole page, a tap anywhere takes the photo, and a white ring at the greatest brightness lights the bag. On an iPad, Ritual draws the picture itself, because videos don't play in the page there. That worked in a web view in the iPad simulator with a made-up camera, but hasn't been tried in Decaid on a real iPad.
+
+**The camera view works on the iPad mini in Decaid** (@zach, 2026-12-31): the taps, the light, all of it. A ring of 20% on each side was too much, so it's 10%.

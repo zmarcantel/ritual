@@ -233,3 +233,85 @@ test("a key comes from the phone, and then the tablet reads a bag by itself", as
   await expect(connected).toBeHidden();
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
 });
+
+/** Connects Google, on this tablet. What it answers about the first photo is no bag. */
+async function connect(page: Page, tablet: Tablet): Promise<{ readonly photos: string[] }> {
+  const photos: string[] = [];
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  await page.route("https://generativelanguage.googleapis.com/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ headers });
+    if (request.method() === "GET") return route.fulfill({ headers, json: { models: [] } });
+    photos.push(request.postData() ?? "");
+    const text = photos.length === 1 ? "I see a kitchen." : JSON.stringify(BAG);
+    return route.fulfill({
+      headers,
+      json: { steps: [{ type: "model_output", content: [{ type: "text", text }] }] },
+    });
+  });
+  await scan(page, tablet);
+  await tablet.press("Set up automatic scanning");
+  await page.getByRole("button", { name: /^Google/ }).tap();
+  await tablet.press("Open link on tablet");
+  await page.getByLabel("The key").fill("a-made-up-key-0123456789");
+  await expect(page.getByRole("dialog", { name: "Google is connected" })).toBeVisible();
+  return { photos };
+}
+/** A drawn picture takes the camera's place: tests have no camera, and no HTTPS. */
+async function giveCamera(page: Page, hasOnlyPlayer: boolean): Promise<void> {
+  await page.evaluate((only) => {
+    const drawn = document.createElement("canvas");
+    [drawn.width, drawn.height] = [1_600, 1_200];
+    const context = drawn.getContext("2d")!;
+    const draw = () => {
+      context.fillStyle = "#7a4b2a";
+      context.fillRect(0, 0, 1_600, 1_200);
+      context.fillStyle = "#fff";
+      context.font = "160px sans-serif";
+      context.fillText("Gedeb", 300, 600);
+    };
+    draw();
+    // The page's own clock stands still in a test, and a camera doesn't.
+    const ticks = "setInterval(() => postMessage(0), 30)";
+    new Worker(URL.createObjectURL(new Blob([ticks], { type: "text/javascript" }))).onmessage = draw;
+    const getUserMedia = async () => drawn.captureStream(30);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    if (!only) return;
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query.includes("video-playable-inline") ? ({ matches: true } as MediaQueryList) : match(query);
+  }, hasOnlyPlayer);
+}
+
+for (const hasOnlyPlayer of [false, true])
+  test(`a tap anywhere takes the photo${hasOnlyPlayer ? ", where videos only play in the system's player" : ""}`, async ({
+    page,
+    tablet,
+    browserName,
+  }, info) => {
+    const decaid = await open(tablet);
+    const brightness = () => decaid.display.service.state.brightness;
+    const { photos } = await connect(page, tablet);
+    await giveCamera(page, hasOnlyPlayer);
+    await page.getByRole("dialog", { name: "Google is connected" }).getByRole("button", { name: "Scan bag" }).tap();
+    if (hasOnlyPlayer && browserName !== "webkit") {
+      // Only Safari's engine has such a player, and only it gives a worker the pictures. Anywhere else, it's the system's camera.
+      await expect(page.getByText("Hold the bag up to the tablet's camera.")).toBeVisible();
+      return;
+    }
+    const view = page.getByRole("dialog", { name: "Scan bag" });
+    await expect(view.getByText("Tap anywhere to take the photo")).toBeVisible();
+    // The screen lights the bag.
+    await tablet.reachMock(() => brightness() === 99);
+    await attach(page, info, "30 camera");
+    expect(await cutOff(page)).toEqual([]);
+    const { width, height } = page.viewportSize()!;
+    await page.touchscreen.tap(width * 0.3, height * 0.7);
+    await expect(view.getByRole("alert")).toContainText("No bag could be read in that photo.");
+    await attach(page, info, "31 no bag");
+    await page.touchscreen.tap(width * 0.7, height * 0.4);
+    await expect(page.getByRole("dialog", { name: "Is this right?" })).toBeVisible();
+    await tablet.reachMock(() => brightness() === 100);
+    expect(photos).toHaveLength(2);
+    for (const photo of photos) expect(photo).toContain('"/9j/');
+  });

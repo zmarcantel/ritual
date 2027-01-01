@@ -515,6 +515,47 @@ const SCANNED = {
   tastingNotes: ["Bergamot", "Peach", "Honey"],
   fromWeb: ["process"],
 };
+/** A drawn bag takes the camera's place. It's text because it runs in the page, whose types aren't known here. */
+const SHOW_BAG = `{
+  const drawn = document.createElement("canvas");
+  [drawn.width, drawn.height] = [1600, 1200];
+  const context = drawn.getContext("2d");
+  const box = (color, x, y, width, height) => {
+    context.fillStyle = color;
+    context.fillRect(x, y, width, height);
+  };
+  const write = (text, size, y) => {
+    context.font = "600 " + size + "px sans-serif";
+    context.fillText(text, 800, y);
+  };
+  const draw = () => {
+    box("#4b5157", 0, 0, 1600, 1200);
+    box("#3a3f44", 0, 900, 1600, 300);
+    box("#b98a5a", 480, 120, 640, 960);
+    box("#a67a4d", 480, 120, 640, 90);
+    box("#f3ead9", 560, 360, 480, 440);
+    context.fillStyle = "#33291f";
+    context.textAlign = "center";
+    write("HARBOR", 44, 440);
+    write("Gedeb", 96, 560);
+    write("Ethiopia, natural", 40, 640);
+    write("Blueberry, jasmine", 36, 710);
+  };
+  draw();
+  // The page's own clock stands still here, and a camera doesn't.
+  const ticks = new Blob(["setInterval(() => postMessage(0), 30)"], { type: "text/javascript" });
+  new Worker(URL.createObjectURL(ticks)).onmessage = draw;
+  const getUserMedia = async () => drawn.captureStream(30);
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+}`;
+
+const SHOWN = `new Promise((resolve) => {
+  const video = document.querySelector("video");
+  let left = 5;
+  const next = () => (left-- > 0 ? video.requestVideoFrameCallback(next) : resolve());
+  next();
+})`;
+
 const connectGoogle = async (d: Drive): Promise<void> => {
   // Nothing real is asked: this is all there is of Google.
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
@@ -1698,6 +1739,17 @@ export const screens = {
   "sheet-connected": {
     begin: shelf,
     go: connectGoogle,
+  },
+  camera: {
+    begin: shelf,
+    go: async (d) => {
+      await connectGoogle(d);
+      await d.page.evaluate(SHOW_BAG);
+      await d.page.getByRole("dialog").last().getByRole("button", { name: "Scan bag" }).tap();
+      await d.untilText("Tap anywhere to take the photo");
+      // What the video shows is a few frames behind.
+      await d.page.evaluate(SHOWN);
+    },
   },
   "sheet-photo": {
     begin: shelf,

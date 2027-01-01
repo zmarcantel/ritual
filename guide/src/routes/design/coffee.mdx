@@ -257,9 +257,16 @@ How it works, and why:
 
 <Screen name="sheet-connect" alt="Automatic scanning: Claude, ChatGPT and Google, with what a key costs" />
 
-After that, **Scan bag** opens the tablet's camera. The button with the AI's name opens what's connected, with the model and **Disconnect**. The settings have the same two, in `ConnectedAi.tsx`.
+After that, **Scan bag** opens the tablet's camera over the whole page, and a tap anywhere takes the photo. The button with the AI's name opens what's connected, with the model and **Disconnect**. The settings have the same two, in `ConnectedAi.tsx`.
 
-<Screen name="sheet-photo" alt="Scan bag with an AI connected: the camera, the AI's name, Cancel, and Take a photo" />
+<Screen
+  name="camera"
+  alt="The camera with white all around it: the AI's name, a cross, and Tap anywhere to take the photo"
+/>
+
+Where there's no live picture, a sheet asks for a photo instead:
+
+<Screen name="sheet-photo" alt="Scan bag without a live picture: the AI's name, Cancel, and Take a photo" />
 
 <Screen
   name="sheet-connected"
@@ -287,9 +294,14 @@ After that, **Scan bag** opens the tablet's camera. The button with the AI's nam
 - **Each AI is one entry in `ais.ts`**, with the page for its keys, how to try a key for free, and how to read a photo. TypeScript asks for all of it when another is added. The question and what reads the answer are the same as without a key.
 - **A free key of Google's can't search the web.** Google doesn't say how it refuses that, so Ritual asks again without the search.
 - **It's the camera on the side of the display**, because a tablet stands at the machine, and the bag is held up to it.
-- **On an iPad, the system's camera takes the photo.** Decaid's web view there plays every video in the system's player, over the whole page, so a live picture would cover the button. Safari's engine can be asked about that, and `PhotographBag.tsx` does.
+- **A tap anywhere, and no button.** Tablets have their camera in the middle of a short or a long edge, and a page can't ask which. The system's camera on an iPad has its button at the right, which is right beside the camera of an iPad mini: a hand on it is in the picture.
+- **The white around it is a ring light**, at the tablet's greatest brightness: kitchens are dim. It's a tenth of the page on each side. A fifth was tried, and left too little of the picture. It's only there while somebody aims, because nobody wants to look into a lamp while the bag is read.
+- **The live picture is as in a mirror**, or moving the bag goes the wrong way. The photo isn't.
+- **On an iPad, Ritual draws the picture itself** (`frames.worker.ts`). Decaid's web view there plays every video in the system's player, over the whole page. But Safari's engine gives a worker the camera's frames one by one, since iPadOS 18. Anywhere else it's a plain `<video>`. `live.ts` chooses, and looks whether it can work before anybody is asked to allow the camera.
+- **It's made for any photo**, not only of a bag: `src/camera/` knows nothing about coffee.
+- **No package does this.** Those for cameras and for codes all need a `<video>` that plays in the page.
 - **The page for the keys opens in a tab of its own**, because the phone's page has the field to come back to.
-- **Without a live picture** anywhere else, the tablet's own camera app or its photos do. A browser only gives a page the camera over HTTPS or at `localhost`, which is where Decaid opens a skin. So in the tests, and in a preview from another computer, there's only this.
+- **Without a live picture**, such as on an older iPad or when somebody didn't allow the camera, the tablet's own camera app or its photos do. A browser only gives a page the camera over HTTPS or at `localhost`, which is where Decaid opens a skin. So in the tests, and in a preview from another computer, there's only this.
 
 ### Without an open bag
 

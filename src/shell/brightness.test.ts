@@ -4,8 +4,10 @@ import { createFakeStation } from "../../test/fake-station.ts";
 import { createKitchen } from "../kitchen/kitchen.ts";
 import type { Screen } from "./asleep.ts";
 import { createBrightness } from "./brightness.ts";
+import { createRingLight, isRingLit } from "../camera/ring-light.ts";
 
 let dispose: () => void;
+const [isAiming, setIsAiming] = createSignal(false);
 beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 30, 21, 58) }));
 afterEach(() => {
   dispose();
@@ -34,6 +36,7 @@ async function setUp(kept: object = {}) {
       leave: () => {},
     };
     createBrightness(station, createKitchen(station), sleeping);
+    createRingLight(isAiming);
   });
   await pass();
   return { station, setScreen, now: () => brightness, change: (to: number) => void (brightness = to) };
@@ -58,6 +61,35 @@ test("it's dim by day, dark at night, and as it was for whoever taps", async () 
   setScreen("awake");
   await pass();
   expect(now()).toBe(70);
+});
+
+test("for a photo it's as bright as it can be, and then as it was", async () => {
+  const { setScreen, now } = await setUp();
+  const before = now();
+  setIsAiming(true);
+  await pass();
+  // At 100 it would be up to the tablet.
+  expect(now()).toBe(99);
+  setScreen("asleep");
+  await pass();
+  expect(now()).toBe(40);
+  setScreen("awake");
+  await pass();
+  expect(now()).toBe(99);
+  setIsAiming(false);
+  await pass();
+  expect(now()).toBe(before);
+});
+
+test("the light is off once what wanted it is gone", async () => {
+  await setUp();
+  setIsAiming(true);
+  await pass();
+  expect(isRingLit()).toBe(true);
+  dispose();
+  flush();
+  expect(isRingLit()).toBe(false);
+  setIsAiming(false);
 });
 
 test("opening Ritual sets it back, also if it was closed while the screen was dim", async () => {

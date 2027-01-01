@@ -21,6 +21,7 @@ function show(hasOnlyPlayer: boolean) {
 
 test("a live picture is from the camera on the side of the display", async () => {
   const getUserMedia = show(false);
+  expect(screen.getByText("Opening the camera…")).toBeVisible();
   expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({
     video: expect.objectContaining({ facingMode: "user" }),
     audio: false,
@@ -30,7 +31,7 @@ test("a live picture is from the camera on the side of the display", async () =>
   expect(screen.getByLabelText("A photo of the bag")).not.toHaveAttribute("capture");
 });
 
-test("where a video would cover the page, the tablet's own camera takes the photo", () => {
+test("where a video would cover the page, and nothing can draw the picture, the tablet's own camera takes the photo", () => {
   const getUserMedia = show(true);
   expect(getUserMedia).not.toHaveBeenCalled();
   expect(screen.getByLabelText("A photo of the bag")).toHaveAttribute("capture", "user");

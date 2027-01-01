@@ -1,13 +1,15 @@
 import { createEffect, createMemo } from "solid-js";
 import type { Kitchen } from "../kitchen/kitchen.ts";
 import { isNight, nightOf } from "../kitchen/screensaver.ts";
+import { BRIGHTEST } from "../station/display.ts";
 import type { Station } from "../station/station.ts";
 import type { Sleeping } from "./asleep.ts";
 import { createMinutes } from "./clock.ts";
+import { isRingLit } from "../camera/ring-light.ts";
 
 /**
- * Dims the tablet while the machine sleeps and nobody touches it, with or without a screensaver, and sets it back afterward. What it was is kept, and set each time that Ritual
- * opens, because it may have been closed while the screen was dim. Decaid only undoes that by itself from 0.
+ * Dims the tablet while the machine sleeps and nobody touches it, with or without a screensaver, makes it a lamp for a photo, and sets it back afterward. What it was is kept, and set each time that Ritual
+ * opens, because it may have been closed in the meantime. Decaid only undoes that by itself from 0.
  */
 export function createBrightness(
   station: Station,
@@ -15,8 +17,8 @@ export function createBrightness(
   sleeping: Sleeping,
 ): void {
   const now = createMinutes();
-  const dimmedTo = createMemo(() => {
-    if (sleeping.screen !== "asleep") return undefined;
+  const changedTo = createMemo(() => {
+    if (sleeping.screen !== "asleep") return isRingLit() ? BRIGHTEST : undefined;
     return isNight(now(), nightOf(station.options.now))
       ? screensaver.now.brightnessAtNight
       : screensaver.now.brightnessByDay;
@@ -24,27 +26,27 @@ export function createBrightness(
   const usual = createMemo(() => brightness.now.usual);
   /** Also again after a lost connection, because Decaid forgets it when it restarts. */
   const canTell = createMemo(() => station.connection.type === "ready" && station.store.all !== undefined);
-  let isDimmed = false;
+  let isChanged = false;
 
-  async function dim(to: number): Promise<void> {
-    const wasDimmed = isDimmed;
-    isDimmed = true;
-    if (!wasDimmed) {
+  async function change(to: number): Promise<void> {
+    const wasChanged = isChanged;
+    isChanged = true;
+    if (!wasChanged) {
       const before = await station.display.brightness();
       // Nobody wants 0 while they're using it.
       if (before) brightness.change(() => ({ usual: before }));
       // Somebody touched it in the meantime.
-      if (!isDimmed) return;
+      if (!isChanged) return;
     }
     await station.display.setBrightness(to);
   }
 
   createEffect(
-    () => (canTell() ? { to: dimmedTo(), usual: usual() } : undefined),
+    () => (canTell() ? { to: changedTo(), usual: usual() } : undefined),
     (wanted) => {
       if (!wanted) return;
-      if (wanted.to !== undefined) return void dim(wanted.to);
-      isDimmed = false;
+      if (wanted.to !== undefined) return void change(wanted.to);
+      isChanged = false;
       void station.display.setBrightness(wanted.usual);
     },
   );

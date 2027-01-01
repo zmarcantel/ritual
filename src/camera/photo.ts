@@ -1,7 +1,7 @@
 // A photo of a bag, small enough to send. An AI makes a larger one smaller itself, and more pixels only cost more.
 
-const LONGEST_SIDE = 2_000;
-const QUALITY = 0.85;
+export const LONGEST_SIDE = 2_000;
+export const QUALITY = 0.85;
 
 /** A JPEG in base64. `undefined` when there's no picture in it yet. */
 export function photoOf(source: HTMLVideoElement | HTMLImageElement): string | undefined {
@@ -31,4 +31,14 @@ export async function photoIn(file: Blob): Promise<string | undefined> {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** A JPEG's base64. */
+export function textOf(jpeg: Blob): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result.split(",")[1] : undefined);
+    reader.onerror = () => resolve(undefined);
+    reader.readAsDataURL(jpeg);
+  });
 }
