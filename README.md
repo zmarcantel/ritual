@@ -3,9 +3,10 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/zmarcantel/ritual/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zmarcantel/ritual/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml"><img alt="Browser tests" src="https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml"><img alt="Real Decaid" src="https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/zmarcantel/ritual/actions/workflows/ci.yml"><img alt="Code" src="https://img.shields.io/github/actions/workflow/status/zmarcantel/ritual/ci.yml?branch=main&label=Code"></a>
+  <a href="https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml"><img alt="Simulated Decaid" src="https://img.shields.io/github/actions/workflow/status/zmarcantel/ritual/e2e.yml?branch=main&label=Simulated%20Decaid"></a>
+  <a href="https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml"><img alt="Real Decaid" src="https://img.shields.io/github/actions/workflow/status/zmarcantel/ritual/real-decaid.yml?branch=main&label=Real%20Decaid"></a>
+  <br>
   <a href="https://github.com/zmarcantel/ritual/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/zmarcantel/ritual?label=release"></a>
   <a href="https://zmarcantel.github.io/ritual/"><img alt="User guide" src="https://img.shields.io/badge/guide-user-6b4023"></a>
   <a href="https://zmarcantel.github.io/ritual/develop"><img alt="Developer guide" src="https://img.shields.io/badge/guide-developer-6b4023"></a>
