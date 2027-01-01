@@ -142,3 +142,7 @@ Agreed with @zach about the picture of a coffee that's there already: a tap on i
 **Pictures can be removed** (wished for by @zach, 2027-01-01): Remove below the picture in its sheet, and "Remove all" beside the switch under Display, which asks first. A coffee without a picture never shows a made-up bag. The plain one is only where editing starts.
 
 Found on the real machine, and fixed here because 0.8 is next: carrying the scale from under the group to the counter made it wobble, and that was taken for milk. The Milk step skipped its question about the pitcher and counted from a scale that was never zeroed. It now waits until the scale has been still for 2 seconds after the cup is gone, and a wobble after that brings the question back. Still to be seen on the real scale.
+
+**A new photo of a bag with a real key works** on the iPad mini (@zach, 2027-01-01).
+
+**Finding a picture online is a "Web search" button** beside "New photo", only with an AI connected (@zach, 2027-01-01). Whether an AI gives addresses of photos at all is being tried in a preview first.
