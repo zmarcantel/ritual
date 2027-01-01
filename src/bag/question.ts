@@ -59,6 +59,15 @@ ${LOOK_RULES}`;
 const coffeeText = ({ roaster, name }: CoffeeNames): string =>
   `${JSON.stringify(name ?? "")} by the roaster ${JSON.stringify(roaster ?? "")}`;
 
+/** Whose shop it is. An AI knows most of them by heart, and that's much faster than a search. */
+export const shopsQuestionFor = ({ roaster, name }: CoffeeNames): string =>
+  `What's the address of the web shop of the coffee roaster ${JSON.stringify(roaster ?? "")}? One of their coffees is ${JSON.stringify(name ?? "")}.
+
+Answer from memory and at once, with one JSON object and nothing else:
+{
+  "shops": string[]   // up to 3 addresses such as "https://example.com", the likeliest first. [] if you have no idea
+}`;
+
 /** Where this coffee is sold. Most shops then say themselves which photos they have. */
 export const pagesQuestionFor = (names: CoffeeNames): string =>
   `Find where this package of coffee is sold on the web: ${coffeeText(names)}.
@@ -67,7 +76,7 @@ Search once, and answer from the results. Only search again if none of them sell
 
 ANSWER with one JSON object in a code block, and nothing else:
 {
-  "pages": string[]   // up to 4 addresses of product pages of exactly this coffee, from the results. The roaster's own shop first, then other shops. No lists of products, and no articles. [] if there are none
+  "pages": string[]   // up to 4 addresses of product pages of exactly this coffee, from the results. The roaster's own shop first, then shops for coffee. No Amazon, supermarkets or department stores, no lists of products, and no articles. [] if there are none
 }
 Copy each address exactly. Never make one up.`;
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readLookAnswer, readAnswer, readPagesAnswer, readPhotosAnswer, type Answered } from "./answer.ts";
+import { readLookAnswer, readAnswer, readPhotosAnswer, readPlacesAnswer, type Answered } from "./answer.ts";
 import { LOOKS } from "../../test/bag-looks.ts";
 import { readLook } from "../station/bag-look.ts";
 import { isQuestion, lookQuestionFor, questionFor, questionForApp } from "./question.ts";
@@ -47,8 +47,10 @@ test("photos on the web come from public sites only", () => {
 
 test("the pages of shops, each once", () => {
   const [own, other] = ["https://harbor.example/products/kieni", "https://shop.example/products/harbor-kieni"];
-  expect(readPagesAnswer(JSON.stringify({ pages: [own, other, own, "https://decaid.local/a"] }))).toEqual([own, other]);
-  for (const text of ["", "None.", '{"pages": null}']) expect(readPagesAnswer(text)).toEqual([]);
+  const text = JSON.stringify({ pages: [own, other, own, "https://decaid.local/a"] });
+  expect(readPlacesAnswer(text, "pages")).toEqual([own, other]);
+  expect(readPlacesAnswer(text, "shops")).toEqual([]);
+  for (const text of ["", "None.", '{"pages": null}']) expect(readPlacesAnswer(text, "pages")).toEqual([]);
 });
 
 test("everything that's asked for is read, whatever is around it", () => {

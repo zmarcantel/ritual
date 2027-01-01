@@ -628,14 +628,20 @@ test("with a key, the picture can come from a photo on the web", async ({ page, 
   const found = JSON.stringify({ page: "https://www.harbor.example/products/kieni", images });
   const shop = "https://www.harbor.example/products/kieni";
   const answers = [
-    // No shop has it, and no other page.
+    // Nobody knows the shop, no page sells it, and no other page has it.
+    '{"shops": []}',
     '{"pages": []}',
     '{"page": null, "images": []}',
+    // The roaster's own shop is another kind, and so is the page's.
+    '{"shops": ["https://other.example"]}',
     // A shop that doesn't say which photos it has.
     '{"pages": ["https://other.example/coffee/kieni"]}',
     found,
-    // One that does.
+    // One that does, on a page that was found.
+    '{"shops": []}',
     JSON.stringify({ pages: [shop] }),
+    // And one that the AI knew.
+    '{"shops": ["https://www.harbor.example"]}',
     "I can't see a bag.",
     JSON.stringify(LOOKS.script),
   ];
@@ -659,6 +665,13 @@ test("with a key, the picture can come from a photo on the web", async ({ page, 
   await page.route(`${shop}.json`, (route) =>
     route.fulfill({ headers, json: { product: { images: [{ src: images[1] }] } } }),
   );
+  await page.route("https://www.harbor.example/products.json?*", (route) =>
+    route.fulfill({
+      headers,
+      json: { products: [{ title: "Kieni", images: [{ src: images[1] }, { src: images[2] }] }] },
+    }),
+  );
+  const find = [undefined, "google_search", "url_context"];
   await tablet.press("Change picture");
   await attach(page, info, "80 web search");
   expect(await cutOff(page)).toEqual([]);
@@ -678,6 +691,9 @@ test("with a key, the picture can come from a photo on the web", async ({ page, 
   await web.getByRole("button", { name: "Cancel" }).tap();
   await button.tap();
   await expect(web.getByRole("status")).toContainText("1 of 1, from harbor.example");
+  await web.getByRole("button", { name: "Cancel" }).tap();
+  await button.tap();
+  await expect(web.getByRole("status")).toContainText("1 of 2, from harbor.example");
   await web.getByRole("button", { name: "Use this" }).tap();
   await expect(web.getByRole("alert")).toContainText("No bag could be seen in that photo.");
   await web.getByRole("button", { name: "Use this" }).tap();
@@ -687,7 +703,8 @@ test("with a key, the picture can come from a photo on the web", async ({ page, 
   await sheet(page).getByRole("button", { name: "Save" }).tap();
   await expect(sheet(page)).toBeHidden();
   expect(extras()).toMatchObject({ ritual: { look: JSON.parse(JSON.stringify(readLook(LOOKS.script))) } });
-  expect(asked.map((each) => each.includes("url_context"))).toEqual([false, true, false, true, false, false, false]);
+  const ways = asked.map((each) => /url_context/.exec(each)?.[0] ?? /google_search/.exec(each)?.[0]);
+  expect(ways.slice(0, 9)).toEqual([...find, ...find, ...find.slice(0, 2), undefined]);
 });
 
 test("with pictures off, nothing leads to them", async ({ page, tablet }) => {

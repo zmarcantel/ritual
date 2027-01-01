@@ -129,18 +129,19 @@ export function readPhotosAnswer(text: string): PhotosOnWeb {
 }
 export const siteOf = ({ hostname }: URL): string => hostname.replace(/^www\./, "");
 
-const MOST_PAGES = 4;
-/** The pages that sell a coffee, the roaster's own first. */
-export function readPagesAnswer(text: string): readonly string[] {
-  const pages: unknown = objectIn(text)?.pages;
-  const all: readonly unknown[] = Array.isArray(pages) ? pages : [];
-  return [...new Set(all.flatMap((page) => webAddress(page)?.href ?? []))].slice(0, MOST_PAGES);
+const MOST_PLACES = 4;
+/** Shops, or the pages in them that sell a coffee, the likeliest first. */
+export function readPlacesAnswer(text: string, of: "shops" | "pages"): readonly string[] {
+  const places = objectIn(text)?.[of];
+  const all: readonly unknown[] = Array.isArray(places) ? places : [];
+  return [...new Set(all.flatMap((place) => webAddress(place)?.href ?? []))].slice(0, MOST_PLACES);
 }
 
 /** From the first brace to the last, whatever is around it. */
 function objectIn(text: string):
   | (Partial<Answered> & {
       readonly look?: unknown;
+      readonly shops?: unknown;
       readonly pages?: unknown;
       readonly page?: unknown;
       readonly images?: unknown;
