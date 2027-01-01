@@ -13,10 +13,13 @@ interface Row {
   /** Here, a volume says that it's one, because coffee right above it can be in ounces of weight. */
   readonly isVolume?: boolean;
 }
-const IN_THE_CUP: readonly Row[] = [
+const COFFEE_AND_WATER: readonly Row[] = [
   { of: "weight", name: "Coffee", about: "Dose and yield, and the scale's reading" },
-  { of: "milk", name: "Milk", about: "What's in the pitcher", isVolume: true },
   { of: "water", name: "Water and mugs", about: "Hot water, teas, and the sizes of mugs", isVolume: true },
+];
+const MILK: readonly Row[] = [
+  { of: "milk", name: "In the pitcher", about: "What you pour and steam", isVolume: true },
+  { of: "drinkMilk", name: "In the drink", about: "What goes into the cup", isVolume: true },
 ];
 const AT_THE_MACHINE: readonly Row[] = [
   { of: "temperature", name: "Temperature", about: "Brewing, steam, milk and water" },
@@ -29,23 +32,24 @@ export function DisplaySettings() {
   const theme = useTheme();
   return (
     <>
-      <Part title="Look">
-        <Option name="Theme">
-          <Segments
-            label="Theme"
-            choices={[
-              { value: "dark", name: "Dark" },
-              { value: "light", name: "Light" },
-            ]}
-            chosen={theme.theme}
-            onChoose={(look) => theme.choose(look)}
-          />
-        </Option>
+      <Option name="Theme">
+        <Segments
+          label="Theme"
+          choices={[
+            { value: "dark", name: "Dark" },
+            { value: "light", name: "Light" },
+          ]}
+          chosen={theme.theme}
+          onChoose={(look) => theme.choose(look)}
+        />
+      </Option>
+      <Part title="Coffee and water">
+        <Rows rows={COFFEE_AND_WATER} />
       </Part>
-      <Part title="Units in the cup">
-        <Rows rows={IN_THE_CUP} />
+      <Part title="Milk">
+        <Rows rows={MILK} />
       </Part>
-      <Part title="Units at the machine">
+      <Part title="At the machine">
         <Rows rows={AT_THE_MACHINE} />
       </Part>
     </>

@@ -19,7 +19,7 @@ test("a flat white in ounces, Fahrenheit and psi", async ({ page, tablet }, info
   await tablet.press("Display");
   for (const [name, unit] of [
     ["Coffee", "oz"],
-    ["Milk", "fl oz"],
+    ["In the pitcher", "fl oz"],
     ["Temperature", "°F"],
     ["Pressure", "psi"],
     ["Water tank", "in"],
@@ -62,10 +62,10 @@ test("a flat white in ounces, Fahrenheit and psi", async ({ page, tablet }, info
   await tablet.press("Yes, zero it");
   await tablet.pass(2);
   await place(312 + 160);
-  await expect(page.getByText("On target").first()).toBeVisible();
+  await expect(page.getByText("On target: 5.6oz on the scale").first()).toBeVisible();
   await look("6 milk");
   await tablet.press("Fine-tuning");
   // Someone with a scale and a pitcher needs both.
-  await expect(page.getByText("That's 160g on the scale")).toBeVisible();
+  await expect(page.getByText("That's 5.6oz on the scale").first()).toBeVisible();
   await look("7 fine-tuning");
 });

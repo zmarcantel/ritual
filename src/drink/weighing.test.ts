@@ -66,7 +66,17 @@ test("zeroed on the scale itself, what comes next is milk", () => {
 const POURED = { type: "weighed", zero: 0, pitcher: PITCHER, grams: 130 } as const;
 
 test("the time follows more milk and less, but not a scale that isn't sure", () => {
-  expect(play(POURED, [131.5, 3])).toBe(POURED);
+  expect(play(POURED, [130.2, 3])).toBe(POURED);
+  expect(play(POURED, [131.5, 0.2])).toBe(POURED);
+  // A splash is shown, and the time doesn't go by it.
+  const splashed = play(POURED, [131.5, 1]);
+  expect(splashed).toMatchObject({ type: "weighed", grams: 130 });
+  expect(milkIn(splashed, undefined)).toBeCloseTo(131.5, 0);
+  const lifted = play(splashed, [-PITCHER, 1.5]);
+  expect(lifted).toMatchObject({ type: "lifted", grams: 130 });
+  expect(milkIn(lifted, undefined)).toBeCloseTo(131.5, 0);
+  // Several add up.
+  expect(play(splashed, [133, 1])).toEqual(weighed(133));
   expect(play(POURED, [150, 0.4])).toBe(POURED);
   expect(play(POURED, [150, 1])).toEqual(weighed(150));
   expect(play(POURED, [0, 1])).toMatchObject({ type: "pouring", zero: 0 });

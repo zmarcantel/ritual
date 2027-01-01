@@ -10,7 +10,7 @@ import { Sheet, SheetRow } from "../components/Sheet.tsx";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stars } from "../components/Stars.tsx";
 import { Stat } from "../components/Stat.tsx";
-import { useUnits, type Kind } from "../components/units.ts";
+import { inVolume, useUnits, type Kind } from "../components/units.ts";
 import { useAgain, type Chance, type NotAgain } from "../drink/again.ts";
 import { useShelf } from "../drink/shelf.ts";
 import { aboutDrink } from "../kitchen/drinks.ts";
@@ -348,8 +348,8 @@ function Numbers(props: { readonly shot: EarlierShot; readonly lasted: number | 
           <>
             <Stat
               label="Milk"
-              number={units.number(milk(), milk().poured ?? milk().inDrink)}
-              kind={milk()}
+              number={units.number(inVolume(milk()), milk().poured ?? milk().inDrink)}
+              kind={inVolume(milk())}
               note={milk().name}
             />
             <Stat label="Steam time" number={String(milk().seconds)} kind="s" note="" />

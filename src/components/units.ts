@@ -8,7 +8,9 @@ import type { Range } from "./range.ts";
 /** What somebody can choose. "oz" is a weight for coffee, and a volume for milk and water. */
 export const UNIT_CHOICES = {
   weight: ["g", "oz"],
+  /** In the pitcher, which can be on a scale, or has lines. */
   milk: ["g", "ml", "oz"],
+  drinkMilk: ["ml", "oz"],
   water: ["ml", "oz"],
   temperature: ["°C", "°F"],
   pressure: ["bar", "psi"],
@@ -17,10 +19,11 @@ export const UNIT_CHOICES = {
 export type UnitKey = keyof typeof UNIT_CHOICES;
 export type UnitChoices = { readonly [Key in UnitKey]: (typeof UNIT_CHOICES)[Key][number] };
 
-/** What Ritual counts in. */
+/** What Ritual counts in. Milk is always in g, and its volume is worked out. */
 export const COUNTED_IN = {
   weight: "g",
   milk: "g",
+  drinkMilk: "ml",
   water: "ml",
   temperature: "°C",
   pressure: "bar",
@@ -31,12 +34,14 @@ export const COUNTED_IN = {
 export interface MilkKind {
   /** In g for each ml. */
   readonly density: number;
-  /** Never as a weight. */
-  readonly asVolume?: true;
+  /** What's in the drink, or what's poured up to a pitcher's lines. Left out for what's in the pitcher, which can be weighed. */
+  readonly asVolume?: "inDrink" | "byLines";
 }
 
 /** For what goes into the drink: nobody has it on a scale. What's in the pitcher is weighed. */
-export const inVolume = ({ density }: MilkKind): MilkKind => ({ density, asVolume: true });
+export const inVolume = ({ density }: MilkKind): MilkKind => ({ density, asVolume: "inDrink" });
+/** For what's poured without a scale. */
+export const byLines = ({ density }: MilkKind): MilkKind => ({ density, asVolume: "byLines" });
 
 /**
  * What a number is of, so that one is never shown without its unit, nor in the wrong one:
@@ -45,7 +50,7 @@ export const inVolume = ({ density }: MilkKind): MilkKind => ({ density, asVolum
  * - `heap`, in g too: a weight of which only the whole grams matter, such as what's left in a bag.
  * - `water`, in ml. `temperature`, in °C. `warmer` is how much warmer something is, in °C too. `pressure`, in bar.
  * - `tank`, in mm: how high the water stands in it.
- * - A milk, in g. As a volume, it's in the unit of water if somebody has milk by its weight.
+ * - A milk, in g. What's in the pitcher and what's in the drink each have a unit.
  * - Those that have only one unit, and "none" for what has no unit, such as grind, because every grinder counts in its own way.
  */
 export type Kind =
@@ -150,10 +155,14 @@ const MILK: Readonly<Record<UnitChoices["milk"], (milk: MilkKind) => View>> = {
   }),
 };
 
+function milkUnit({ asVolume }: MilkKind, { milk, drinkMilk }: UnitChoices): UnitChoices["milk"] {
+  if (asVolume === "inDrink") return drinkMilk;
+  // Without a scale, grams don't help.
+  return asVolume === "byLines" && milk === "g" ? drinkMilk : milk;
+}
+
 function viewOf(kind: Kind, choices: UnitChoices): View {
-  if (typeof kind === "object") {
-    return MILK[kind.asVolume && choices.milk === "g" ? choices.water : choices.milk](kind);
-  }
+  if (typeof kind === "object") return MILK[milkUnit(kind, choices)](kind);
   switch (kind) {
     case "weight":
       return WEIGHT[choices.weight];

@@ -1,12 +1,13 @@
 import { expect, test } from "vitest";
 import type { Range } from "./range.ts";
-import { COUNTED_IN, createUnits, UNIT_CHOICES, type Kind, type UnitChoices } from "./units.ts";
+import { byLines, COUNTED_IN, createUnits, inVolume, UNIT_CHOICES, type Kind, type UnitChoices } from "./units.ts";
 
 const WHOLE = { density: 1.03 };
 const metric = createUnits(() => COUNTED_IN);
 const other = createUnits(() => ({
   weight: "oz",
   milk: "oz",
+  drinkMilk: "oz",
   water: "oz",
   temperature: "°F",
   pressure: "psi",
@@ -37,6 +38,21 @@ test("milk can be in milliliters, which aren't grams", () => {
   const units = createUnits(() => ({ ...COUNTED_IN, milk: "ml" }));
   expect(units.written(WHOLE, 206)).toBe("200ml");
   expect(units.written("weight", 206)).toBe("206g");
+});
+
+test("milk is weighed in the pitcher, and has a volume in the drink", () => {
+  const units = createUnits(() => ({ ...COUNTED_IN, drinkMilk: "oz" }));
+  expect([WHOLE, inVolume(WHOLE), byLines(WHOLE)].map((kind) => units.written(kind, 180))).toEqual([
+    "180g",
+    "5.9 fl oz",
+    "5.9 fl oz",
+  ]);
+  const lines = createUnits(() => ({ ...COUNTED_IN, milk: "ml", drinkMilk: "oz" }));
+  expect([WHOLE, inVolume(WHOLE), byLines(WHOLE)].map((kind) => lines.written(kind, 180))).toEqual([
+    "175ml",
+    "5.9 fl oz",
+    "175ml",
+  ]);
 });
 
 test("five degrees warmer is nine in Fahrenheit, and not 41", () => {
@@ -75,6 +91,7 @@ const ALL: readonly UnitChoices[] = [0, 1, 2].map((index) => {
   return {
     weight: nth(UNIT_CHOICES.weight),
     milk: nth(UNIT_CHOICES.milk),
+    drinkMilk: nth(UNIT_CHOICES.drinkMilk),
     water: nth(UNIT_CHOICES.water),
     temperature: nth(UNIT_CHOICES.temperature),
     pressure: nth(UNIT_CHOICES.pressure),

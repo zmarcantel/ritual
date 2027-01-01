@@ -76,6 +76,7 @@ units.number("temperature", 93); // "93", or "199", for a <Figure>, which adds t
 
 - **A dial, a stepper and typing do it by themselves**, in `shown.ts`. They get their value and their range as Ritual counts, and turn in round steps of what's shown.
 - **What somebody sets becomes the roundest number that looks the same.** 199°F is anything from 92.5° to 93°, so it's 93°, and whoever goes back to Celsius doesn't find 92.8°.
+- **A milk is in the pitcher's unit**, `inVolume(milk)` in the drink's, and `byLines(milk)` is for a pitcher without a scale. What a scale says while there may be no milk on it is a `"heap"`.
 - **How much warmer is a kind of its own**, `"warmer"`: 5°C warmer is 9°F warmer, and not 41°F.
 - **Never write a unit into a text**, such as `` `${value}g` ``. Nothing can find that later. The weight of 1ml of milk is the one exception, because "1ml" is in its name.
 - What isn't a component, such as `resultOf` in `words.ts`, is given `units`.

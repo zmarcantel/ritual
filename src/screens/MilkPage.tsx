@@ -6,7 +6,7 @@ import { MainButton, TapWords } from "../components/NextThing.tsx";
 import { Pill } from "../components/Pill.tsx";
 import { Pitcher } from "../components/Pitcher.tsx";
 import { createCommand } from "../components/command.ts";
-import { inVolume, useUnits } from "../components/units.ts";
+import { byLines, inVolume, useUnits, type Kind } from "../components/units.ts";
 import { ValueButton, ValueRow } from "../components/ValueButton.tsx";
 import { useDrink } from "../drink/drink.ts";
 import { NEAR } from "../drink/milk.ts";
@@ -181,11 +181,19 @@ function Weighing() {
         return hasCup() ? "Swap the cup for the empty pitcher" : "Empty pitcher on the scale";
     }
   };
-  const below = () => {
+  /** As a volume, the number isn't the scale's, and somebody who looks there would think that one of them is wrong. */
+  const isVolume = () => units.now.milk !== "g";
+  /** What's on the scale before the milk isn't milk, so it has no volume. */
+  const kind = (): Kind => (step.grams === undefined && isVolume() ? "heap" : step.milk);
+  const compared = () => {
     const now = amount();
     if (now === "right") return "On target";
     if (now === "tooMuch") return `${units.written(step.milk, over())} over`;
-    if (now === "tooLittle") return `${units.written(step.milk, -over())} to go`;
+    return now && `${units.written(step.milk, -over())} to go`;
+  };
+  const below = () => {
+    const now = compared();
+    if (now) return isVolume() ? `${now}: ${units.written("heap", step.grams ?? 0)} on the scale` : now;
     if (Math.round(shown()) > 0) return "on the scale";
     return `then ${units.written(step.milk, step.target)} of ${step.milk.name} Milk`;
   };
@@ -231,8 +239,8 @@ function Weighing() {
           filling="milk"
           width={width()}
           height={BAND}
-          number={units.live(step.milk, shown())}
-          kind={step.milk}
+          number={units.live(kind(), shown())}
+          kind={kind()}
           below={below()}
           part={isRight() ? 1 : (step.grams ?? 0) / step.target}
           over={amount() === "tooMuch" ? over() / FAR_OVER : 0}
@@ -250,7 +258,7 @@ function ByEye(props: { readonly onPoured: () => void }) {
   const { steamOptions } = useKitchen();
   const lostScale = useLostScale();
   const step = useDrink().milk;
-  const volume = () => inVolume(step.milk);
+  const volume = () => byLines(step.milk);
   return (
     <Frame
       tone="steam"
@@ -323,7 +331,7 @@ function Ready(props: { readonly canWeigh: boolean; readonly onPourAgain: () => 
   const below = () => {
     const elsewhere = step.isCalibrationOff ? calibratedElsewhere(units, step.milk) : undefined;
     if (elsewhere) return `may be off: calibrated at ${elsewhere}`;
-    const amount = units.written(isWeighed() ? step.milk : inVolume(step.milk), step.inPitcher);
+    const amount = units.written(isWeighed() ? step.milk : byLines(step.milk), step.inPitcher);
     return `${step.isEstimate ? "estimate " : ""}for ${amount} of ${step.milk.name} Milk`;
   };
   return (

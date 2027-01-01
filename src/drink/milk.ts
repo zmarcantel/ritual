@@ -240,7 +240,7 @@ export function createMilk(
 
   const inPitcher = (): Grams => {
     const now = weighing();
-    return now.type === "weighed" || now.type === "lifted" ? inGrams(now.grams) : target();
+    return now.type === "weighed" || now.type === "lifted" ? inGrams(milkIn(now, undefined) ?? now.grams) : target();
   };
 
   const step: MilkStep = {

@@ -28,7 +28,7 @@ import { COUNTED_IN, UNIT_CHOICES, type UnitChoices, type UnitKey } from "../com
 import { NO_ONCE, readOnce, type OnceNotes } from "./wake-ups.ts";
 
 /** As grams and Celsius are everywhere in coffee, and mugs in this country are in ounces. */
-export const FIRST_UNITS: UnitChoices = { ...COUNTED_IN, water: "oz" };
+export const FIRST_UNITS: UnitChoices = { ...COUNTED_IN, drinkMilk: "oz", water: "oz" };
 
 export interface Preferences {
   readonly units: UnitChoices;
@@ -98,9 +98,14 @@ export function createKitchen(station: Station): Kitchen {
   };
 }
 
-/** What somebody has chosen, and what's new since then as it is at first. Until 0.5, only water had a choice, under another name. */
+/**
+ * What somebody has chosen, and what's new since then as it is at first. Until 0.5, only water had a choice, under another name. Until 0.7,
+ * the milk in the drink was in the pitcher's unit, or in water's if the pitcher was in grams.
+ */
 export function readPreferences({ units, volumeUnit }: Parts): Preferences {
-  const kept: Parts = typeof units === "object" && units !== null ? { ...units } : { water: volumeUnit };
+  const kept: Record<string, unknown> =
+    typeof units === "object" && units !== null ? { ...units } : { water: volumeUnit };
+  kept.drinkMilk ??= kept.milk === "ml" || kept.milk === "oz" ? kept.milk : kept.water;
   const read = (Object.keys(UNIT_CHOICES) as UnitKey[]).map((key) => {
     const choices: readonly unknown[] = UNIT_CHOICES[key];
     return [key, choices.includes(kept[key]) ? kept[key] : FIRST_UNITS[key]];

@@ -12,6 +12,8 @@ const STILL = 1;
 const SAME = 8;
 /** Another amount, and not only a scale that isn't sure. */
 const ANOTHER = 2;
+/** A difference that can be seen on the scale's display, and not only its last digit going back and forth. */
+const SEEN = 0.3;
 /** A pour that has begun, and not a hand on the pitcher. */
 const RISES = 3;
 
@@ -61,9 +63,16 @@ export type Weighing =
       /** The milk that it last said for a moment, in g. */
       readonly briefly?: number | undefined;
     }
-  | { readonly type: "weighed"; readonly zero: number; readonly pitcher: number; readonly grams: number }
+  | ({ readonly type: "weighed"; readonly zero: number; readonly pitcher: number } & Weighed)
   /** The pitcher is under the steam wand. */
-  | { readonly type: "lifted"; readonly empty: number; readonly pitcher: number; readonly grams: number };
+  | ({ readonly type: "lifted"; readonly empty: number; readonly pitcher: number } & Weighed);
+
+interface Weighed {
+  /** What the steam's time goes by, so it stays the same when only a splash is added. */
+  readonly grams: number;
+  /** What the scale has said since then, if that's slightly different. Somebody compares it with the scale's own display. */
+  readonly says?: number;
+}
 
 /** A reading, and how long it has been the same. */
 export interface Steady {
@@ -120,11 +129,16 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
     }
     case "weighed": {
       const milk = weight - before.zero;
-      const { pitcher, grams, zero } = before;
-      if (isGone(milk)) return forMs < LIFTED_MS ? before : { type: "lifted", empty: weight, pitcher: -milk, grams };
-      if (forMs < CHANGED_MS || Math.abs(milk - grams) < ANOTHER) return before;
+      const { pitcher, grams, zero, says = grams } = before;
+      if (isGone(milk)) {
+        return forMs < LIFTED_MS ? before : { type: "lifted", empty: weight, pitcher: -milk, grams, says };
+      }
+      if (Math.abs(milk - grams) < ANOTHER) {
+        return forMs < BRIEFLY_MS || Math.abs(milk - says) < SEEN ? before : { ...before, says: milk };
+      }
+      if (forMs < CHANGED_MS) return before;
       // Poured out, so it starts over with the same pitcher.
-      return milk > MILK ? { ...before, grams: milk } : { type: "pouring", zero, pitcher };
+      return milk > MILK ? { type: "weighed", zero, pitcher, grams: milk } : { type: "pouring", zero, pitcher };
     }
     case "lifted": {
       if (isZeroed(before.empty, weight)) return { ...before, empty: 0 };
@@ -244,6 +258,6 @@ export const isShotThere = (weighing: Weighing): boolean =>
 
 /** What's in the pitcher, as far as it's known. */
 export function milkIn(weighing: Weighing, weight: number | undefined): number | undefined {
-  if (weighing.type === "weighed" || weighing.type === "lifted") return weighing.grams;
+  if (weighing.type === "weighed" || weighing.type === "lifted") return weighing.says ?? weighing.grams;
   return weighing.type === "pouring" && weight !== undefined ? Math.max(0, weight - weighing.zero) : undefined;
 }

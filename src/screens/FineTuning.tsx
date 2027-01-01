@@ -101,7 +101,7 @@ function Lines(props: { readonly onClose: () => void; readonly onSteam: () => vo
   }
   /** A scale has grams, and a pitcher has lines for ml or ounces. */
   function otherwise(): string {
-    if (units.now.milk !== "g") return `That's ${Math.round(step.least)}g on the scale`;
+    if (units.now.milk !== "g") return `That's ${units.written("heap", step.least)} on the scale`;
     const ml = volumeOfWeight(step.least, step.milk.density);
     return `That's ${Math.round(ml)}ml, or ${(ml / ML_IN_OUNCE).toFixed(1)} fl oz`;
   }

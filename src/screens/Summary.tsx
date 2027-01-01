@@ -1,6 +1,6 @@
 import { createSignal, Show } from "solid-js";
 import { MainButton } from "../components/NextThing.tsx";
-import { useUnits, type Kind } from "../components/units.ts";
+import { inVolume, useUnits, type Kind } from "../components/units.ts";
 import { ShotChart } from "../components/ShotChart.tsx";
 import { Stat } from "../components/Stat.tsx";
 import { useCleaning } from "../drink/cleaning.ts";
@@ -185,8 +185,8 @@ function AddedStats() {
           {(grams) => (
             <Stat
               label="Milk"
-              number={units.number(drink.milk.milk, grams())}
-              kind={drink.milk.milk}
+              number={units.number(inVolume(drink.milk.milk), grams())}
+              kind={inVolume(drink.milk.milk)}
               note={drink.milk.milk.name}
             />
           )}
