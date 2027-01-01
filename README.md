@@ -33,9 +33,9 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 ### It's easy to live with
 
-- **Pick a drink, not a setting.** Or go straight to one job: brewing, steam, hot water and cleaning each have a tab.
+- **Pick a drink, not a setting.** Or go straight to one job: brewing, steam, hot water, and cleaning each have a tab.
 - **Nothing changes behind your back.** What you change is for this drink. Afterward you choose what to save, and where.
-- **It doesn't lock you in.** Your coffees, shots and favorite drinks are in Decaid, where other skins can use them.
+- **It doesn't lock you in.** Your coffees, shots, and favorite drinks are in Decaid, where other skins can use them.
 - **It never makes up a number.** What can't be measured says "Unavailable", and an estimate says that it's one.
 - **Mistakes are cheap.** There's Reset, Undo and Start over, when you need them.
 
@@ -71,7 +71,7 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 ### It reads your coffee bags
 
-- **Scan a bag instead of typing.** Claude, ChatGPT or Gemini reads the roaster, the origin, the process and the roast date. You check it, and save.
+- **Scan a bag instead of typing.** Claude, ChatGPT, or Gemini reads the roaster, the origin, the process, and the roast date. You check it, and save.
 - **Use the AI app on your phone**, without an account or a key for Ritual. Scan a code on the tablet, and the coffee appears there.
 - **Or hold the bag up to the tablet.** Connect an AI with your own key, and its camera does the rest. The key stays on your tablet, and is locked on its way from your phone.
 - **Find a coffee by its bag.** Ritual draws each one, from your photo or from one that it finds on the web.
@@ -129,7 +129,7 @@ Press Enter in the first terminal to tap the group head.
 
 - **The [developer guide](https://zmarcantel.github.io/ritual/develop)** explains how Ritual works, and why.
 - **The [design guide](https://zmarcantel.github.io/ritual/design)** shows every screen, and says why it looks like that.
-- **[Contributing](CONTRIBUTING.md)** covers the plan, commits and releases.
+- **[Contributing](CONTRIBUTING.md)** covers the plan, commits, and releases.
 
 ## License
 
