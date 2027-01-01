@@ -116,7 +116,7 @@ export function EditPicture(props: Props) {
             <div class={styles.picture}>
               <BagPicture look={look()} brand={words().brand} name={words().name} width={148} />
               <Show when={props.coffee.look}>
-                <Pill isDisabled={isBusy()} onPress={removing.run}>
+                <Pill isRisky isDisabled={isBusy()} onPress={removing.run}>
                   Remove
                 </Pill>
               </Show>

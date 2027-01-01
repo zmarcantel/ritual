@@ -85,7 +85,9 @@ function RemovePictures() {
   return (
     <>
       <Show when={hasAny()}>
-        <Pill onPress={() => setIsAsking(true)}>Remove all</Pill>
+        <Pill isRisky onPress={() => setIsAsking(true)}>
+          Remove all
+        </Pill>
       </Show>
       <Show when={isAsking()}>
         <Sheet
@@ -95,7 +97,7 @@ function RemovePictures() {
             <>
               <Problem text={removing.problem()} />
               <Pill onPress={close}>Cancel</Pill>
-              <Pill isMain isDisabled={removing.isBusy()} onPress={removing.run}>
+              <Pill isRisky isDisabled={removing.isBusy()} onPress={removing.run}>
                 Remove all
               </Pill>
             </>
