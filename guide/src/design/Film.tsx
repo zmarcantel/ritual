@@ -6,7 +6,7 @@ const file = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 export function Film() {
   return (
     <figure class={styles.screen}>
-      <div class={styles.picture} style={{ "max-width": "600px" }}>
+      <div class={styles.picture}>
         <picture>
           {/* It can't be paused, so whoever asked for less movement gets a picture. */}
           <source media="(prefers-reduced-motion: reduce)" srcset={file("pictures/brew-pouring-dark.webp")} />

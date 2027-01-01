@@ -2,10 +2,14 @@
   <img alt="Ritual: a calmer way to make coffee" src="guide/public/film/banner.webp">
 </h1>
 
-[![CI](https://github.com/zmarcantel/ritual/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zmarcantel/ritual/actions/workflows/ci.yml)
-[![Browser tests](https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml)
-[![Real Decaid](https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml/badge.svg?branch=main)](https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml)
-[![Release](https://img.shields.io/github/v/release/zmarcantel/ritual?label=release)](https://github.com/zmarcantel/ritual/releases/latest)
+<p align="center">
+  <a href="https://github.com/zmarcantel/ritual/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zmarcantel/ritual/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml"><img alt="Browser tests" src="https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml"><img alt="Real Decaid" src="https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/zmarcantel/ritual/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/zmarcantel/ritual?label=release"></a>
+  <a href="https://zmarcantel.github.io/ritual/"><img alt="User guide" src="https://img.shields.io/badge/guide-user-6b4023"></a>
+  <a href="https://zmarcantel.github.io/ritual/develop"><img alt="Developer guide" src="https://img.shields.io/badge/guide-developer-6b4023"></a>
+</p>
 
 > [!WARNING]
 > **Ritual is pre-release software.** It's used every day on a real machine and should be safe, but expect a bug here and there. Keep an eye on the machine while it's pouring or steaming.
@@ -16,7 +20,7 @@
 grind, brew, steam. There's one thing to do next, and it's always in the same place.
 
 <a href="https://zmarcantel.github.io/ritual/">
-  <img width="600" alt="A short film. Somebody picks a Flat White and a coffee on the tablet, weighs the beans, brews, weighs and steams the milk, and pours it. Ritual goes on to the next step by itself, and stops the shot at its weight" src="guide/public/film/flat-white.webp">
+  <img width="100%" alt="A short film. Somebody picks a Flat White and a coffee on the tablet, weighs the beans, brews, weighs and steams the milk, and pours it. Ritual goes on to the next step by itself, and stops the shot at its weight" src="guide/public/film/flat-white.webp">
 </a>
 
 The screens are Ritual's own. **[The user guide](https://zmarcantel.github.io/ritual/)** shows each of them up close.
