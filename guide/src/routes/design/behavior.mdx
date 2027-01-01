@@ -64,8 +64,10 @@ doesn't count that: what's left over is a part of the cold milk, and steaming ch
 | The finished shot is still there                                 | The cup. "Swap the cup for the empty pitcher" |
 | Less than half of the shot, when the page opens                  | The cup was just lifted                       |
 | The finished shot was lifted, and comes back                     | Still the cup, by its weight                  |
+| The cup was lifted, and the scale hasn't been still for 2s       | Nothing yet. Somebody may be carrying it      |
 | More than 20g appears before the milk was zeroed                 | The empty pitcher                             |
 | It's steady, and then rises                                      | Milk. The pitcher is zeroed by itself         |
+| It rises, and goes back                                          | A wobble. It asks about the pitcher again     |
 | 1 second without more                                            | Poured. The time is fitted                    |
 | Another steady weight above 30g, at least 2g different, for 0.6s | Milk added or poured out. Fitted again        |
 | Steady for 0.3s, and then lifted for 1 second                    | Poured in a hurry. The timer opens            |
@@ -80,6 +82,10 @@ On Setup, it only knows [the beans and the cup](/design/setup#going-on-by-itself
 
 **A cup that comes back isn't a pitcher.** On a real machine, somebody lifted the cup to fill the tank and put it back. Ritual took it for the pitcher, and zeroed it. So it
 remembers what the cup weighs, as soon as that's lifted. A weight that turns out wrong is corrected when the pitcher is lifted, too, because the scale says then what it was.
+
+**A scale that's carried isn't a pitcher, nor milk.** In a real kitchen, the scale goes from under the group to the counter once the cup is off. Its wobble was taken for milk, so Ritual never asked about the
+pitcher and started counting at once: 0g on the tablet, and −154.4g on the scale. So after the cup is lifted, it waits until the scale has been still for 2 seconds. Somebody who pours sooner still has all of it
+counted, because Ritual remembers what landed before the milk. A later wobble, or a pitcher that's lifted and put back before anybody answered, brings the question back.
 
 ## What's kept, and for how long
 

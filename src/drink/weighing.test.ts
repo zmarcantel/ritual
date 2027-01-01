@@ -59,8 +59,8 @@ test("zeroed on the scale itself, what comes next is milk", () => {
   const state = play(WAITING, [0, 1], [PITCHER, 2], [0, 2]);
   expect(state).toMatchObject({ type: "waiting", seen: { pitcher: expect.closeTo(PITCHER, 0) } });
   expect(play(state, ...pouring(0, 130), [130, 1.5])).toEqual(weighed(130));
-  // It was only lifted, and here it is again.
-  expect(play(state, [PITCHER, 1])).toMatchObject({ type: "pouring", zero: expect.closeTo(PITCHER, 0) });
+  // It was only lifted, and here it is again. Nobody has said yet that it's the pitcher.
+  expect(play(state, [PITCHER, 1])).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(PITCHER, 0) });
 });
 
 const POURED = { type: "weighed", zero: 0, pitcher: PITCHER, grams: 130 } as const;
@@ -109,7 +109,7 @@ test("the finished shot isn't a pitcher, and taking the cup off isn't either", (
   // The scale was zeroed with the cup on it.
   const gone = play(start, [36, 1], [-210, 1]);
   expect(gone).toMatchObject({ type: "waiting", empty: expect.closeTo(-210, 0) });
-  expect(play(gone, [-210 + PITCHER, 1])).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(PITCHER, 0) });
+  expect(play(gone, [-210 + PITCHER, 2.1])).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(PITCHER, 0) });
   expect(play(gone, [0, 1])).toMatchObject({ type: "waiting", empty: 0 });
   // The cup isn't there any more, and milk that's weighed again isn't the shot.
   expect([start, gone, weighAgain(POURED, 130), begin(130, 36.4)].map(isShotThere)).toEqual([
@@ -118,6 +118,45 @@ test("the finished shot isn't a pitcher, and taking the cup off isn't either", (
     false,
     false,
   ]);
+});
+
+/** The scale from a real kitchen: it was zeroed with a cup of 355g on it, and the pitcher weighs 201g. */
+const OFF = -355.4;
+const ON = OFF + 201;
+const cupOff = begin(-20, 39.2);
+const poured = (from: Weighing) => play(from, ...pouring(ON, ON + 185), [ON + 185, 2]);
+const pitcherOn = { type: "pitcher", pitcher: expect.closeTo(201, 0) } as unknown;
+const all = { type: "weighed", grams: expect.closeTo(185, 0) } as unknown;
+
+test("while the scale is carried to the milk, its wobble is neither a pitcher nor milk", () => {
+  const carried = play(cupOff, [OFF - 8, 0.6], [OFF + 25, 0.7], [OFF + 4, 0.3], [OFF + 30, 0.6], [OFF, 1.5]);
+  expect(carried).toMatchObject({ type: "waiting" });
+  const still = play(carried, [OFF, 2.1]);
+  expect(still).toMatchObject({ type: "waiting", empty: expect.closeTo(OFF, 0), cup: expect.closeTo(394.6, 0) });
+  const pitcher = play(still, [ON, 0.7]);
+  expect(pitcher).toEqual(expect.objectContaining(pitcherOn));
+  expect(poured(pitcher)).toEqual(expect.objectContaining(all));
+});
+
+test.for<[name: string, ...weights: (readonly [weight: number, seconds: number])[]]>([
+  ["a touch", [ON, 1], [ON + 4, 0.2], [ON, 1]],
+  ["a hand that lets go", [ON + 6, 0.8], [ON + 10, 0.3], [ON, 1]],
+  ["the scale being moved with it", [ON, 1], [ON + 15, 0.3], [ON - 5, 0.3], [ON + 9, 0.3], [ON, 1]],
+  ["being lifted and put back", [ON, 1], [OFF, 1], [ON, 1]],
+])("the pitcher is still asked about after %s", ([, ...weights]) => {
+  const state = play(play(cupOff, [OFF, 2.5]), ...weights);
+  expect(state).toEqual(expect.objectContaining(pitcherOn));
+  expect(poured(state)).toEqual(expect.objectContaining(all));
+});
+
+test("somebody who pours before the scale was still for long has the milk counted too", () => {
+  expect(poured(play(cupOff, [OFF, 1], [ON, 0.8]))).toEqual(expect.objectContaining(all));
+});
+
+test("a pitcher that comes before the scale was still is asked about a bit later", () => {
+  const early = play(cupOff, [OFF, 1], [ON, 1.5]);
+  expect(early.type).toBe("waiting");
+  expect(play(early, [ON, 2.1])).toEqual(expect.objectContaining(pitcherOn));
 });
 
 test("weighing again waits for something else", () => {
@@ -148,7 +187,7 @@ test("the cup that was lifted to get here isn't the pitcher either, when it come
   const off = play(start, [-120, 0.2], [-261, 2]);
   expect(isShotThere(off)).toBe(false);
   expect(isShotThere(play(off, [44, 2]))).toBe(true);
-  expect(play(off, [51, 1])).toMatchObject({ type: "pitcher", pitcher: 312 });
+  expect(play(off, [51, 2.1])).toMatchObject({ type: "pitcher", pitcher: expect.closeTo(312, 0) });
 });
 
 test("something else that was zeroed first doesn't count twice", () => {

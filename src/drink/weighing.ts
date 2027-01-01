@@ -24,6 +24,10 @@ const POURED_MS = 1_000;
 const BRIEFLY_MS = 300;
 const CHANGED_MS = 600;
 const LIFTED_MS = 1_000;
+/** Once the cup is off, somebody may carry the scale to where the milk is, and it wobbles all the way. */
+const SETTLED_MS = 2_000;
+/** What such a wobble can add, in g. It's less than any pitcher weighs. */
+const WOBBLE = 60;
 
 /** What was on the scale before, and doesn't count until it changes. `at` is what the scale said. */
 interface Ignored {
@@ -37,6 +41,8 @@ interface Seen {
   readonly pitcher: number;
   /** Otherwise it could also have been zeroed on the scale itself, and still be there. */
   readonly isLifted: boolean;
+  /** Only its weight says that it's the pitcher. It was never zeroed, and no milk was weighed in it. */
+  readonly isGuess?: boolean;
 }
 
 /** Every weight is as the scale says it, except for `pitcher` and `grams`, which are what those really weigh. */
@@ -50,6 +56,8 @@ export type Weighing =
       readonly seen?: Seen | undefined;
       /** What the cup with the finished shot weighs, once it was lifted. So it isn't taken for a pitcher when it comes back. */
       readonly cup?: number | undefined;
+      /** The cup has just gone, and the scale hasn't been still since. `landed` may be the pitcher, for somebody who pours at once. */
+      readonly unsettled?: { readonly landed?: number } | undefined;
     }
   /** Something heavy, and most likely the empty pitcher. `at` is what the scale said. */
   | { readonly type: "pitcher"; readonly empty: number; readonly at: number; readonly pitcher: number }
@@ -62,6 +70,8 @@ export type Weighing =
       readonly pitcher: number;
       /** The milk that it last said for a moment, in g. */
       readonly briefly?: number | undefined;
+      /** It only got heavier, which could also be a hand, or the scale being moved. Then it goes back. */
+      readonly isGuess?: boolean;
     }
   | ({ readonly type: "weighed"; readonly zero: number; readonly pitcher: number } & Weighed)
   /** The pitcher is under the steam wand. */
@@ -101,9 +111,13 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
       if (isZeroed(before.empty, weight) && Math.abs(before.at) > RISES) {
         return forMs < LANDED_MS ? before : { type: "pouring", zero: 0, pitcher: before.pitcher };
       }
-      if (weight - before.at > RISES) return { type: "pouring", zero: before.at, pitcher: before.pitcher };
+      if (weight - before.at > RISES) {
+        return { type: "pouring", zero: before.at, pitcher: before.pitcher, isGuess: true };
+      }
       if (weight - before.at > -RISES || forMs < LANDED_MS) return before;
-      return { type: "waiting", empty: before.empty, seen: { pitcher: before.pitcher, isLifted: false } };
+      // At 0, it could also have been zeroed on the scale itself.
+      const isLifted = Math.abs(before.empty) > RISES && Math.abs(weight - before.empty) <= RISES;
+      return { type: "waiting", empty: before.empty, seen: { pitcher: before.pitcher, isLifted, isGuess: true } };
     }
     case "zeroing": {
       if (Math.abs(weight) > RISES) return before;
@@ -119,11 +133,14 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
         const pitcher = -milk;
         // Somebody in a hurry poured, and lifted it at once.
         if (briefly !== undefined) return { type: "lifted", empty: weight, pitcher, grams: briefly };
-        return { type: "waiting", empty: weight, seen: { pitcher, isLifted: true } };
+        return { type: "waiting", empty: weight, seen: { pitcher, isLifted: true, isGuess: before.isGuess } };
       }
       if (forMs < BRIEFLY_MS) return before;
-      const { zero, pitcher } = before;
-      if (milk <= MILK) return before.briefly === undefined ? before : { type: "pouring", zero, pitcher };
+      const { zero, pitcher, isGuess } = before;
+      if (isGuess && milk < RISES && forMs >= LANDED_MS) {
+        return { type: "pitcher", empty: zero - pitcher, at: weight, pitcher: pitcher + milk };
+      }
+      if (milk <= MILK) return before.briefly === undefined ? before : { ...before, briefly: undefined };
       if (forMs >= POURED_MS) return { type: "weighed", zero, pitcher, grams: milk };
       return Math.abs(milk - (before.briefly ?? 0)) < ANOTHER ? before : { ...before, briefly: milk };
     }
@@ -152,7 +169,7 @@ export function weigh(before: Weighing, { weight, forMs }: Steady): Weighing {
 }
 
 function waiting(before: Weighing & { type: "waiting" }, weight: number, forMs: number): Weighing {
-  const { empty, ignores, seen } = before;
+  const { empty, ignores, seen, unsettled } = before;
   if (ignores !== undefined && Math.abs(weight - ignores.at) < RISES) return before;
   const on = weight - empty;
   // The same pitcher again, so there's nothing to ask.
@@ -160,13 +177,34 @@ function waiting(before: Weighing & { type: "waiting" }, weight: number, forMs: 
   const lifted = seen && { ...seen, isLifted: true };
   if (isZeroed(empty, weight) && !isSeen) return { type: "waiting", empty: 0, seen: lifted, cup: before.cup };
   if (forMs < LANDED_MS) return before;
-  if (isSeen) return { type: "pouring", zero: weight, pitcher: seen.pitcher };
+  if (isSeen) {
+    return seen.isGuess
+      ? { type: "pitcher", empty, at: weight, pitcher: on }
+      : { type: "pouring", zero: weight, pitcher: seen.pitcher };
+  }
   const wasCup = ignores !== undefined && ignores.what !== "other";
   const cup = wasCup && weight < ignores.at ? ignores.at - weight : before.cup;
   if (cup !== undefined && Math.abs(on - cup) < ANOTHER) {
     return { type: "waiting", empty, seen, cup, ignores: { what: "cup", at: weight } };
   }
-  if (on < -ANOTHER) return { type: "waiting", empty: weight, seen: lifted, cup };
+  if (on < -ANOTHER) {
+    // It was still on its way off, so the cup weighs more than it seemed to.
+    if (unsettled && !wasCup) return { ...before, empty: weight, seen: lifted, cup: cup && cup - on, unsettled: {} };
+    return { type: "waiting", empty: weight, seen: lifted, cup, unsettled: wasCup ? {} : undefined };
+  }
+  if (unsettled) {
+    const { landed } = unsettled;
+    if (landed !== undefined && on - landed > MILK) {
+      return forMs < POURED_MS
+        ? before
+        : { type: "weighed", zero: empty + landed, pitcher: landed, grams: on - landed };
+    }
+    if (forMs < SETTLED_MS) {
+      const now = on < WOBBLE ? undefined : on;
+      return now === landed ? before : { ...before, unsettled: now === undefined ? {} : { landed: now } };
+    }
+    if (on < WOBBLE) return { type: "waiting", empty: weight, seen, cup: cup && cup - on };
+  }
   if (on < PITCHER) return ignores === undefined ? before : { type: "waiting", empty, seen, cup };
   if (seen?.isLifted && on - seen.pitcher > MILK) {
     return { type: "weighed", zero: empty + seen.pitcher, pitcher: seen.pitcher, grams: on - seen.pitcher };
