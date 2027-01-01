@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import font from "../../../src/theme/geist.woff2?url";
 import type { Part } from "../part.ts";
-import { FPS, pictureOf, type Captions, type Film, type Frame } from "../story.ts";
+import { FPS, pictureOf, type Captions, type Chapters, type Film, type Frame } from "../story.ts";
+import { Bar } from "./bar.ts";
 import { machine, TOP } from "./machine.ts";
 import { Screen, TABLET } from "./screen.ts";
 import { material, putFlat, type At } from "./shapes.ts";
@@ -53,10 +54,11 @@ export abstract class Kitchen<S extends string> {
   protected readonly tablet: Screen;
   readonly #camera = new THREE.PerspectiveCamera(WHOLE.view, 1, 25, 320);
   readonly #caption = document.createElement("p");
+  readonly #bar: Bar;
   readonly #film: Film;
   readonly #captions: Captions<S>;
 
-  constructor(film: Film, captions: Captions<S>, { frames, parts, size = FILM_SIZE }: Props<S>) {
+  constructor(film: Film, captions: Captions<S>, chapters: Chapters<S>, { frames, parts, size = FILM_SIZE }: Props<S>) {
     this.#film = film;
     this.#captions = captions;
     this.frames = frames;
@@ -69,6 +71,8 @@ export abstract class Kitchen<S extends string> {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.#caption.id = "caption";
     document.body.append(this.renderer.domElement, this.#caption);
+    const starts = chapters.map((scene) => this.timing.of(scene).start);
+    this.#bar = new Bar(document.body, starts, frames.length / FPS);
     this.#light();
     machine(this.scene, parts);
     this.tablet = new Screen(this.scene, TABLET);
@@ -86,6 +90,8 @@ export abstract class Kitchen<S extends string> {
     const time = index / FPS + 0.0001;
     await this.tablet.show(this.picture("tablet", index), frame.tablet);
     this.#caption.textContent = this.#captionAt(frame.scene);
+    // Full in the last picture.
+    this.#bar.show((index + 1) / FPS);
     this.#aim(await this.act(time, frame, index));
     this.renderer.render(this.scene, this.#camera);
   }

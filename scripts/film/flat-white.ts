@@ -1,7 +1,7 @@
 // A flat white, from the drink to the cup: what happens, and what it says below each part. The recording and the stage both go by these
 // names.
 
-import type { Captions } from "./story.ts";
+import type { Captions, Chapters } from "./story.ts";
 
 export const FLAT_WHITE = {
   hello: "Start with your drink",
@@ -41,6 +41,8 @@ export const FLAT_WHITE = {
   drink: "Pour, and enjoy",
 } as const satisfies Captions<string>;
 export type Scene = keyof typeof FLAT_WHITE;
+/** The drink and its coffee, the beans, the shot, the milk, the steam, and the cup. */
+export const FLAT_WHITE_CHAPTERS: Chapters<Scene> = ["hello", "bagComes", "next", "liftCup", "liftPitcher", "drink"];
 
 /** How much there is of everything, in grams. */
 export const AMOUNTS = { bowl: 62, beans: 17, cup: 290, shot: 36, pitcher: 312, milk: 163 } as const;

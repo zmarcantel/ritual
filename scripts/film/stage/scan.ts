@@ -1,7 +1,7 @@
 // What moves while a phone scans a bag.
 
 import * as THREE from "three";
-import { LINK_AT, SCAN, SHUTTER_AT, type ScanScene } from "../scan.ts";
+import { LINK_AT, SCAN, SCAN_CHAPTERS, SHUTTER_AT, type ScanScene } from "../scan.ts";
 import type { Frame } from "../story.ts";
 import { bag, BAG_HEIGHT } from "./beans.ts";
 import { CLOSE, Kitchen, mixedShot, WHOLE, type Props, type Shot } from "./kitchen.ts";
@@ -27,7 +27,7 @@ export class Scan extends Kitchen<ScanScene> {
   readonly #eye = new THREE.PerspectiveCamera(30, width / height, 1, 320);
 
   constructor(props: Props<ScanScene>) {
-    super("scan", SCAN, props);
+    super("scan", SCAN, SCAN_CHAPTERS, props);
     const coffee = bag(this.scene);
     coffee.position.copy(BAG_AT);
     coffee.rotation.y = 0.12;

@@ -1,7 +1,7 @@
 // What moves while a flat white is made.
 
 import * as THREE from "three";
-import { AMOUNTS, FLAT_WHITE, type Scene } from "../flat-white.ts";
+import { AMOUNTS, FLAT_WHITE, FLAT_WHITE_CHAPTERS, type Scene } from "../flat-white.ts";
 import type { Frame } from "../story.ts";
 import { bag, BAG_MOUTH, Beans, tipped } from "./beans.ts";
 import { bottle, BOTTLE_MOUTH } from "./bottle.ts";
@@ -38,7 +38,7 @@ export class FlatWhite extends Kitchen<Scene> {
 
   /** `last` is how it ends. */
   constructor(props: Props<Scene>, last = CUP) {
-    super("flat-white", FLAT_WHITE, props);
+    super("flat-white", FLAT_WHITE, FLAT_WHITE_CHAPTERS, props);
     this.#last = last;
   }
 

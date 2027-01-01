@@ -1,6 +1,6 @@
 // A new coffee, from its bag to the tablet, by way of a phone: what happens, and what it says below each part.
 
-import type { Captions } from "./story.ts";
+import type { Captions, Chapters } from "./story.ts";
 
 export const SCAN = {
   hello: "A new coffee?",
@@ -31,6 +31,8 @@ export const SCAN = {
   saved: "…with a picture of the bag",
 } as const satisfies Captions<string>;
 export type ScanScene = keyof typeof SCAN;
+/** Both ways to scan, the phone, the AI, and back on the tablet. */
+export const SCAN_CHAPTERS: Chapters<ScanScene> = ["hello", "phoneComes", "question", "answer", "check"];
 
 /** What the phone's camera has on top of what it sees, in the phone's page's px. */
 export const LINK_AT = { x: 195, y: 612 } as const;

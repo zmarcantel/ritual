@@ -38,6 +38,9 @@ export const FPS = 25;
 /** Every scene in order. Where there's no caption, the one before stays. */
 export type Captions<S extends string> = Readonly<Record<S, string | undefined>>;
 
+/** The scenes that begin a new part of the film, in order. The bar at the bottom has a gap before each. */
+export type Chapters<S extends string> = readonly [first: S, ...S[]];
+
 export const FILMS = ["flat-white", "scan"] as const;
 export type Film = (typeof FILMS)[number];
 export const isFilm = (text: string): text is Film => (FILMS as readonly string[]).includes(text);

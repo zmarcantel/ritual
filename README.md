@@ -14,7 +14,7 @@
 > [!WARNING]
 > **Ritual is pre-release software.** It's used every day on a real machine and should be safe, but expect a bug here and there. Keep an eye on the machine while it's pouring or steaming.
 >
-> Found something wrong? **[Please report it](https://github.com/zmarcantel/ritual/issues/new)**: what you did, what happened, and the versions of Ritual and Decaid. [How far Ritual is](#how-far-it-is)
+> Found something wrong? **[Please report it](https://github.com/zmarcantel/ritual/issues/new)**: what you did, what happened, and the versions of Ritual and Decaid.
 
 **A calmer way to make coffee on a [Decent Espresso](https://decentespresso.com) machine.** Pick a drink, and Ritual takes you through it: weigh,
 grind, brew, steam. There's one thing to do next, and it's always in the same place.
@@ -30,6 +30,14 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 ## Why Ritual
 
+### It's easy to live with
+
+- **Pick a drink, not a setting.** Or go straight to one job: brewing, steam, hot water and cleaning each have a tab.
+- **Nothing changes behind your back.** What you change is for this drink. Afterward you choose what to save, and where.
+- **It doesn't lock you in.** Your coffees, shots and favorite drinks are in Decaid, where other skins can use them.
+- **It never makes up a number.** What can't be measured says "Unavailable", and an estimate says that it's one.
+- **Mistakes are cheap.** There's Reset, Undo and Start over, when you need them.
+
 ### It thinks ahead
 
 - **It knows whether there's enough water for this drink**, and says so before you grind. It learns what your drinks take, on your machine.
@@ -44,7 +52,7 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 ### It fits the drink you're making
 
 - **The steam time fits the milk.** Pour what you like: it's weighed, and the time follows.
-- **It knows your pitcher** by its weight, and zeroes it for you.
+- **No pitcher weight to enter.** Put it on the scale empty, and one tap zeroes it.
 - **Calibrate a milk once, with a thermometer**, and the time is right for any amount of it.
 - **It notices habits.** If you keep stopping the steam early, it offers the shorter time. It never changes it by itself.
 - **The leaf follows the mug.** Loose tea is weighed for the mug you picked.
@@ -73,32 +81,10 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 
 It's all optional. [How to scan your coffee](https://zmarcantel.github.io/ritual/using/scan).
 
-### It's easy to live with
-
-- **Pick a drink, not a setting.** Or go straight to one job: brewing, steam, hot water and cleaning each have a tab.
-- **Nothing changes behind your back.** What you turn is for this drink. Afterward you choose what to save, and where.
-- **It doesn't lock you in.** Your coffees, shots and favorite drinks are in Decaid, where other skins can use them.
-- **It never makes up a number.** What can't be measured says "Unavailable", and an estimate says that it's one.
-- **Mistakes are cheap.** There's Reset, Undo and Start over, when you need them.
-
-## How far it is
+## What it does today
 
 You can make every drink from the beans to the cup, brew, steam and pour hot water on their own, clean the machine, and keep your coffees, grinders, milks and mugs. Ritual
 remembers your shots and how they tasted. It has a screensaver, wake-up times, and a light and a dark look.
-
-| Version | What it brings                                                             |      |
-| ------- | -------------------------------------------------------------------------- | ---- |
-| 0.1     | The foundations: following and controlling the machine                     | Done |
-| 0.2     | The look: tabs, dials, light and dark                                      | Done |
-| 0.3     | The first drink: an espresso, from beans to cup                            | Done |
-| 0.4     | Milk drinks and hot water                                                  | Done |
-| 0.5     | Coffees, history, styles and drinks of your own                            | Done |
-| 0.6     | Everyday things, such as the screensaver, and installing it from a release | Done |
-| 0.7     | What real use turned up: the keyboard, times, and the water in the tank    | Done |
-| 1.0     | Polish, from using it daily                                                |      |
-
-0.3 to 0.5 came out as part of 0.6.
-[The plan](.plan/README.md) has the details, and the reasons.
 
 ## Install it
 
