@@ -302,7 +302,7 @@ function PhotoSheet(props: { readonly id: PhotoId; readonly onClose: () => void 
       actions={
         <>
           <Show when={removing.problem()}>{(problem) => <span role="alert">{problem()}</span>}</Show>
-          <Pill isDisabled={removing.isBusy()} onPress={removing.run}>
+          <Pill isRisky isDisabled={removing.isBusy()} onPress={removing.run}>
             Remove
           </Pill>
         </>

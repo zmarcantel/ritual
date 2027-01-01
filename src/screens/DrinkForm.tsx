@@ -128,7 +128,13 @@ export function DrinkForm(props: Props) {
       onClose={() => props.onBack()}
       actions={
         <>
-          <Show when={own}>{(gone) => <Pill onPress={() => remove(gone())}>Remove</Pill>}</Show>
+          <Show when={own}>
+            {(gone) => (
+              <Pill isRisky onPress={() => remove(gone())}>
+                Remove
+              </Pill>
+            )}
+          </Show>
           <Pill onPress={() => props.onBack()}>Cancel</Pill>
           <Pill isMain isDisabled={hasName && (name().trim() === "" || isTaken())} onPress={save}>
             {kind ? "Save" : "Add"}

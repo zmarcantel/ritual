@@ -8,7 +8,7 @@ interface Props extends ParentProps {
   readonly isMain?: boolean;
   /** For something that can't wait to be noticed but belongs to no kind of work, such as reconnecting the scale. */
   readonly isUrgent?: boolean;
-  /** It goes past a warning, or takes away something that can't be brought back. */
+  /** It goes past a warning, or removes something that somebody made. */
   readonly isRisky?: boolean;
   /**
    * What it's about: something of another kind that it goes to, such as Milk, or the dials beside it that it saves. If it isn't the main

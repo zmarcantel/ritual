@@ -128,7 +128,11 @@ export function StyleForm(props: Props) {
       actions={
         <>
           <Show when={old && props.onRemove}>
-            {(remove) => <Pill onPress={() => old && remove()(old.id)}>Remove</Pill>}
+            {(remove) => (
+              <Pill isRisky onPress={() => old && remove()(old.id)}>
+                Remove
+              </Pill>
+            )}
           </Show>
           <Pill onPress={() => props.onBack()}>Cancel</Pill>
           <Pill

@@ -378,7 +378,7 @@ function EditGrinder(
       actions={
         <>
           <div class={styles.add}>
-            <Pill isDisabled={isBusy()} onPress={removing.run}>
+            <Pill isRisky isDisabled={isBusy()} onPress={removing.run}>
               Remove
             </Pill>
           </div>

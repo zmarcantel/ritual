@@ -76,7 +76,7 @@ export function WakeUpSheet(props: Props) {
             )}
           </Show>
           <Show when={props.wakeUp}>
-            <Pill isDisabled={isBusy()} onPress={removing.run}>
+            <Pill isRisky isDisabled={isBusy()} onPress={removing.run}>
               Remove
             </Pill>
           </Show>

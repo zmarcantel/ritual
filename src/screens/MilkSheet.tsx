@@ -214,7 +214,9 @@ export function EditMilk(props: FormProps & { readonly milk: Milk }) {
         <>
           <Show when={!isUsual()}>
             <div class={styles.add}>
-              <Pill onPress={remove}>Remove</Pill>
+              <Pill isRisky onPress={remove}>
+                Remove
+              </Pill>
             </div>
           </Show>
           <Leave {...props} />

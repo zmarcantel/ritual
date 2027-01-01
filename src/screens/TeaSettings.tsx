@@ -96,7 +96,9 @@ export function TeaSettings(props: { readonly top: ParentProps["children"]; read
             onChange={(leaves) => hotWater.leaveRoom(leaves)}
           />
           <Show when={tea().isOwn}>
-            <Pill onPress={remove}>Remove {tea().name}</Pill>
+            <Pill isRisky onPress={remove}>
+              Remove {tea().name}
+            </Pill>
           </Show>
         </div>
       </div>

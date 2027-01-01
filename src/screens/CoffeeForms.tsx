@@ -335,7 +335,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
         actions={
           <>
             <div class={styles.first}>
-              <Pill isDisabled={isBusy()} onPress={removing.run}>
+              <Pill isRisky isDisabled={isBusy()} onPress={removing.run}>
                 Remove
               </Pill>
               <span class={styles.about}>Its shots stay in the history.</span>

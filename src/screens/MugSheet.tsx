@@ -137,7 +137,13 @@ export function MugForm(props: FormProps) {
       onClose={() => props.onClose()}
       actions={
         <>
-          <Show when={props.mug}>{(mug) => <Pill onPress={() => remove(mug())}>Remove</Pill>}</Show>
+          <Show when={props.mug}>
+            {(mug) => (
+              <Pill isRisky onPress={() => remove(mug())}>
+                Remove
+              </Pill>
+            )}
+          </Show>
           <Pill onPress={() => props.onClose()}>Cancel</Pill>
           <Pill isMain onPress={save}>
             {props.mug ? "Save" : "Add"}
