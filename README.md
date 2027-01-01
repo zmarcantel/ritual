@@ -1,19 +1,28 @@
-# Ritual
+<h1>
+  <img alt="Ritual: a calmer way to make coffee" src="guide/public/film/banner.webp">
+</h1>
+
+[![CI](https://github.com/zmarcantel/ritual/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zmarcantel/ritual/actions/workflows/ci.yml)
+[![Browser tests](https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/zmarcantel/ritual/actions/workflows/e2e.yml)
+[![Real Decaid](https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml/badge.svg?branch=main)](https://github.com/zmarcantel/ritual/actions/workflows/real-decaid.yml)
+[![Release](https://img.shields.io/github/v/release/zmarcantel/ritual?label=release)](https://github.com/zmarcantel/ritual/releases/latest)
+
+> [!WARNING]
+> **Ritual is pre-release software.** It's used every day on a real machine and should be safe, but expect a bug here and there. Keep an eye on the machine while it's pouring or steaming.
+>
+> Found something wrong? **[Please report it](https://github.com/zmarcantel/ritual/issues/new)**: what you did, what happened, and the versions of Ritual and Decaid. [How far Ritual is](#how-far-it-is)
 
 **A calmer way to make coffee on a [Decent Espresso](https://decentespresso.com) machine.** Pick a drink, and Ritual takes you through it: weigh,
 grind, brew, steam. There's one thing to do next, and it's always in the same place.
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/brew-pouring-light.webp">
-  <img alt="A Flat White being made: 20.8g of 36g in the cup after 15 seconds, with pressure, flow and weight on a chart, the last shot faint behind them, and a large Stop button" src="guide/public/pictures/brew-pouring-dark.webp">
-</picture>
+<a href="https://zmarcantel.github.io/ritual/">
+  <img width="600" alt="A short film. Somebody picks a Flat White and a coffee on the tablet, weighs the beans, brews, weighs and steams the milk, and pours it. Ritual goes on to the next step by itself, and stops the shot at its weight" src="guide/public/film/flat-white.webp">
+</a>
+
+The screens are Ritual's own. **[The user guide](https://zmarcantel.github.io/ritual/)** shows each of them up close.
 
 Ritual is a _skin_ for [Decaid](https://github.com/decentespresso/decaid), the app that connects a tablet to the machine. It takes the place of Decaid's own
 screens. It's made for the DE1, a scale, and a tablet held sideways.
-
-> [!IMPORTANT]
-> **Ritual makes real coffee, but it's young.** Everything below works, and is used on a real machine. Since 0.6, you can [install it](#install-it).
-> [See how far it is](#how-far-it-is).
 
 ## Why Ritual
 
@@ -134,4 +143,5 @@ Press Enter in the first terminal to tap the group head.
 
 ## License
 
-[MIT](LICENSE). Ritual isn't made by Decent Espresso.
+[MIT](LICENSE). Ritual isn't made by Decent Espresso. The machine in the film is from
+[the CAD model that Decent publishes](https://decentespresso.com/overview), and the bags are after those of Creature Coffee and Greater Goods.

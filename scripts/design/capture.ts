@@ -9,23 +9,13 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { chromium, type Browser, type Locator, type Page } from "@playwright/test";
 import { build, preview } from "vite";
-import { MockDecaid } from "../../test/mock/server/server.ts";
-import { play } from "../../test/mock/scenarios.ts";
-import { startNetwork } from "../../test/e2e/network.ts";
-import { API, Drive, TABLET } from "./drive.ts";
 import { screens, type Screen } from "./screens.ts";
+import { openTablet, SIZE } from "./tablet.ts";
 
 const root = join(import.meta.dirname, "../..");
 const PICTURES = join(root, "guide/public/pictures");
 const MEASURED = join(root, "guide/src/design/measured.json");
 const TOKENS = join(root, "src/theme/tokens.css");
-const SKIN = `${TABLET}:24800`;
-/** As in `src/screens/welcomed.ts`. */
-const WELCOMED_KEY = "ritual.welcomed";
-/** The mock's clock begins then. */
-const NOW = Date.UTC(2026, 0, 1, 8);
-
-const SIZE = { width: 1133, height: 744 };
 /** Sharp enough on a good screen at the width the guide shows them, without filling the repository. */
 const SHARPNESS = 1.5;
 const QUALITY = 82;
@@ -56,43 +46,13 @@ const names = wanted.length > 0 ? wanted : Object.keys(all);
 
 /** Each picture has a tablet and a Decaid of its own, so what one does can't show in another. */
 async function take(browser: Browser, skin: string, name: string, screen: Screen): Promise<Picture> {
-  const mock = await MockDecaid.start({ skinOrigin: `http://${SKIN}` });
-  const network = await startNetwork(
-    new Map([
-      [SKIN, skin],
-      [API, mock.host],
-    ]),
-  );
-  const context = await browser.newContext({
-    viewport: SIZE,
-    deviceScaleFactor: SHARPNESS,
-    isMobile: true,
-    hasTouch: true,
-    reducedMotion: "reduce",
-    timezoneId: "UTC",
-    locale: "en-US",
-    proxy: { server: network.url },
-  });
-  context.setDefaultTimeout(10_000);
+  const tablet = await openTablet(browser, skin, { ...screen, sharpness: SHARPNESS });
   try {
-    const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    const decaid = play(mock, "normalShot", screen.machine);
-    Object.assign(decaid.settings.service.state, { gatewayMode: "tracking", blockOnNoScale: true });
-    screen.begin?.(decaid);
-    if (!screen.isNew) await page.addInitScript(`localStorage.setItem("${WELCOMED_KEY}", "yes")`);
-    await page.clock.install({ time: NOW });
-    await page.clock.pauseAt(NOW + 1_000);
-    await page.goto(`http://${SKIN}/`);
-    const drive = new Drive(page, mock, decaid);
-    await screen.go(drive);
-    if (errors.length > 0) throw new Error(errors.join("\n"));
-    return await photograph(page, name, screen);
+    await screen.go(tablet.drive);
+    tablet.check();
+    return await photograph(tablet.drive.page, name, screen);
   } finally {
-    await context.close();
-    await network.close();
-    await mock.close();
+    await tablet.close();
   }
 }
 

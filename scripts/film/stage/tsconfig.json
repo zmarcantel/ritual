@@ -1,0 +1,9 @@
+{
+  // The stage runs in a browser, as the skin does.
+  "extends": "../../../src/tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../../../node_modules/.cache/tsconfig.stage.tsbuildinfo"
+  },
+  "include": ["."],
+  "exclude": []
+}

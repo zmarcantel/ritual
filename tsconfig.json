@@ -1,4 +1,10 @@
 {
   "files": [],
-  "references": [{ "path": "./src" }, { "path": "./scripts" }, { "path": "./test" }, { "path": "./showcase" }]
+  "references": [
+    { "path": "./src" },
+    { "path": "./scripts" },
+    { "path": "./test" },
+    { "path": "./showcase" },
+    { "path": "./scripts/film/stage" }
+  ]
 }

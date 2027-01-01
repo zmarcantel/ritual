@@ -21,5 +21,7 @@
     "noEmit": true,
     "tsBuildInfoFile": "../node_modules/.cache/tsconfig.scripts.tsbuildinfo"
   },
-  "include": ["../*.config.ts", "../showcase/*.config.ts", ".", "../test/mock", "../test/tags.d.ts"]
+  "include": ["../*.config.ts", "../showcase/*.config.ts", ".", "../test/mock", "../test/tags.d.ts"],
+  // It runs in a browser, and has a tsconfig.json of its own.
+  "exclude": ["film/stage"]
 }

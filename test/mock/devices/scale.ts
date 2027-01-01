@@ -40,6 +40,8 @@ export class MockScale implements Service<R, C> {
     isQuiet: false,
     /** What Decaid does with it while the machine sleeps. */
     powerMode: "disconnect" as ReaSettingsScalePowerMode,
+    /** An Acaia Lunar reports twice as often. */
+    reportsEvery: REPORTS_EVERY as Millis,
     /** Everything on it, whatever it was tared at. */
     load: grams(0),
     /** In percent, or `null` if it doesn't say. */
@@ -93,7 +95,7 @@ export class MockScale implements Service<R, C> {
     const { state } = this;
     state.load = grams(state.load + this.#machine.state.intoCup * TICK_SECONDS);
     if (state.timer.isRunning) state.timer.elapsed = millis((state.timer.elapsed ?? 0) + TICK);
-    if (now % REPORTS_EVERY !== 0) return;
+    if (now % this.state.reportsEvery !== 0) return;
     this.#history.push({ at: now, weight: this.weight });
     this.#history = this.#history.filter(({ at }) => now - at <= FLOW_WINDOW);
   }
@@ -163,7 +165,7 @@ export class MockScale implements Service<R, C> {
       publish("ws/v1/scale/snapshot", status);
       publish("ws/v1/scales/{id}/snapshot", status, { id });
     }
-    if (!connected || this.state.isQuiet || now % REPORTS_EVERY !== 0) return;
+    if (!connected || this.state.isQuiet || now % this.state.reportsEvery !== 0) return;
 
     const { timestamp } = this.#clock;
     const timerValue = timer.elapsed;

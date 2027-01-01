@@ -104,11 +104,13 @@ export class Drive {
   }
   /** Moves everything on together. */
   async pass(seconds: number): Promise<void> {
-    for (let second = 0; second < seconds; second++) {
-      this.#mock.advance(millis(1_000));
-      await this.#keepsUp();
-      await this.page.clock.runFor(1_000);
-    }
+    for (let second = 0; second < seconds; second++) await this.step(1_000);
+  }
+  /** The same by this many milliseconds. What moves by itself in the page doesn't follow, because a browser does that in real time. */
+  async step(ms: number): Promise<void> {
+    this.#mock.advance(millis(ms));
+    await this.#keepsUp();
+    await this.page.clock.runFor(ms);
   }
   /**
    * The page has what the machine and the scale just said. An answer takes the same way, and leaves after that. Without it, a busy

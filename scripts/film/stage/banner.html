@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The banner</title>
+    <style>
+      body {
+        position: relative;
+        width: 1280px;
+        height: 400px;
+        margin: 0;
+        overflow: hidden;
+        color: #fffaf2;
+        font-family: Geist;
+      }
+      canvas {
+        display: block;
+      }
+      #caption {
+        display: none;
+      }
+      main {
+        position: absolute;
+        top: 62px;
+        left: 91px;
+      }
+      h1 {
+        margin: 0 0 7px -7px;
+        font-size: 140px;
+        font-weight: 650;
+        line-height: 1;
+        letter-spacing: -0.045em;
+      }
+      p {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      /* As wide as the line above it, which is what gives the block its width. */
+      ol {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 36px 2px 0;
+        padding: 0;
+        list-style: none;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      li {
+        box-sizing: border-box;
+        width: 110px;
+        border: 3px solid;
+        border-radius: 99px;
+        line-height: 43px;
+        text-align: center;
+      }
+      li.now {
+        border-color: #fffaf2;
+        background: #fffaf2;
+        color: #6b4023;
+      }
+      li.line {
+        flex: 1;
+        width: auto;
+        border-width: 0 0 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Ritual</h1>
+      <p>A calmer way to make coffee</p>
+      <ol>
+        <li>Setup</li>
+        <li class="line"></li>
+        <li class="now">Brew</li>
+        <li class="line"></li>
+        <li>Milk</li>
+      </ol>
+    </main>
+    <script type="module" src="./banner.ts"></script>
+  </body>
+</html>
