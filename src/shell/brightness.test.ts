@@ -81,6 +81,14 @@ test("for a photo it's as bright as it can be, and then as it was", async () => 
   expect(now()).toBe(before);
 });
 
+test("somebody can have less light, or none", async () => {
+  const { now } = await setUp({ ringLight: { size: 10, brightness: 60 } });
+  setIsAiming(true);
+  await pass();
+  expect(now()).toBe(60);
+  setIsAiming(false);
+});
+
 test("the light is off once what wanted it is gone", async () => {
   await setUp();
   setIsAiming(true);

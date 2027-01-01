@@ -1,7 +1,7 @@
 import { createEffect, createMemo } from "solid-js";
 import type { Kitchen } from "../kitchen/kitchen.ts";
+import { screenFor } from "../kitchen/ring-light.ts";
 import { isNight, nightOf } from "../kitchen/screensaver.ts";
-import { BRIGHTEST } from "../station/display.ts";
 import type { Station } from "../station/station.ts";
 import type { Sleeping } from "./asleep.ts";
 import { createMinutes } from "./clock.ts";
@@ -13,12 +13,12 @@ import { isRingLit } from "../camera/ring-light.ts";
  */
 export function createBrightness(
   station: Station,
-  { screensaver, brightness }: Pick<Kitchen, "screensaver" | "brightness">,
+  { screensaver, brightness, ringLight }: Pick<Kitchen, "screensaver" | "brightness" | "ringLight">,
   sleeping: Sleeping,
 ): void {
   const now = createMinutes();
   const changedTo = createMemo(() => {
-    if (sleeping.screen !== "asleep") return isRingLit() ? BRIGHTEST : undefined;
+    if (sleeping.screen !== "asleep") return isRingLit() ? screenFor(ringLight.now) : undefined;
     return isNight(now(), nightOf(station.options.now))
       ? screensaver.now.brightnessAtNight
       : screensaver.now.brightnessByDay;

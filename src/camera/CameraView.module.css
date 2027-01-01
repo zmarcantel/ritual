@@ -34,10 +34,10 @@
 
 /* A ring light, in white on any theme. */
 .view[data-lit] .picture {
-  top: 10%;
-  right: 10%;
-  bottom: 10%;
-  left: 10%;
+  top: var(--ring);
+  right: var(--ring);
+  bottom: var(--ring);
+  left: var(--ring);
 }
 
 .picture > * {

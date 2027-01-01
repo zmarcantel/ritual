@@ -1,6 +1,8 @@
 import { render, screen } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
+import { createFakeStation } from "../../test/fake-station.ts";
+import { createKitchen, KitchenContext } from "../kitchen/kitchen.ts";
 import { PhotographBag } from "./PhotographBag.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -14,7 +16,15 @@ function show(hasOnlyPlayer: boolean) {
     matches: hasOnlyPlayer && query === "(-webkit-video-playable-inline: 0)",
   }));
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
-  render(() => <PhotographBag ai="claude" onBag={() => {}} onChangeAi={() => {}} onClose={() => {}} />);
+  const station = createFakeStation({ store: { all: {} } });
+  render(() => {
+    const kitchen = createKitchen(station);
+    return (
+      <KitchenContext value={kitchen}>
+        <PhotographBag ai="claude" onBag={() => {}} onChangeAi={() => {}} onClose={() => {}} />
+      </KitchenContext>
+    );
+  });
   flush();
   return getUserMedia;
 }

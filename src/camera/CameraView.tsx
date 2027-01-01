@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { createOverlay } from "../components/overlay.ts";
+import { useKitchen } from "../kitchen/kitchen.ts";
 import type { Live } from "./live.ts";
 import { createRingLight } from "./ring-light.ts";
 import styles from "./CameraView.module.css";
@@ -11,6 +12,8 @@ interface Props {
   readonly label: string;
   /** `undefined` while the camera is opening. */
   readonly live: Live | undefined;
+  /** What a tap does, if it isn't taking a photo. */
+  readonly prompt?: string;
   /** A photo in base64, while something is done with it. It takes the place of the live picture, and no other can be taken. */
   readonly photo?: string | undefined;
   /** What's done with it. */
@@ -35,7 +38,9 @@ export function CameraView(props: Props) {
   const overlay = createOverlay(() => props.onClose(), "below");
   /** Only to aim, because nobody wants to look into a lamp for longer. */
   const isAiming = () => props.live !== undefined && props.photo === undefined;
-  createRingLight(isAiming);
+  const { ringLight } = useKitchen();
+  const isLit = () => isAiming() && ringLight.now.size > 0;
+  createRingLight(isLit);
   let isTaking = false;
   async function take(): Promise<void> {
     const { live, onPhoto } = props;
@@ -49,12 +54,15 @@ export function CameraView(props: Props) {
   const text = () => {
     if (!props.live) return "Opening the camera…";
     if (props.photo !== undefined) return props.status;
-    return props.problem ? `${props.problem} Tap anywhere for a new photo.` : "Tap anywhere to take the photo";
+    return props.problem
+      ? `${props.problem} Tap anywhere for a new photo.`
+      : (props.prompt ?? "Tap anywhere to take the photo");
   };
   return (
     <div
       class={styles.view}
-      data-lit={isAiming()}
+      data-lit={isLit()}
+      style={{ "--ring": `${ringLight.now.size}%` }}
       role="dialog"
       aria-modal="true"
       aria-label={props.label}

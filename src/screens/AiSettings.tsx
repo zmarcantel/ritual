@@ -3,6 +3,7 @@ import { AIS } from "../bag/ais.ts";
 import { useReader } from "../bag/reader.ts";
 import { Part } from "../components/Part.tsx";
 import { Pill } from "../components/Pill.tsx";
+import { BagScanningSettings } from "./BagScanningSettings.tsx";
 import { ConnectAi } from "./ConnectAi.tsx";
 import { ConnectedAi } from "./ConnectedAi.tsx";
 import { Option } from "./Settings.tsx";
@@ -29,9 +30,16 @@ export function AiSettings() {
           </Part>
         )}
       </Show>
-      <Part title="What it does">
-        <Option name="Scan bags" about="Take a photo of a bag, and the coffee is filled in" />
-      </Part>
+      <Show
+        when={reader.connected}
+        fallback={
+          <Part title="What it does">
+            <Option name="Scan bags" about="Take a photo of a bag, and the coffee is filled in" />
+          </Part>
+        }
+      >
+        <BagScanningSettings />
+      </Show>
       <Show when={isConnecting()}>
         <ConnectAi done="Done" onClose={() => setIsConnecting(false)} />
       </Show>

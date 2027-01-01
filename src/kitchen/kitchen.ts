@@ -20,6 +20,7 @@ import { NO_MUGS, readMugs, type Mugs } from "./mugs.ts";
 import { EMPTY_SHELF, readShelfNotes, type ShelfNotes } from "./shelf-notes.ts";
 import { FIRST_SCREENSAVER, readPercent, readScreensaver, type Screensaver } from "./screensaver.ts";
 import { NO_RENAMES, readRenames, type Renames } from "./renames.ts";
+import { FIRST_RING_LIGHT, readRingLight, type RingLight } from "./ring-light.ts";
 import { NOT_SHARED, readSharedNotes, type SharedNotes } from "./shared-notes.ts";
 import { FIRST_STEAM, STEAM_OPTIONS, type SteamOptions, type SteamSettings } from "./steaming.ts";
 import { NO_TEAS, readTeas, type Teas } from "./teas.ts";
@@ -71,6 +72,8 @@ export interface Kitchen {
   readonly link: Kept<GatheredLink>;
   /** What the tablet goes back to after the screensaver. */
   readonly brightness: Kept<Brightness>;
+  /** What lights a bag for its photo. */
+  readonly ringLight: Kept<RingLight>;
   /** Which wake-up times are only for once. */
   readonly once: Kept<OnceNotes>;
 }
@@ -98,6 +101,7 @@ export function createKitchen(station: Station): Kitchen {
     paintings: createKept(station, "paintings", NO_PAINTINGS, readPaintings),
     link: createKept(station, "link", NO_LINK, readLink),
     brightness: createKept(station, "brightness", { usual: AS_THE_TABLET_WANTS }, readUsual),
+    ringLight: createKept(station, "ringLight", FIRST_RING_LIGHT, readRingLight),
     once: createKept(station, "once", NO_ONCE, readOnce),
   };
 }

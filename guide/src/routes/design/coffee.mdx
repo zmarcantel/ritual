@@ -272,7 +272,10 @@ Where there's no live picture, a sheet asks for a photo instead:
   name="sheet-connected"
   alt="Google is connected: the key works, Flash or Pro, where the key is kept, Disconnect, and Scan bag"
 />
-<Screen name="settings-ai" alt="AI in the settings: the model, the key with Disconnect, and that it scans bags" />
+<Screen
+  name="settings-ai"
+  alt="AI in the settings: the model, the key with Disconnect, and the ring light with its brightness, and a small tablet that shows it"
+/>
 
 **The model is a kind, never a version**, such as Haiku, Sonnet or Opus. So Ritual doesn't get old, and nobody has to update it for a new model:
 
@@ -295,7 +298,7 @@ Where there's no live picture, a sheet asks for a photo instead:
 - **A free key of Google's can't search the web.** Google doesn't say how it refuses that, so Ritual asks again without the search.
 - **It's the camera on the side of the display**, because a tablet stands at the machine, and the bag is held up to it.
 - **A tap anywhere, and no button.** Tablets have their camera in the middle of a short or a long edge, and a page can't ask which. The system's camera on an iPad has its button at the right, which is right beside the camera of an iPad mini: a hand on it is in the picture.
-- **The white around it is a ring light**, at the tablet's greatest brightness: kitchens are dim. It's a tenth of the page on each side. A fifth was tried, and left too little of the picture. It's only there while somebody aims, because nobody wants to look into a lamp while the bag is read.
+- **The white around it is a ring light**, at the tablet's greatest brightness: kitchens are dim. It's a tenth of the page on each side, which can be changed in the settings, with a small tablet that shows it and **Try it** for the real camera. A fifth was tried, and left too little of the picture. It's only there while somebody aims, because nobody wants to look into a lamp while the bag is read.
 - **The live picture is as in a mirror**, or moving the bag goes the wrong way. The photo isn't.
 - **On an iPad, Ritual draws the picture itself** (`frames.worker.ts`). Decaid's web view there plays every video in the system's player, over the whole page. But Safari's engine gives a worker the camera's frames one by one, since iPadOS 18. Anywhere else it's a plain `<video>`. `live.ts` chooses, and looks whether it can work before anybody is asked to allow the camera.
 - **It's made for any photo**, not only of a bag: `src/camera/` knows nothing about coffee.

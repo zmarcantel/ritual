@@ -1,0 +1,52 @@
+.both {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 28px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.tablet {
+  position: relative;
+  overflow: hidden;
+  width: 180px;
+  height: 120px;
+  border: 5px solid #0b0c0e;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  filter: brightness(var(--light));
+}
+
+.tablet[data-off] {
+  filter: none;
+}
+
+.picture {
+  position: absolute;
+  top: var(--ring);
+  right: var(--ring);
+  bottom: var(--ring);
+  left: var(--ring);
+  background: #4b5157;
+}
+
+/* A bag with a label. */
+.picture i {
+  position: absolute;
+  bottom: 0;
+  left: 33%;
+  width: 34%;
+  height: 84%;
+  background: linear-gradient(#a67a4d 12%, #b98a5a 12% 34%, #f3ead9 34% 72%, #b98a5a 72%);
+}
+
+.failed {
+  color: var(--fault);
+}

@@ -117,3 +117,7 @@ To try on the iPad: whether the camera opens, whether the sheet says "locked" or
 **Ritual has a camera view of its own** (wished for by @zach, 2026-12-31): over the whole page, a tap anywhere takes the photo, and a white ring at the greatest brightness lights the bag. On an iPad, Ritual draws the picture itself, because videos don't play in the page there. That worked in a web view in the iPad simulator with a made-up camera, but hasn't been tried in Decaid on a real iPad.
 
 **The camera view works on the iPad mini in Decaid** (@zach, 2026-12-31): the taps, the light, all of it. A ring of 20% on each side was too much, so it's 10%.
+
+**The ring light can be set** under AI in the settings (wished for by @zach, 2026-12-31): its size, up to 25% on each side, and its brightness, with a small tablet that shows it and a button to try it with the camera.
+
+**An idea that's open:** Ritual draws each bag in one simple style from what the AI says about its colors, its label and its lettering. Nine bags of Onyx, Perc and Airship were tried with Haiku, and @zach decides whether it's in 0.8.

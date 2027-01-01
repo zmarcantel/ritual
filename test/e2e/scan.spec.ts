@@ -315,3 +315,34 @@ for (const hasOnlyPlayer of [false, true])
     expect(photos).toHaveLength(2);
     for (const photo of photos) expect(photo).toContain('"/9j/');
   });
+
+test("the ring light is set and tried in the settings", async ({ page, tablet }, info) => {
+  const decaid = await open(tablet);
+  await connect(page, tablet);
+  await giveCamera(page, false);
+  await page.getByRole("dialog", { name: "Google is connected" }).getByRole("button", { name: "Close" }).tap();
+  await page
+    .getByRole("dialog", { name: "Scan bag" })
+    .getByRole("button", { name: /^Close/ })
+    .tap();
+  await page.getByRole("dialog", { name: "Add a coffee" }).getByRole("button", { name: "Close" }).tap();
+  await tablet.press("Settings");
+  await page.getByRole("button", { name: "AI", exact: true }).tap();
+  await tablet.press("More ring light");
+  await tablet.press("Less brightness");
+  await expect(page.getByRole("group", { name: "Ring light" })).toContainText("15%");
+  await expect(page.getByRole("group", { name: "Brightness" })).toContainText("90%");
+  await attach(page, info, "40 settings");
+  expect(await cutOff(page)).toEqual([]);
+  await tablet.press("Try it");
+  const view = page.getByRole("dialog", { name: "Ring light" });
+  await expect(view.getByText("Tap anywhere to close")).toBeVisible();
+  await tablet.reachMock(() => decaid.display.service.state.brightness === 90);
+  await attach(page, info, "41 trying");
+  await page.touchscreen.tap(page.viewportSize()!.width * 0.3, page.viewportSize()!.height * 0.7);
+  await expect(view).toBeHidden();
+  await tablet.reachMock(() => decaid.display.service.state.brightness === 100);
+  for (const _ of [15, 10, 5]) await tablet.press("Less ring light");
+  await expect(page.getByRole("group", { name: "Ring light" })).toContainText("Off");
+  await expect(page.getByRole("group", { name: "Brightness" })).toBeHidden();
+});
