@@ -29,8 +29,9 @@ test("a phone knows what a code asks for, and nothing else counts", () => {
   const visit = newVisit();
   const { publicKey } = createOpener();
   const all: Wanted[] = [
-    { type: "bag", visit, withLook: false },
-    { type: "bag", visit, withLook: true },
+    { type: "bag", visit, asks: "details" },
+    { type: "bag", visit, asks: "both" },
+    { type: "bag", visit, asks: "picture" },
     { type: "key", visit, ai: "claude", publicKey },
   ];
   for (const wanted of all) expect(wantedIn(`#${hashOf(wanted)}`)).toEqual(wanted);

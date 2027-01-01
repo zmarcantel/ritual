@@ -40,6 +40,7 @@ import { UnsavedDot } from "../src/components/UnsavedDot.tsx";
 import { Steps } from "../src/components/Steps.tsx";
 import { Scrolls } from "../src/components/Scrolls.tsx";
 import { Strip } from "../src/components/Strip.tsx";
+import { Swatches } from "../src/components/Swatches.tsx";
 import { Switch } from "../src/components/Switch.tsx";
 import { QrCode } from "../src/components/QrCode.tsx";
 import { TextField } from "../src/components/TextField.tsx";
@@ -506,6 +507,7 @@ function Small() {
   const [isOn, setIsOn] = createSignal(true);
   const [unit, setUnit] = createSignal<"ml" | "oz">("ml");
   const [stars, setStars] = createSignal<StarCount | undefined>(3);
+  const [color, setColor] = createSignal("#3e8e5a");
   return (
     <Shown name="Small controls" tone="steam">
       <Beside>
@@ -538,6 +540,17 @@ function Small() {
           ]}
           chosen={unit()}
           onChoose={setUnit}
+        />
+        <Swatches
+          label="Color"
+          choices={[
+            { color: "#c0392b", name: "Red" },
+            { color: "#3e8e5a", name: "Green" },
+            { color: "#f3eee4", name: "Cream" },
+            { color: "#232326", name: "Black" },
+          ]}
+          chosen={color()}
+          onChoose={setColor}
         />
         <Stars stars={stars()} onRate={setStars} />
         <QuietLink onPress={() => {}}>Start over</QuietLink>

@@ -479,3 +479,141 @@ test("with a key, a bag that isn't saved leaves nothing, and without the switch 
   await stopped;
   expect([...decaid.coffees.service.state.beans.values()].map(({ name }) => name)).toEqual(["Kieni"]);
 });
+
+/** A coffee that's there, with pictures on. */
+async function openWithPictures(page: Page, tablet: Tablet, look?: unknown) {
+  const decaid = await open(tablet);
+  decaid.store.service.state.kept.ritual = { preferences: { bagPictures: true } };
+  const bean = [...decaid.coffees.service.state.beans.values()][0]!;
+  if (look) bean.extras = { ritual: { version: 1, look }, another: { skin: "s" } };
+  await tablet.reload();
+  await tablet.reachText("Choose a coffee");
+  await page.getByRole("button", { name: "Coffee", exact: true }).tap();
+  const extras = () => decaid.coffees.service.state.beans.get(bean.id)!.extras;
+  return { decaid, extras };
+}
+const sheet = (page: Page) => page.getByRole("dialog", { name: "Bag picture" });
+const choice = (page: Page, group: string, name: string) =>
+  sheet(page).getByRole("group", { name: group, exact: true }).getByRole("button", { name, exact: true });
+const choose = (page: Page, group: string, name: string) => choice(page, group, name).tap();
+const editKieni = (page: Page) =>
+  page.getByRole("region", { name: "Kieni" }).locator("header").getByRole("button", { name: "Edit" }).tap();
+
+test("a picture is changed by hand from the coffee's page", async ({ page, tablet }, info) => {
+  const { extras } = await openWithPictures(page, tablet, LOOKS.sideways);
+  await attach(page, info, "60 page");
+  await tablet.press("Change picture");
+  await expect(choice(page, "Color", "Pink")).toHaveAttribute("aria-pressed", "true");
+  await attach(page, info, "61 editor");
+  expect(await cutOff(page)).toEqual([]);
+  await choose(page, "Shape", "Tin");
+  await choose(page, "Color", "Green");
+  await choose(page, "Label", "Round");
+  await choose(page, "Label color", "Yellow");
+  await sheet(page).getByRole("switch", { name: "Illustration" }).tap();
+  await attach(page, info, "62 changed");
+  // Leaving is not saving.
+  await sheet(page).getByRole("button", { name: "Cancel" }).tap();
+  await expect(sheet(page)).toBeHidden();
+  expect(extras()).toMatchObject({ ritual: { look: { shape: "bag" } } });
+  await tablet.press("Change picture");
+  await choose(page, "Shape", "Tin");
+  await choose(page, "Label", "No");
+  await expect(sheet(page).getByRole("group", { name: "Label color" })).toBeHidden();
+  await sheet(page).getByRole("button", { name: "Save" }).tap();
+  await expect(sheet(page)).toBeHidden();
+  const look = { ...readLook(LOOKS.sideways)!, shape: "tin", label: undefined };
+  await tablet.reachMock(() => JSON.stringify(extras()).includes("tin"));
+  expect(extras()).toMatchObject({ another: { skin: "s" }, ritual: { look: { shape: look.shape, art: look.art } } });
+  expect(JSON.stringify(extras())).not.toContain('"arch"');
+});
+
+test("a picture is added in Edit from another photo, and what was typed there stays", async ({
+  page,
+  tablet,
+}, info) => {
+  const { extras } = await openWithPictures(page, tablet);
+  await expect(page.getByRole("button", { name: "Add picture" })).toBeVisible();
+  await attach(page, info, "63 add");
+  expect(await cutOff(page)).toEqual([]);
+  await editKieni(page);
+  const edit = page.getByRole("dialog", { name: "Edit Kieni" });
+  await edit.getByLabel("Name").fill("Kieni AA");
+  await edit.getByRole("button", { name: "Bag picture" }).tap();
+  await attach(page, info, "64 plain");
+  expect(await cutOff(page)).toEqual([]);
+  await sheet(page).getByRole("button", { name: "New photo" }).tap();
+  const code = page.getByRole("img", { name: "A code for your phone's camera" });
+  await expect(code).toHaveAttribute("data-text", /\.picture$/);
+  await attach(page, info, "65 code");
+  expect(await cutOff(page)).toEqual([]);
+  await sheet(page).getByRole("button", { name: "Cancel" }).tap();
+  await sheet(page).getByRole("button", { name: "New photo" }).tap();
+  await tablet.press("Open link on tablet");
+  await attach(page, info, "66 here");
+  expect(await cutOff(page)).toEqual([]);
+  await page.getByLabel("The AI's answer").fill(JSON.stringify(LOOKS.sticker));
+  await expect(choice(page, "Color", "Light blue")).toHaveAttribute("aria-pressed", "true");
+  // Only a look so far.
+  expect(extras() ?? null).toBeNull();
+  await sheet(page).getByRole("button", { name: "Save" }).tap();
+  await expect(sheet(page)).toBeHidden();
+  await expect(edit.getByLabel("Name")).toHaveValue("Kieni AA");
+  await expect(edit.locator("svg:has(clipPath)")).toHaveCount(1);
+  await attach(page, info, "67 edit");
+  expect(await cutOff(page)).toEqual([]);
+  await edit.getByRole("button", { name: "Cancel" }).tap();
+  // The picture had its own Save.
+  expect(extras()).toMatchObject({ ritual: { look: JSON.parse(JSON.stringify(readLook(LOOKS.sticker))) } });
+  await expect(page.getByRole("heading", { name: "Kieni", exact: true })).toBeVisible();
+});
+
+test("with a key, a new photo asks only for the picture", async ({ page, tablet }, info) => {
+  const { extras } = await openWithPictures(page, tablet, LOOKS.sideways);
+  await connect(page, tablet);
+  const close = (name: string) =>
+    page
+      .getByRole("dialog", { name })
+      .getByRole("button", { name: /^Close/ })
+      .tap();
+  for (const name of ["Google is connected", "Scan bag", "Add a coffee"]) await close(name);
+  const asked: string[] = [];
+  const answers = ["I can't see a bag.", JSON.stringify(LOOKS.script)];
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  await page.route("https://generativelanguage.googleapis.com/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ headers });
+    asked.push(request.postData()!);
+    const json = { steps: [{ type: "model_output", content: [{ type: "text", text: answers.shift() }] }] };
+    return route.fulfill({ headers, json });
+  });
+  await tablet.press("Change picture");
+  await sheet(page).getByRole("button", { name: "New photo" }).tap();
+  const photo = async () =>
+    page
+      .getByLabel("A photo of the bag")
+      .setInputFiles({ name: "bag.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await photo();
+  await expect(sheet(page).getByRole("alert")).toContainText("No bag could be seen in that photo.");
+  await attach(page, info, "68 no bag");
+  expect(await cutOff(page)).toEqual([]);
+  await sheet(page).getByRole("button", { name: "Google" }).tap();
+  await page.getByRole("dialog", { name: "Google is connected" }).getByRole("button", { name: "Take a photo" }).tap();
+  await photo();
+  await expect(sheet(page).getByRole("button", { name: "Save" })).toBeVisible();
+  await attach(page, info, "69 its picture");
+  expect(asked).toHaveLength(2);
+  for (const each of asked) expect(each).toContain("Describe its front");
+  await sheet(page).getByRole("button", { name: "Save" }).tap();
+  await expect(sheet(page)).toBeHidden();
+  expect(extras()).toMatchObject({ ritual: { look: JSON.parse(JSON.stringify(readLook(LOOKS.script))) } });
+});
+
+test("with pictures off, nothing leads to them", async ({ page, tablet }) => {
+  await open(tablet);
+  await page.getByRole("button", { name: "Coffee", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Add picture" })).toHaveCount(0);
+  await editKieni(page);
+  await expect(page.getByRole("dialog", { name: "Edit Kieni" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bag picture" })).toHaveCount(0);
+});

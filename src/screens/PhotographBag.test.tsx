@@ -21,7 +21,13 @@ function show(hasOnlyPlayer: boolean) {
     const kitchen = createKitchen(station);
     return (
       <KitchenContext value={kitchen}>
-        <PhotographBag ai="claude" onBag={() => {}} onChangeAi={() => {}} onClose={() => {}} />
+        <PhotographBag
+          title="Scan bag"
+          ai="claude"
+          read={() => Promise.resolve(undefined)}
+          onChangeAi={() => {}}
+          onClose={() => {}}
+        />
       </KitchenContext>
     );
   });

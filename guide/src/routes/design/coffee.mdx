@@ -324,7 +324,29 @@ Each coffee can have a picture of its bag, so that it's found without reading. R
 - **Drawn, and not a photo.** A photo from a kitchen is dark and crooked, and ten of them don't look like one app. The package, the fold and the fonts are Ritual's, so they all belong together.
 - **Words are Ritual's.** An AI misreads large lettering, so the picture has the roaster and the name as they're saved, with the capitals of the bag. Only when the largest lettering is clearly something else, such as the name of a line, it stays as it was read. `src/drink/bag-words.ts` decides that.
 
-How it works, and why:
+#### Changing a picture
+
+A tap on the bag on the coffee's page opens it, and so does **Bag picture** in Edit. A coffee without one has **Add picture** in its place. With Bag pictures off, none of them is there.
+
+<Screen name="bag-picture-add" alt="Huila has no picture: Add picture is in a dashed frame beside its name" />
+<Screen
+  name="sheet-coffee-edit-picture"
+  alt="Edit Huila: its bag, Bag picture and an arrow to the right, below the roaster and the name"
+/>
+<Screen
+  name="sheet-bag-picture"
+  alt="Bag picture: the bag, its shape, its color, its label with a color, its illustration, New photo, Cancel and Save"
+/>
+
+- **It works without an AI.** A coffee without a picture starts with a plain bag that has its names on it, and nothing is kept until Save.
+- **New photo changes only the picture**, and never the coffee's details. With a key it's the tablet's camera, and without one the code for a phone, as for [scanning a bag](#scan-a-bag). What comes back is shown in the same sheet first.
+- **The picture has its own Save.** Edit keeps what was typed while it's open, and Cancel there doesn't take the picture back.
+- **Its arrow in Edit points to the right**, because it leads to a sheet. The one of the profile points down, to a list.
+- **The bag's own color takes the place of the one that's most like it**, so there are always twelve, and somebody who tried another can go back.
+- **Each change is made to the picture as it was before all of them** (`src/drink/bag-editing.ts`). So going back gives exactly what was there, also the colors of its lettering. Lettering only gets another color where it couldn't be read any more.
+- **Without its illustration, a saved picture has lost it.** A new photo brings it back.
+
+#### How it works
 
 - **With a key, it's a second request** with the same photo, after the details were read. It takes several seconds, and nobody should wait for a picture to see whether the details are right. It doesn't search the web, because it's all in the photo. `ScanBag.tsx` keeps the picture with the coffee once both are there, in either order. Closing the sheet without saving stops the request.
 - **If that fails, nobody is told**, except in the browser's console. The coffee is saved all the same.

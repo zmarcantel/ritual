@@ -1,0 +1,10 @@
+.editor {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+}
+
+.first {
+  margin-right: auto;
+}

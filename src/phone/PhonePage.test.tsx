@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { expect, test, vi } from "vitest";
+import { LOOKS } from "../../test/bag-looks.ts";
 import { createOpener } from "../bag/sealed.ts";
 import type { Wanted } from "../bag/wanted.ts";
 import { newVisit, type FromPhone, type Told } from "../station/phone.ts";
@@ -8,7 +9,7 @@ import { PhonePage } from "./PhonePage.tsx";
 const BAG = '{ "ritual": 1, "photo": true, "roaster": "Harbor", "name": "Kieni" }';
 const paste = (text: string) => fireEvent.input(screen.getByLabelText("The AI's answer"), { target: { value: text } });
 const VISIT = newVisit();
-const A_BAG = { type: "bag", visit: VISIT, withLook: false } as const;
+const A_BAG = { type: "bag", visit: VISIT, asks: "details" } as const;
 function show(wanted: Wanted, ...answers: Told[]) {
   const tell = vi.fn<(what: FromPhone) => Promise<Told>>(async () => answers.shift() ?? "told");
   render(() => <PhonePage wanted={wanted} tell={tell} />);
@@ -20,7 +21,7 @@ test("the picture of the bag is only asked for if the code says so", () => {
   show(A_BAG);
   expect(link()).not.toContain('"look"');
   cleanup();
-  show({ ...A_BAG, withLook: true });
+  show({ ...A_BAG, asks: "both" });
   expect(link()).toContain('"look"');
 });
 
@@ -32,6 +33,17 @@ test("an answer goes to the tablet, and one without a bag doesn't", async () => 
   paste(BAG);
   await screen.findByRole("heading", { name: "It's on your tablet" });
   expect(tell).toHaveBeenLastCalledWith({ type: "answered", text: BAG });
+});
+
+test("for a picture alone, only an answer with one goes to the tablet", async () => {
+  const tell = show({ ...A_BAG, asks: "picture" });
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bag picture");
+  paste(BAG);
+  expect((await screen.findByRole("alert")).textContent).toContain("There's no bag in that");
+  const look = JSON.stringify(LOOKS.sticker);
+  paste(look);
+  await screen.findByRole("heading", { name: "It's on your tablet" });
+  expect(tell.mock.calls).toEqual([[{ type: "opened" }], [{ type: "answered", text: look }]]);
 });
 
 test("an answer that didn't get there can be sent again", async () => {

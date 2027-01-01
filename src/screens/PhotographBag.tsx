@@ -1,20 +1,21 @@
+import type { JSX } from "@solidjs/web";
 import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { AIS, type AiId } from "../bag/ais.ts";
-import { readAnswer, type ReadBag } from "../bag/answer.ts";
-import { problemText, useReader } from "../bag/reader.ts";
 import { createCamera } from "../camera/camera.ts";
 import { CameraView } from "../camera/CameraView.tsx";
 import { CAMERA, hasOnlyPlayer } from "../camera/live.ts";
 import { photoIn } from "../camera/photo.ts";
 import { Pill } from "../components/Pill.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { PictureSwitch } from "./CoffeePicture.tsx";
 import styles from "./PhotographBag.module.css";
 
 interface Props {
+  readonly title: string;
   readonly ai: AiId;
-  /** With the photo that it was read from. */
-  readonly onBag: (bag: ReadBag, photo: string) => void;
+  /** Has the AI read it, and goes on with what it says. What it gives back is why that didn't work. */
+  readonly read: (photo: string, signal: AbortSignal) => Promise<string | undefined>;
+  /** What somebody can choose before the photo. */
+  readonly choice?: JSX.Element;
   /** To see which AI it is, or disconnect it. */
   readonly onChangeAi: () => void;
   readonly onClose: () => void;
@@ -25,9 +26,8 @@ const ABOUT = {
   none: "Take a photo of the bag, or choose one that you have.",
 } as const;
 
-/** Takes a photo of a bag with this tablet, and has the connected AI read it. */
+/** Takes a photo of a bag with this tablet, for the connected AI. */
 export function PhotographBag(props: Props) {
-  const reader = useReader();
   /** Without a live picture, `app` is the tablet's own camera, and with `none` somebody can also choose a photo. */
   const without = hasOnlyPlayer() ? "app" : "none";
   const camera = createCamera();
@@ -44,13 +44,10 @@ export function PhotographBag(props: Props) {
     if (taken === undefined) return void setProblem("That isn't a photo that Ritual can use.");
     setProblem(undefined);
     setIsReading(true);
-    const answer = await reader.read(taken, reading.signal);
+    const why = await props.read(taken, reading.signal);
     if (reading.signal.aborted) return;
     setIsReading(false);
-    if (answer.type === "problem") return void setProblem(problemText(answer.problem, props.ai));
-    const bag = readAnswer(answer.text);
-    if (bag.type === "bag") props.onBag(bag.bag, taken);
-    else setProblem("No bag could be read in that photo. Go closer, and keep it still.");
+    setProblem(why);
   }
   const choose = () => {
     // Choosing the same one again has to count too.
@@ -62,7 +59,7 @@ export function PhotographBag(props: Props) {
       when={camera.state !== "without"}
       fallback={
         <Sheet
-          title="Scan bag"
+          title={props.title}
           onClose={() => props.onClose()}
           actions={
             <>
@@ -96,7 +93,7 @@ export function PhotographBag(props: Props) {
             </>
           }
         >
-          <PictureSwitch />
+          {props.choice}
           <div class={styles.camera}>
             <Show when={photo()} fallback={<p>{ABOUT[without]}</p>}>
               {(taken) => <img src={`data:image/jpeg;base64,${taken()}`} alt="The bag" />}
@@ -134,7 +131,7 @@ export function PhotographBag(props: Props) {
       }
     >
       <CameraView
-        label="Scan bag"
+        label={props.title}
         live={camera.live}
         photo={isReading() ? photo() : undefined}
         status={`${AIS[props.ai].name} is reading the bag. That can take a minute.`}
@@ -144,7 +141,7 @@ export function PhotographBag(props: Props) {
             <Pill isDisabled={isReading()} label={`Read by ${AIS[props.ai].name}`} onPress={() => props.onChangeAi()}>
               {AIS[props.ai].name}
             </Pill>
-            <PictureSwitch />
+            {props.choice}
           </div>
         }
         action={

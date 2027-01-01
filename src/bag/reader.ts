@@ -29,9 +29,14 @@ export interface Reader {
   disconnect(): Promise<void>;
   /** `photo` is a JPEG in base64. */
   read(photo: string, signal: AbortSignal): Promise<AiAnswer>;
-  /** What the bag in the photo looks like. Nobody waits for it, so it only says why not in the console. */
-  look(photo: string, names: CoffeeNames, signal: AbortSignal): Promise<BagLook | undefined>;
+  /** What the bag in the photo looks like. */
+  look(photo: string, names: CoffeeNames, signal: AbortSignal): Promise<LookAnswer>;
 }
+
+export type LookAnswer =
+  | { readonly type: "look"; readonly look: BagLook }
+  | { readonly type: "noBag" }
+  | Extract<AiAnswer, { type: "problem" }>;
 
 export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = AIS): Reader {
   const [connected, setConnected] = createSignal(safe.kept);
@@ -62,9 +67,9 @@ export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = 
       ask({ question: questionFor(dateText(Date.now()), { withLook: false }), photo, canSearch: true }, signal),
     async look(photo, names, signal) {
       const answer = await ask({ question: lookQuestionFor(names), photo, canSearch: false }, signal);
-      if (answer.type === "answered") return readLookAnswer(answer.text);
-      if (!signal.aborted) console.warn("There's no picture of the bag:", answer.problem);
-      return undefined;
+      if (answer.type === "problem") return answer;
+      const look = readLookAnswer(answer.text);
+      return look ? { type: "look", look } : { type: "noBag" };
     },
   };
 }

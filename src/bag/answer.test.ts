@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { readLookAnswer, readAnswer, type Answered } from "./answer.ts";
 import { LOOKS } from "../../test/bag-looks.ts";
 import { readLook } from "../station/bag-look.ts";
-import { lookQuestionFor, questionFor } from "./question.ts";
+import { isQuestion, lookQuestionFor, questionFor, questionForApp } from "./question.ts";
 
 const FULL = {
   ritual: 1,
@@ -101,4 +101,15 @@ test("each part of the picture is in both questions", () => {
   expect(lookQuestionFor({ roaster: "", name: "" })).toContain("coffee. Describe");
   // It's in a link, and a server can refuse one that's longer than 8 KB.
   expect(encodeURIComponent(withLook).length).toBeLessThan(7_500);
+});
+
+test("the picture alone is asked of somebody's own app too, which waits for the photo", () => {
+  const alone = questionForApp("picture", "2026-12-31");
+  expect(alone).toContain("Please send the photo of the bag");
+  expect(alone).toContain('"lettering"');
+  expect(alone).not.toContain("roastDate");
+  expect(isQuestion(alone)).toBe(true);
+  expect(isQuestion(JSON.stringify(LOOKS.sticker))).toBe(false);
+  expect(questionForApp("details", "2026-12-31")).toBe(questionFor("2026-12-31", { withLook: false }));
+  expect(questionForApp("both", "2026-12-31")).toBe(questionFor("2026-12-31", { withLook: true }));
 });

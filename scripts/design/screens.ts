@@ -1664,6 +1664,36 @@ export const screens = {
       await d.press(/^Coffee:/);
     },
   },
+  "bag-picture-add": {
+    begin: pictured("Huila"),
+    go: async (d) => {
+      await huila(d);
+      await d.press("Coffee");
+      await d.pass(2);
+    },
+  },
+  "sheet-bag-picture": {
+    begin: pictured(),
+    go: async (d) => {
+      await huila(d);
+      await d.press("Coffee", "Change picture");
+    },
+  },
+  "sheet-coffee-edit-picture": {
+    begin: pictured(),
+    go: async (d) => {
+      await huila(d);
+      await d.press("Coffee", "Edit");
+    },
+  },
+  "part-swatches": {
+    begin: pictured(),
+    go: async (d) => {
+      await huila(d);
+      await d.press("Coffee", "Change picture");
+    },
+    crop: inSheet(group("Color")),
+  },
   "sheet-coffee-sort": {
     begin: manyCoffees,
     go: sortCoffees,

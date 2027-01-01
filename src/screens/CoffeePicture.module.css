@@ -1,0 +1,39 @@
+.button {
+  display: grid;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  color: var(--dim);
+  font-size: var(--text-caption);
+}
+
+.button[data-empty] {
+  border: 1.5px dashed var(--line);
+  border-radius: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 58px;
+  padding: 0 16px;
+  border-radius: var(--round-field);
+  background: var(--raise);
+  text-align: left;
+}
+
+.row:active {
+  background: var(--track);
+}
+
+.row b {
+  flex: 1;
+  font-size: var(--text-choice);
+  font-weight: 600;
+}
+
+.row > svg:last-child {
+  color: var(--dim);
+}

@@ -2,7 +2,7 @@
 
 import { ROAST_LEVELS } from "../drink/known-words.ts";
 import { readLook, type BagLook } from "../station/bag-look.ts";
-import { ONLY_ASKED } from "./question.ts";
+import { isQuestion } from "./question.ts";
 
 /** The answer that's asked for. */
 export interface Answered {
@@ -67,7 +67,7 @@ const NAMES = {
 } as const satisfies Record<BagField, keyof Answered>;
 
 export function readAnswer(text: string): BagAnswer {
-  if (text.includes(ONLY_ASKED)) return { type: "isQuestion" };
+  if (isQuestion(text)) return { type: "isQuestion" };
   const answer = objectIn(text);
   if (!answer) return { type: "noBag" };
   if (answer.photo === false) return { type: "noPhoto" };

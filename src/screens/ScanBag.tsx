@@ -1,12 +1,14 @@
 import { createSignal, Match, onSettled, Show, Switch, untrack } from "solid-js";
+import type { AiId } from "../bag/ais.ts";
 import { readAnswer, type ReadBag } from "../bag/answer.ts";
 import { AskAi } from "../bag/AskAi.tsx";
-import { useReader } from "../bag/reader.ts";
+import type { Asks } from "../bag/question.ts";
+import { problemText, useReader } from "../bag/reader.ts";
 import { Pill } from "../components/Pill.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { useKitchen } from "../kitchen/kitchen.ts";
 import type { BagLook } from "../station/bag-look.ts";
-import type { CoffeeId } from "../station/coffees.ts";
+import type { CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import { useStation } from "../station/context.ts";
 import { CheckBag } from "./CheckBag.tsx";
 import { CodeForPhone } from "./CodeForPhone.tsx";
@@ -42,8 +44,23 @@ export function ScanBag(props: Props) {
   }
   function takeFromPhoto(read: ReadBag, photo: string): void {
     const { roaster = "", name = "" } = read.facts;
-    if (untrack(() => preferences.now.bagPictures)) look = reader.look(photo, { roaster, name }, looking.signal);
+    if (untrack(() => preferences.now.bagPictures)) look = lookAt(photo, { roaster, name });
     setBag(read);
+  }
+  async function lookAt(photo: string, names: CoffeeNames): Promise<BagLook | undefined> {
+    const answer = await reader.look(photo, names, looking.signal);
+    if (answer.type === "look") return answer.look;
+    if (!looking.signal.aborted) console.warn("There's no picture of the bag:", answer);
+    return undefined;
+  }
+  async function readPhoto(photo: string, signal: AbortSignal, ai: AiId): Promise<string | undefined> {
+    const answer = await reader.read(photo, signal);
+    if (signal.aborted) return undefined;
+    if (answer.type === "problem") return problemText(answer.problem, ai);
+    const read = readAnswer(answer.text);
+    if (read.type !== "bag") return "No bag could be read in that photo. Go closer, and keep it still.";
+    takeFromPhoto(read.bag, photo);
+    return undefined;
   }
   async function keepLook(id: CoffeeId): Promise<void> {
     const found = await look;
@@ -69,8 +86,10 @@ export function ScanBag(props: Props) {
       <Match when={reader.connected?.ai}>
         {(ai) => (
           <PhotographBag
+            title="Scan bag"
             ai={ai()}
-            onBag={takeFromPhoto}
+            choice={<PictureSwitch />}
+            read={(photo, signal) => readPhoto(photo, signal, ai())}
             onChangeAi={() => setIsConnecting(true)}
             onClose={() => props.onClose()}
           />
@@ -91,6 +110,7 @@ function WithApp(props: WithAppProps) {
   const station = useStation();
   const { preferences } = useKitchen();
   const address = untrack(() => station.decaid?.address);
+  const asks = (): Asks => (preferences.now.bagPictures ? "both" : "details");
   const [isHere, setIsHere] = createSignal(address === undefined);
   function take(text: string): void {
     const answer = readAnswer(text);
@@ -119,18 +139,18 @@ function WithApp(props: WithAppProps) {
             <div class={styles.choice}>
               <PictureSwitch />
             </div>
-            <AskAi withLook={preferences.now.bagPictures} onAnswer={takeHere} />
+            <AskAi asks={asks()} onAnswer={takeHere} />
           </>
         </Match>
         <Match when={address}>
           {(where) => (
             /* What the phone asks for is in the code, so there's another one when that changes. */
-            <Show when={preferences.now.bagPictures ? "with" : "without"} keyed>
-              {(picture) => (
+            <Show when={asks()} keyed>
+              {(asked) => (
                 <CodeForPhone
                   address={where()}
                   about="Your phone takes the photo."
-                  wanted={(visit) => ({ type: "bag", visit, withLook: picture === "with" })}
+                  wanted={(visit) => ({ type: "bag", visit, asks: asked })}
                   choice={<PictureSwitch />}
                   meanwhile="Go on with your phone. The coffee appears here by itself."
                   onAnswer={take}

@@ -1,5 +1,12 @@
 import { createEffect, createMemo, createUniqueId, For, Show } from "solid-js";
-import type { ArtShape, BagLook, Label, PackageShape, Point } from "../station/bag-look.ts";
+import {
+  lightnessOf,
+  type ArtShape,
+  type BagLook,
+  type Label,
+  type PackageShape,
+  type Point,
+} from "../station/bag-look.ts";
 import { across, down, FRONT, linesOf, tidied, type Line } from "./bag-layout.ts";
 import styles from "./BagPicture.module.css";
 import { canWrite, FACES, loadLettering, measure } from "./lettering.ts";
@@ -21,12 +28,6 @@ const OUTLINES: Readonly<Record<PackageShape, string>> = {
   box: "M4 2H90Q92 2 92 4V106Q92 108 90 108H4Q2 108 2 106V4Q2 2 4 2Z",
   tin: "M8 2H86Q92 2 92 8V100Q92 108 84 108H10Q2 108 2 100V8Q2 2 8 2Z",
 };
-
-/** Roughly as an eye sees it, from 0 to 1. */
-function lightnessOf(color: string): number {
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255);
-  return 0.3 * red + 0.59 * green + 0.11 * blue;
-}
 
 function isOn({ left, top, width, height }: Label, shape: ArtShape): boolean {
   const mean = (at: 0 | 1, points: readonly Point[]) =>

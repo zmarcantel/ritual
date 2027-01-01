@@ -1,9 +1,9 @@
 import { createSignal, For, Show } from "solid-js";
 import { Pill } from "../components/Pill.tsx";
 import { dateText } from "../screens/grams.ts";
-import { readAnswer, type BagAnswer } from "./answer.ts";
+import { readAnswer, readLookAnswer, type BagAnswer } from "./answer.ts";
 import { PhoneSteps } from "./PhoneSteps.tsx";
-import { questionFor } from "./question.ts";
+import { isQuestion, questionForApp, type Asks } from "./question.ts";
 
 /** Plain links, because those open the app if there is one. Only Gemini can't be given the question. */
 const AIS = [
@@ -12,17 +12,26 @@ const AIS = [
   { name: "Gemini", link: () => "https://gemini.google.com/chat" },
 ] as const;
 
-const PROBLEMS: Readonly<Record<Exclude<BagAnswer["type"], "bag">, string>> = {
+type Wrong = Exclude<BagAnswer["type"], "bag">;
+const PROBLEMS: Readonly<Record<Wrong, string>> = {
   isQuestion: "That's the question. Copy the answer instead.",
   noBag: "There's no bag in that. Copy the whole answer, from { to }.",
   noPhoto: "The AI didn't see a photo. Send it the photo, then copy its new answer.",
   nothingKnown: "Nothing about a coffee was in that answer.",
 };
 
+function whatsWrong(text: string, asks: Asks): Wrong | undefined {
+  if (asks === "picture") {
+    if (isQuestion(text)) return "isQuestion";
+    return readLookAnswer(text) ? undefined : "noBag";
+  }
+  const { type } = readAnswer(text);
+  return type === "bag" ? undefined : type;
+}
+
 interface Props {
-  /** Whether to ask for a picture of the bag too. */
-  readonly withLook: boolean;
-  /** With an answer that a bag can be read from. What it gives back is why that didn't work. */
+  readonly asks: Asks;
+  /** With an answer that has what was asked for. What it gives back is why that didn't work. */
   readonly onAnswer: (text: string) => Promise<string | undefined>;
 }
 
@@ -32,7 +41,7 @@ interface Props {
  */
 export function AskAi(props: Props) {
   const today = dateText(Date.now());
-  const question = () => questionFor(today, { withLook: props.withLook });
+  const question = () => questionForApp(props.asks, today);
   const [canCopy, setCanCopy] = createSignal(true);
   const [answer, setAnswer] = createSignal("");
   const [problem, setProblem] = createSignal<string>();
@@ -42,9 +51,9 @@ export function AskAi(props: Props) {
   async function take(text: string): Promise<void> {
     setAnswer(text);
     setCanRetry(false);
-    const read = text.trim() === "" ? undefined : readAnswer(text);
-    if (read?.type !== "bag") return void setProblem(read && PROBLEMS[read.type]);
-    setProblem(undefined);
+    const wrong = text.trim() === "" ? undefined : whatsWrong(text, props.asks);
+    setProblem(wrong && PROBLEMS[wrong]);
+    if (wrong || text.trim() === "") return;
     const why = await props.onAnswer(text);
     setProblem(why);
     setCanRetry(why !== undefined);
@@ -68,7 +77,11 @@ export function AskAi(props: Props) {
       </li>
       <li>
         <h3>Send a photo of the bag</h3>
-        <p>Several are fine. The roast date is often on the bottom. Then copy the whole answer.</p>
+        <p>
+          {props.asks === "picture"
+            ? "One of its front. Then copy the whole answer."
+            : "Several are fine. The roast date is often on the bottom. Then copy the whole answer."}
+        </p>
       </li>
       <li>
         <h3>Come back and paste</h3>

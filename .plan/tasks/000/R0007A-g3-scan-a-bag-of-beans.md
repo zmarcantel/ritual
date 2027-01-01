@@ -134,3 +134,7 @@ Tested with made-up answers. Still to do: the "Bag picture" row in Edit coffee, 
 **The question for the picture was tried in the words that Ritual sends**, with Haiku and four photos from shops (2026-12-31): all four could be drawn. It hasn't been tried with a real key in Ritual.
 
 Agreed with @zach about the picture of a coffee that's there already: a tap on it on the coffee's page, "Add picture" where there's none, and a row in Edit all open one sheet, where it can be changed, photographed again, or found online with a key.
+
+**Bag pictures, part 2, is built** (approved by @zach, 2027-01-01): a tap on the bag on the coffee's page, "Add picture" where there's none, and "Bag picture" in Edit all open one sheet. It changes the shape, the colors, the label and the illustration by hand, without an AI. New photo changes only the picture: with the tablet's camera if there's a key, and otherwise with the phone. Tested with made-up answers. Still to do: finding pictures for older bags online, after a test with a real key.
+
+**The question for the picture alone was tried** with Haiku and two photos from shops (2027-01-01): both answers could be drawn. It hasn't been tried in somebody's own AI app.

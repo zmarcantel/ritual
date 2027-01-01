@@ -29,6 +29,7 @@ export function PhonePage(props: Props) {
     setState(told === "told" ? "sent" : told);
     return undefined;
   }
+  const asks = () => (props.wanted?.type === "bag" ? props.wanted.asks : "details");
   const key = () => (props.wanted?.type === "key" ? props.wanted : undefined);
   return (
     <main class={styles.page}>
@@ -43,8 +44,8 @@ export function PhonePage(props: Props) {
           )}
         </Match>
         <Match when={state() === "ready"}>
-          <h1>Scan a bag</h1>
-          <AskAi withLook={props.wanted?.type === "bag" && props.wanted.withLook} onAnswer={send} />
+          <h1>{asks() === "picture" ? "Bag picture" : "Scan a bag"}</h1>
+          <AskAi asks={asks()} onAnswer={send} />
         </Match>
         <Match when={state() === "sent"}>
           <h1>It's on your tablet</h1>

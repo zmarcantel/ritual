@@ -28,8 +28,9 @@ import { useStation } from "../station/context.ts";
 import type { SavedShot, ShotId } from "../station/history.ts";
 import { AddCoffee, CorrectBag, EditCoffee, NewBag } from "./CoffeeForms.tsx";
 import { CoffeeList } from "./CoffeeList.tsx";
+import { EditPicture } from "./EditPicture.tsx";
 import { Earlier } from "./Earlier.tsx";
-import { CoffeePicture, CoffeePictureInList, createPictures } from "./CoffeePicture.tsx";
+import { CoffeePictureButton, CoffeePictureInList, createPictures } from "./CoffeePicture.tsx";
 import styles from "./CoffeeTab.module.css";
 import { ShotList } from "./ShotList.tsx";
 import { SortAndFilter, SortButton, whyThere } from "./SortAndFilter.tsx";
@@ -39,6 +40,7 @@ type Open =
   | { readonly type: "sort" }
   | { readonly type: "add" }
   | { readonly type: "edit" }
+  | { readonly type: "picture" }
   | { readonly type: "newBag" }
   | { readonly type: "correct"; readonly bag: Bag };
 
@@ -134,6 +136,9 @@ export function CoffeeTab() {
         <SortAndFilter arranging={arranging} onClose={close} />
       </Show>
       <Show when={open()?.type === "edit" && coffee()}>{(now) => <EditCoffee coffee={now()} onClose={close} />}</Show>
+      <Show when={open()?.type === "picture" && coffee()}>
+        {(now) => <EditPicture coffee={now()} onClose={close} />}
+      </Show>
       <Show when={open()?.type === "newBag" && coffee()}>{(now) => <NewBag coffee={now()} onClose={close} />}</Show>
       <Show when={corrected()}>
         {(bag) => <Show when={coffee()}>{(now) => <CorrectBag coffee={now()} bag={bag()} onClose={close} />}</Show>}
@@ -244,7 +249,7 @@ function About(props: AboutProps) {
     <section class={styles.about} aria-label={props.coffee.name}>
       <Scrolls class={styles.scrolls}>
         <div class={styles.top}>
-          <CoffeePicture coffee={props.coffee} width={104} />
+          <CoffeePictureButton coffee={props.coffee} width={104} onPress={() => props.onOpen({ type: "picture" })} />
           <div>
             <header>
               <h1>{props.coffee.name}</h1>

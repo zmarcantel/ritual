@@ -1,0 +1,27 @@
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, var(--touch));
+}
+
+.swatches button {
+  display: grid;
+  height: var(--touch);
+  place-items: center;
+}
+
+/* Smaller than what can be tapped, so that there's room for the ring. */
+.swatches span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.swatches button[aria-pressed="true"] span {
+  width: 30px;
+  height: 30px;
+  box-shadow:
+    0 0 0 3px var(--page),
+    0 0 0 5px var(--ink);
+}

@@ -21,6 +21,8 @@ import type { Bag, Coffee, CoffeeId, CoffeeNames } from "../station/coffees.ts";
 import { createAdding } from "./adding.ts";
 import { beanChange, beanText, createSaving, isNamed, trimmed, type BeanText } from "./coffee-text.ts";
 import styles from "./CoffeeForms.module.css";
+import { CoffeePictureRow } from "./CoffeePicture.tsx";
+import { EditPicture } from "./EditPicture.tsx";
 import { createSuggests } from "./suggests.ts";
 import { Form, FormCaption, FormLine } from "./Form.tsx";
 import { AddingQuestion, CascadeSheet } from "./SameSheet.tsx";
@@ -298,6 +300,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
   }
   const isTaken = () => shelf.isTaken(names(), props.coffee.id);
   const close = () => props.onClose();
+  const [isPicturing, setIsPicturing] = createSignal(false);
   const [question, setQuestion] = createSignal<CascadeQuestion>();
   let forWhich: CascadeAnswer = "one";
   function save(): void {
@@ -347,6 +350,7 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
       >
         <Form>
           <Names names={names()} onInput={setNames} isTaken={isTaken()} />
+          <CoffeePictureRow coffee={props.coffee} onPress={() => setIsPicturing(true)} />
           <ProfileField
             value={own()}
             otherwise={{ same: "Same as the drink", use: "Use drink's profile", profile: drinksOwn() }}
@@ -384,6 +388,9 @@ export function EditCoffee(props: FormProps & { readonly coffee: Coffee }) {
           <MoreAboutBeans beans={beans()} onInput={setBeans} />
         </Form>
       </Sheet>
+      <Show when={isPicturing()}>
+        <EditPicture coffee={props.coffee} onClose={() => setIsPicturing(false)} />
+      </Show>
       <Show when={question()} keyed>
         {(asked) => (
           <CascadeSheet

@@ -88,8 +88,19 @@ export function readLook(given: unknown): BagLook | undefined {
 
 const isIn = <T extends string>(all: Readonly<Record<T, true>>, value: unknown): value is T =>
   typeof value === "string" && isOneOf(all, value);
-const colorIn = (value: unknown): Color | undefined =>
+export const colorIn = (value: unknown): Color | undefined =>
   typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? (value.toLowerCase() as Color) : undefined;
+
+/** How much red, green and blue it has, from 0 to 1. */
+export const partsOfColor = (color: Color): readonly [red: number, green: number, blue: number] => {
+  const part = (at: number) => parseInt(color.slice(at, at + 2), 16) / 255;
+  return [part(1), part(3), part(5)];
+};
+/** Roughly as an eye sees it, from 0 to 1. */
+export function lightnessOf(color: Color): number {
+  const [red, green, blue] = partsOfColor(color);
+  return 0.3 * red + 0.59 * green + 0.11 * blue;
+}
 
 /** Inside the front, and no finer than anybody sees. */
 const percentIn = (value: unknown): number | undefined =>
