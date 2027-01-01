@@ -130,3 +130,7 @@ To try on the iPad: whether the camera opens, whether the sheet says "locked" or
 - The picture is kept with the coffee in Decaid, in `extras.ritual.look`.
 
 Tested with made-up answers. Still to do: the "Bag picture" row in Edit coffee, a new photo without changing the details, and finding pictures for older bags online. To try with a real key on the iPad: one bag with the switch on.
+
+**The question for the picture was tried in the words that Ritual sends**, with Haiku and four photos from shops (2026-12-31): all four could be drawn. It hasn't been tried with a real key in Ritual.
+
+Agreed with @zach about the picture of a coffee that's there already: a tap on it on the coffee's page, "Add picture" where there's none, and a row in Edit all open one sheet, where it can be changed, photographed again, or found online with a key.

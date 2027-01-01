@@ -15,6 +15,11 @@ test.for([
   expect(wordsOn(readLook(LOOKS[look])!, { roaster, name })).toEqual({ brand, name: written });
 });
 
+test("a roaster's name that's shorter on the bag stays like that", () => {
+  const look = readLook({ ...LOOKS.sticker, brand: { ...LOOKS.sticker.brand, text: "ONYX" } })!;
+  expect(wordsOn(look, { roaster: "Onyx Coffee Lab", name: "Kieni" }).brand).toBe("ONYX");
+});
+
 test("a short name that was misread is the roaster's too", () => {
   const look = readLook({ ...LOOKS.sticker, brand: { ...LOOKS.sticker.brand, text: "PERS" } })!;
   expect(wordsOn(look, { roaster: "Perk Coffee", name: "Kieni" }).brand).toBe("PERK");

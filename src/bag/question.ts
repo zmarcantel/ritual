@@ -31,7 +31,7 @@ const LOOK: Readonly<Record<keyof BagLook, string>> = {
     'the largest lettering of the roaster or the line, or null: {"text", "color", "lettering", "direction": "across" | "up", "left", "top", "width", "height"}',
   name: 'the coffee\'s name, or null: {"text", "color", "lettering", "left", "top", "width", "height"}',
 };
-const LOOK_RULES = `"lettering" is the closest of "plain", "heavy", "narrow", "serif", "script", "blackletter". Positions and sizes are in percent of the front of the package, not of the photo: 0, 0 is its top left corner. Colors are the package's own in even, white light.`;
+const LOOK_RULES = `"lettering" is the closest of "plain", "heavy", "narrow", "serif", "script", "blackletter". Write each "text" with the capitals that it has on the package. Positions and sizes are in percent of the front of the package, not of the photo: 0, 0 is its top left corner. Colors are the package's own in even, white light.`;
 const lookFields = (indent: string) =>
   Object.entries(LOOK)
     .map(([name, what]) => `${indent}"${name}": ${what}`)
