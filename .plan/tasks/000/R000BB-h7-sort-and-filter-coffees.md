@@ -28,3 +28,7 @@ With a dozen coffees or more, a list by roaster isn't enough to find the washed 
 ## Done when
 
 - Every list of coffees can be sorted and filtered, and each coffee says why it's where it is.
+
+## Notes
+
+A long list now starts with the last three that were brewed, above the most brewed (@zach, 2027-01-01), for whoever goes back and forth between bags. None is in both, and the one in use is in neither. Two groups were simpler than another default order, which would need every shot there is.

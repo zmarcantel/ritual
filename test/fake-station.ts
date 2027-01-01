@@ -162,6 +162,7 @@ function createCommands() {
     whenNothingLands: vi.fn<Station["guard"]["whenNothingLands"]>(),
     stopsMistakes: vi.fn<Station["guard"]["stopsMistakes"]>(),
     askHistory: vi.fn<Station["history"]["ask"]>(async () => {}),
+    addBrewed: vi.fn<Station["history"]["addBrewed"]>(),
     askBrewedLately: vi.fn<Station["history"]["askBrewedLately"]>(async () => {}),
     askAllShots: vi.fn<Station["history"]["askAll"]>(async () => {}),
     askEarlier: vi.fn<Station["history"]["earlier"]["ask"]>(async () => {}),
@@ -352,6 +353,7 @@ export function createFakeStation(change: Change = {}): FakeStation {
       get brewedLately() {
         return history().brewedLately;
       },
+      addBrewed: commands.addBrewed,
       askBrewedLately: commands.askBrewedLately,
       get all() {
         return history().all;

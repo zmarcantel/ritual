@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Coffee, CoffeeId } from "../station/coffees.ts";
-import { byRoaster, mostOf } from "./coffee-order.ts";
+import { byRoaster, mostOf, recentOf } from "./coffee-order.ts";
 
 const coffee = (roaster: string, name: string): Coffee => ({
   id: `${roaster} ${name}` as CoffeeId,
@@ -28,4 +28,10 @@ test("the three that were brewed the most come first, and one that wasn't brewed
   expect(names(mostOf(all, brewed))).toEqual(["B", "D", "A"]);
   expect(names(mostOf(all, brewed.slice(0, 1)))).toEqual(["D"]);
   expect(mostOf(all, [])).toEqual([]);
+});
+
+test("the last three that were brewed come first, each once, and a shot without a known coffee doesn't count", () => {
+  const [a, b, c, d] = ["A", "B", "C", "D"].map((name) => coffee("Onyx", name));
+  expect(names(recentOf([c, undefined, c, a, c, d, b]))).toEqual(["C", "A", "D"]);
+  expect(recentOf([])).toEqual([]);
 });

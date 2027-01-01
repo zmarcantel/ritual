@@ -88,6 +88,7 @@ test("each shot is kept with its time, and then the coffee's shots are asked for
   await pull(1);
   expect(station.commands.note).toHaveBeenCalledExactlyOnceWith("shot-1", { seconds: 28 });
   expect(station.commands.askHistory).toHaveBeenCalledTimes(2);
+  expect(station.commands.addBrewed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "Huila" }));
   expect(station.commands.askHistory).toHaveBeenLastCalledWith({
     id: "Huila",
     name: "Huila",

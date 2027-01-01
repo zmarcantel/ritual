@@ -45,7 +45,7 @@ import {
 import { atTemperature, type BrewsWith } from "../station/machine.ts";
 import type { SavedProfile } from "../station/profiles.ts";
 import type { Station } from "../station/station.ts";
-import { byRoaster, mostOf } from "./coffee-order.ts";
+import { byRoaster, mostOf, recentOf } from "./coffee-order.ts";
 import type { Drink } from "./drink.ts";
 import { copyGrinds, grinderUsed, guessGrind, keyOf, type GrinderUsed } from "./grinds.ts";
 import { asOwn, dialIn, firstProfile, followingDrinks, isDialedIn, usedProfile, withDialIn } from "./dial-in.ts";
@@ -74,6 +74,8 @@ export interface Shelf {
   readonly all: readonly Coffee[] | undefined;
   /** At most three, the most first. */
   readonly mostBrewed: readonly Coffee[];
+  /** What a long list starts with, at most three of each and none of them twice. The one that's in use isn't what somebody looks for. */
+  readonly brewedFirst: { readonly recently: readonly Coffee[]; readonly most: readonly Coffee[] };
   readonly chosen: Coffee | undefined;
   readonly next: Coffee | undefined;
   readonly usual: Coffee | undefined;
@@ -175,8 +177,15 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
   const all = createMemo(() => coffees.all && byRoaster(coffees.all));
   const naming = createNaming(station, kitchen);
   const everyKnown = () => [...(coffees.all ?? []), ...coffees.removed];
-  const mostBrewed = createMemo(() => mostOf(all() ?? [], (station.history.brewedLately ?? []).map(naming.coffeeOf)));
+  const brewedLately = createMemo(() => (station.history.brewedLately ?? []).map(naming.coffeeOf));
+  const mostBrewed = createMemo(() => mostOf(all() ?? [], brewedLately()));
   const chosen = createMemo(() => find(notes.now.chosen));
+  const brewedFirst = createMemo(() => {
+    const listed = (all() ?? []).filter(({ id }) => id !== chosen()?.id);
+    const recently = recentOf(brewedLately().filter((coffee) => listed.some(({ id }) => id === coffee?.id)));
+    const others = listed.filter((coffee) => !recently.some(({ id }) => id === coffee.id));
+    return { recently, most: mostOf(others, brewedLately()) };
+  });
 
   const unseenOf = ({ id, bags }: Coffee) => bags.find((bag) => bag.id === notes.now.unseenBags[id]);
   function bagsOf(coffee: Coffee): readonly Bag[] {
@@ -572,6 +581,9 @@ export function createShelf(station: Station, kitchen: Kitchen, drink: Drink): S
     },
     get mostBrewed() {
       return mostBrewed();
+    },
+    get brewedFirst() {
+      return brewedFirst();
     },
     get chosen() {
       return chosen();

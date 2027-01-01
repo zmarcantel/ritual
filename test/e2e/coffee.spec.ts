@@ -138,7 +138,7 @@ test("bags are added, corrected and finished, and that can be undone", async ({ 
   await look("08 no bags");
 });
 
-test("a long list has what's brewed the most first, then all by roaster, and adding one is always in view", async ({
+test("a long list has what's brewed last and the most first, then all by roaster, and adding one is always in view", async ({
   page,
   tablet,
 }, info) => {
@@ -162,10 +162,14 @@ test("a long list has what's brewed the most first, then all by roaster, and add
   brew(3, "Kona Espresso", "Kona Coffee Purveyors", 20);
   brew(4, "Flirty Bird", "Creature Coffee", 3);
   brew(2, "Rogue Espresso", "Rogue Wave", 5);
+  brew(1, "Black Apple", "Airship", 25);
+  brew(5, "Geometry", "Onyx", 28);
   brew(9, "Humbler", "Proud Mary", 40);
   await tablet.reload();
-  const most = ["Flirty Bird", "Kona Espresso", "Rogue Espresso"];
+  const recently = ["Flirty Bird", "Rogue Espresso", "Kona Espresso"];
+  const most = ["Geometry", "Black Apple"];
   const order = [
+    ...recently,
     ...most,
     "Black Apple",
     "Flirty Bird",

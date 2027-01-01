@@ -515,3 +515,17 @@ test("a temperature that was saved without its profile gets to the machine", asy
     expect.objectContaining({ profile: { title: "A profile", steps } }),
   );
 });
+
+test("a long list starts with the last three, then the most brewed of the others, and the one in use is in neither", async () => {
+  const all = ["A", "B", "C", "D", "E", "F"].map((name) => coffee(name, name, "Onyx"));
+  const brewed = ["A", "B", "C", "B", "D", "F", "E", "E", "E", "A"];
+  const brewedLately = brewed.map((name) => ({ id: name as CoffeeId, name, roaster: "Onyx" }));
+  await act(() => station.change({ coffees: { all }, history: { brewedLately } }));
+  const first = () => {
+    const { recently, most } = shelf.brewedFirst;
+    return [recently, most].map((coffees) => coffees.map(({ name }) => name).join(""));
+  };
+  expect(first()).toEqual(["ABC", "EDF"]);
+  await act(() => shelf.choose("A" as CoffeeId));
+  expect(first()).toEqual(["BCD", "EF"]);
+});

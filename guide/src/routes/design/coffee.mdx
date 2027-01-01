@@ -60,14 +60,17 @@ At the bottom right is **Brew with it**, which puts it into the drink. For the c
 
 ## The order
 
-What you brewed the most in the last 30 days comes first, three at most. Below that is every coffee, **by roaster** and then by name. The first three are in both, so that the list by roaster is complete.
+The last three that you brewed come first, for whoever goes back and forth between a few bags. Then comes what you brewed the most in the last 30 days, three at most. Below that is every coffee, **by roaster** and then by name, so that the list by roaster is complete.
+
+- **None is in both groups at the top**, and the coffee that's in use is in neither: nobody opens the list to find that one.
+- **Two groups, and not another order for the whole list.** They only need the last month's shots. An order by the last shot would need every shot there is, and a coffee would be in another place each day.
 
 - **It's a time, not a number of shots.** Counted over the last 100 shots, a big bag that was finished weeks ago would still come before what you drink now.
 - With six coffees or fewer there's only the list by roaster. With more, it can also be [sorted and filtered](#sorting-and-filtering).
 - **Add a coffee** stays below the list, however long that is. It's green on dark green: in gray it looked like one more coffee, and in gold it would compete with **Brew with it**.
 - Choosing a coffee in a drink shows the same list. Both use `src/screens/CoffeeList.tsx`, which knows the order. Whoever shows it only says what a row looks like.
 
-Decaid can't count shots by coffee, so Ritual reads the last month's when it connects, and again when the Coffee tab opens.
+Decaid can't count shots by coffee, so Ritual reads the last month's when it connects, and again when the Coffee tab opens. In between, each shot is added to those in memory. No count is saved: another skin brews too, and a saved count would soon be wrong.
 
 ## Sorting and filtering
 

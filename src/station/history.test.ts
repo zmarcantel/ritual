@@ -1,3 +1,4 @@
+import { flush } from "solid-js";
 // The shots that Decaid saved, against the mock.
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -188,6 +189,11 @@ test("what was brewed lately is asked page by page, and stops at the first shot 
   await station.history.askBrewedLately();
   await reach(mock, () => station.history.brewedLately?.length === 121);
   expect(station.history.brewedLately?.at(-1)).toEqual({ id: "huila", name: "Huila", roaster: "Northside" });
+  // One of Ritual's own comes first, and nothing is asked for it.
+  station.history.addBrewed({ id: undefined, name: "Kieni", roaster: "Harbor" });
+  flush();
+  expect(station.history.brewedLately).toHaveLength(122);
+  expect(station.history.brewedLately?.[0]).toEqual({ id: undefined, name: "Kieni", roaster: "Harbor" });
   expect(request.mock.calls.filter(([route]) => route === "GET /api/v1/shots")).toHaveLength(2);
 });
 

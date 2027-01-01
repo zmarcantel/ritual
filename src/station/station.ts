@@ -256,7 +256,7 @@ export function createStation(transport: Transport): Station {
       void sensors.ask();
       void grinderRecords.ask();
       void coffees.ask();
-      // It's a few hundred KB, so after this only the Coffee tab asks again.
+      // It's a few hundred KB, so after this only the Coffee tab asks again. Ritual's own shots are added one by one.
       if (!history.brewedLately) void history.askBrewedLately();
       void decaidQuestion.ask();
       void rest.ask();

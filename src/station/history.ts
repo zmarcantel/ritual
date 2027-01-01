@@ -40,9 +40,11 @@ export interface ShotNote extends Partial<Rating> {
 }
 
 export interface History {
-  /** The coffee of every shot of the last `LATELY_MS`. `undefined` until Decaid has answered. */
+  /** The coffee of every shot of the last `LATELY_MS`, the latest first. `undefined` until Decaid has answered. */
   readonly brewedLately: readonly BrewedCoffee[] | undefined;
   askBrewedLately(): Promise<void>;
+  /** One more shot, so that nobody has to ask for a month of them again. */
+  addBrewed(coffee: BrewedCoffee): void;
   /** Every shot there is, the oldest first. `undefined` until all of them are there. */
   readonly all: readonly CountedShot[] | undefined;
   /** The first time, it's a few hundred KB for each 100 shots, so only when they're shown. After that, it's only what's new. */
@@ -131,6 +133,10 @@ export function createHistory(transport: Transport): History & { forget(): void 
       askCourse: (id) => earlier.askCourse(id),
     },
     askBrewedLately: () => latelyQuestion.ask(),
+    addBrewed({ id, name, roaster }) {
+      // Until Decaid has answered, its answer will have this one too.
+      setBrewedLately((before) => before && [{ id, name, roaster }, ...before]);
+    },
     get all() {
       const shots = all();
       return shots && withRatings(shots);
