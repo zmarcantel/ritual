@@ -48,7 +48,7 @@ Screens get it with `useDrink()`.
 
 ## After the shot
 
-`aboutDrink` in `src/kitchen/drinks.ts` says what a drink takes: milk, water or nothing, and whether it has coffee at all. The stages follow from that. So [a new drink](/kitchen#drinks), also one that
+`aboutDrink` in `src/kitchen/drinks.ts` says what a drink takes: milk, water, or nothing, and whether it has coffee at all. The stages follow from that. So [a new drink](/kitchen#drinks), also one that
 somebody adds, has its steps, its cup and its summary without any code of its own.
 
 - **Milk opens when the cup is lifted**, and `isCupLifted` in [the Station](/station#shots) says when. Every drip until then counts. "Next: Milk" and a tap on Steam open it as well, for somebody who leaves the cup there or has no scale.
@@ -64,7 +64,7 @@ somebody adds, has its steps, its cup and its summary without any code of its ow
 ## What's on the scale
 
 `weighing.ts` works out from the readings alone whether that's an empty pitcher, milk being poured, or a pitcher that somebody lifted. It's a plain function, from what it was and
-one reading to what it is now. So its tests play readings, without a scale, a screen or a clock. [How it behaves](/design/behavior#knowing-whats-on-the-scale) has the rules.
+one reading to what it is now. So its tests play readings, without a scale, a screen, or a clock. [How it behaves](/design/behavior#knowing-whats-on-the-scale) has the rules.
 
 **It never relies on the zero.** Somebody can zero the scale in Ritual, on the scale itself, while the pitcher is off, or never. So it always knows what the scale says when it's empty,
 and what the pitcher weighs, and everything else comes from those two.
@@ -126,7 +126,7 @@ that stays until something changes in Ritual.
 `createShelf` in `shelf.ts` puts two things together: [the coffees and bags](/station#coffees-and-bags), which are Decaid's, and
 [what Ritual remembers about them](/kitchen). Screens get it with `useShelf()`.
 
-- **A coffee brings its recipe**: dose, grind, yield, temperature and profile. The whole profile is kept, so the recipe still works if somebody removes that profile in Decaid.
+- **A coffee brings its recipe**: dose, grind, yield, temperature, and profile. The whole profile is kept, so the recipe still works if somebody removes that profile in Decaid.
 - **A recipe only changes when somebody says so.** Turning a dial is for this drink. A coffee that has none, such as one from another skin, gets what's set when it's first chosen.
 - **After the shot, another coffee is for the next drink.** `choose` works out which. It's put in when a new drink starts.
 - **During a cleaning** the machine has the cleaning's profile, and has to keep it. The coffee's recipe then takes the place of the one that comes back afterwards.
@@ -141,7 +141,7 @@ values over a recipe, and `differenceFrom` finds what's different in one that so
 - `madeFor` is the drink that the recipe in the machine is for. When that isn't the drink that's chosen, and one of the two has its own shot, the machine gets a new recipe. Between two drinks that use the
   coffee's settings, nothing is sent, so what somebody changed stays.
 - `recipeOf` is the coffee's recipe, and `recipeFor` the same for one drink. A recipe for a new coffee is never taken from what's in the machine while that's a lungo's.
-- **A style goes on top.** `styled.ts` has it for the shot, the milk and the water, as plain functions, and `tweaks.ts` in the kitchen has the types. A `Tweak` is a union of "to" and "by", as a Rust enum would be. `madeWith` is the style in
+- **A style goes on top.** `styled.ts` has it for the shot, the milk, and the water, as plain functions, and `tweaks.ts` in the kitchen has the types. A `Tweak` is a union of "to" and "by", as a Rust enum would be. `madeWith` is the style in
   the machine's recipe, and there only if it changes the shot: "Light Milk" tells the machine nothing.
 - **`recipeFor` wants to know which style.** It has to be said, also when it's `undefined`. Whatever is saved to the coffee is compared with the recipe without one, or the style would become the coffee's.
 - `plain` is the recipe to go back to when there's no coffee. It's kept, because Ritual may restart in between.
@@ -180,7 +180,7 @@ The page takes the place of Setup in the Drinks tab, so it calls `holdPage`. Oth
 
 [The rules](/design/saving) are part of the design. Two files have them:
 
-- **`turned.ts` lies on top of what's saved.** A dial for the milk, the water, the chocolate or the steam only changes this. `drink.turned.settings` and `milkUsed` are both together, with the style between them, so read those, and **never
+- **`turned.ts` lies on top of what's saved.** A dial for the milk, the water, the chocolate, or the steam only changes this. `drink.turned.settings` and `milkUsed` are both together, with the style between them, so read those, and **never
   `settingsOf(drinks.now, …)`**, which is only what's saved. `turned.saved` is without what was turned, and with the style.
 - **`unsaved.ts` compares the two.** Each `Change` has a `Source`, a union of every place that a value can come from. A new kind of value has to be a `ChangeKey`, and then the compiler asks for its name on the summary and for how it's saved.
 - **A new drink that's made on the summary takes the place of the old one in what was just made.** `saveAsDrink` moves everything that's kept by drink: what was turned, which drink the shot was for, and what each coffee has of its own in it. Whatever else gets kept by drink one day has to move there too, or it's lost.
@@ -201,7 +201,7 @@ What belongs to the shot isn't in `turned.ts`, because the machine has it. There
 
 `createImporting` in `importing.ts` is the other direction: what other apps have of their own, and `add`, which saves one as its coffee's recipe in a drink. `placeOf` says where one would be kept, so the sheet can tell that two of them can't both be.
 
-- **`wanted` is what the list should have.** It's a memo of the favorites, the coffee and their values, and whenever it changes, `share` compares it with the list and saves what differs. So a new place where a value can change needs nothing here.
+- **`wanted` is what the list should have.** It's a memo of the favorites, the coffee, and their values, and whenever it changes, `share` compares it with the list and saves what differs. So a new place where a value can change needs nothing here.
 - **The ids are made from the drink**, such as `ritual-flatWhite`. Two tablets that share at the same moment would otherwise make two recipes.
 - **What's taken away goes by `had`**, which is kept with the favorites. If Decaid has forgotten what Ritual kept, it has forgotten both, and nothing is removed: the list may then be all that's left of somebody's drinks.
 - **`share` runs one at a time**, and also when a new drink begins or somebody comes back to the page, because Decaid doesn't say when the list changes.
@@ -230,8 +230,8 @@ The timers go by the time of day and not by counting, because a tablet that slee
 
 ## After a break
 
-`noticeBreaks` in `break.ts` says when nobody has touched the screen, the machine or the scale for 15 minutes. `App.tsx` then starts a new drink with
-the usual coffee and milk. Without a usual coffee, the dose, grind and so on stay.
+`noticeBreaks` in `break.ts` says when nobody has touched the screen, the machine, or the scale for 15 minutes. `App.tsx` then starts a new drink with
+the usual coffee and milk. Without a usual coffee, the dose, grind, and so on stay.
 
 It goes by the time of day, because timers stand still while a tablet sleeps. So it also looks when the screen comes on, and before a touch counts. The last
 use is kept on the tablet, so closing Ritual overnight is a break too.

@@ -11,7 +11,7 @@ Every coffee you have, what's left of it, and how its shots went. In a drink you
 <Screen name="tab-coffee" alt="Three coffees at the left. Huila at the right, with its recipe and its bag">
   <Mark at="coffees">
 
-Roaster, name, what's left and when it was roasted, with a bar for how full the open bag is. The outline is the one you're looking at.
+Roaster, name, what's left, and when it was roasted, with a bar for how full the open bag is. The outline is the one you're looking at.
 
   </Mark>
   <Mark at="in use">
@@ -26,7 +26,7 @@ Name, roaster, where it's from, its process and varieties, and what the roaster 
   </Mark>
   <Mark at="recipe">
 
-**What's saved**: dose, grind, yield and temperature, with its profile and its last shot below. "None yet" until it's been brewed.
+**What's saved**: dose, grind, yield, and temperature, with its profile and its last shot below. "None yet" until it's been brewed.
 
   </Mark>
   <Mark at="views">
@@ -74,7 +74,7 @@ Decaid can't count shots by coffee, so Ritual reads the last month's when it con
 
 ## Sorting and filtering
 
-<Screen name="sheet-coffee-sort" alt="Sort and filter: seven ways to sort, and filters for stock, roast, process, rating, roaster and country. Show 3 coffees">
+<Screen name="sheet-coffee-sort" alt="Sort and filter: seven ways to sort, and filters for stock, roast, process, rating, roaster, and country. Show 3 coffees">
   <Mark at="sort">
 
 It stays until somebody changes it, on every tablet.
@@ -198,7 +198,7 @@ A new bag says so on Setup, once: "New bag: the grind may need a change."
 
 **Edit** beside a bag changes what's left, its roast date and its roast level. Ritual counts what its own shots used. Coffee that was spilled or given away is corrected here.
 
-<Screen name="sheet-coffee-add" alt="Add a coffee: roaster, name, grams and roast date" />
+<Screen name="sheet-coffee-add" alt="Add a coffee: roaster, name, grams, and roast date" />
 
 Once another coffee has a recipe, the form also asks **which one to start from**. Starting with one you know is better than starting with nothing. It has no shots to compare with, and says so.
 
@@ -218,8 +218,8 @@ If the name is still only close to one that's there, Ritual asks before it saves
 Then it asks the same about the coffee, if that roaster has one with a name like it. Both a "yes" there and a changed name add a bag to the coffee that's there, so its settings and shots stay with it. The old bag is finished if there's no dose left in it.
 
 - **The same name can only be another bag**, so Ritual says "You have it already" and offers that.
-- **What's close** is in `src/drink/similar.ts`: the same without words such as "Co", "Coffee" or "Roasters", or one letter off. For a coffee it's "Blend" or "Espresso". "Decaf" and "Washed" aren't among them, because those are another coffee.
-- **It only decides whether to ask.** Ritual never treats two names as one because they're close. Only another spelling is changed without a question: capitals, accents and punctuation.
+- **What's close** is in `src/drink/similar.ts`: the same without words such as "Co", "Coffee", or "Roasters", or one letter off. For a coffee it's "Blend" or "Espresso". "Decaf" and "Washed" aren't among them, because those are another coffee.
+- **It only decides whether to ask.** Ritual never treats two names as one because they're close. Only another spelling is changed without a question: capitals, accents, and punctuation.
 - **What to do is worked out apart from the form**, in `src/drink/same-coffee.ts`. It gives the next question, or what to save.
 
 ### Scan a bag
@@ -256,9 +256,9 @@ How it works, and why:
 
 #### With a key
 
-**Set up automatic scanning** is in the same sheet, and in the settings under **AI**, for Claude, ChatGPT or Google. A key is long and nobody wants to type it, so it's made on the phone too, and comes to the tablet by itself.
+**Set up automatic scanning** is in the same sheet, and in the settings under **AI**, for Claude, ChatGPT, or Google. A key is long and nobody wants to type it, so it's made on the phone too, and comes to the tablet by itself.
 
-<Screen name="sheet-connect" alt="Automatic scanning: Claude, ChatGPT and Google, with what a key costs" />
+<Screen name="sheet-connect" alt="Automatic scanning: Claude, ChatGPT, and Google, with what a key costs" />
 
 After that, **Scan bag** opens the tablet's camera over the whole page, and a tap anywhere takes the photo. The button with the AI's name opens what's connected, with the model and **Disconnect**. The settings have the same two, in `ConnectedAi.tsx`.
 
@@ -283,7 +283,7 @@ Where there's no live picture, a sheet asks for a photo instead:
   alt="AI in the settings: the model, the key with Disconnect, and the ring light with its brightness, and a small tablet that shows it"
 />
 
-**The model is a kind, never a version**, such as Haiku, Sonnet or Opus. So Ritual doesn't get old, and nobody has to update it for a new model:
+**The model is a kind, never a version**, such as Haiku, Sonnet, or Opus. So Ritual doesn't get old, and nobody has to update it for a new model:
 
 - **The cheapest is used until somebody chooses.** Reading a label isn't hard, and it costs a small part of what the biggest does.
 - **Claude and ChatGPT are asked for their models** before each photo, and Ritual takes the newest of that kind. Google has a name for it, such as `gemini-flash-latest`.
@@ -324,7 +324,7 @@ Each coffee can have a picture of its bag, so that it's found without reading. R
 
 - **They're off at first.** Display has **Bag pictures**, and both ways to scan have **Bag picture**, which is the same switch: whoever wants one while scanning wants to see it too. Off, no AI is asked for a picture, and those that are there come back once it's on.
 - **No picture is no picture.** There's never a plain bag in its place, because that would look like the coffee's own. In a list it's an empty space, so that the names stay below each other, and if no coffee has one, there's no space either. Setup has its icon then.
-- **Drawn, and not a photo.** A photo from a kitchen is dark and crooked, and ten of them don't look like one app. The package, the fold and the fonts are Ritual's, so they all belong together.
+- **Drawn, and not a photo.** A photo from a kitchen is dark and crooked, and ten of them don't look like one app. The package, the fold, and the fonts are Ritual's, so they all belong together.
 - **Words are Ritual's.** An AI misreads large lettering, so the picture has the roaster and the name as they're saved, with the capitals of the bag. Only when the largest lettering is clearly something else, such as the name of a line, it stays as it was read. `src/drink/bag-words.ts` decides that.
 
 #### Changing a picture
@@ -338,12 +338,12 @@ A tap on the bag on the coffee's page opens it, and so does **Bag picture** in E
 />
 <Screen
   name="sheet-bag-picture"
-  alt="Bag picture: the bag, its shape, its color, its label with a color, its illustration, Remove below it, New photo, Cancel and Save"
+  alt="Bag picture: the bag, its shape, its color, its label with a color, its illustration, Remove below it, New photo, Cancel, and Save"
 />
 
 <Screen
   name="sheet-web-search"
-  alt="Web search: a photo of a bag, 1 of 3, from northside.example, Take a photo, Try another, Cancel and Use this"
+  alt="Web search: a photo of a bag, 1 of 3, from northside.example, Take a photo, Try another, Cancel, and Use this"
 />
 <Screen
   name="sheet-remove-pictures"
@@ -366,7 +366,7 @@ A tap on the bag on the coffee's page opens it, and so does **Bag picture** in E
 - **If that fails, nobody is told**, except in the browser's console. The coffee is saved all the same.
 - **A web search starts with the roaster's own shop.** The AI says from memory where that is, without searching. Most of them run on Shopify, which gives any page its whole list of products with their photos (`src/bag/shops.ts`), and Ritual looks for the coffee's name in it. With a real key that took about 2 to 3 seconds for most coffees, and 14 when the AI searched and opened pages.
 - **Each slower way is only for what the one before didn't find.** First the AI searches for pages that sell the coffee, and their shops are asked for its photos: about 5 seconds more. Only then does it open a page itself, which takes about 14 seconds in all, and often misses the photos, because pages only load them later.
-- **The coffee's whole name has to be in the product's**, without words such as "espresso" and "blend", which are often only in one of them. The product that says the least besides comes first, so "Kieni" comes before "Decaf Kieni". Mugs, gift cards, capsules and the like are left out.
+- **The coffee's whole name has to be in the product's**, without words such as "espresso" and "blend", which are often only in one of them. The product that says the least besides comes first, so "Kieni" comes before "Decaf Kieni". Mugs, gift cards, capsules, and the like are left out.
 - **The photo of the roaster comes first, then one of each other shop**, and only then the further photos of any: those are often of a larger bag, or of the tasting notes.
 - **What's found has to be on a public site over HTTPS**, because the addresses come from somebody else's page. A site that lets no other page load its photos is left out. ChatGPT and Google are asked in the way that their documents say, but only Claude was tried for real.
 - **Without a key, the phone's question asks for both**, because nobody wants to send the same photo twice. The code says whether the picture is wanted, so the switch makes a new code, and it's gone once the phone is there.
@@ -395,15 +395,15 @@ Two roasters can have a coffee with the same name. Then the roaster is added: "H
 
 **Remove** says what happens to the shots, because that's what you'd worry about.
 
-**Everything on its page can be changed here**, so also dose, grind, yield, temperature and profile. Without that, a coffee's grind could only be changed by making a drink with it, and whoever thought "31 next time" had to remember it.
+**Everything on its page can be changed here**, so also dose, grind, yield, temperature, and profile. Without that, a coffee's grind could only be changed by making a drink with it, and whoever thought "31 next time" had to remember it.
 After a drink, [Changes?](/design/saving#changes) does the same.
 
 - **The grind is for the grinder in use**, as everywhere, and all four values are for the profile above them. They change with it.
 - **If it's the coffee in use, the machine has it at once**, or with the next drink if there's a shot in the cup. What else was turned for this drink stays.
 - **A drink with its own shot keeps what this coffee has there.** A lungo's grind is changed after a lungo.
-- **More about the beans** is folded away at the end: country, region, process, variety and notes. They're hardly ever changed, so they shouldn't be in the way of what is, but whoever keeps them can. It opens in place and scrolls to them.
+- **More about the beans** is folded away at the end: country, region, process, variety, and notes. They're hardly ever changed, so they shouldn't be in the way of what is, but whoever keeps them can. It opens in place and scrolls to them.
 - **Only what changed there is sent.** Decaid has more than Ritual shows, such as the altitude, and other apps write it too.
-- **What was written about other coffees is suggested**: countries, regions, processes and varieties, each by itself (`src/drink/known-words.ts`). It saves typing, and one word for one thing is easier to find later. Not in the notes: they can be anything, and a list would be in the way of a sentence.
+- **What was written about other coffees is suggested**: countries, regions, processes, and varieties, each by itself (`src/drink/known-words.ts`). It saves typing, and one word for one thing is easier to find later. Not in the notes: they can be anything, and a list would be in the way of a sentence.
 - **The roast level is the bag's**, so it's in the bag's Edit beside the roast date. The same coffee can be roasted differently next time. Five levels are suggested, but it can be in somebody's own words, because Decaid keeps it as a text.
 - **Correcting a name saves only the name.** A coffee that nobody has brewed still has no values of its own then.
 
@@ -411,7 +411,7 @@ After a drink, [Changes?](/design/saving#changes) does the same.
 
 Somebody typed "Creature Coffee", and the bag says "Creature Coffee Co". The coffee gets the new name, but Decaid lets nobody change the names in a saved shot. The totals would count two roasters.
 
-So Ritual remembers what each name is now (`src/kitchen/renames.ts`), and looks it up wherever shots are shown, counted or searched (`src/drink/naming.ts`):
+So Ritual remembers what each name is now (`src/kitchen/renames.ts`), and looks it up wherever shots are shown, counted, or searched (`src/drink/naming.ts`):
 
 ```json
 {
@@ -424,7 +424,7 @@ So Ritual remembers what each name is now (`src/kitchen/renames.ts`), and looks 
 - **It can't go in circles.** What a name is now is never an older name itself. A new rename first moves every line that ended at the old name, and then takes out the line that would lead back. So one look is always enough, and the newest choice wins.
 - **A name that a coffee has now is never an older one.** Another roaster can turn up later with a name that one gave up.
 - **A shot that Ritual made has the coffee's id**, so it goes by that. The names are for all others.
-- **Capitals, accents and punctuation don't count:** "Creature, Co." is "Creature Co". Each spelling still has its own line, because Decaid only finds a shot by exactly the one that it has.
+- **Capitals, accents, and punctuation don't count:** "Creature, Co." is "Creature Co". Each spelling still has its own line, because Decaid only finds a shot by exactly the one that it has.
 - **A roaster is renamed only when all of its coffees are.** If Decaid refuses one, nothing is noted, and doing it again does the rest.
 - **Another roaster in Edit** can be meant for all of its coffees or only for this one, so Ritual asks if there are others (`cascadeFor` in `src/drink/same-coffee.ts`). It suggests all of them, or only this one if the other roaster is there already. For one alone, shots that only have names stay with the old roaster. It doesn't ask if all of them would give a roaster two coffees with the same name: then it's only this one.
 

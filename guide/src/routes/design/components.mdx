@@ -29,7 +29,7 @@ time of the steam.
 - **Too much spills out of that end in yellow.** The band breaks its shape, which is easier to see than a color alone. It stops growing at some point, and the
   words below the number say how much it is.
 - **Green at the target** for what's weighed, because green says "stop now". Steam doesn't turn green, because a person has to stop it: it flashes instead.
-- **Beans have a flat edge.** Bean shapes, crumbs, ticks and slices in different shades were all tried, and looked worse.
+- **Beans have a flat edge.** Bean shapes, crumbs, ticks, and slices in different shades were all tried, and looked worse.
 - **Milk and steam have waves.** Milk is open water, which no reading of the scale pushes. Steam sloshes.
 
 The waves are plain numbers in [`waves.ts`](https://github.com/zmarcantel/ritual/blob/main/src/components/waves.ts), so they can be tested without a screen. `WavyFill` draws them as low strips
@@ -115,12 +115,12 @@ For times, `src/components/Wheels.tsx`. Turn a wheel, or tap the number above or
 
 <Screen
   name="part-choices"
-  alt="Five rows in one block: Flat White, As Usual, Huila, Whole and Simple. Each has an icon and what it is below its name"
+  alt="Five rows in one block: Flat White, As Usual, Huila, Whole, and Simple. Each has an icon and what it is below its name"
 />
 
 What's chosen, with an icon in its own color. It opens a [sheet](#sheet).
 
-- **On Setup they're the rows of one list**, always in the order of drink, style, coffee, milk and profile. The drink has a small cup instead of an icon. The profile is quieter, because it's hardly ever changed.
+- **On Setup they're the rows of one list**, always in the order of drink, style, coffee, milk, and profile. The drink has a small cup instead of an icon. The profile is quieter, because it's hardly ever changed.
 - A list has no arrows. All of its rows can be tapped, and five arrows below each other were only noise.
 - **By itself**, on the Brew and Hot Water tabs, it's 296 × 54 and fully round, with what it is at the right and an arrow that says there's more.
 - **Locked**, it can't be tapped, and stays readable. It looks like information, not like a broken button.
@@ -191,10 +191,10 @@ color, is for a second choice beside it, and for Done.
 
 ## Pill
 
-A small round button for everything else: Zero, Reset or Edit. 44 tall, with an outline and no fill. The one that
+A small round button for everything else: Zero, Reset, or Edit. 44 tall, with an outline and no fill. The one that
 matters most in its group is filled with the step's color, and there's at most one.
 
-**Remove is always red**, also where there's an Undo, so that nobody has to know which is which. Finished, Clear and Disconnect aren't: they're part of every day, or quickly set again.
+**Remove is always red**, also where there's an Undo, so that nobody has to know which is which. Finished, Clear, and Disconnect aren't: they're part of every day, or quickly set again.
 
 **A pill never shrinks to fit.** Its text stays on one line, with 20 at each side.
 
@@ -202,7 +202,7 @@ matters most in its group is filled with the step's color, and there's at most o
 
 <Screen
   name="part-pitcher"
-  alt="A low pitcher with a slanted rim and a short spout. In it are Foam, Milk and Stays in, one above the other"
+  alt="A low pitcher with a slanted rim and a short spout. In it are Foam, Milk, and Stays in, one above the other"
 />
 
 What was steamed, for whoever is about to pour it. It's low, without a handle, and stands in a [band](#band) that's done.
@@ -246,7 +246,7 @@ go on is a [strip](#strip) instead.
 
 ## Strip
 
-<Screen name="part-strip" alt="Rate the last Espresso, with five stars, Later and a cross" />
+<Screen name="part-strip" alt="Rate the last Espresso, with five stars, Later, and a cross" />
 
 A raised bar across the page for something that isn't part of the step: rating the last drink, or an offer to change the
 steam time. It can always be dismissed, except for something that has to be settled.
@@ -293,9 +293,9 @@ For choosing from a list, and for small forms. It's 600 wide, or 1000 for drinks
 
 ## Chart
 
-<Screen name="brew-look-back" alt="Pressure, flow and weight over 22 seconds" />
+<Screen name="brew-look-back" alt="Pressure, flow, and weight over 22 seconds" />
 
-Pressure, flow and weight over time, in their own colors, on one grid.
+Pressure, flow, and weight over time, in their own colors, on one grid.
 
 - Each name stands **at the end of its line**, so there's no legend. Names stay 20 apart, so they never overlap.
 - The shot before is **behind it, faint**, at 28%, also before this one starts. The names move along with the new lines.
@@ -307,7 +307,7 @@ Pressure, flow and weight over time, in their own colors, on one grid.
 
 ## Number with a label
 
-<Screen name="part-numbers" alt="Six numbers of an Espresso: in the cup, ratio, time, grind, temperature and dose" />
+<Screen name="part-numbers" alt="Six numbers of an Espresso: in the cup, ratio, time, grind, temperature, and dose" />
 
 In the summary: a quiet label, the number, and a quiet line that compares it, "last 36g" or "same as last".
 
@@ -323,7 +323,7 @@ Empty ones have an outline in `dim`, because they're the first thing to tap on t
 
 <Screen
   name="tab-coffee-shots"
-  alt="Shots of Huila in rows, newest first, with grind, dose, temperature, grams, seconds, stars and tastes"
+  alt="Shots of Huila in rows, newest first, with grind, dose, temperature, grams, seconds, stars, and tastes"
 />
 
 One row for each shot. [Coffee](/design/coffee#shots) says how it's read.

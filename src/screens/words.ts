@@ -104,14 +104,14 @@ const HELPS: Readonly<Record<Taste, readonly Direction[]>> = {
   strong: ["more yield", "a smaller dose"],
 };
 
-/** "Finer, hotter or more yield can help." Never only the grind, because it isn't always that. */
+/** "Finer, hotter, or more yield can help." Never only the grind, because it isn't always that. */
 export function whatMayHelp(tastes: readonly Taste[]): string {
   if (tastes.includes("sour") && tastes.includes("bitter")) return "Both at once is often an uneven puck.";
   const all = tastes.flatMap((taste) => HELPS[taste]);
   // What helps one taste and makes the other worse is no advice.
   const [last, ...others] = [...new Set(all.filter((direction) => !all.includes(OPPOSITES[direction])))].reverse();
   if (!last) return "";
-  const words = others.length === 0 ? last : `${others.reverse().join(", ")} or ${last}`;
+  const words = new Intl.ListFormat("en", { type: "disjunction" }).format([...others.reverse(), last]);
   return `${words[0]!.toUpperCase()}${words.slice(1)} can help.`;
 }
 

@@ -25,7 +25,7 @@ drink: weigh and grind, pull the shot, steam the milk, and say how it was.
   drinks. They have wet hands, and they look at the tablet from a step away.
 - **The machine is started at the machine.** Most have a group head controller, the touch buttons on the group head, and
   then a tablet isn't allowed to start them. So Ritual never shows a Start button on those. It says what to tap.
-- **It needs a scale.** Weight stops the shot, measures the dose and fits the steam time to the milk.
+- **It needs a scale.** Weight stops the shot, measures the dose, and fits the steam time to the milk.
 
 ## What the design holds on to
 
@@ -39,7 +39,7 @@ drink: weigh and grind, pull the shot, steam the milk, and say how it was.
    A guess is called a guess.
 5. **Ritual does the sums, and the person decides.** It fits the steam time, follows the yield when the dose changes, and
    notices habits. It never saves a changed value by itself.
-6. **Mistakes are cheap.** Reset, Undo and Start over are there when they can be used, and gone when they can't.
+6. **Mistakes are cheap.** Reset, Undo, and Start over are there when they can be used, and gone when they can't.
 7. **Quiet until it's needed.** The page is neutral, color is an accent, and what rarely changes is one tap away instead of in everybody's way.
 
 ## How to read these pages
@@ -47,11 +47,11 @@ drink: weigh and grind, pull the shot, steam the milk, and say how it was.
 | Page                                                               | What it's for                                                                   |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | [Rules that apply everywhere](/design/rules)                       | What's saved when, where a value comes from, and what each color and mark means |
-| [Foundations](/design/foundations)                                 | Sizes, colors, type, shapes, motion and touch                                   |
+| [Foundations](/design/foundations)                                 | Sizes, colors, type, shapes, motion, and touch                                  |
 | [Words and numbers](/design/words)                                 | How Ritual writes, and how it shows units and changes                           |
 | [Components](/design/components)                                   | Every part that's used more than once, and its states                           |
 | [The page around it](/design/shell)                                | Tabs, top bar, warnings, and where things go                                    |
-| [Asleep, and the settings](/design/sleep)                          | The settings, wake-up times and the screensaver                                 |
+| [Asleep, and the settings](/design/sleep)                          | The settings, wake-up times, and the screensaver                                |
 | [The first time](/design/first-time)                               | The one page before the first coffee                                            |
 | [Drinks](/design/drinks)                                           | The menu, styles, the shot that a drink can have of its own, and adding one     |
 | [Setup](/design/setup) to [The summary](/design/summary)           | Each step of a drink, with its parts marked                                     |
@@ -95,5 +95,5 @@ It builds Ritual, and opens it against [our own simulated Decaid](/testing). `sc
 A page shows it with `<Screen name="setup-weighing">`, and writes about a part with `<Mark at="band">`. `npm run check` fails for a
 name that doesn't exist, a picture that no page shows, and a mark that no page explains.
 
-**Time only moves when the script moves it**, for the machine, the scale and Ritual, so taking the pictures again shows the same states. The colors on
+**Time only moves when the script moves it**, for the machine, the scale, and Ritual, so taking the pictures again shows the same states. The colors on
 [Foundations](/design/foundations#color) are read from Ritual's own `src/theme/tokens.css` in the same run.

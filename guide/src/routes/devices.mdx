@@ -4,7 +4,7 @@ title: Devices and sensors
 
 # Devices and sensors
 
-Decaid finds devices as it runs, over Bluetooth, USB and the network, so we can't list them all when we compile. What we do
+Decaid finds devices as it runs, over Bluetooth, USB, and the network, so we can't list them all when we compile. What we do
 know about them is still a type.
 
 ## Four types of device
@@ -39,7 +39,7 @@ text. `toSensorKind` in `src/station/sensor-kind.ts` works out which one it is:
 | `bengle-milk-probe` | A thermometer for milk, attached to a Bengle                               |
 | `decent-temp`       | Decent's Bluetooth thermometer                                             |
 | `difluid-r2`        | DiFluid's refractometer, which measures how strong a coffee is             |
-| `sensor-basket`     | A basket that measures temperature, pressure, weight and flow              |
+| `sensor-basket`     | A basket that measures temperature, pressure, weight, and flow             |
 | `debug-port`        | Text for developers, over USB                                              |
 | `bengle-ebus-tap`   | Raw data from inside a Bengle, for developers                              |
 | `plugin`            | One from a plugin, with the `name` and `vendor` that the plugin gives it   |
@@ -61,7 +61,7 @@ pick those of a built-in one.
 
 ### A kind doesn't say what it's for
 
-The milk probe, the thermometer, the refractometer and the basket all report a `temperature`, and so may a plugin. Only the
+The milk probe, the thermometer, the refractometer, and the basket all report a `temperature`, and so may a plugin. Only the
 first is sure to be in the milk. So code that wants the milk's temperature **can't take the first sensor that has one**: it
 could be the coffee's.
 

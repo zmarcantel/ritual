@@ -56,7 +56,7 @@ test("what was changed for a Flat White is marked, and each can be saved", async
   await tablet.steamMilk({ machine });
   await expect(box.getByRole("checkbox")).toHaveCount(6);
   await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  const chart = page.getByRole("img", { name: "Pressure, flow and weight" });
+  const chart = page.getByRole("img", { name: "Pressure, flow, and weight" });
   const place = await chart.boundingBox();
   await expect(box.getByText("4 more")).toBeVisible();
   await look("05 unsaved");

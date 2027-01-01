@@ -31,7 +31,7 @@ export function SystemSettings() {
           draft={draft}
           of="updatesItself"
           name="Update automatically"
-          about="Decaid, skins and plugins. Firmware is only looked for."
+          about="Decaid, skins, and plugins. Firmware is only looked for."
         />
         <Show when={station.machine?.update}>{(update) => <Firmware update={update()} />}</Show>
       </Part>

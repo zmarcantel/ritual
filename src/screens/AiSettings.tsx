@@ -18,7 +18,7 @@ export function AiSettings() {
         when={reader.connected?.ai}
         fallback={
           <Part title="Nothing is connected">
-            <Option name="Connect an AI" about="Claude, ChatGPT or Google, with your own key">
+            <Option name="Connect an AI" about="Claude, ChatGPT, or Google, with your own key">
               <Pill onPress={() => setIsConnecting(true)}>Set up</Pill>
             </Option>
           </Part>

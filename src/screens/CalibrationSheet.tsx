@@ -162,7 +162,7 @@ export function CalibrationSheet() {
               {/* A pitcher has no volume of milk. */}
               <Figure number={units.live("heap", weight() ?? 0)} kind="heap" size={56} />
             </Ring>
-            <p>You need a thermometer, a cold pitcher and cold milk.</p>
+            <p>You need a thermometer, a cold pitcher, and cold milk.</p>
           </Match>
           <Match when={step().type === "milk"}>
             <h3>

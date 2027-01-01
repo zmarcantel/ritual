@@ -11,13 +11,13 @@ Ritual talks to the machine through Decaid's API. Decaid describes it in two fil
 
 `decaid.lock.json` says which release:
 
-| Field    | What it holds                                                                                                                                                                                             |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `track`  | Which releases to follow when looking for a newer one: `stable`, or `beta`                                                                                                                                |
-| `tag`    | The release                                                                                                                                                                                               |
-| `commit` | The commit that was tagged. Files are downloaded by commit, because a tag can be moved                                                                                                                    |
-| `specs`  | Each API file, and its sha256                                                                                                                                                                             |
-| `apps`   | The app itself, for Linux, the Mac and Android, with its sha256. The tests [against a real Decaid](/testing#against-a-real-decaid) and [inside its own window](/testing#inside-decaids-own-window) use it |
+| Field    | What it holds                                                                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `track`  | Which releases to follow when looking for a newer one: `stable`, or `beta`                                                                                                                                 |
+| `tag`    | The release                                                                                                                                                                                                |
+| `commit` | The commit that was tagged. Files are downloaded by commit, because a tag can be moved                                                                                                                     |
+| `specs`  | Each API file, and its sha256                                                                                                                                                                              |
+| `apps`   | The app itself, for Linux, the Mac, and Android, with its sha256. The tests [against a real Decaid](/testing#against-a-real-decaid) and [inside its own window](/testing#inside-decaids-own-window) use it |
 
 A sha256 is a fingerprint of a file's contents: if one byte changes, so does the fingerprint.
 
@@ -32,7 +32,7 @@ exactly the same ones back.
 ## The sync
 
 `npm run decaid:sync` downloads the files into `.decaid/`, which git ignores, and checks each against its sha256. You
-don't need to run it: `dev`, `test`, `typecheck` and `build` run it first. When the files are already there and right,
+don't need to run it: `dev`, `test`, `typecheck`, and `build` run it first. When the files are already there and right,
 it does nothing, and doesn't need the internet.
 
 If a download doesn't match, it stops and says so, and keeps nothing. That should never happen for a pinned commit, so
@@ -66,7 +66,7 @@ type Reply = Routes["GET /api/v1/machine/state"]["reply"]; // { status: 200; bod
 
 [orval](https://orval.dev) does the work. It only reads OpenAPI, the format of `rest_v1.yml`. The WebSocket file is
 AsyncAPI, which describes messages the same way, so `scripts/decaid/generate.ts` hands orval just that part, and writes
-`Channels` and `Routes` itself. The types are only made again when a spec, orval or our own code changes.
+`Channels` and `Routes` itself. The types are only made again when a spec, orval, or our own code changes.
 
 `rest.ts` also has a function for making each request. Import only types from it (`import type`): Ritual
 makes its requests with [its own transport](/station#the-transport), which never throws for something that can go wrong.

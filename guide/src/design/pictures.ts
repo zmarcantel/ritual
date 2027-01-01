@@ -7,7 +7,7 @@ export type ScreenName = keyof typeof measured.pictures;
 export interface Picture {
   width: number;
   height: number;
-  /** Where each marked part is: left, top, width and height, as parts of the picture from 0 to 1. */
+  /** Where each marked part is: left, top, width, and height, as parts of the picture from 0 to 1. */
   marks: Readonly<Record<string, readonly number[]>>;
 }
 

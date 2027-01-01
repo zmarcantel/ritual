@@ -15,13 +15,13 @@ Flat White wasn't chosen. Now the name of the drink is in the middle, where the 
 
 | Page           | Place                                                                                     |
 | -------------- | ----------------------------------------------------------------------------------------- |
-| Setup          | The first of the choices in the middle, then style, coffee, profile and milk              |
+| Setup          | The first of the choices in the middle, then style, coffee, profile, and milk             |
 | Brew           | Above the dose and the grind                                                              |
 | Pouring, milk… | A small one at the left of the steps. While the machine runs it only says which one it is |
 
 ## The menu
 
-<Screen name="drink-menu" alt="Favorites in one line at the top, then every drink in sections: Espresso, Strong, Mild and Without Coffee">
+<Screen name="drink-menu" alt="Favorites in one line at the top, then every drink in sections: Espresso, Strong, Mild, and Without Coffee">
   <Mark at="favorites">
 
 What somebody usually makes, one tap away.
@@ -81,7 +81,7 @@ Shops and blogs don't agree on any of these. They're only a place to start, and 
 ## Its own shot
 
 A lungo isn't an espresso with something added: the shot itself is different. But nearly everything about a shot belongs to the coffee. So a drink **uses the coffee's settings**, unless somebody
-turns that off. Then ratio, dose and temperature can each be set, and what isn't set still comes from the coffee. The [profile](#the-profile) is the drink's own either way.
+turns that off. Then ratio, dose, and temperature can each be set, and what isn't set still comes from the coffee. The [profile](#the-profile) is the drink's own either way.
 
 What a shot is made with is laid down in layers. Each one goes over those before it, and only replaces what it says something about:
 
@@ -89,7 +89,7 @@ What a shot is made with is laid down in layers. Each one goes over those before
 | ---------------------------- | -------------------------------------------------------------------------- |
 | 1. The profile               | How it's brewed, with a yield and a temperature that its author liked      |
 | 2. The coffee                | What it needs with that profile: dose, yield, temperature, and the grind   |
-| 3. The drink                 | Ratio, dose and temperature, if it doesn't use the coffee's settings       |
+| 3. The drink                 | Ratio, dose, and temperature, if it doesn't use the coffee's settings      |
 | 4. This coffee in this drink | What was saved after making one, such as this coffee as a lungo            |
 | 5. The style                 | What's different about "Extra Hot" or "Longer Shot": [see below](#a-style) |
 | 6. Changes for this drink    | What somebody has just set. It's only kept when they save it               |
@@ -109,7 +109,7 @@ What a shot is made with is laid down in layers. Each one goes over those before
 - **Every drink begins with the espresso's.** A latte says "Same as Espresso" until it gets its own, so changing the profile of all of them is one change.
 - **A coffee says "Same as the drink"**, with the profile's name below it. Its own one counts in every drink.
 - **The button says what it does**, "Use drink's profile". "Same as the drink" is what the field says, and on a button that sounded like a fact.
-- **"Dialed in" always means a coffee with a profile.** The profile does the same every time, and coffees don't. So Ritual keeps the dose, the grind, the yield and the temperature for each pair. With the other profile, its values are back.
+- **"Dialed in" always means a coffee with a profile.** The profile does the same every time, and coffees don't. So Ritual keeps the dose, the grind, the yield, and the temperature for each pair. With the other profile, its values are back.
 - **Nothing on the screen lists those pairs.** Whoever dialed a coffee in with a profile has chosen that profile, so the field above the values says it already.
 - **A pair that nobody has made starts from the coffee's first values**, with the profile's own temperature.
 - **When it's saved after a drink, it's the coffee's own**, because the grind was found for that coffee. A drink's own is only changed in its form.
@@ -126,7 +126,7 @@ In the code, `src/drink/dial-in.ts` has all of this. A pair is found by the prof
   alt="Two styles, As Usual and Longer Shot, with 1:2.5, milk +5° below it. Edit Longer Shot, and Add a style"
 />
 
-"Extra Hot", "Light Milk" or "Longer Shot": **what's different this time, for any drink and for whoever wants it**. On Setup its button is below the drink. "As Usual" means that none is on.
+"Extra Hot", "Light Milk", or "Longer Shot": **what's different this time, for any drink and for whoever wants it**. On Setup its button is below the drink. "As Usual" means that none is on.
 
 A style only holds what's different. Each value is one of two things, and never both:
 
@@ -153,7 +153,7 @@ The style says nothing about it.
 | Change by | Milk +5°     | 5° hotter than this milk usually is: 65° for whole milk, 58° for almond |
 | Set to    | Water at 85° | Exactly that, whatever the drink usually has                            |
 
-- **It can change** the ratio, the dose, the brew temperature, how much milk or water, and how hot those are. **It can't hold a grind, a profile or a kind of milk.** Every coffee needs its own grind, and the other two have buttons of
+- **It can change** the ratio, the dose, the brew temperature, how much milk or water, and how hot those are. **It can't hold a grind, a profile, or a kind of milk.** Every coffee needs its own grind, and the other two have buttons of
   their own.
 - **Milk and water change by a percentage.** 20g less is half of a cortado's milk, and a ninth of a latte's.
 - **The ratio is only ever set.** It follows the dose already, and "1:2.5" is how people say it.

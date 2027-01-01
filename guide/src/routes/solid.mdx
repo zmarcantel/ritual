@@ -16,7 +16,7 @@ is in the repository, once you've run `npm install`: `node_modules/solid-js/CHEA
 
 ## If you've never used anything like it
 
-A web page is a tree of **elements**, such as headings, paragraphs and buttons. This describes a piece of one:
+A web page is a tree of **elements**, such as headings, paragraphs, and buttons. This describes a piece of one:
 
 ```tsx
 function Reading(props: { label: string; value: number }) {
@@ -144,7 +144,7 @@ onSettled(() => {
 
 ## An uncaught error can freeze the page
 
-If nothing catches an error in JSX, a memo or an effect's second function, **every** update on the page stops, and the
+If nothing catches an error in JSX, a memo, or an effect's second function, **every** update on the page stops, and the
 last values stay on screen as if they were live. `<Errored>` catches it, and keeps the rest of the page working:
 
 ```tsx

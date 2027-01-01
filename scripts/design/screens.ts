@@ -136,7 +136,7 @@ const around =
 const dial = (name: string) => around(role("slider", name));
 const headline = (words: string | RegExp) => saying(css("h1"), words);
 const toTap = saying(role("paragraph"), "on the group head");
-const chart = role("img", "Pressure, flow and weight");
+const chart = role("img", "Pressure, flow, and weight");
 
 // --- What's in the kitchen
 

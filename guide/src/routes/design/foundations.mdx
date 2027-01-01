@@ -6,7 +6,7 @@ import { Colors } from "../../design/Colors";
 
 # Foundations
 
-Ritual is **modern, quiet and flat**: neutral graphite, thin rings, large numbers, and color only where it says something.
+Ritual is **modern, quiet, and flat**: neutral graphite, thin rings, large numbers, and color only where it says something.
 It isn't skeuomorphic. No metal, wood, gauges with needles, or shadows that pretend to be depth.
 
 ## The page
@@ -138,7 +138,7 @@ Ritual: a tablet can be offline. It's free to include, under the SIL Open Font L
 | A sheet's title                                 | 24          | 600        |
 | The main button, and what to tap                | 21          | 600        |
 | A choice, such as Huila or Whole                | 19          | 600        |
-| Text, pills and switches                        | 17 to 18    | 400 to 500 |
+| Text, pills, and switches                       | 17 to 18    | 400 to 500 |
 | Captions under something                        | 15 to 16    | 400        |
 
 - A unit is 0.36 of its number's size, but at least 18, in the quiet color, and 1 pixel away.
@@ -150,16 +150,16 @@ Ritual: a tablet can be offline. It's free to include, under the SIL Open Font L
 
 Round things are controls, and flat things are places. The sizes are `--round-…` in `src/theme/tokens.css`.
 
-| Thing                       | Corner radius |
-| --------------------------- | ------------- |
-| The page, a sheet           | 24            |
-| A side tab, a panel         | 20            |
-| A tea, a strip, a coffee    | 16            |
-| A row in a sheet            | 14            |
-| A text field                | 12            |
-| Buttons, pills and switches | Fully round   |
+| Thing                        | Corner radius |
+| ---------------------------- | ------------- |
+| The page, a sheet            | 24            |
+| A side tab, a panel          | 20            |
+| A tea, a strip, a coffee     | 16            |
+| A row in a sheet             | 14            |
+| A text field                 | 12            |
+| Buttons, pills, and switches | Fully round   |
 
-There are **no shadows**. Three surfaces make the depth: behind, page and raised. **What's chosen gets an outline** in the
+There are **no shadows**. Three surfaces make the depth: behind, page, and raised. **What's chosen gets an outline** in the
 color of text, 1.5 or 2 thick, not a fill.
 
 ### What scrolls fades out
@@ -173,8 +173,8 @@ not in the oldest ones that Ritual runs in, so a few lines of JavaScript look at
 
 ## Icons and drawings
 
-Icons are drawn for Ritual, on a 24 grid, with a 1.6 line, round ends and no fill. A drink's cup is the one filled drawing: it
-shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines, because their shape is the point.
+Icons are drawn for Ritual, on a 24 grid, with a 1.6 line, round ends, and no fill. A drink's cup is the one filled drawing: it
+shows what's in it, in layers of coffee, water, milk, and foam. Mugs are outlines, because their shape is the point.
 
 ## Motion
 
@@ -186,7 +186,7 @@ shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines
 | The next step, or an earlier one  | From the right, or from the left. The steps themselves stay                             | 0.2s |
 | The device panel opens and closes | Down from the top bar, and back up, while the page behind darkens                       | 0.2s |
 | A sheet opens and closes          | Up from below, and back down, while the page behind darkens                             | 0.2s |
-| The machine starts                | Tabs, sleep and the cog fade to 35%, because they can't be used until later             | 0.2s |
+| The machine starts                | Tabs, sleep, and the cog fade to 35%, because they can't be used until later            | 0.2s |
 | It's time to stop the steam       | [The band](/design/milk#steaming) flashes three times, once a second                    | 0.9s |
 | A shot is uploading               | The circle beside the words turns, once a second. It's the only thing that keeps moving | –    |
 | An offer runs out                 | [Convert last shot](/design/setup) and its sentence fade                                | 0.3s |
@@ -194,11 +194,11 @@ shows what's in it, in layers of coffee, water, milk and foam. Mugs are outlines
 - **0.2s for what answers a tap, and 0.3s for what moves by itself.** Nothing takes longer, except for a [band](/design/components#band) that comes to rest, or flashes. These are `--quick` and `--slow` in `src/theme/tokens.css`.
 - **One curve for everything**, `--ease`: it eases in and out, and more at the end. So it starts as soon as somebody taps, and lands softly.
 - **It's never in the way.** A new page can be used from the first moment, and what closes is already closed. Only the picture takes its time.
-- **What the machine does is on screen at once.** A shot, steam or water that starts never slides in, because Stop has to be there.
+- **What the machine does is on screen at once.** A shot, steam, or water that starts never slides in, because Stop has to be there.
 - **It only slides 24px**, and nothing crosses the screen. An old tablet can draw that, because nothing has to be laid out again.
 - **Nothing moves when the tablet is set to reduce motion.** Everything is just in its place.
 - **What leaves by itself fades.** Gone at once, it would draw somebody's eye when there's nothing to do. It can be used until it's gone, and nothing else moves. `createStay` in `src/theme/motion.ts` does it.
-- Rings, numbers and the chart follow what's measured, as it comes in. Nothing bounces, counts up, or moves within a page, with two exceptions: the pitcher, and the [band](/design/components#band), whose milk and steam have waves while they fill.
+- Rings, numbers, and the chart follow what's measured, as it comes in. Nothing bounces, counts up, or moves within a page, with two exceptions: the pitcher, and the [band](/design/components#band), whose milk and steam have waves while they fill.
 
 ## Touch
 

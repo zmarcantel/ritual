@@ -37,7 +37,7 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 - **Nothing changes behind your back.** What you change is for this drink. Afterward you choose what to save, and where.
 - **It doesn't lock you in.** Your coffees, shots, and favorite drinks are in Decaid, where other skins can use them.
 - **It never makes up a number.** What can't be measured says "Unavailable", and an estimate says that it's one.
-- **Mistakes are cheap.** There's Reset, Undo and Start over, when you need them.
+- **Mistakes are cheap.** There's Reset, Undo, and Start over, when you need them.
 
 ### It thinks ahead
 
@@ -66,7 +66,7 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 ### It helps you make better coffee
 
 - **The last shot is behind this one**, faint, while it pours.
-- **Last time's taste comes back as advice**: "Last one was sour. Finer, hotter or more yield can help."
+- **Last time's taste comes back as advice**: "Last one was sour. Finer, hotter, or more yield can help."
 - **Every grinder keeps its own setting for every coffee**, and Ritual says when to turn it.
 
 ### It reads your coffee bags
@@ -114,7 +114,7 @@ Ritual is feature complete for everyday use, from the beans to the cup.
   - Schedule wake-up times
 - **The tablet**
   - Watch your own shots come alive: animated screensavers, generated live from your brew charts
-  - Or choose paintings or your own photos as the screensaver
+  - Or choose paintings (from the Metropolitan Museum of Art) or your own photos as the screensaver
   - Add widgets to it: clock, water, cleaning, coffee, insights, and weather
   - Switch between a light and a dark look
   - Choose your units for weight, volume, temperature, and pressure

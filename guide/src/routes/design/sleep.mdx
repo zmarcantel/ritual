@@ -19,7 +19,7 @@ The cog at the top right opens them, on a page of their own.
 
 | On                                                  | It opens       |
 | --------------------------------------------------- | -------------- |
-| Brew, and a drink's Setup, Brew and summary         | Brewing        |
+| Brew, and a drink's Setup, Brew, and summary        | Brewing        |
 | Steam, a drink's milk, and Setup without any coffee | Milk and Steam |
 | Hot Water, and a drink's water                      | Water          |
 | Coffee                                              | AI             |
@@ -52,7 +52,7 @@ The pages are in three sections:
 />
 <Screen
   name="settings-display"
-  alt="Display: the theme, dark or light, and Bag pictures, then the units of coffee, water and mugs, milk in the pitcher and milk in the drink, each with its choices. Those of the machine are below"
+  alt="Display: the theme, dark or light, and Bag pictures, then the units of coffee, water and mugs, milk in the pitcher, and milk in the drink, each with its choices. Those of the machine are below"
 />
 
 - **Decaid's own options are where somebody would look for them**, such as the scale's under Brewing. Only what has nothing to do with drinks is in the section Decaid. They count for every skin.
@@ -70,14 +70,14 @@ The user wanted to look up what a machine and a grinder have been through, and w
 
 <Screen
   name="settings-totals"
-  alt="Totals, Drinks: 30 days, 2026, 2025 or All time. Shots, coffee ground, what was in the cup, and coffees. Below, the drinks with a bar and a number each"
+  alt="Totals, Drinks: 30 days, 2026, 2025, or All time. Shots, coffee ground, what was in the cup, and coffees. Below, the drinks with a bar and a number each"
 />
 <Screen
   name="settings-maintenance"
   alt="Totals, Maintenance: how long ago each cleaning was and how many shots since, how much coffee each set of burrs has ground, and how long espresso and steam ran"
 />
 
-- **Every number says what it's from if that isn't all shots.** Decaid keeps the dose of each, but the drink, the milk and the seconds are Ritual's own notes, and older shots don't have them. So it's "Noted with 70 of 124 shots", and never only "28 lattes".
+- **Every number says what it's from if that isn't all shots.** Decaid keeps the dose of each, but the drink, the milk, and the seconds are Ritual's own notes, and older shots don't have them. So it's "Noted with 70 of 124 shots", and never only "28 lattes".
 - **A year is only there if there's another one**, or it would say the same as All time. The last two are enough.
 - **Coffee is counted for each set of burrs, not for each grinder**, because burrs are what wears out. Before Ritual noted them, a shot only said the grinder. If that has one set, it was that one. If it has several, nobody knows, so those shots have a line without burrs. Shots without any grinder are last.
 - **A cleaning counts from the same day as its [reminder](/design/clean)**, so the two never disagree.
@@ -95,7 +95,7 @@ People mix units: grams and Celsius for coffee, and ounces for a mug. **So each 
 - **Milk has two units: in the pitcher, and in the drink.** People weigh the pitcher in grams, and think of the drink in ml, as part of a mug. They're named for where the milk is, and not "weight" and "volume", because a pitcher also has lines for ml.
 - **The pitcher is in grams at first**, because that's what the scale says. Somebody who chose ml poured until the scale said 175, and was 5g short, because 175ml weigh 180g. So with ml or fl oz, the page also says [what's on the scale](/design/milk).
 - **Flow is always in ml/s.** Nobody uses anything else for it.
-- The chart's lines stay where they are, so with psi they're at 44, 87 and 131, which is 3, 6 and 9bar. Round numbers would need lines of their own, between those of the flow.
+- The chart's lines stay where they are, so with psi they're at 44, 87, and 131, which is 3, 6, and 9bar. Round numbers would need lines of their own, between those of the flow.
 
 ### Predictive stop
 
@@ -116,7 +116,7 @@ It's a part of the page System.
 
 <Screen
   name="settings-plugins"
-  alt="Plugins: four with a switch, and Visualizer upload unfolded with a username, a password, a switch and a number"
+  alt="Plugins: four with a switch, and Visualizer upload unfolded with a username, a password, a switch, and a number"
 />
 
 - **One that's on unfolds, if there's something to set.** One that's off has no arrow, because nothing in it would count.
@@ -157,13 +157,13 @@ Bedtime and Morning, under Sleep and Wake, from 10 PM to 7 AM at first. **There'
 
 <Screen
   name="settings-screensaver"
-  alt="Screensaver: pattern, paintings, photos, link, black or off, then how often it changes, black and white, and the brightness"
+  alt="Screensaver: pattern, paintings, photos, link, black, or off, then how often it changes, black and white, and the brightness"
 />
 
 It comes when the machine goes to sleep, and goes when that wakes, whoever woke it.
 
 - **[Patterns](#patterns), [paintings](#paintings-and-links), photos, a link, black, or [off](#off).** Photos are somebody's own, from the tablet, and stay through restarts and updates. One that's there already isn't added again.
-- **Pictures, patterns and widgets are in black and white at night**, or always, or never. Only a warning keeps its color. That's quieter in a dark room. Only how they're shown changes, so the color can come back.
+- **Pictures, patterns, and widgets are in black and white at night**, or always, or never. Only a warning keeps its color. That's quieter in a dark room. Only how they're shown changes, so the color can come back.
 - **In front of the picture are [widgets](#widgets)**: the clock, and what else somebody wants to know.
 - **It's dimmed the whole time**, which is easier on the display: 40% by day, so that photos can still be seen, and as dark as it goes [at night](#night), because a tablet can light up a bedroom. Both can be set, because the lowest is easy to read on one tablet and nearly black on another.
 - The words move a little every minute, so that they don't burn into the screen.
@@ -215,7 +215,7 @@ And these widgets:
   alt="The settings: a small screensaver as it will be, then the layout, and what's at each place"
 />
 
-The settings show the real thing, only smaller. **What's at each place is a menu**, because a row of buttons would get longer with each new widget. The menus are laid out like the places themselves, left and right, top and bottom, so nobody has to read which is which. In Low and Center the clock is there too, as plain words, because it can't be changed. **How they look has a section of its own**, Widget options, with the city for the weather, the fonts and the shade, so it isn't taken for more places.
+The settings show the real thing, only smaller. **What's at each place is a menu**, because a row of buttons would get longer with each new widget. The menus are laid out like the places themselves, left and right, top and bottom, so nobody has to read which is which. In Low and Center the clock is there too, as plain words, because it can't be changed. **How they look has a section of its own**, Widget options, with the city for the weather, the fonts, and the shade, so it isn't taken for more places.
 
 ### Insights
 
@@ -244,7 +244,7 @@ Slow lines that Ritual draws from somebody's own last shots. Nobody else's look 
 
 | Pattern | What it is                                                                                                                                             |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Silk    | One sheet of fine threads, between the newest shot's pressure and an older shot's flow. It twists, folds and shows a cooler back                       |
+| Silk    | One sheet of fine threads, between the newest shot's pressure and an older shot's flow. It twists, folds, and shows a cooler back                      |
 | Breath  | The last 40 shots as threads of one ribbon. It opens and closes as one shot's pressure did, in about 3.5 minutes, and the newest shot is the brightest |
 
 - **They're dark, and always on their way.** Most of the screen is off, and they wander over all of it within the hour, so nothing burns in.

@@ -12,7 +12,7 @@ What's on screen is made of three layers, and each only knows the one below it:
 | **Screens**    | `src/screens/`    | What's in the middle. They read [the Station](/station), and use components |
 | **Components** | `src/components/` | Buttons, dials, sheets. They know nothing about the machine                 |
 
-`src/theme/` is under all of them: colors, sizes and the font. [The design guide](/design) says how everything should look and why. This page is about the code.
+`src/theme/` is under all of them: colors, sizes, and the font. [The design guide](/design) says how everything should look and why. This page is about the code.
 
 ## See every component
 
@@ -35,9 +35,9 @@ It's in `showcase/`, and has a build of its own, so it can't end up in the skin.
 
 ### Look for one first
 
-For something standard that Ritual doesn't have yet, such as a calendar, a menu or a searchable list, look at [Kobalte](https://kobalte.dev) and [Solid Primitives](https://primitives.solidjs.community) before building it. Both support Solid 2.
+For something standard that Ritual doesn't have yet, such as a calendar, a menu, or a searchable list, look at [Kobalte](https://kobalte.dev) and [Solid Primitives](https://primitives.solidjs.community) before building it. Both support Solid 2.
 
-The sheet, text field, switch, segments and stars are our own, although Kobalte has them too. They're about 300 lines together, and Kobalte's five would add about 64KB (20KB compressed) to 547KB of code. Kobalte's have no look of their own, so the styles would stay, and every sheet would have to be tested again. So they stay as they are. The sheet is the first to look at again if its focus or a screen reader ever gives trouble.
+The sheet, text field, switch, segments, and stars are our own, although Kobalte has them too. They're about 300 lines together, and Kobalte's five would add about 64KB (20KB compressed) to 547KB of code. Kobalte's have no look of their own, so the styles would stay, and every sheet would have to be tested again. So they stay as they are. The sheet is the first to look at again if its focus or a screen reader ever gives trouble.
 
 The list below a text field is Kobalte's (`Search`), because a list that floats, flips, and works with keys and a screen reader is hard to get right. It adds about 120KB to 614KB, once, however many fields use it. Give a `TextField` a `suggest`, which gets what's typed and returns what to show:
 
@@ -64,7 +64,7 @@ The list below a text field is Kobalte's (`Search`), because a list that floats,
 
 ### Units
 
-Somebody can choose [what everything is shown in](/design/sleep#units), but **every value in Ritual is in the unit that Decaid uses**: grams, milliliters, Celsius, bar and millimeters. `units.ts` is the only place that converts,
+Somebody can choose [what everything is shown in](/design/sleep#units), but **every value in Ritual is in the unit that Decaid uses**: grams, milliliters, Celsius, bar, and millimeters. `units.ts` is the only place that converts,
 and it does so where something is drawn. So nothing that's saved or sent can be in the wrong unit, and code never has to ask which one a number is in.
 
 ```tsx
@@ -74,7 +74,7 @@ units.writtenLive("weight", 18); // "18.0g", for what's being measured
 units.number("temperature", 93); // "93", or "199", for a <Figure>, which adds the unit
 ```
 
-- **A dial, a stepper and typing do it by themselves**, in `shown.ts`. They get their value and their range as Ritual counts, and turn in round steps of what's shown.
+- **A dial, a stepper, and typing do it by themselves**, in `shown.ts`. They get their value and their range as Ritual counts, and turn in round steps of what's shown.
 - **What somebody sets becomes the roundest number that looks the same.** 199°F is anything from 92.5° to 93°, so it's 93°, and whoever goes back to Celsius doesn't find 92.8°.
 - **A milk is in the pitcher's unit**, `inVolume(milk)` in the drink's, and `byLines(milk)` is for a pitcher without a scale. What a scale says while there may be no milk on it is a `"heap"`.
 - **How much warmer is a kind of its own**, `"warmer"`: 5°C warmer is 9°F warmer, and not 41°F.
@@ -124,7 +124,7 @@ A component never asks which it is: it uses [the tokens](/styles#colors-and-size
 `createSleeping` in `src/shell/asleep.ts` says whether the page or the screensaver is there. It's made in `App.tsx` above everything that goes when the connection does, so a tablet that loses Decaid at night stays dark.
 `SleepScreen.tsx` shows it over the page, with `Widgets.tsx` in front of the picture. The page is hidden and not removed: whatever was open is still open in the morning.
 
-**A new widget** needs a name in `WIDGETS` in `src/kitchen/screensaver.ts`. Then it doesn't compile until it has one in the settings, and it's drawn by a component in `src/shell/widgets/`, which `One` in `Widgets.tsx` chooses. Two shapes are there already: `Round` is a drawing with a number, and `Lined` a number on a line. The place says how much room there is, through `data-low`, `data-side` and `data-place`, so a widget doesn't have to know the layouts. Add it to the test "every widget has room wherever it's put" as well.
+**A new widget** needs a name in `WIDGETS` in `src/kitchen/screensaver.ts`. Then it doesn't compile until it has one in the settings, and it's drawn by a component in `src/shell/widgets/`, which `One` in `Widgets.tsx` chooses. Two shapes are there already: `Round` is a drawing with a number, and `Lined` a number on a line. The place says how much room there is, through `data-low`, `data-side`, and `data-place`, so a widget doesn't have to know the layouts. Add it to the test "every widget has room wherever it's put" as well.
 
 - **The tablet's screen is really on.** If the tablet slept, Decaid would too, and nothing would wake the machine. So with a wake-up time, `keep-on.ts` asks Decaid to keep the screen on for as long as the machine sleeps, whatever is on it.
 - **With the screensaver off, `DimScreen.tsx` is over the page instead.** It's clear, and takes the first tap. It goes on the click and not when the finger lifts, because the click would then land on a button of the page.

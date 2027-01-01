@@ -54,7 +54,7 @@ test("a shot is rated, and what was changed is saved to the coffee", async ({ pa
   };
   await tap(page, /^Coffee:/);
   await tap(page, /^Huila/);
-  await tablet.reachText("Last one was sour. Finer, hotter or more yield can help.");
+  await tablet.reachText("Last one was sour. Finer, hotter, or more yield can help.");
   await look("01 last taste");
   await page.getByRole("textbox", { name: "Grind" }).fill("2.3");
   await page.getByRole("textbox", { name: "Grind" }).blur();
@@ -68,7 +68,7 @@ test("a shot is rated, and what was changed is saved to the coffee", async ({ pa
   await look("03 sour");
   await tablet.press("Tips!");
   const tip = page.getByRole("dialog", { name: "Tips!" });
-  await expect(tip).toHaveText("Finer, hotter or more yield can help.");
+  await expect(tip).toHaveText("Finer, hotter, or more yield can help.");
   await look("03a tips");
   // Beside it.
   const beside = (await page.getByRole("heading", { name: "How was it?" }).boundingBox())!;

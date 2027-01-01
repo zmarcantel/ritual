@@ -29,7 +29,7 @@ const MILK: readonly Row[] = [
   { of: "drinkMilk", name: "In the drink", about: "What goes into the cup", isVolume: true },
 ];
 const AT_THE_MACHINE: readonly Row[] = [
-  { of: "temperature", name: "Temperature", about: "Brewing, steam, milk and water" },
+  { of: "temperature", name: "Temperature", about: "Brewing, steam, milk, and water" },
   { of: "pressure", name: "Pressure", about: "During a shot, and on its chart" },
   { of: "tank", name: "Water tank", about: "How high the water stands" },
 ];

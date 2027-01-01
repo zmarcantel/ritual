@@ -4,7 +4,7 @@ title: The Station
 
 # The Station
 
-The Station is everything Ritual knows about the machine, the scale and the other devices. Screens only ever talk to it,
+The Station is everything Ritual knows about the machine, the scale, and the other devices. Screens only ever talk to it,
 and never to Decaid. How they make a drink with it is in [Making a drink](/drink).
 
 ```text
@@ -32,7 +32,7 @@ interface Station {
   readonly grinder: Grinder; // one that's connected, and Decaid's notes about grinders
   readonly lastBattery: LastBattery; // of each scale, also once it's gone
   readonly shots: Shots; // the latest, and the one before
-  readonly runs: Runs; // steam, hot water, flushes and cleanings
+  readonly runs: Runs; // steam, hot water, flushes, and cleanings
   readonly profiles: Profiles; // those for espresso, once somebody asks
   readonly coffees: Coffees; // and their bags
   readonly history: History; // shots that Decaid saved
@@ -48,15 +48,15 @@ interface Station {
 
 interface Machine {
   readonly capabilities: ReadonlySet<Capability> | undefined; // undefined until it has said
-  readonly info: MachineInfo | undefined; // model, firmware and serial number
+  readonly info: MachineInfo | undefined; // model, firmware, and serial number
   readonly readings: Readings | undefined; // undefined when it's gone quiet
   readonly water: Water | undefined;
   readonly shotSettings: ShotSettings | undefined;
   readonly profile: Profile | undefined;
-  readonly recipe: Recipe | undefined; // dose, yield, grind and temperature
+  readonly recipe: Recipe | undefined; // dose, yield, grind, and temperature
   readonly starting: Starting;
   stop(): Promise<CommandResult>; // and sleep() and wake()
-  readonly settings: MachineSettings | undefined; // the next steam, hot water and flush
+  readonly settings: MachineSettings | undefined; // the next steam, hot water, and flush
   changeRecipe(change: RecipeOrder): Promise<CommandResult>;
   readonly hasRefillKit: boolean; // found by the machine, unless somebody says otherwise
   readonly extras: Extras | undefined; // the refill kit, and when the wand is purged
@@ -65,7 +65,7 @@ interface Machine {
 
 interface Scale {
   readonly firmware: string | undefined; // undefined until it has said, and many never do
-  readonly readings: ScaleReadings | undefined; // weight, flow and battery
+  readonly readings: ScaleReadings | undefined; // weight, flow, and battery
   tare(): Promise<CommandResult>;
 }
 ```
@@ -247,7 +247,7 @@ throws. There's no `#[must_use]` either, though, so a screen can still ignore th
 `unconfirmed` can be a false alarm, if a slow machine does it just after the time limit. The readings still show what really
 happened. The limit is a first guess, to be tuned on a real machine.
 
-### Sleeping, the screen and photos
+### Sleeping, the screen, and photos
 
 - **`rest`** has the wake-up times and how long until the machine sleeps. Decaid doesn't say when they change, so Ritual asks again after each change. `touched()` tells Decaid that somebody is there, at most every 30 seconds.
 - **`display`** has the tablet's brightness, and keeps its screen on. Its commands go one after another, because two that cross could leave the screen dark.
@@ -265,14 +265,14 @@ type as well, so a Start button for one doesn't compile:
 type Starting = { type: "fromScreen"; start(what: Operation): Promise<CommandResult> } | { type: "atGroupHead" }; // "Tap the group head to start"
 ```
 
-It's one answer for the whole machine, and the same for espresso, steam, hot water and flush. Decaid's
+It's one answer for the whole machine, and the same for espresso, steam, hot water, and flush. Decaid's
 [notes on the DE1](https://github.com/decentespresso/decaid/blob/main/doc/device-notes/de1.md) only name espresso. Decent's
 older app [asks for a tap for all four](https://github.com/decentespresso/de1app/blob/main/de1plus/machine.tcl). We haven't
 tried it on a machine.
 
 Until the machine has said whether it has a controller, it's `atGroupHead`. A Start button that does nothing would be worse.
 
-Stopping, sleeping and waking always work, so those are on every machine.
+Stopping, sleeping, and waking always work, so those are on every machine.
 
 ## When something goes away
 
@@ -359,7 +359,7 @@ that it can be tested without a page. Two things in it are on purpose:
   every line look as if it's changing.
 - Above 10 bar or 10ml/s, the whole scale gets taller. A line that's cut off at the top would look steady.
 
-With `canBeRead`, a finger, a mouse or the arrow keys read [the numbers at one moment](/design/summary#the-numbers-at-one-moment). `Reader` lies over the drawing and takes them, so the drawing itself stays a picture for a screen reader.
+With `canBeRead`, a finger, a mouse, or the arrow keys read [the numbers at one moment](/design/summary#the-numbers-at-one-moment). `Reader` lies over the drawing and takes them, so the drawing itself stays a picture for a screen reader.
 The numbers are those of the nearest sample, and never something in between.
 
 ## Shots from before
@@ -396,9 +396,9 @@ Decaid has a plugin that uploads each shot to [Visualizer](https://visualizer.co
 - **It has failed when it isn't there after 30 looks**, about a minute. The plugin tries three times and then gives up, and doesn't tell anybody why. A late one still counts for ten minutes. A look without an answer doesn't count, because then nobody knows.
 - **It says nothing when nothing will be uploaded**: the plugin or its uploading is off, there's no account, or the shot is shorter than the plugin's own minimum. Ritual never sees the password, only that there is one.
 
-## Steam, hot water and flushes
+## Steam, hot water, and flushes
 
-`station.machine.settings` is what the next steam, hot water and flush will be, and `changeSettings` changes some of it. Three things about them
+`station.machine.settings` is what the next steam, hot water, and flush will be, and `changeSettings` changes some of it. Three things about them
 aren't obvious, and all are from Decaid's source:
 
 - **The machine gets a hot water amount as one byte.** Above 255ml it starts again from 0, so 475ml would become 219ml. `changeSettings` never asks for more
@@ -406,7 +406,7 @@ aren't obvious, and all are from Decaid's source:
 - **With a scale, Decaid stops hot water by weight**, and zeroes the scale when it begins.
 - **Steam below 135° is off**, and Decaid doesn't say so.
 
-`station.runs.latest` is the steam, hot water or flush that's running, or the last one. Its `number` tells two apart. The seconds count from when something really
+`station.runs.latest` is the steam, hot water, or flush that's running, or the last one. Its `number` tells two apart. The seconds count from when something really
 comes out, not from the tap. Espressos aren't in it, because Decaid has much more to say about [those](#shots).
 
 A [cleaning](/drink#cleaning) is in it, as `"cleaning"`, although the machine calls it an espresso. It isn't in `shots`, and Decaid doesn't save it either.
@@ -416,7 +416,7 @@ A [cleaning](/drink#cleaning) is in it, as `"cleaning"`, although the machine ca
 - **`options`** are Decaid's settings that have a place in [Ritual's](/design/sleep#the-settings). `NAMES` in `options.ts` has Decaid's name for each, and doesn't compile when the type there is another one.
 - **`machine.extras`** are kept by the machine. They come from two routes, `/machine/settings` and `/machine/settings/advanced`, and are `undefined` until both have answered.
 - **`machine.update`** is asked for once an hour. Decaid looks for it itself, so this only reads what it found.
-- **`plugins`** aren't asked for until somebody opens their page. A plugin declares what can be set in it, and `plugins.ts` turns that into a switch, a number, a text, a secret or a choice.
+- **`plugins`** aren't asked for until somebody opens their page. A plugin declares what can be set in it, and `plugins.ts` turns that into a switch, a number, a text, a secret, or a choice.
   Saving sends only what changed, and `null` is back to the plugin's own value.
 
 `createOptionsDraft` and the controls in `src/screens/DecaidOption.tsx` make a row for one of the `options`, which shows the new value at once and goes back if Decaid refuses.
@@ -433,7 +433,7 @@ same ones. Some things about them aren't obvious:
   whether DYE2 counts (`dye2.ts`), after every shot, and then leaves it alone. Otherwise each dose would come off twice.
 - **When Ritual counts, it leaves the shot's id in the bag**, so that two tablets don't both take the same dose.
 - **Changing `extras` replaces all of it**, and some can be another skin's. So the rest is sent back as it was.
-- **What a bag looks like is in the coffee's `extras.ritual.look`**, and not with [what Ritual itself remembers](#what-ritual-itself-remembers). There, every change would send the pictures of all coffees again, and somebody would have to clean up after a coffee that's gone. Here it's put away, comes back and is deleted with its coffee. `changeLook` asks for the record first, as `takeFrom` does.
+- **What a bag looks like is in the coffee's `extras.ritual.look`**, and not with [what Ritual itself remembers](#what-ritual-itself-remembers). There, every change would send the pictures of all coffees again, and somebody would have to clean up after a coffee that's gone. Here it's put away, comes back, and is deleted with its coffee. `changeLook` asks for the record first, as `takeFrom` does.
 - **A roast date is a day, but Decaid keeps a time.** Ritual sends noon. Midnight in UTC, which others may send, would still be the day before in America.
 
 `machine.brewWith` says which coffee is in the drink, and which grinder, and Decaid saves that with each shot. Decaid has a place for the bag and for the coffee's name, but not for the
@@ -449,7 +449,7 @@ DYE2 has a list of recipes in its part of Decaid's store, and Streamline shows t
 - **Every value is in a recipe twice.** `workflow` is what another skin sends to the machine, and `dashboardVariables` is what DYE2 makes that from when somebody edits it. Ritual reads the first and
   writes both. With only one of them, the two apps would brew different drinks.
 - **`ritual` is Ritual's own part**: which drink it is, the milk and its grams, the style, and a hash. The others leave it alone.
-- **The hash says whether another app changed the drink.** It covers the coffee, the grinder, the profile's steps, the dose, yield and grind, and the steam or water if the drink has any. Not the name, the bag, or where
+- **The hash says whether another app changed the drink.** It covers the coffee, the grinder, the profile's steps, the dose, yield, and grind, and the steam or water if the drink has any. Not the name, the bag, or where
   the recipe is on somebody's screen. Numbers are rounded first, because apps write them differently.
 - **An id that isn't the recipe's own** means that it's a copy that somebody made. It counts as theirs.
 - **An espresso leaves out steam and water**, so brewing it elsewhere doesn't change what's set there.
@@ -517,7 +517,7 @@ profile ends, which can be over 100g. `guard.ts` watches each shot by itself, an
 `station.safety` is the switch, and it's Decaid's own setting, `blockOnNoScale`. With it, Decaid refuses a shot without a scale too. So
 there's one place for it, and it also counts for other skins.
 
-It only counts for a shot that has no weight to go by: `lastShotSettling`, `noScale` and `scaleLost`. While there's a scale, Ritual stops a
+It only counts for a shot that has no weight to go by: `lastShotSettling`, `noScale`, and `scaleLost`. While there's a scale, Ritual stops a
 shot whatever that switch says. So a weight that doesn't go up has a switch of its own, and neither needs the other.
 
 :::warning[Not measured on a real machine yet]
@@ -534,7 +534,7 @@ Nothing in Ritual uses sensors yet, or a grinder that's connected. The records o
   it's asked to, so there's no telling a quiet sensor from a broken one. Whatever uses a sensor has to decide how old is
   too old.
 - **`station.grinder.connected`** is a grinder that's connected, and what it's doing. **`station.grinder.records`** are Decaid's
-  notes about grinders, which is all there is for a manual one. `add`, `change`, `remove` and `restore` are beside them.
+  notes about grinders, which is all there is for a manual one. `add`, `change`, `remove`, and `restore` are beside them.
 
 **Ritual's own grinder is stored whole inside Decaid's record**, and it's what counts. The record has a map for skins, `extras`, and
 ours is `ritual` in there:
@@ -590,11 +590,11 @@ return <Show when={station.scale}>{(scale) => <p>{scale().readings?.weight} g</p
 
 Decaid has a setting for how much it leaves to a skin, called the gateway mode. Ritual only works in one of the three:
 
-| Mode                    | During a shot on a DE1                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| **`tracking`**          | Decaid follows the shot, stops it at the target weight and saves it. Ritual stays on screen |
-| `disabled`, the default | The same, but **Decaid's own screen** covers Ritual                                         |
-| `full`                  | Decaid leaves everything to the skin. It **doesn't stop at the weight**, or save the shot   |
+| Mode                    | During a shot on a DE1                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| **`tracking`**          | Decaid follows the shot, stops it at the target weight, and saves it. Ritual stays on screen |
+| `disabled`, the default | The same, but **Decaid's own screen** covers Ritual                                          |
+| `full`                  | Decaid leaves everything to the skin. It **doesn't stop at the weight**, or save the shot    |
 
 In `full`, Decaid also doesn't stop hot water at a weight, and sends no shot progress. Treating it like `tracking` would let
 a shot run on past its target.
@@ -668,7 +668,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `text-of.ts`                         | A text from Decaid, or `undefined` if it's empty                                                                |
 | `question.ts`                        | Asks for something that can change                                                                              |
 | `sensor-kind.ts`                     | [Which sensor it is](/devices#which-sensor-it-is)                                                               |
-| `runs.ts`                            | [Times steam, hot water and flushes](#steam-hot-water-and-flushes)                                              |
+| `runs.ts`                            | [Times steam, hot water, and flushes](#steam-hot-water-and-flushes)                                             |
 | `coffees.ts`                         | [Coffees and their bags](#coffees-and-bags)                                                                     |
 | `bag-look.ts`                        | [What a bag looks like](/design/coffee#bag-pictures), checked before it counts                                  |
 | `history.ts`                         | [Shots that Decaid saved](#shots-from-before), and what's said about them                                       |
@@ -677,7 +677,7 @@ is added. Sensors are different: Decaid's API files don't list them, so [we have
 | `shared-recipes.ts`                  | [Recipes that skins share](#recipes-that-skins-share)                                                           |
 | `profiles.ts`                        | Decaid's profiles, for espresso and for cleaning                                                                |
 | `curves.ts`                          | How the last shots went, for the screensaver's [patterns](/patterns)                                            |
-| `rest.ts`, `display.ts`, `photos.ts` | [Sleeping, the screen and photos](#sleeping-the-screen-and-photos)                                              |
+| `rest.ts`, `display.ts`, `photos.ts` | [Sleeping, the screen, and photos](#sleeping-the-screen-and-photos)                                             |
 | `phone.ts`                           | [What a phone tells the tablet](#what-a-phone-tells-the-tablet)                                                 |
 | `store.ts`                           | [What Ritual itself remembers](#what-ritual-itself-remembers)                                                   |
 | `settings.ts`                        | Asks Decaid for the settings that Ritual goes by                                                                |

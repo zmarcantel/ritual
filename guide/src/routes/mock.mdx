@@ -12,16 +12,16 @@ requests and live channels, which a test starts and controls.
 
 **`server/`** is the mock itself, and knows nothing about coffee:
 
-| File         | What it does                                                                        |
-| ------------ | ----------------------------------------------------------------------------------- |
-| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data             |
-| `service.ts` | The types for a service, one simulated part of Decaid                               |
-| `clock.ts`   | `VirtualClock`: the mock's time                                                     |
-| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files                  |
-| `sample.ts`  | Makes an example from a schema, for [the stubs](#stubs-for-everything-else)         |
-| `units.ts`   | `Millis`, `Grams` and others, so that a plain number can't be passed as any of them |
-| `text.ts`    | Reads a WebSocket message as text                                                   |
-| `client.ts`  | What the mock's own tests use to talk to it                                         |
+| File         | What it does                                                                         |
+| ------------ | ------------------------------------------------------------------------------------ |
+| `server.ts`  | `MockDecaid`: listens, passes requests to services, and sends live data              |
+| `service.ts` | The types for a service, one simulated part of Decaid                                |
+| `clock.ts`   | `VirtualClock`: the mock's time                                                      |
+| `spec.ts`    | `Spec`: checks what's sent and received against Decaid's API files                   |
+| `sample.ts`  | Makes an example from a schema, for [the stubs](#stubs-for-everything-else)          |
+| `units.ts`   | `Millis`, `Grams`, and others, so that a plain number can't be passed as any of them |
+| `text.ts`    | Reads a WebSocket message as text                                                    |
+| `client.ts`  | What the mock's own tests use to talk to it                                          |
 
 **`devices/`** has the services, which are what Decaid would be connected to, and what it does with them:
 
@@ -49,13 +49,13 @@ requests and live channels, which a test starts and controls.
 
 **`faults/`** has the ways it can differ from the specs, whether a test asks for it or Decaid really does it:
 
-| File            | What it does                                                                |
-| --------------- | --------------------------------------------------------------------------- |
-| `fault.ts`      | `Fault`, and the ways to combine them                                       |
-| `outcome.ts`    | What a fault can ask for: a changed message, a dropped connection and so on |
-| `deviation.ts`  | What a deviation is, and how the mock applies them                          |
-| `deviations.ts` | Every way we know of that Decaid differs from its specs                     |
-| `recheck.ts`    | How we'd notice that Decaid no longer deviates                              |
+| File            | What it does                                                                 |
+| --------------- | ---------------------------------------------------------------------------- |
+| `fault.ts`      | `Fault`, and the ways to combine them                                        |
+| `outcome.ts`    | What a fault can ask for: a changed message, a dropped connection, and so on |
+| `deviation.ts`  | What a deviation is, and how the mock applies them                           |
+| `deviations.ts` | Every way we know of that Decaid differs from its specs                      |
+| `recheck.ts`    | How we'd notice that Decaid no longer deviates                               |
 
 ## Using it in a test
 
@@ -122,16 +122,16 @@ scale.use(() => new NullEveryThird());
 
 Each of these is what `mock.add` returned: `service` is the service itself, and `use` gives it a fault.
 
-| Service        | What it is                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `MockMachine`  | A DE1 or a Bengle, warm and full of water. It makes espresso, steam and hot water, and flushes |
-| `MockScale`    | The scale under the cup. It weighs what the machine pours                                      |
-| `MockWorkflow` | What to make next: the profile, the target weight and so on. It passes them on to the machine  |
-| `MockShots`    | The part of Decaid that follows a shot                                                         |
-| `MockHotWater` | The part of Decaid that zeroes the scale for hot water, and stops it by weight                 |
-| `MockStore`    | What skins keep in Decaid, in `store.service.state.kept`                                       |
-| `MockPresence` | Wake-up times and going to sleep, by the virtual clock                                         |
-| `MockDisplay`  | The tablet's brightness, and whether its screen is kept on                                     |
+| Service        | What it is                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `MockMachine`  | A DE1 or a Bengle, warm and full of water. It makes espresso, steam, and hot water, and flushes |
+| `MockScale`    | The scale under the cup. It weighs what the machine pours                                       |
+| `MockWorkflow` | What to make next: the profile, the target weight, and so on. It passes them on to the machine  |
+| `MockShots`    | The part of Decaid that follows a shot                                                          |
+| `MockHotWater` | The part of Decaid that zeroes the scale for hot water, and stops it by weight                  |
+| `MockStore`    | What skins keep in Decaid, in `store.service.state.kept`                                        |
+| `MockPresence` | Wake-up times and going to sleep, by the virtual clock                                          |
+| `MockDisplay`  | The tablet's brightness, and whether its screen is kept on                                      |
 
 **Who stops a shot at the target weight** depends on the machine. A Bengle does it itself. A DE1 can't, so Decaid does
 it, and that depends on its gateway mode, `settings.service.state.gatewayMode`:
@@ -263,7 +263,7 @@ To use it in tests, move it to `test/recordings/`. **Everything there can be rea
 taken out as it's recorded:
 
 - Devices are called `scale 1` and so on, instead of their names and Bluetooth addresses.
-- Of the workflow, only the profile is kept. That has its own title, author and notes, so check those.
+- Of the workflow, only the profile is kept. That has its own title, author, and notes, so check those.
 - The times are the real ones, so it says when you made the coffee.
 
 It has every channel that Ritual listens to, except for those of sensors. `createCleaners` in `recording.ts` lists them, and what's taken out.
@@ -324,7 +324,7 @@ class Machine implements Service<R, C> {
 }
 ```
 
-A route's handler is given its `params`, `query` and `body`, already checked. `query` has the types from the spec, so
+A route's handler is given its `params`, `query`, and `body`, already checked. `query` has the types from the spec, so
 `?limit=5` arrives as the number 5.
 
 A wrong name or status doesn't compile. Nor does a wrong field, but only where TypeScript knows which fields to expect:
@@ -339,11 +339,11 @@ away, and `receive`, for what a listener sends us.
 
 ## When something is wrong
 
-Types can't catch everything, so the mock also checks every request, answer and message against Decaid's API files. It
+Types can't catch everything, so the mock also checks every request, answer, and message against Decaid's API files. It
 refuses:
 
 - a route or channel Decaid doesn't have, or that no service in this mock covers
-- a request with a wrong path, query or body, or a channel with a query, which none of them take
+- a request with a wrong path, query, or body, or a channel with a query, which none of them take
 - an answer or message that doesn't match, including `NaN`, which JSON would turn into `null`
 - a field or a part of the query that the API files don't list, even though they don't forbid it. It's most likely a
   spelling mistake
@@ -437,7 +437,7 @@ These two combine faults, and are faults themselves:
 - `atRandom(seed, {}, broken)` picks one each time. The same seed always picks the same ones, and it's printed if the
   test fails.
 
-Both count messages, answers, connections and ticks separately, so someone connecting doesn't change which message is
+Both count messages, answers, connections, and ticks separately, so someone connecting doesn't change which message is
 broken.
 
 ## Where Decaid differs from its specs

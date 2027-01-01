@@ -42,7 +42,7 @@ const COLORS: Readonly<Record<LineName, string | undefined>> = {
 };
 const LINES: readonly LineName[] = ["weight", "flow", "pressure"];
 
-/** Pressure, flow and weight during a shot. */
+/** Pressure, flow, and weight during a shot. */
 export function ShotChart(props: Props) {
   const units = useUnits();
   const area = createMemo(() => areaFor(props.width, props.height, [props.behind, props.shot]), {
@@ -78,7 +78,7 @@ export function ShotChart(props: Props) {
         viewBox={`0 0 ${props.width} ${props.height}`}
         width={props.width}
         role="img"
-        aria-label="Pressure, flow and weight"
+        aria-label="Pressure, flow, and weight"
       >
         <For each={unitMarks(area())}>
           {(mark) => (

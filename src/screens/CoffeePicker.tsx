@@ -63,7 +63,7 @@ export function CoffeePicker(props: Props) {
     if (why !== undefined) return withRoaster(known.coffee, why);
     const recipe = shelf.recipeOf(id);
     if (recipe) return [roaster, shortRecipe(units, recipe)].filter(Boolean).join(", ");
-    return roaster ? `${roaster}, not brewed here yet` : "Not brewed here yet";
+    return roaster ? `${roaster}, no settings yet` : "No settings yet";
   }
   function leftOf(coffee: Coffee): string {
     const left = shelf.countsBags ? shelf.bagsOf(coffee)[0]?.left : undefined;
