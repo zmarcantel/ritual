@@ -48,28 +48,31 @@ To see it as it'll be there, build it with `npm run guide:build -- --base=/ritua
 A component that throws while a page is built doesn't fail `guide:build`: the page only comes out broken. So
 `scripts/design/pages.test.ts` checks the names of pictures and marks, and every link between this guide's pages.
 
-## The film
+## The films
 
-[The first page](/) and the README show the same film, `guide/public/film/flat-white.webp`. It's an animated WebP because GitHub plays one
+[The first page](/) and [Scan your coffee](/using/scan) each have a film, and the README has both. They're in `guide/public/film/`, as animated WebP, because GitHub plays one
 in a README, and a video file only when it was uploaded by hand.
 
 ```sh
-npm run film              # Makes it again, in about two minutes
-npm run film -- 3.5 12    # Only shows these seconds, to try something
+npm run film                   # Makes both again, and the README's banner, in a few minutes
+npm run film -- scan           # Only this one
+npm run film -- scan 3.5 12    # Only shows these seconds of it, to try something
 ```
 
-It needs `img2webp`, from `brew install webp` or `apt install webp`. The film stays in Git's history each time it's committed, at over 6MB, so make it again when it would
+It needs `img2webp`, from `brew install webp` or `apt install webp`. A film stays in Git's history each time it's committed, at 4MB to 6MB, so make one again when it would
 show something wrong, not for every small change.
 
-1. **`record.ts` makes a flat white with the built skin**, against [our own simulated Decaid](/testing), and photographs the screen 25 times for each second of the film. The weights go to the simulated
-   scale, so what Ritual shows is what it would really do.
-2. **`stage/` puts those screens on a tablet**, in a kitchen made with [three.js](https://threejs.org). Nothing there moves by itself: `stage.show(3.5)` puts everything where it is after 3.5 seconds.
-   So a slow computer makes the same film as a fast one.
-3. **`story.ts` has the scenes and their captions.** Both sides go by those names, so a scene that gets longer moves everything after it.
+1. **The story is in `flat-white.ts` and `scan.ts`**: the scenes in order, and their captions. Everything else goes by those names, so a scene that gets longer moves everything after it.
+2. **`record-flat-white.ts` and `record-scan.ts` use the built skin**, against [our own simulated Decaid](/testing), and `recorder.ts` photographs the screens 25 times for each second of the film. What's weighed goes to
+   the simulated scale, and the scanned coffee really goes from the phone's page to the tablet. So what Ritual shows is what it would do at home.
+3. **`stage/` puts those screens on a tablet and a phone**, in a kitchen made with [three.js](https://threejs.org). `kitchen.ts` has what both films share. Nothing there moves by itself: each picture is worked out from its time alone,
+   so a slow computer makes the same film as a fast one.
 
-The README's banner is the film's last moment from another side, with its words in `stage/banner.html`. It's made together with the film.
+Only the AI is made up, in `chat.html`. It looks like none of the real ones, so that the film isn't taken for an advertisement.
 
-The screen's clock is simulated, but a browser runs CSS animations in real time. `record.ts` stops each of them, and moves it on by hand.
+The screen's clock is simulated, but a browser runs CSS animations in real time. `recorder.ts` stops each of them, and moves it on by hand.
+
+The banner is the flat white's last moment from another side, with its words in `stage/banner.html`.
 
 The machine is [the CAD model that Decent publishes](https://decentespresso.com/overview). Decent doesn't say under which license, so the model isn't in the repository: the script downloads it. It
 stops when Decent's file has changed, so that a new model doesn't get in without anybody looking.

@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- Somebody's AI app in the film. It's no real one, so that nobody takes the film for an advertisement. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>An AI</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background: #1f2124;
+        color: #eceef0;
+        font:
+          17px/1.4 system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 14px;
+        border-bottom: 1px solid #35383c;
+        font-weight: 600;
+        text-align: center;
+      }
+      main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 14px;
+        justify-content: flex-end;
+        min-height: 0;
+        padding: 18px;
+        overflow: hidden;
+      }
+      .mine {
+        align-self: flex-end;
+        max-width: 84%;
+        padding: 12px 16px;
+        border-radius: 20px;
+        background: #3a3e44;
+      }
+      .mine p {
+        display: -webkit-box;
+        margin: 0;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 5;
+      }
+      .photo {
+        align-self: flex-end;
+        display: grid;
+        flex: none;
+        place-content: center;
+        width: 190px;
+        height: 200px;
+        border-radius: 20px;
+        background: linear-gradient(#c08d5e 68%, #a87749 68%);
+      }
+      .photo svg {
+        width: 112px;
+        height: 160px;
+        border-radius: 4px;
+      }
+      .theirs {
+        display: grid;
+        gap: 12px;
+      }
+      pre {
+        margin: 0;
+        padding: 14px;
+        overflow: hidden;
+        border-radius: 14px;
+        background: #121315;
+        color: #b9d7a8;
+        font:
+          14px/1.5 ui-monospace,
+          monospace;
+      }
+      button {
+        justify-self: start;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 99px;
+        background: #eceef0;
+        color: #15181b;
+        font: inherit;
+        font-weight: 600;
+      }
+      .dots {
+        color: #9aa2a9;
+      }
+      footer {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin: 0 14px 16px;
+        padding: 12px 16px;
+        border-radius: 26px;
+        background: #2c2f33;
+        color: #9aa2a9;
+      }
+      footer b {
+        color: #eceef0;
+        font-size: 24px;
+        font-weight: 400;
+        line-height: 1;
+      }
+      [data-from] {
+        display: none;
+      }
+      body[data-now="question"] [data-from~="question"],
+      body[data-now="reading"] [data-from~="reading"],
+      body[data-now="answer"] [data-from~="answer"] {
+        display: grid;
+      }
+      /* The answer is long, and only its end fits. */
+      body[data-now="answer"] .mine {
+        display: none;
+      }
+    </style>
+  </head>
+  <body data-now="question">
+    <header>Your AI</header>
+    <main>
+      <div class="photo" data-from="reading answer">BAG</div>
+      <div class="mine"><p></p></div>
+      <div class="dots" data-from="reading">Looking at your photo…</div>
+      <div class="theirs" data-from="answer">
+        <pre>ANSWER</pre>
+        <button type="button">Copy</button>
+      </div>
+    </main>
+    <footer><b>+</b> Message</footer>
+    <script>
+      // Ritual's link brings it along.
+      document.querySelector(".mine p").textContent = new URLSearchParams(location.search).get("q");
+    </script>
+  </body>
+</html>

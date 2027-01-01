@@ -87,7 +87,8 @@ function bean(): THREE.BufferGeometry {
 
 /** How far its opening is above its middle. */
 export const BAG_MOUTH = 8.4;
-const BAG = { width: 11.5, height: 17, depth: 6.4 };
+export const BAG_HEIGHT = 17;
+const BAG = { width: 11.5, height: BAG_HEIGHT, depth: 6.4 };
 
 /** The bag as Ritual draws it, but round. */
 export function bag(to: THREE.Object3D): THREE.Group {

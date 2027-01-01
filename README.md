@@ -67,12 +67,11 @@ screens. It's made for the DE1, a scale, and a tablet held sideways.
 - **Or hold the bag up to the tablet.** Connect an AI with your own key, and its camera does the rest. The key stays on your tablet, and is locked on its way from your phone.
 - **Find a coffee by its bag.** Ritual draws each one, from your photo or from one that it finds on the web.
 
-It's all optional. [How to scan your coffee](https://zmarcantel.github.io/ritual/using/scan).
+<a href="https://zmarcantel.github.io/ritual/using/scan">
+  <img width="100%" alt="A short film. The tablet shows two ways to scan a bag: with your own key for an AI, or with a phone. A phone scans the code, sends a photo of the bag to an AI, and its answer is pasted in Ritual's page. The coffee appears on the tablet with all its details and a picture of the bag" src="guide/public/film/scan.webp">
+</a>
 
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="guide/public/pictures/bag-pictures-light.webp">
-  <img width="600" alt="The Coffee tab. Each coffee has a small drawing of its bag, and the chosen one is shown large" src="guide/public/pictures/bag-pictures-dark.webp">
-</picture>
+It's all optional. [How to scan your coffee](https://zmarcantel.github.io/ritual/using/scan).
 
 ### It's easy to live with
 

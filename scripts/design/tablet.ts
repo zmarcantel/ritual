@@ -1,4 +1,4 @@
-import type { Browser } from "@playwright/test";
+import type { Browser, BrowserContext } from "@playwright/test";
 import { startNetwork } from "../../test/e2e/network.ts";
 import { play } from "../../test/mock/scenarios.ts";
 import { MockDecaid } from "../../test/mock/server/server.ts";
@@ -13,6 +13,9 @@ export const NOW = Date.UTC(2026, 0, 1, 8);
 
 /** An iPad mini held sideways. */
 export const SIZE = { width: 1133, height: 744 };
+
+/** A phone held upright, without what its browser has around the page. */
+export const PHONE = { width: 390, height: 760 };
 
 interface Options extends Pick<Screen, "machine" | "begin" | "isNew"> {
   /** Pixels for each of the page's own. */
@@ -30,36 +33,44 @@ export async function openTablet(browser: Browser, skin: string, options: Option
       [API, mock.host],
     ]),
   );
-  const context = await browser.newContext({
-    viewport: SIZE,
-    deviceScaleFactor: options.sharpness,
-    isMobile: true,
-    hasTouch: true,
-    reducedMotion: options.moves ? "no-preference" : "reduce",
-    timezoneId: "UTC",
-    locale: "en-US",
-    proxy: { server: network.url },
-  });
-  context.setDefaultTimeout(10_000);
+  const contexts: BrowserContext[] = [];
+  const open = async (viewport: { width: number; height: number }, sharpness: number) => {
+    const context = await browser.newContext({
+      viewport,
+      deviceScaleFactor: sharpness,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: options.moves ? "no-preference" : "reduce",
+      timezoneId: "UTC",
+      locale: "en-US",
+      proxy: { server: network.url },
+    });
+    context.setDefaultTimeout(10_000);
+    contexts.push(context);
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.clock.install({ time: NOW });
+    await page.clock.pauseAt(NOW + 1_000);
+    return page;
+  };
+  const errors: string[] = [];
   const close = async () => {
-    await context.close();
+    for (const context of contexts) await context.close();
     await network.close();
     await mock.close();
   };
   try {
-    const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    const page = await open(SIZE, options.sharpness);
     const decaid = play(mock, "normalShot", options.machine);
     Object.assign(decaid.settings.service.state, { gatewayMode: "tracking", blockOnNoScale: true });
     options.begin?.(decaid);
     if (!options.isNew) await page.addInitScript(`localStorage.setItem("${WELCOMED_KEY}", "yes")`);
-    await page.clock.install({ time: NOW });
-    await page.clock.pauseAt(NOW + 1_000);
     await page.goto(`http://${SKIN}/`);
     return {
       drive: new Drive(page, mock, decaid),
       close,
+      /** On the same Wi-Fi. */
+      openPhone: () => open(PHONE, 2),
       /** Nothing went wrong in the page that only its console would tell. */
       check(): void {
         if (errors.length > 0) throw new Error(errors.join("\n"));

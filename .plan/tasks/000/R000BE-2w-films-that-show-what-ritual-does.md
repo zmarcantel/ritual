@@ -2,11 +2,12 @@
 id: R000BE
 title: Films that show what Ritual does
 kind: task
-status: in-progress
+status: done
 parent: R000AD
 labels: [design]
 assignees: [zach]
 started: 2027-01-01
+finished: 2027-01-01
 ---
 
 # R000BE: Films that show what Ritual does
@@ -25,3 +26,5 @@ Both films are in the user guide, and the README shows the first.
 ## Notes
 
 The film of the flat white is made, by `npm run film`. One animated WebP is both in the README and in the guide. @zach chose the coffees: Friend Blend from Creature Coffee, and Good Vibes from Greater Goods, both from Austin.
+
+The film of a scanned bag is made too. It starts with both ways to scan: with a key of your own, or with a phone. The phone and the tablet are Ritual's real pages; only the AI is made up, and looks like none of the real ones. It ends with the details filled in, and the bag's picture. It's in the guide and in the README.

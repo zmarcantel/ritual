@@ -73,3 +73,17 @@ export const GOOD_VIBES = {
   brand: words("GREATER GOODS", "#2A1B3D", 8, 17, 84, 20),
   name: { ...words("GOOD VIBES", "#2A1B3D", 18, 76, 64, 11), lettering: "narrow" },
 } as const;
+
+/** A bag as a picture, such as for the photo in a chat. */
+export function bagSvg({ color, art, brand, name }: typeof FRIEND_BLEND): string {
+  const shapes = art.map((piece) =>
+    piece.shape === "polygon"
+      ? `<polygon points="${piece.points.join(" ")}" fill="${piece.color}"/>`
+      : `<ellipse cx="${piece.left + piece.width / 2}" cy="${piece.top + piece.height / 2}" rx="${piece.width / 2}" ry="${piece.height / 2}" fill="${piece.color}"/>`,
+  );
+  const words = [brand, name].map(
+    ({ text, color: ink, left, top, width, height }) =>
+      `<text x="${left + width / 2}" y="${top + height * 0.85}" font-size="${height * 1.05}" font-weight="900" font-family="Geist, sans-serif" text-anchor="middle" textLength="${width}" lengthAdjust="spacingAndGlyphs" fill="${ink}">${text}</text>`,
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="${color}"/>${shapes.join("")}${words.join("")}</svg>`;
+}
