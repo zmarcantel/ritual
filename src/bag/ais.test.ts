@@ -101,6 +101,14 @@ test.for<[AiId, readonly string[]]>([
   expect(JSON.stringify(rest)).not.toMatch(/image/);
 });
 
+test("to find a page, Claude only searches, and does that itself", async () => {
+  const asked = answers([200, ANSWERS.claude]);
+  await AIS.claude.read(KEY, "a-model", { question: "Where?", photo: undefined, web: "findPage" }, signal);
+  expect(asked[0]!.body!.tools).toEqual([
+    { type: "web_search_20260318", name: "web_search", max_uses: 2, allowed_callers: ["direct"] },
+  ]);
+});
+
 test("Claude goes on after a pause", async () => {
   const content = [{ type: "server_tool_use", id: "1" }];
   const asked = answers([200, { stop_reason: "pause_turn", content, container: { id: "c1" } }], [200, ANSWERS.claude]);

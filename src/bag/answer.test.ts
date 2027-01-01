@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readLookAnswer, readAnswer, readPhotosAnswer, type Answered } from "./answer.ts";
+import { readLookAnswer, readAnswer, readPagesAnswer, readPhotosAnswer, type Answered } from "./answer.ts";
 import { LOOKS } from "../../test/bag-looks.ts";
 import { readLook } from "../station/bag-look.ts";
 import { isQuestion, lookQuestionFor, questionFor, questionForApp } from "./question.ts";
@@ -29,12 +29,26 @@ test("photos on the web come from public sites only", () => {
     readPhotosAnswer(JSON.stringify({ page, images }));
   const [front, back] = ["https://cdn.example/front.png?v=1", "https://cdn.example/back.jpg"];
   expect(photos([front, back, front])).toEqual({ site: "harbor.example", addresses: [front, back] });
-  const others = ["http://cdn.example/a.png", "https://10.0.0.1/a", "https://[::1]/a", "https://decaid.local/a"];
+  // As in the pages of most shops.
+  expect(photos(["//cdn.example/front.png?v=1", "http://cdn.example/back.jpg"]).addresses).toEqual([front, back]);
+  const others = [
+    "ftp://cdn.example/a.png",
+    "//10.0.0.1/a",
+    "https://10.0.0.1/a",
+    "https://[::1]/a",
+    "https://decaid.local/a",
+  ];
   const wrong = ["https://localhost/a", "https://cdn.example:8080/a", "https://me:x@cdn.example/a", "a.png", 3, null];
   expect(photos([...others, ...wrong], "javascript:alert(1)")).toEqual({ site: undefined, addresses: [] });
   expect(photos([1, 2, 3, 4, 5].map((each) => `https://cdn.example/${each}`)).addresses).toHaveLength(4);
   for (const text of ["", "No page found.", '{"images": "none"}'])
     expect(readPhotosAnswer(text)).toEqual({ site: undefined, addresses: [] });
+});
+
+test("the pages of shops, each once", () => {
+  const [own, other] = ["https://harbor.example/products/kieni", "https://shop.example/products/harbor-kieni"];
+  expect(readPagesAnswer(JSON.stringify({ pages: [own, other, own, "https://decaid.local/a"] }))).toEqual([own, other]);
+  for (const text of ["", "None.", '{"pages": null}']) expect(readPagesAnswer(text)).toEqual([]);
 });
 
 test("everything that's asked for is read, whatever is around it", () => {

@@ -99,12 +99,13 @@ export interface PhotosOnWeb {
   readonly site: string | undefined;
   readonly addresses: readonly string[];
 }
-const MOST_PHOTOS = 4;
+export const MOST_PHOTOS = 4;
 
 /** An AI read this on somebody else's page, so it mustn't lead to anything on this network. */
-function webAddress(value: unknown): URL | undefined {
+export function webAddress(value: unknown): URL | undefined {
   if (typeof value !== "string") return undefined;
-  const url = urlIn(value);
+  // Many shops leave "https:" out, and some still say "http:" while they have both.
+  const url = urlIn(value.trim().replace(/^(?:http:)?\/\//i, "https://"));
   if (!url) return undefined;
   const isPublic =
     /\.[a-z][a-z0-9-]*$/i.test(url.hostname) && !/\.(?:local|lan|home|internal|arpa)$/i.test(url.hostname);
@@ -123,14 +124,28 @@ export function readPhotosAnswer(text: string): PhotosOnWeb {
   const answer = objectIn(text);
   const images: readonly unknown[] = Array.isArray(answer?.images) ? answer.images : [];
   const addresses = [...new Set(images.flatMap((image) => webAddress(image)?.href ?? []))];
-  const site = webAddress(answer?.page)?.hostname.replace(/^www\./, "");
-  return { site, addresses: addresses.slice(0, MOST_PHOTOS) };
+  const page = webAddress(answer?.page);
+  return { site: page && siteOf(page), addresses: addresses.slice(0, MOST_PHOTOS) };
+}
+export const siteOf = ({ hostname }: URL): string => hostname.replace(/^www\./, "");
+
+const MOST_PAGES = 4;
+/** The pages that sell a coffee, the roaster's own first. */
+export function readPagesAnswer(text: string): readonly string[] {
+  const pages: unknown = objectIn(text)?.pages;
+  const all: readonly unknown[] = Array.isArray(pages) ? pages : [];
+  return [...new Set(all.flatMap((page) => webAddress(page)?.href ?? []))].slice(0, MOST_PAGES);
 }
 
 /** From the first brace to the last, whatever is around it. */
-function objectIn(
-  text: string,
-): (Partial<Answered> & { readonly look?: unknown; readonly page?: unknown; readonly images?: unknown }) | undefined {
+function objectIn(text: string):
+  | (Partial<Answered> & {
+      readonly look?: unknown;
+      readonly pages?: unknown;
+      readonly page?: unknown;
+      readonly images?: unknown;
+    })
+  | undefined {
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   // On its way through a phone, a quote can become a curly one.
   const plain = json.replace(/[“”„]/g, '"').replace(/\u00a0/g, " ");

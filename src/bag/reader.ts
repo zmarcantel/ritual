@@ -15,8 +15,9 @@ import {
   type ModelId,
 } from "./ais.ts";
 import { createKeySafe, type Kept, type KeySafe } from "./key-safe.ts";
-import { readLookAnswer, readPhotosAnswer, type PhotosOnWeb } from "./answer.ts";
-import { lookQuestionFor, photosQuestionFor, questionFor } from "./question.ts";
+import { readLookAnswer, readPagesAnswer, readPhotosAnswer, type PhotosOnWeb } from "./answer.ts";
+import { lookQuestionFor, pagesQuestionFor, photosQuestionFor, questionFor } from "./question.ts";
+import { photosInShops } from "./shops.ts";
 
 export interface Reader {
   /** Which AI is connected, if there's one. */
@@ -77,7 +78,12 @@ export function createReader(safe: KeySafe = createKeySafe(), ais: typeof AIS = 
       return look ? { type: "look", look } : { type: "noBag" };
     },
     async find(names, signal) {
-      const answer = await ask({ question: photosQuestionFor(names), photo: undefined, web: "open" }, signal);
+      const found = await ask({ question: pagesQuestionFor(names), photo: undefined, web: "findPage" }, signal);
+      if (found.type === "problem") return found;
+      const pages = readPagesAnswer(found.text);
+      const photos = await photosInShops(pages, signal);
+      if (photos) return { type: "photos", photos };
+      const answer = await ask({ question: photosQuestionFor(names, pages), photo: undefined, web: "open" }, signal);
       return answer.type === "problem" ? answer : { type: "photos", photos: readPhotosAnswer(answer.text) };
     },
   };

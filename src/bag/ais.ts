@@ -33,6 +33,8 @@ export type WebUse =
   | "none"
   /** For what isn't in the photo. */
   | "search"
+  /** As quickly as possible, for the address of a page. */
+  | "findPage"
   /** Also open the pages that it finds: a search alone doesn't say which photos are on them. */
   | "open";
 
@@ -89,7 +91,7 @@ export async function readWith(
 const LONGEST_MS = 180_000;
 const LONGEST_CHECK_MS = 20_000;
 const SEARCHES = 3;
-/** To find one page. With more, Claude looked at the whole shop first. */
+/** To find one page. */
 const SEARCHES_FOR_PAGE = 2;
 const PAGES = 2;
 /** Of each page, in tokens. The photos of a product come early. */
@@ -174,8 +176,10 @@ function claudeTools(web: WebUse): readonly object[] {
   if (web === "search") return [{ ...search, max_uses: SEARCHES }];
   // Called directly, because otherwise Claude first writes a program that reads the page.
   const allowed_callers = ["direct"];
+  const quick = { ...search, max_uses: SEARCHES_FOR_PAGE, allowed_callers };
+  if (web === "findPage") return [quick];
   return [
-    { ...search, max_uses: SEARCHES_FOR_PAGE, allowed_callers },
+    quick,
     {
       type: "web_fetch_20260318",
       name: "web_fetch",
