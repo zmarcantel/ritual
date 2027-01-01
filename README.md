@@ -84,8 +84,41 @@ It's all optional. [How to scan your coffee](https://zmarcantel.github.io/ritual
 
 ## What it does today
 
-You can make every drink from the beans to the cup, brew, steam and pour hot water on their own, clean the machine, and keep your coffees, grinders, milks and mugs. Ritual
-remembers your shots and how they tasted. It has a screensaver, wake-up times, and a light and a dark look.
+Ritual is feature complete for everyday use, from the beans to the cup.
+
+- **Drinks**
+  - Make espressos, milk drinks, Americanos, long blacks, hot chocolate, and tea
+  - Follow each drink step by step
+  - Create styles like "Less Milk" or "Long Pull" that change the dose, ratio, temperature, milk, or water
+  - Design your own drink templates, and apply styles on top
+  - Rate and leave notes on each brew
+  - Recreate your best ones
+- **Coffee**
+  - Set up just a bean, or associate bags to track the remaining amount
+  - Save the dose, grind, yield, temperature, and profile for each coffee
+  - Scan a bag to fill in its details
+  - Sort and filter your coffees
+  - Use one grinder or several: each coffee remembers its setting on every one
+- **Milk and steam**
+  - Measure the milk in the pitcher, and the steam time scales to match
+  - Calibrate steam times by milk type
+- **Tea and hot water**
+  - Save your teas: temperature, leaf amount, and steeping time
+  - Pick a mug size, or add your own
+  - Time several mugs at once
+- **The machine**
+  - Brew, steam, pour hot water, or flush without making a whole drink
+  - Follow guided cleanings
+  - Get reminders when a cleaning is due
+  - Know before you grind if the water will run out
+  - Schedule wake-up times
+- **The tablet**
+  - Watch your own shots come alive: animated screensavers, generated live from your brew charts
+  - Or choose paintings or your own photos as the screensaver
+  - Add widgets to it: clock, water, cleaning, coffee, insights, and weather
+  - Switch between a light and a dark look
+  - Choose your units for weight, volume, temperature, and pressure
+  - Look up your totals: shots, drinks, and coffee
 
 ## Install it
 
