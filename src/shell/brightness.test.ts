@@ -135,3 +135,16 @@ test("Decaid is told again after it was gone, because it forgets", async () => {
   await pass();
   expect(now()).toBe(40);
 });
+
+test("a night that begins while Decaid is asked how bright it is still ends dark", async () => {
+  // As it is already, so that nothing tells Decaid again once it has answered.
+  const { station, setScreen, now } = await setUp({ brightness: { usual: 70 } });
+  const answer = Promise.withResolvers<number>();
+  station.commands.brightness.mockImplementation(() => answer.promise);
+  setScreen("asleep");
+  await pass();
+  await pass(3 * 60_000);
+  answer.resolve(70);
+  await pass();
+  expect(now()).toBe(0);
+});

@@ -155,7 +155,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
       }
       setAll((hasSaved ? await station.recipes.ask() : undefined) ?? found);
     });
-    last = sharing.catch((error: unknown) => console.error("Sharing recipes failed:", error));
+    last = sharing.catch(sayFailed);
     return sharing;
   }
   async function stopSharing(gone: readonly DrinkKind[]): Promise<void> {
@@ -175,7 +175,7 @@ export function createSharing(station: Station, kitchen: Kitchen, shelf: Shelf, 
       return gone?.length ? JSON.stringify(gone) : undefined;
     },
     (gone) => {
-      if (gone) last = last.then(() => stopSharing(JSON.parse(gone) as DrinkKind[]));
+      if (gone) last = last.then(() => stopSharing(JSON.parse(gone) as DrinkKind[])).catch(sayFailed);
     },
   );
   /** Before that, nobody could say which ones were seen. */
@@ -292,3 +292,6 @@ function withoutHeat(step: ProfileStep, _: number, steps: readonly ProfileStep[]
 
 export const SharingContext = createContext<Sharing>();
 export const useSharing = (): Sharing => useContext(SharingContext);
+
+/** One that failed doesn't hold up the next. */
+const sayFailed = (error: unknown) => console.error("Sharing recipes failed:", error);

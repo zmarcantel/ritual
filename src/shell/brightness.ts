@@ -27,8 +27,11 @@ export function createBrightness(
   /** Also again after a lost connection, because Decaid forgets it when it restarts. */
   const canTell = createMemo(() => station.connection.type === "ready" && station.store.all !== undefined);
   let isChanged = false;
+  /** The newest that's wanted, because it can change again while Decaid is asked. */
+  let wantedNow = 0;
 
   async function change(to: number): Promise<void> {
+    wantedNow = to;
     const wasChanged = isChanged;
     isChanged = true;
     if (!wasChanged) {
@@ -38,7 +41,7 @@ export function createBrightness(
       // Somebody touched it in the meantime.
       if (!isChanged) return;
     }
-    await station.display.setBrightness(to);
+    await station.display.setBrightness(wantedNow);
   }
 
   createEffect(

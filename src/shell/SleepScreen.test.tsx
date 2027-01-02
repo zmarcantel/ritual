@@ -344,6 +344,14 @@ test("the weather is for a city that somebody chose, and there's none that's old
   await show({ layout: "corners", widgets, weatherPlace }, {}, {}, forecast);
   expect(page()).toHaveTextContent(/^7°Now9°Tomorrow$/);
   cleanup();
+  // 20.4°C is 68.7°F.
+  const inFahrenheit = {
+    screensaver: { layout: "corners", widgets, weatherPlace },
+    preferences: { units: { temperature: "°F" } },
+  };
+  await show({}, { store: { all: inFahrenheit } }, {}, { ...forecast, now: { ...forecast.now, temperature: 20.4 } });
+  expect(page()).toHaveTextContent(/^69°Now/);
+  cleanup();
   await show({ layout: "wide", widgets: { ...NOWHERE, wide: "weather" }, weatherPlace }, {}, {}, forecast);
   expect(page()).toHaveTextContent(/^7°Now9°Tomorrow10°Friday11°Saturday$/);
 });

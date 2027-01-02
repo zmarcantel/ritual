@@ -2,7 +2,7 @@ import { createRoot, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeStation } from "../../test/fake-station.ts";
 import { createKitchen, type Kitchen } from "../kitchen/kitchen.ts";
-import { openMeteo, skyOf } from "./open-meteo.ts";
+import { LONGEST_MS, openMeteo, skyOf } from "./open-meteo.ts";
 import { ASK_AGAIN_MS, createWeather, TOO_OLD_MS, type Forecast, type Weather, type WeatherSource } from "./weather.ts";
 
 const BERLIN = { name: "Berlin", latitude: 52.52, longitude: 13.41 };
@@ -119,4 +119,25 @@ test("each kind of weather has a picture", () => {
     "snow",
     "storm",
   ]);
+});
+
+test("it gives up on an answer that takes too long, also on a tablet without `AbortSignal.timeout`", async () => {
+  vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+    throw new TypeError("AbortSignal.timeout is not a function");
+  });
+  const fetched = vi.fn<typeof fetch>(
+    (_, options) =>
+      new Promise((_resolve, reject) => {
+        options!.signal!.addEventListener("abort", () => reject(new Error("Given up")));
+      }),
+  );
+  vi.stubGlobal("fetch", fetched);
+  const settled = vi.fn<(answer: unknown) => void>();
+  void openMeteo.forecast(BERLIN).then(settled);
+  await pass(LONGEST_MS - 1);
+  expect(fetched).toHaveBeenCalledOnce();
+  expect(settled).not.toHaveBeenCalled();
+  await pass(1);
+  expect(settled).toHaveBeenCalledExactlyOnceWith(undefined);
+  vi.restoreAllMocks();
 });

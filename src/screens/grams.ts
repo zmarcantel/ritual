@@ -1,17 +1,23 @@
 // What somebody types about a bag, and back.
 
-import { GRAMS_IN_OUNCE, type UnitChoices } from "../components/units.ts";
+import { GRAMS_IN_OUNCE, UNIT_CHOICES, type UnitChoices } from "../components/units.ts";
+import { grams, type Grams } from "../kitchen/units.ts";
 
-/** "250", "250g" or "249,5", or "12oz" where weights are in ounces. `null` if it's empty, and `undefined` if it isn't an amount. */
-export function gramsIn(text: string, unit: UnitChoices["weight"]): number | null | undefined {
-  const typed = text
-    .trim()
-    .replace(/\s*(g|oz)$/i, "")
-    .replace(",", ".");
+type WeightUnit = UnitChoices["weight"];
+const IN_GRAMS: Readonly<Record<WeightUnit, number>> = { g: 1, oz: GRAMS_IN_OUNCE };
+const isWeightUnit = (text: string): text is WeightUnit => UNIT_CHOICES.weight.some((unit) => unit === text);
+
+/**
+ * "250", "249,5", "250g" or "12oz". A unit that's typed counts, and `usual` is for a number without one. `null` if it's empty, and
+ * `undefined` if it isn't an amount.
+ */
+export function gramsIn(text: string, usual: WeightUnit): Grams | null | undefined {
+  const typed = text.trim().toLowerCase();
   if (typed === "") return null;
-  if (!/^\d+(\.\d+)?$/.test(typed)) return undefined;
-  const grams = Math.round(Number(typed) * (unit === "oz" ? GRAMS_IN_OUNCE : 1) * 10) / 10;
-  return grams <= MOST_GRAMS ? grams : undefined;
+  const [, amount, ending = usual] = /^(\d+(?:[.,]\d+)?)\s*([a-z]+)?$/.exec(typed) ?? [];
+  if (amount === undefined || !isWeightUnit(ending)) return undefined;
+  const weight = grams(Math.round(Number(amount.replace(",", ".")) * IN_GRAMS[ending] * 10) / 10);
+  return weight <= MOST_GRAMS ? weight : undefined;
 }
 const MOST_GRAMS = 20_000;
 

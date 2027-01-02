@@ -15,6 +15,9 @@ export function WeatherWidget(props: { readonly isWide: boolean }) {
   const units = useUnits();
   const weather = useWeather();
   const { screensaver } = useKitchen();
+  /** Rounded as it's shown, or 20.4°C would be 68°F. */
+  const wholeDegrees = (temperature: number) =>
+    Math.round(units.shown("temperature", temperature)) + units.name("temperature");
   onSettled(() => weather.watch());
   const columns = (): readonly Column[] | undefined => {
     const { forecast } = weather;
@@ -42,7 +45,7 @@ export function WeatherWidget(props: { readonly isWide: boolean }) {
               <div class={styles.column}>
                 <SkyPicture sky={column.sky} isNight={column.isNight} />
                 <b>
-                  <span>{units.written("temperature", Math.round(column.temperature))}</span>
+                  <span>{wholeDegrees(column.temperature)}</span>
                 </b>
                 <p>{column.name}</p>
               </div>

@@ -28,6 +28,7 @@ import { Dials } from "./Dials.tsx";
 import { Frame } from "./Frame.tsx";
 import styles from "./HotWaterTab.module.css";
 import { MugForm, MugSheet } from "./MugSheet.tsx";
+import { Problem } from "./Problem.tsx";
 import { Running } from "./Running.tsx";
 import { SaveAdjusted, UndoAdjusted } from "./SaveAdjusted.tsx";
 import { TeaSettings } from "./TeaSettings.tsx";
@@ -286,6 +287,7 @@ function Leaf(props: { readonly tea: Tea }) {
                 <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
                   Zero
                 </Pill>
+                <Problem text={zero.problem()} />
               </>
             )}
           </Show>

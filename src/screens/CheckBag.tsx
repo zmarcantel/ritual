@@ -56,7 +56,8 @@ export function CheckBag(props: Props) {
   const [editing, setEditing] = createSignal<BagField>();
   const change = (field: BagField, now: string) => setText((before) => ({ ...before, [field]: now }));
 
-  const size = () => gramsIn(text().size, units.now.weight);
+  // What wasn't typed stays as exact as it was read.
+  const size = () => (text().size === read.size ? (facts.size ?? null) : gramsIn(text().size, units.now.weight));
   const adding = createAdding(
     () => {
       const { roaster, name, roastedOn, roastLevel, country, region, processing, notes, variety } = text();

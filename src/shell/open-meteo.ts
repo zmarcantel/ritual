@@ -3,17 +3,22 @@
 import { isParts, type Parts } from "../kitchen/kept.ts";
 import type { FoundPlace, Sky, WeatherSource } from "./weather.ts";
 
-const LONGEST_MS = 15_000;
+export const LONGEST_MS = 15_000;
 const DAYS = 4;
 
 async function get(address: string, query: Readonly<Record<string, string>>): Promise<Parts | undefined> {
+  // `AbortSignal.timeout` would do this, but the oldest tablets don't have it.
+  const controller = new AbortController();
+  const limit = setTimeout(() => controller.abort(), LONGEST_MS);
   try {
     const url = `${address}?${new URLSearchParams(query).toString()}`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(LONGEST_MS) });
+    const response = await fetch(url, { signal: controller.signal });
     const body: unknown = response.ok ? await response.json() : undefined;
     return isParts(body) ? body : undefined;
   } catch {
     return undefined;
+  } finally {
+    clearTimeout(limit);
   }
 }
 

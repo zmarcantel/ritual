@@ -1,6 +1,7 @@
 import solid from "eslint-plugin-solid/configs/v2";
 import { defineConfig } from "oxlint";
 
+const TOO_NEW = "The oldest tablets don't have it. Use an AbortController and setTimeout.";
 const REAL_TIME = "Tests don't rely on real time. Wait for the event itself, or use a clock that the test moves.";
 
 export default defineConfig({
@@ -32,6 +33,12 @@ export default defineConfig({
               { group: ["**/test/**", "**/scripts/**"], message: "This isn't part of the skin, and must never ship." },
             ],
           },
+        ],
+        // Playwright's clock has these even in a browser that doesn't, so no test would notice.
+        "no-restricted-properties": [
+          "error",
+          { object: "AbortSignal", property: "timeout", message: TOO_NEW },
+          { object: "AbortSignal", property: "any", message: TOO_NEW },
         ],
       },
     },

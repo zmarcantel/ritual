@@ -26,6 +26,7 @@ import type { Range } from "../components/range.ts";
 import { useStation } from "../station/context.ts";
 import { Form, FormLine, FormPanel } from "./Form.tsx";
 import styles from "./MugSheet.module.css";
+import { Problem } from "./Problem.tsx";
 import { grams, milliliters, volumeOfWeight, WATER, type Milliliters } from "../kitchen/units.ts";
 
 const IN_MUG: Range = { min: 60, max: 700, step: 10 };
@@ -187,6 +188,7 @@ export function MugForm(props: FormProps) {
               <Pill isDisabled={zero.isBusy()} onPress={zero.run}>
                 Zero
               </Pill>
+              <Problem text={zero.problem()} />
               <Show when={measured()}>
                 {(value) => <Pill onPress={() => setPours(value())}>Use {units.written("water", value())}</Pill>}
               </Show>

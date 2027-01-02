@@ -87,7 +87,8 @@ export function createSharedRecipes(transport: Transport): SharedRecipes {
       });
       return whyNot(answer) ?? { type: "done" };
     });
-    last = changing;
+    // One that failed doesn't hold up the next.
+    last = changing.catch(() => undefined);
     return changing;
   }
 
