@@ -1,6 +1,6 @@
 // Any number between minus and plus, or in a dial, can be typed.
 
-import { attach, chooseDrink, cutOff, expect, test } from "./fixtures.ts";
+import { attach, chooseDrink, cutOff, expect, isAllVisible, test } from "./fixtures.ts";
 
 test("a number is typed where it is, and counts with the next tap", async ({ page, tablet }, info) => {
   const { workflow } = await tablet.open("normalShot");
@@ -62,7 +62,7 @@ test("a field is as wide as its longest value, and takes no more", async ({ page
     expect(selected, name).toEqual([0, selected[2], selected[2]]);
     await page.keyboard.type(`${longest}99`);
     await expect(field).toHaveValue(longest);
-    expect(await field.evaluate((it) => it.scrollWidth - it.clientWidth), name).toBe(0);
+    expect(await isAllVisible(field), name).toBe(true);
     expect((await field.boundingBox())!.width).toBeCloseTo(width);
     await attach(page, info, name);
   };
@@ -70,7 +70,7 @@ test("a field is as wide as its longest value, and takes no more", async ({ page
   const grind = page.getByRole("textbox", { name: "Grind", exact: true });
   await grind.tap();
   await page.keyboard.type("128.5");
-  expect(await grind.evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
+  expect(await isAllVisible(grind)).toBe(true);
   await attach(page, info, "Grind on Setup");
   await page.getByRole("button", { name: "Brew", exact: true }).first().tap();
   await fits("Dose", "20.8");

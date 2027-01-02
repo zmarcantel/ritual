@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
+import { test as base, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import type { MachineOptions } from "../mock/devices/machine.ts";
 import type { GatewayMode } from "../mock/devices/shots.ts";
 import { play, type ScenarioName } from "../mock/scenarios.ts";
@@ -244,3 +244,16 @@ export async function chooseDrink(page: Page, drink: string): Promise<void> {
     .tap();
   await expect(menu).toHaveCount(0);
 }
+
+/**
+ * Whether all of what's typed is visible. A browser only tells both widths in whole pixels, and an old one doesn't round them the same
+ * way, so the field is compared with itself when it's empty.
+ */
+export const isAllVisible = (field: Locator) =>
+  field.evaluate((it: HTMLInputElement) => {
+    const { value, scrollWidth } = it;
+    it.value = "";
+    const empty = it.scrollWidth;
+    it.value = value;
+    return scrollWidth === empty;
+  });

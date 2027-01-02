@@ -296,8 +296,9 @@ for (const hasOnlyPlayer of [false, true])
     const { photos } = await connect(page, tablet);
     await giveCamera(page, hasOnlyPlayer);
     await page.getByRole("dialog", { name: "Google is connected" }).getByRole("button", { name: "Scan bag" }).tap();
-    if (hasOnlyPlayer && browserName !== "webkit") {
-      // Only Safari's engine has such a player, and only it gives a worker the pictures. Anywhere else, it's the system's camera.
+    if (hasOnlyPlayer && !(browserName === "webkit" && process.platform === "darwin")) {
+      // Only Safari's engine has such a player, and only on Apple's systems does it give a worker the pictures. Anywhere else, it's
+      // the system's camera.
       await expect(page.getByText("Hold the bag up to the tablet's camera.")).toBeVisible();
       return;
     }

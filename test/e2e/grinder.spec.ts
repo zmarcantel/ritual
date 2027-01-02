@@ -1,7 +1,7 @@
 // Grinders: adding them, a grind for each, and a record that another app changed.
 
 import type { Page } from "@playwright/test";
-import { attach, cutOff, expect, test } from "./fixtures.ts";
+import { attach, cutOff, expect, isAllVisible, test } from "./fixtures.ts";
 
 const tap = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true }).tap();
 const type = (page: Page, label: string | RegExp, text: string) => page.getByLabel(label, { exact: true }).fill(text);
@@ -65,7 +65,7 @@ test("two grinders, each with its own grind", async ({ page, tablet }, info) => 
   await grind(page).fill("12.34567");
   await grind(page).blur();
   await tablet.reachMock(() => context().grinderSetting === "12.34567");
-  expect(await grind(page).evaluate((it) => it.scrollWidth - it.clientWidth)).toBe(0);
+  expect(await isAllVisible(grind(page))).toBe(true);
   // Zeros at the end say nothing.
   await grind(page).fill("29.00");
   await grind(page).blur();

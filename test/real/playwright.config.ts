@@ -6,6 +6,8 @@ const root = join(import.meta.dirname, "../..");
 // The tests against a real Decaid, with its simulated devices: `npm run real`. They run in real time.
 export default defineConfig({
   testDir: ".",
+  // A `.test.ts` is for Vitest.
+  testMatch: "*.spec.ts",
   outputDir: join(root, "build/real-results"),
   globalSetup: "./start.ts",
   // There's one Decaid, with one machine.
