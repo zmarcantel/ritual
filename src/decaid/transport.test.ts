@@ -94,6 +94,15 @@ function refused(code: number, reason: string) {
   return { type: "refused" as const, status: code, reason };
 }
 
+// The mock can't say this, but what's between the tablet and Decaid could.
+test("an error that isn't JSON is a refusal, and never a yes", async () => {
+  const fetched = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response("<html>Bad Gateway</html>", { status: 502 }));
+  onTestFinished(() => fetched.mockRestore());
+  expect(await transport.request("PUT /api/v1/scale/tare")).toEqual(refused(502, "HTTP 502"));
+});
+
 test("gives up on an answer that takes too long", async () => {
   const asked = new Promise<void>((resolve) => {
     decaid.machine.use(() => ({
@@ -180,6 +189,7 @@ test("a channel waits for a Decaid that isn't there yet", async () => {
   // By the third try, two have been refused.
   const RealSocket = globalThis.WebSocket;
   let tries = 0;
+  let isOver = false;
   const thirdTry = new Promise<void>((resolve) => {
     globalThis.WebSocket = class extends RealSocket {
       constructor(url: string | URL) {
@@ -187,11 +197,17 @@ test("a channel waits for a Decaid that isn't there yet", async () => {
         const wait = RETRY_AFTER_MS[tries];
         if (++tries === 3) resolve();
         // Once the channel has noticed too, it's time for the next try.
-        this.addEventListener("close", () => setImmediate(() => void vi.advanceTimersByTimeAsync(wait ?? 5_000)));
+        this.addEventListener("close", () =>
+          setImmediate(() => void (isOver || vi.advanceTimersByTimeAsync(wait ?? 5_000))),
+        );
       }
     };
   });
-  onTestFinished(() => void (globalThis.WebSocket = RealSocket));
+  onTestFinished(() => {
+    // Its last socket closes after the test, and mustn't move the next one's clock.
+    isOver = true;
+    globalThis.WebSocket = RealSocket;
+  });
 
   const { listener, next } = recorder();
   transport.subscribe("ws/v1/machine/snapshot", listener);

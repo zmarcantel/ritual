@@ -129,3 +129,20 @@ test("a shot that's a mistake is stopped before there's water, isn't one of the 
   expect(station.guard.stopped).toBeUndefined();
   expect(station.shots.latest?.number).toBe(1);
 });
+
+test("a mistake that only stops once water flows still isn't one of the shots", async () => {
+  const decaid = await start("normalShot");
+  station.guard.stopsMistakes(() => true);
+  // A real machine is slower than the mock, and may let a few drops through.
+  let hasFlowed = false;
+  decaid.machine.service.refuses = (wanted) => wanted === "idle" && !hasFlowed;
+  decaid.machine.service.tapGroupHead("espresso");
+  await reach(mock, () => {
+    const now = station.machine?.readings?.state;
+    return now?.type === "espresso" && (now.phase === "preinfusion" || now.phase === "pouring");
+  });
+  hasFlowed = true;
+  await reach(mock, () => state() === "ready");
+  expect(station.guard.stopped).toBe("mistake");
+  expect(station.shots.latest).toBeUndefined();
+});

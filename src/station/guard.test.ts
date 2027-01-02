@@ -300,3 +300,25 @@ test("a weight that catches up in a jump isn't taken for the flow", () => {
   read(POURING, 3_360, 8);
   expect(stop).not.toHaveBeenCalled();
 });
+
+test("a shot that ran already when Ritual was opened isn't stopped as a mistake", () => {
+  // Nothing has been seen at rest since then.
+  guard.onGone();
+  guard.stopsMistakes(() => true);
+  read(POURING, 100);
+  read(POURING, 200);
+  expect(guard.isStoppingMistake).toBe(false);
+  expect(stop).not.toHaveBeenCalled();
+});
+
+test("water that nobody measured isn't counted, so a gap in the readings doesn't make the cup missing", () => {
+  begin();
+  for (let at = 1_000; at <= 3_000; at += 100) {
+    guard.onWeight(0.2, at);
+    read(POURING, at);
+  }
+  guard.onWeight(0.2, 40_000);
+  read(POURING, 40_000);
+  expect(guard.cup).toBe("onScale");
+  expect(stop).not.toHaveBeenCalled();
+});

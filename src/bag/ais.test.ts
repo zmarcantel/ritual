@@ -204,3 +204,16 @@ test("what's wrong with every version isn't tried again", async () => {
   answers([200, { data: [] }]);
   expect(await readNewest("claude")).toEqual({ type: "problem", problem: "noModel" });
 });
+
+test.for<[AiId, string]>([
+  ["claude", "https://api.anthropic.com/"],
+  ["openai", "https://api.openai.com/"],
+  ["google", "https://generativelanguage.googleapis.com/"],
+])("the key for %s only ever goes to %s", async ([ai, host]) => {
+  const asked = answers([200, ANSWERS[ai]]);
+  await AIS[ai].check(KEY);
+  await read(ai);
+  await readNewest(ai);
+  expect(asked.length).toBeGreaterThanOrEqual(3);
+  expect(asked.filter(({ url }) => !url.startsWith(host))).toEqual([]);
+});

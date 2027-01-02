@@ -85,3 +85,10 @@ test("a model that this AI doesn't have is its cheapest", async () => {
   safe.choose("sol");
   expect(safe.kept?.model).toBe("haiku");
 });
+
+test("clearing also forgets a key that was only there until Ritual closes", async () => {
+  const safe = createKeySafe(drawer(() => true));
+  await safe.keep("openai", KEY);
+  await safe.clear();
+  expect([safe.kept, await safe.open()]).toEqual([undefined, undefined]);
+});

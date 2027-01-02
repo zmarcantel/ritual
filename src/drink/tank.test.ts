@@ -145,3 +145,15 @@ test("the tank needs filling until it clearly is, and never with a refill kit", 
   station.change({ machine: { hasRefillKit: true } });
   expect(tank.needsFilling).toBe(false);
 });
+
+test("a drink that's done needs no more water", () => {
+  make("flatWhite");
+  const shot = { number: 1, phase: "over", weight: 36, seconds: 28, targetYield: 36, samples: [] } as unknown as Shot;
+  station.change({ shots: { latest: shot } });
+  level(5.1);
+  expect(tank.shortage).toBeDefined();
+  drink.finish();
+  flush();
+  expect(drink.stage).toBe("done");
+  expect(tank.shortage).toBeUndefined();
+});

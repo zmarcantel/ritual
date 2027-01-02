@@ -10,8 +10,12 @@ import { MockDecaid } from "./server.ts";
 import { Spec } from "./spec.ts";
 
 const spec = await Spec.load();
-let mock: MockDecaid;
-afterEach(() => mock.close());
+let mock: MockDecaid | undefined;
+// Not every test needs one.
+afterEach(async () => {
+  await mock?.close();
+  mock = undefined;
+});
 
 // The mock checks what it's asked and what it answers, and hangs up if that doesn't match the spec.
 test("every route answers", async () => {

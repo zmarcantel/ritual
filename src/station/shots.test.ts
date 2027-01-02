@@ -2,6 +2,7 @@ import { flush } from "solid-js";
 import { beforeEach, expect, test } from "vitest";
 import type { Readings, Recipe } from "./machine-messages.ts";
 import type { MachineState } from "./machine-state.ts";
+import type { ShotId } from "./history.ts";
 import { createShots } from "./shots.ts";
 
 const BEFORE = { type: "espresso", phase: "preparing" } as const;
@@ -232,4 +233,12 @@ test("a grind that Decaid hears of late still counts, but a yield that came too 
   recipe = { ...recipe, grind: "2.1" };
   read(READY, 5_000);
   expect(shots.latest?.recipe?.grind).toBe("2.2");
+});
+
+test("Decaid can say which shot it is a moment after the first water", () => {
+  read(POURING, 0);
+  expect(shots.latest?.id).toBeUndefined();
+  shots.onFollowing("pouring", "shot-7" as ShotId);
+  flush();
+  expect(shots.latest?.id).toBe("shot-7");
 });

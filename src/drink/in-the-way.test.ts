@@ -45,3 +45,7 @@ test("water comes before the scale, because the beans aren't ground yet", () => 
   const station = createFakeStation({ scale: undefined });
   expect(inTheWayOf("espresso", station, false, { what: "Latte" })).toEqual({ type: "notEnoughWater", what: "Latte" });
 });
+
+test("no espresso while detergent is in", () => {
+  expect(inTheWayOf("espresso", createFakeStation(), true)).toEqual({ type: "detergent" });
+});

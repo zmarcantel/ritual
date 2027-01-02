@@ -81,3 +81,17 @@ test("what isn't from Ritual's page is ignored", async () => {
   expect(visitIn("something else")).toBeUndefined();
   stop();
 });
+
+test("an answer is told once, however long the tablet goes on listening", async () => {
+  const visit = newVisit();
+  const { heard, stop } = listen(visit);
+  await until(() => visit in kept());
+  await tellTablet(transport, visit, { type: "answered", text: "{}" });
+  await until(() => heard.length > 0);
+  // Each look begins once the one before is over.
+  const asked = vi.spyOn(globalThis, "fetch");
+  await until(() => asked.mock.calls.length >= 4);
+  asked.mockRestore();
+  expect(heard).toHaveLength(1);
+  stop();
+});

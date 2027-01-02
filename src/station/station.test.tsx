@@ -244,3 +244,13 @@ test("a capability that no machine has doesn't compile", async () => {
   expect(capabilities.has("cupwarmer")).toBe(false);
   expectTypeOf<string>().not.toExtend<Machine["id"]>();
 });
+
+test("a machine that goes away while it pours leaves a shot that nobody saw the end of", async () => {
+  start();
+  await reach(mock, () => station.scale?.readings && station.machine?.readings && station.machine.recipe);
+  decaid.machine.service.tapGroupHead("espresso");
+  await reach(mock, () => station.shots.latest?.phase === "pouring");
+  decaid.machine.service.state.connected = false;
+  await reach(mock, () => !station.machine);
+  expect(station.shots.latest?.phase).toBe("unseen");
+});
