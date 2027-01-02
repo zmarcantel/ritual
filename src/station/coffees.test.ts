@@ -104,6 +104,29 @@ test("a shot's dose comes off once, whoever takes it, and other skins' extras st
   expect(await station.coffees.takeFrom("gone" as BagId, 18, "shot-3" as ShotId)).toMatchObject({ type: "refused" });
 });
 
+test("nothing comes off a bag if nobody said how much is in it", async () => {
+  decaid.plugins.service.state.dye2.isLoaded = false;
+  const { id } = decaid.coffees.service.add({ roaster: "Harbor", name: "Kieni" }, {});
+  await station.coffees.ask();
+  await reach(mock, () => station.coffees.all?.[0]?.id === id);
+  const bag = station.coffees.all![0]!.bags[0]!;
+  expect(bag.left).toBeUndefined();
+  const before = structuredClone(decaid.coffees.service.state.batches.get(bag.id));
+  expect(await station.coffees.takeFrom(bag.id, 18, "shot-1" as ShotId)).toEqual({ type: "done" });
+  expect(decaid.coffees.service.state.batches.get(bag.id)).toEqual(before);
+});
+
+test("how much is left in a bag can be taken away again", async () => {
+  const id = await add("Huila");
+  const bag = await station.coffees.addBag(id, { size: 250 });
+  if (bag.type !== "added") throw new Error(bag.type);
+  await reach(mock, () => station.coffees.all![0]!.bags[0]?.left === 250);
+  expect(await station.coffees.changeBag(bag.id, { left: null })).toEqual({ type: "done" });
+  expect(decaid.coffees.service.state.batches.get(bag.id)?.weightRemaining ?? null).toBeNull();
+  await reach(mock, () => station.coffees.all![0]!.bags[0]!.left === undefined);
+  expect(station.coffees.all![0]!.bags[0]).toMatchObject({ size: 250 });
+});
+
 test("a roast date is a day, however somebody else wrote it", async () => {
   const bean = { roaster: "Harbor", name: "Kieni" };
   decaid.coffees.service.add(
