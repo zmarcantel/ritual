@@ -1,4 +1,4 @@
-// A new coffee, from its bag to the tablet, by way of a phone: what happens, and what it says below each part.
+// A new coffee, from its bag to the tablet, first with the tablet's own camera, and then by way of a phone: what happens, and what it says below each part.
 
 import type { Captions, Chapters } from "./story.ts";
 
@@ -6,9 +6,17 @@ export const SCAN = {
   hello: "A new coffee?",
   add: undefined,
   form: undefined,
-  scanBag: "Scan the bag, don’t type it",
-  ownKey: "With your own AI key, the tablet does it…",
-  orPhone: "…or use the AI app on your phone",
+  scanBag: undefined,
+  camera: "Scan the bag, don’t type it",
+  holdUp: "Hold it up to the tablet",
+  tapAnywhere: "Tap anywhere",
+  readHere: "Your AI reads it, with your own key",
+  checkHere: "Every detail, filled in",
+  saveHere: undefined,
+  savedHere: "…with a picture of the bag",
+  // The words are on the whole screen.
+  without: "",
+  orPhone: "Use the AI app on your phone",
   phoneComes: "Scan the code…",
   scansCode: undefined,
   openLink: undefined,
@@ -26,13 +34,15 @@ export const SCAN = {
   paste: undefined,
   sent: "It’s on your tablet",
   phoneGoes: undefined,
-  check: "Every detail, filled in",
+  check: "All the same details",
   save: undefined,
-  saved: "…with a picture of the bag",
+  saved: "…and the same picture",
 } as const satisfies Captions<string>;
 export type ScanScene = keyof typeof SCAN;
-/** Both ways to scan, the phone, the AI, and back on the tablet. */
-export const SCAN_CHAPTERS: Chapters<ScanScene> = ["hello", "phoneComes", "question", "answer", "check"];
+/** Between the two ways to scan. */
+export const TITLE = "Or, without an API key";
+/** The tablet by itself, and then the phone, the AI, and back on the tablet. */
+export const SCAN_CHAPTERS: Chapters<ScanScene> = ["hello", "without", "question", "answer", "check"];
 
 /** What the phone's camera has on top of what it sees, in the phone's page's px. */
 export const LINK_AT = { x: 195, y: 612 } as const;

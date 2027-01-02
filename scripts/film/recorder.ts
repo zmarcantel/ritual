@@ -72,13 +72,14 @@ export class Recorder<S extends string> {
     else this.#tablet = what;
   }
 
-  /** With a mark around a part of the tablet's screen, if the caption is about that. */
-  async film(scene: S, seconds: number, mark?: Box): Promise<void> {
+  /** With a mark around a part of the tablet's screen, if the caption is about that. `move` is for what changes in every picture. */
+  async film(scene: S, seconds: number, mark?: Box, move?: (part: number) => Promise<void>): Promise<void> {
     const count = Math.ceil(seconds * FPS);
     for (let frame = 0; frame < count; frame++) {
       const part = frame / count;
       const there = eased(within((part - 0.08) / 0.14)) * (1 - eased(within((part - 0.9) / 0.1)));
       if (mark) this.#tablet = { mark: { ...mark, there } };
+      await move?.(part);
       await this.frame(scene);
     }
     if (mark) this.#tablet = {};

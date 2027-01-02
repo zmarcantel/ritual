@@ -1,18 +1,22 @@
 // What moves while a phone scans a bag.
 
 import * as THREE from "three";
-import { LINK_AT, SCAN, SCAN_CHAPTERS, SHUTTER_AT, type ScanScene } from "../scan.ts";
+import { LINK_AT, SCAN, SCAN_CHAPTERS, SHUTTER_AT, TITLE, type ScanScene } from "../scan.ts";
 import type { Frame } from "../story.ts";
 import { bag, BAG_HEIGHT } from "./beans.ts";
 import { CLOSE, Kitchen, mixedShot, WHOLE, type Props, type Shot } from "./kitchen.ts";
 import { PHONE, Screen } from "./screen.ts";
 import { drawing, vector } from "./shapes.ts";
-import { gentle } from "./timing.ts";
+import { between, gentle } from "./timing.ts";
 
 /** The phone in front of the tablet, and in front of the bag. */
 const BOTH: Shot = { from: [-2, 50, 112], at: [-3, 40, 3], view: 17 };
 const BAG: Shot = { from: [24, 30, 92], at: [19, 11, 8], view: 26 };
 const BAG_AT = vector(15.5, BAG_HEIGHT / 2, 8);
+/** Held up to the tablet, which looks at it from the side. */
+const HELD: Shot = { from: [6, 50, 114], at: [2.6, 39, 4], view: 21 };
+const HELD_AT = vector(15, 39.5, 17);
+const HELD_TURN = -2.25;
 /** The middle of the phone. */
 const AT_TABLET = vector(3.7, 42.2, 30);
 const AT_BAG = vector(26.6, 17.5, 36);
@@ -23,14 +27,12 @@ const { width, height } = PHONE.page;
 
 export class Scan extends Kitchen<ScanScene> {
   readonly #phone = new Screen(this.scene, PHONE);
+  readonly #bag = bag(this.scene);
   readonly #view = drawing(width * 2, height * 2);
   readonly #eye = new THREE.PerspectiveCamera(30, width / height, 1, 320);
 
   constructor(props: Props<ScanScene>) {
     super("scan", SCAN, SCAN_CHAPTERS, props);
-    const coffee = bag(this.scene);
-    coffee.position.copy(BAG_AT);
-    coffee.rotation.y = 0.12;
   }
 
   protected async act(time: number, { scene, phone }: Frame<ScanScene>, index: number): Promise<Shot> {
@@ -38,7 +40,13 @@ export class Scan extends Kitchen<ScanScene> {
     const done = (...[name, from, to]: [ScanScene, number?, number?]) => timing.done(name, time, from, to);
     const atTablet = done("phoneComes", -0.2, 0.6) - done("phoneGoes", 0.1, 1);
     const atBag = done("toBag", 0, 0.8) - done("fromBag", 0.1, 1);
-    const shot = mixedShot(mixedShot(mixedShot(WHOLE, CLOSE, done("hello", 0.35, 1)), BOTH, atTablet), BAG, atBag);
+    const held = done("holdUp", 0, 0.75) - done("readHere", 0.3, 1);
+    this.#bag.position.copy(BAG_AT).lerp(HELD_AT, held);
+    this.#bag.rotation.y = between(0.12, HELD_TURN, held);
+    this.showTitle(TITLE, done("without", 0, 0.15) - done("without", 0.87, 1));
+    const close = mixedShot(WHOLE, CLOSE, done("hello", 0.35, 1));
+    const withBag = mixedShot(close, HELD, done("camera", 0, 1) - done("readHere", 0.4, 1));
+    const shot = mixedShot(mixedShot(withBag, BOTH, atTablet), BAG, atBag);
 
     const { group } = this.#phone;
     group.visible = phone !== undefined;

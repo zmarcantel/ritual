@@ -59,7 +59,7 @@ npm run film -- scan           # Only this one
 npm run film -- scan 3.5 12    # Only shows these seconds of it, to try something
 ```
 
-It needs `img2webp`, from `brew install webp` or `apt install webp`. A film stays in Git's history each time it's committed, at 4MB to 6MB, so make one again when it would
+It needs `img2webp`, from `brew install webp` or `apt install webp`. A film stays in Git's history each time it's committed, at 6MB to 8MB, so make one again when it would
 show something wrong, not for every small change.
 
 1. **The story is in `flat-white.ts` and `scan.ts`**: the scenes in order, and their captions. Everything else goes by those names, so a scene that gets longer moves everything after it. They also say where a chapter starts, for the bar along the bottom: an animated WebP has no controls, so nobody could tell how long it goes on.
@@ -68,7 +68,7 @@ show something wrong, not for every small change.
 3. **`stage/` puts those screens on a tablet and a phone**, in a kitchen made with [three.js](https://threejs.org). `kitchen.ts` has what both films share. Nothing there moves by itself: each picture is worked out from its time alone,
    so a slow computer makes the same film as a fast one.
 
-Only the AI is made up, in `chat.html`. It looks like none of the real ones, so that the film isn't taken for an advertisement.
+Only the AI is made up, and what the tablet's camera sees. The AI's app on the phone is `chat.html`, which looks like none of the real ones, so that the film isn't taken for an advertisement.
 
 The screen's clock is simulated, but a browser runs CSS animations in real time. `recorder.ts` stops each of them, and moves it on by hand.
 

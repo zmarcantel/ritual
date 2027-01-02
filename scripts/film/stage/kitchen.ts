@@ -54,6 +54,7 @@ export abstract class Kitchen<S extends string> {
   protected readonly tablet: Screen;
   readonly #camera = new THREE.PerspectiveCamera(WHOLE.view, 1, 25, 320);
   readonly #caption = document.createElement("p");
+  readonly #title = document.createElement("p");
   readonly #bar: Bar;
   readonly #film: Film;
   readonly #captions: Captions<S>;
@@ -70,7 +71,9 @@ export abstract class Kitchen<S extends string> {
     this.renderer.shadowMap.enabled = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.#caption.id = "caption";
-    document.body.append(this.renderer.domElement, this.#caption);
+    this.#title.id = "title";
+    this.#title.style.margin = "0";
+    document.body.append(this.renderer.domElement, this.#caption, this.#title);
     const starts = chapters.map((scene) => this.timing.of(scene).start);
     this.#bar = new Bar(document.body, starts, frames.length / FPS);
     this.#light();
@@ -94,6 +97,12 @@ export abstract class Kitchen<S extends string> {
     this.#bar.show((index + 1) / FPS);
     this.#aim(await this.act(time, frame, index));
     this.renderer.render(this.scene, this.#camera);
+  }
+
+  /** Words on the whole picture, between two parts of a film. `there` goes from 0 to 1. */
+  protected showTitle(text: string, there: number): void {
+    this.#title.textContent = text;
+    this.#title.style.opacity = `${there}`;
   }
 
   protected picture(screen: "tablet" | "phone", index: number): string {
