@@ -60,7 +60,7 @@ jobs:
       - name: Sync Decaid's API specs
         run: npm run decaid:sync
       - name: Install browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install --with-deps chromium
       # Only saves downloading it again. Its hash is checked either way.
       - name: Cache the old browser
         uses: actions/cache@v6
@@ -68,13 +68,50 @@ jobs:
           path: .old-browser/*.zip
           key: old-browser-${{ hashFiles('scripts/old-browser.ts') }}
       - name: Tests
-        run: npm run e2e -- --shard=${{ matrix.part }}/4
+        # All but the iPad's, which are below. It's what to leave out, so that a new tablet is tested without a change here.
+        run: npm run e2e -- --grep-invert '^ipad-mini ' --shard=${{ matrix.part }}/4
       - name: Save the report
         # Also when it took too long, or nothing would say which test that was.
         if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.part }}
+          path: |
+            build/playwright-report/
+            build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # An iPad's browser is Safari's engine on Apple's system. On Linux that engine lacks parts of it, such as the live picture from the
+  # camera.
+  ipad:
+    name: iPad tests, on a Mac (${{ matrix.part }} of 2)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Sync Decaid's API specs
+        run: npm run decaid:sync
+      - name: Install the browser
+        run: npx playwright install webkit
+      - name: Tests
+        run: npm run e2e -- --project=ipad-mini --shard=${{ matrix.part }}/2
+      - name: Save the report
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-ipad-${{ matrix.part }}
           path: |
             build/playwright-report/
             build/test-results/
