@@ -2,9 +2,10 @@
 id: R0007A
 title: Scan a bag of beans
 kind: task
-status: in-progress
+status: done
 parent: R000AD
 started: 2026-12-31
+finished: 2027-01-01
 ---
 
 # R0007A: Scan a bag of beans

@@ -44,7 +44,7 @@ Ritual is released in small steps, one milestone per version. Each milestone req
    turned out to be wrong there. That it updates itself is seen with v0.8.0.
 8. **[v0.8.0](tasks/000/R000AD-8n-release-v0-8-0.md)** has more to see and less to type: widgets on the screensaver, exact values on a
    shot's chart, totals over time, and scanning a bag of beans.
-9. **[v0.9.0](tasks/000/R000B3-c9-release-v0-9-0.md)** finds things again: a search for coffees, for earlier drinks, and for everything. It comes before the polish because it adds screens.
+9. **[v0.9.0](tasks/000/R000B3-c9-release-v0-9-0.md)** finds things again: a search for coffees, for earlier drinks, and for everything. It also asks for less: the scale zeroes itself when that's safe, and knows pitchers and mugs by their weight. Somebody can export their data, and hears in time that a coffee is running out. It comes before the polish because it adds screens.
 10. **[v1.0.0](tasks/000/R00007-k0-release-v1-0-0.md)** is polish from daily use. Companion views, for
    phones and tablets held upright, come after it. They're on other devices than Decaid, so they need one thing more:
    noticing that a connection has died without being closed, as when Wi-Fi drops. On Decaid's own tablet that can't

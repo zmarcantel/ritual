@@ -13,7 +13,7 @@ Find things again: a search for coffees, for earlier drinks, and for everything 
 
 ## Done when
 
-All three are released.
+Everything under it is released.
 
 ## Links
 
