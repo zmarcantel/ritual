@@ -90,3 +90,21 @@ test("the mark stands at what's typed, also between two notches", () => {
   flush();
   expect(atMark()).toBe(0);
 });
+
+test("a tap whose end never came doesn't spoil the next, and a second finger waits for the first", () => {
+  const { value, scale } = open("2.4");
+  const touch = (type: "pointerDown" | "pointerUp", pointerId: number, clientX: number, isPrimary = true) => {
+    fireEvent[type](scale, { clientX, pointerId, isPrimary, button: 0 });
+    flush();
+  };
+  touch("pointerDown", 1, 330);
+  touch("pointerDown", 2, 330);
+  touch("pointerUp", 2, 330);
+  expect(value()).toBe("2.5");
+  touch("pointerDown", 3, 330);
+  touch("pointerDown", 4, 20, false);
+  touch("pointerUp", 4, 20, false);
+  expect(value()).toBe("2.5");
+  touch("pointerUp", 3, 330);
+  expect(value()).toBe("2.6");
+});

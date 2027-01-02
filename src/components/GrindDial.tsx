@@ -162,7 +162,8 @@ export function GrindDial(props: ParentProps<Props>) {
   const scaleOf = () => scale.getBoundingClientRect().width / untrack(() => props.width) || 1;
 
   function down(event: PointerEvent): void {
-    if (hand || event.button !== 0) return;
+    // A second finger waits for the first. A new first one means that the last one is gone, though Decaid's window doesn't always say so.
+    if (event.button !== 0 || (hand && !event.isPrimary)) return;
     stop();
     const { pointerId: id, clientX: x, timeStamp: since } = event;
     hand = { id, x, since, from: at, isDragging: false, at, trail: [{ at: x, when: since }] };
