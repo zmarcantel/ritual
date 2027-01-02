@@ -16,17 +16,23 @@ if (manifest.version !== version) {
   throw new Error(`skin-manifest.json is version ${manifest.version}, but package.json is ${version}`);
 }
 
-const files: Record<string, Uint8Array> = {};
-for (const entry of readdirSync(skin, { recursive: true, withFileTypes: true })) {
-  if (!entry.isFile()) continue;
-  const path = join(entry.parentPath, entry.name);
+const files: Record<string, Uint8Array> = { "LICENSE.txt": readFileSync(join(root, "LICENSE")) };
+const paths = readdirSync(skin, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => join(entry.parentPath, entry.name))
+  .sort();
+for (const path of paths) {
   // Zip paths use forward slashes on every system.
   files[relative(skin, path).split(sep).join("/")] = readFileSync(path);
 }
 if (!files["index.html"]) throw new Error("build/skin/ has no index.html: run `npm run build`");
+if (!files["packages-LICENSE.md"]) throw new Error("build/skin/ has no licenses of the packages in it");
+
+/** The earliest that a zip can say. With the time of the build, the same skin would be another zip each time. */
+const ALWAYS = new Date(1980, 0, 1);
 
 const output = join(root, "build", `ritual-v${version}.zip`);
-writeFileSync(output, zipSync(files));
+writeFileSync(output, zipSync(files, { mtime: ALWAYS }));
 console.log(`${relative(root, output)} (${Object.keys(files).length} files)`);
 
 function readJson(path: string): { version?: string } {

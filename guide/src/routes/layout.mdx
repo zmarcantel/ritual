@@ -89,7 +89,8 @@ sync.
 
 1. Solid's compiler turns the JSX in `src/` into code that updates the page directly.
 2. Vite bundles that into `build/skin/`, with `index.html`, `phone.html` and everything from `src/public/`.
-3. `scripts/zip.ts` packages `build/skin/` as `build/ritual-v<version>.zip`.
+3. `scripts/zip.ts` packages `build/skin/` as `build/ritual-v<version>.zip`. Ritual's license and those of the packages in it go along. The same skin is always
+   the same zip, because the time isn't in it.
 4. Decaid unpacks the zip and serves it to the tablet.
 
 ## Decisions that may surprise you

@@ -36,7 +36,9 @@ jobs:
       - name: Every page is there, and finds its files
         run: |
           grep -q '"/ritual/assets/' guide/dist/client/index.html || { echo "::error::It wasn't built for /ritual/"; exit 1; }
-          for page in guide/src/routes/**/*.mdx guide/src/routes/*.mdx; do
+          # Otherwise ** is only one folder deep.
+          shopt -s globstar
+          for page in guide/src/routes/**/*.mdx; do
             name="${page#guide/src/routes/}"; name="${name%.mdx}"; name="${name%index}"
             test -f "guide/dist/client/${name%/}/index.html" || { echo "::error::$name wasn't built"; exit 1; }
           done

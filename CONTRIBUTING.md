@@ -142,7 +142,7 @@ on GitHub says.
 5. Once CI passes on that commit, `npm run release:tag -- notes.md` makes the tag. A tag made by hand loses its headings,
    since git takes a line that starts with `#` for a comment.
 6. `git push origin v0.2.0` makes the release on GitHub, with the skin in it as `ritual.zip`. It stops if the tag isn't the
-   version, or has no notes.
+   version, or has no notes, and if any check or browser test fails.
 
 **Everybody who installed Ritual from GitHub gets a release by itself**, because Decaid looks for the latest one and compares
 its tag with the one it has. So never change a release's zip afterwards: nobody who has it would get the other one. Make

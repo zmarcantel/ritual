@@ -47,6 +47,8 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: "build/skin",
       target: OLDEST_BROWSERS,
+      // Those of the packages that are in the skin, which they ask for.
+      license: { fileName: "packages-LICENSE.md" },
       rolldownOptions: { input: ["index.html", "phone.html"].map((page) => join(import.meta.dirname, page)) },
     },
     server: {

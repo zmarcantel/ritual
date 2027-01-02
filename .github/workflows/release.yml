@@ -10,9 +10,18 @@ permissions:
   contents: read
 
 jobs:
+  # Everybody who has Ritual gets a release by itself, and it can't be taken back. So nothing is released that fails these.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+  browsers:
+    name: Browser tests
+    uses: ./.github/workflows/e2e.yml
+
   # Apart from the release, because what's installed here runs code of its own, and that shouldn't be able to write to the repository.
   skin:
     name: Skin
+    needs: [checks, browsers]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -4,7 +4,9 @@ name: Browser tests
 # changed that they can't notice. That's a list of what to leave out, so that anything new is tested until someone says it
 # needn't be.
 on:
+  # Not for a tag: the release runs these itself, and waits for them.
   push: &when
+    branches: ["**"]
     paths-ignore:
       - .plan/**
       - guide/**
@@ -17,6 +19,7 @@ on:
       - .github/workflows/decaid-update.yml
       - .github/workflows/real-decaid.yml
   pull_request: *when
+  workflow_call:
   # For the nightly Decaid update: GitHub doesn't run this by itself for a pull request that a workflow made.
   workflow_dispatch:
 
@@ -25,7 +28,7 @@ permissions:
 
 # A newer push to the same branch replaces the run before it.
 concurrency:
-  group: e2e-${{ github.event_name }}-${{ github.ref }}
+  group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

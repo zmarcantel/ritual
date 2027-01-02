@@ -95,6 +95,9 @@ often. The other way around, they'd be skipped, and nobody would know.
 
 If you add a check to `npm run check`, add it to the workflow too.
 
+`.github/workflows/release.yml` runs when a version tag is pushed. It runs the first two of these again, on exactly what the tag names, and
+releases nothing if one fails: everybody who has Ritual gets a release by itself, and it can't be taken back.
+
 `.github/workflows/android.yml` runs [inside Decaid's own window](/testing#inside-decaids-own-window), only when something changed that could break
 that.
 
