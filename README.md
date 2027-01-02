@@ -141,7 +141,7 @@ You need [Node](https://nodejs.org) 22.22.2 or later, 24.15 or later, or 26 and 
 
 ```sh
 npm install
-npm run build   # makes build/ritual-v0.7.0.zip
+npm run build   # makes build/ritual-v0.8.0.zip
 ```
 
 In Decaid, install it as above, but with **Install skin → ZIP file**. A skin from a ZIP file doesn't update by itself.
