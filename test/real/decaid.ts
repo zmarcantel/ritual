@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
+import { setTimeout as wait } from "node:timers/promises";
 import { WebSocket } from "ws";
 import type { DeviceInfo } from "../../.decaid/websocket-schemas.ts";
 
@@ -78,6 +79,20 @@ export async function connectSimulatedDevices(): Promise<void> {
 export async function shotIds(): Promise<string[]> {
   const shots = await ask<{ items: { id: string }[] }>("GET", "/shots?limit=100");
   return shots.items.map(({ id }) => id);
+}
+
+const TRIES = 600;
+
+/**
+ * Decaid answers before it has looked for its skins. Until then it says that there are none, and can't install one. It always
+ * comes with one of its own, so they're there once it lists any.
+ */
+export async function skinsAreThere(): Promise<void> {
+  for (let tries = 0; tries < TRIES; tries += 1) {
+    if ((await ask<unknown[]>("GET", "/webui/skins")).length > 0) return;
+    await wait(100);
+  }
+  throw new Error("Decaid lists no skins, not even its own.");
 }
 
 /**

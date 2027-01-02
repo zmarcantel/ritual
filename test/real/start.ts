@@ -6,7 +6,17 @@ import { join } from "node:path";
 import { installApp, startApp } from "../../scripts/decaid/app.ts";
 import type { DecaidLock } from "../../scripts/decaid/sync.ts";
 import { rememberBefore } from "./before.ts";
-import { ask, forgetKept, kept, installSkin, keepOldPhoto, removeOldPhoto, request, shotIds } from "./decaid.ts";
+import {
+  ask,
+  forgetKept,
+  kept,
+  installSkin,
+  keepOldPhoto,
+  removeOldPhoto,
+  request,
+  shotIds,
+  skinsAreThere,
+} from "./decaid.ts";
 
 const root = join(import.meta.dirname, "../..");
 const log = join(root, "build/decaid.log");
@@ -30,6 +40,7 @@ export default async function start(): Promise<() => Promise<void>> {
 
   const decaid = await startApp(executable, log);
   try {
+    await skinsAreThere();
     // On a Mac this can be the Decaid that you use yourself, so what's there is kept, and put back.
     await removeSkin();
     const remembered = await rememberBefore(
@@ -57,6 +68,7 @@ export default async function start(): Promise<() => Promise<void>> {
     await ask("POST", "/settings", clean);
     await keepOldPhoto();
     await decaid.restart();
+    await skinsAreThere();
 
     await installSkin(join(root, `build/ritual-v${version}.zip`));
     await ask("POST", "/webui/server/stop");
