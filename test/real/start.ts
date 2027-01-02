@@ -5,10 +5,12 @@ import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { installApp, startApp } from "../../scripts/decaid/app.ts";
 import type { DecaidLock } from "../../scripts/decaid/sync.ts";
+import { rememberBefore } from "./before.ts";
 import { ask, forgetKept, kept, installSkin, keepOldPhoto, removeOldPhoto, request, shotIds } from "./decaid.ts";
 
 const root = join(import.meta.dirname, "../..");
 const log = join(root, "build/decaid.log");
+const beforeFile = join(root, "build/decaid-before.json");
 const readJson = async (path: string) => JSON.parse(await readFile(join(root, path), "utf8"));
 
 interface Settings {
@@ -29,20 +31,26 @@ export default async function start(): Promise<() => Promise<void>> {
   const decaid = await startApp(executable, log);
   try {
     // On a Mac this can be the Decaid that you use yourself, so what's there is kept, and put back.
-    const { gatewayMode, defaultSkinId, simulatedDevices, preferredMachineId, preferredScaleId, blockOnNoScale } =
-      await ask<Settings>("GET", "/settings");
-    const before: Settings = {
-      gatewayMode,
-      defaultSkinId,
-      simulatedDevices,
-      preferredMachineId,
-      preferredScaleId,
-      blockOnNoScale,
-    };
-    const keptBefore = await kept();
-    const workflowBefore = await ask<object>("GET", "/workflow");
-    const shotsBefore = new Set(await shotIds());
     await removeSkin();
+    const remembered = await rememberBefore(
+      beforeFile,
+      async () => {
+        const { gatewayMode, defaultSkinId, simulatedDevices, preferredMachineId, preferredScaleId, blockOnNoScale } =
+          await ask<Settings>("GET", "/settings");
+        const settings: Settings = {
+          gatewayMode,
+          defaultSkinId,
+          simulatedDevices,
+          preferredMachineId,
+          preferredScaleId,
+          blockOnNoScale,
+        };
+        return { settings, kept: await kept(), workflow: await ask<object>("GET", "/workflow") };
+      },
+      process.env.PUT_BACK,
+    );
+    const before = remembered.state;
+    const shotsBefore = new Set(await shotIds());
 
     // Without any devices, which takes a restart if there were some, and as Decaid is when it's new.
     const clean = { gatewayMode: "disabled", simulatedDevices: [], preferredMachineId: null, preferredScaleId: null };
@@ -59,12 +67,13 @@ export default async function start(): Promise<() => Promise<void>> {
     return async () => {
       try {
         for (const id of await shotIds()) if (!shotsBefore.has(id)) await ask("DELETE", `/shots/${id}`);
-        await ask("PUT", "/workflow", workflowBefore);
-        await ask("POST", "/settings", before);
+        await ask("PUT", "/workflow", before.workflow);
+        await ask("POST", "/settings", before.settings);
         await forgetKept();
         await removeOldPhoto();
-        for (const [name, value] of Object.entries(keptBefore)) await ask("POST", `/store/ritual/${name}`, value);
+        for (const [name, value] of Object.entries(before.kept)) await ask("POST", `/store/ritual/${name}`, value);
         await removeSkin();
+        await remembered.forget();
       } finally {
         await decaid.stop();
       }

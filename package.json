@@ -48,7 +48,11 @@
     "pretest": "npm run decaid:sync",
     "prerecipes": "npm run decaid:sync",
     "pretest:long": "npm run decaid:sync",
-    "pretest:watch": "npm run decaid:sync"
+    "pretest:watch": "npm run decaid:sync",
+    "pree2e": "npm run decaid:sync",
+    "pree2e:watch": "npm run decaid:sync",
+    "predesign:pictures": "npm run decaid:sync",
+    "prefilm": "npm run decaid:sync"
   },
   "dependencies": {
     "@kobalte/core": "^2.2.0",

@@ -299,7 +299,7 @@ shot, so it takes seconds, and runs on every push.
 - **`streamline-0.2.54.json` is what Streamline really saved.** Whether Streamline shows what Ritual writes needs a browser, so that's tested apart from these, [in `streamline.spec.ts`](#against-a-real-decaid).
 - **Decaid gets no internet**, through `isOffline` in `scripts/decaid/app.ts`. It would update DYE2 by itself, and then a test could fail because of somebody else's change. On GitHub it's the
   DYE2 that comes with the pinned Decaid. On your Mac it's the one that you have, and the first line of the output says which.
-- On a Mac your own recipes are put back afterward. What Decaid said is in `build/decaid-recipes.log`.
+- On a Mac your own recipes are put back afterward. If a run is killed, the next one stops, and asks whether to put them back. So does `npm run real`, for what it changes. What Decaid said is in `build/decaid-recipes.log`.
 
 ## Inside Decaid's own window
 
