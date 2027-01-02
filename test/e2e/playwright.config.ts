@@ -6,8 +6,9 @@ import { BUILT_SHOWCASE, BUILT_SKIN, OLD_BROWSER_DIRECTORY, SKIN_ORIGIN } from "
 import type { TabletOptions } from "./fixtures.ts";
 
 // For the tests and their browsers, or it would be night in some places and day in others. Ritual's clock starts at 0 here,
-// which is 7 in the evening.
-process.env.TZ = "America/New_York";
+// which is 7 in the evening. On a Mac, WebKit only listens when it's told for each page, below.
+const TIME_ZONE = "America/New_York";
+process.env.TZ = TIME_ZONE;
 
 const root = join(import.meta.dirname, "../..");
 
@@ -47,6 +48,7 @@ export default defineConfig<TabletOptions>({
   reporter: [["list"], ["html", { open: "never", outputFolder: join(root, "build/playwright-report") }]],
   use: {
     baseURL: SKIN_ORIGIN,
+    timezoneId: TIME_ZONE,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // Or a picture could be of something on its way.
